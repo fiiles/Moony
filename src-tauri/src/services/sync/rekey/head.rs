@@ -132,6 +132,11 @@ use crate::services::sync::state;
 const HEAD_DOMAIN: &[u8; 19] = b"moony rekey head v2";
 const SIGNED_LEN: usize = 19 + 16 + 16 + 4 + 4 + 4 + 8 + 8 + 4 + 32;
 const HEAD_LEN: usize = SIGNED_LEN + 64;
+/// Version 3 (takeover design §2.4): the domain's last byte is `3` and `over (u32)` follows the
+/// digest.
+const HEAD_DOMAIN_V3: &[u8; 19] = b"moony rekey head v3";
+const SIGNED_LEN_V3: usize = SIGNED_LEN + 4;
+const HEAD_LEN_V3: usize = SIGNED_LEN_V3 + 64;
 
 /// Pages of ops one look-ahead reads at most per epoch and round (it goes on from there next
 /// round).
@@ -144,6 +149,10 @@ const LOOKAHEAD_PAGE: u32 = if cfg!(test) { 4 } else { PULL_PAGE };
 /// rotation (u32) ‖ head (u64) ‖ base (u64) ‖ count (u32) ‖ digest (32) ‖ sig (64)`, `sig`
 /// Ed25519 by the signer over every byte before it. `base`, `count` and `digest` bind the range
 /// of the server's log above `base` up to `head` (see `range::range_digest`).
+///
+/// Version 3 (`over` is `Some`): domain `"moony rekey head v3"` and `over (u32)` between `digest`
+/// and `sig` (183 bytes). `over` is the lowest epoch the record takes over, every epoch from
+/// `over` up to, not including, `to_epoch`; `1 <= over <= from_epoch`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HeadRecord {
     pub vault_id: [u8; 16],
@@ -155,6 +164,8 @@ pub struct HeadRecord {
     pub base: u64,
     pub count: u32,
     pub digest: [u8; 32],
+    /// `None` is a version-2 record.
+    pub over: Option<u32>,
     pub sig: [u8; 64],
 }
 
@@ -186,15 +197,61 @@ impl HeadRecord {
             base,
             count,
             digest,
+            over: None,
             sig: [0; 64],
         };
         record.sig = key.sign(&record.signed_bytes());
         record
     }
 
+    /// A version-3 record. `over` outside `1..=from_epoch` is refused (the same bound `decode`
+    /// holds), so a record no device would accept is never made.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sign_takeover(
+        vault_id: [u8; 16],
+        signer: DeviceId,
+        from_epoch: u32,
+        to_epoch: u32,
+        rotation: u32,
+        head: u64,
+        base: u64,
+        count: u32,
+        digest: [u8; 32],
+        over: u32,
+        key: &SignSeed,
+    ) -> Result<Self> {
+        if over == 0 || over > from_epoch {
+            return Err(invalid());
+        }
+        let mut record = HeadRecord {
+            vault_id,
+            signer,
+            from_epoch,
+            to_epoch,
+            rotation,
+            head,
+            base,
+            count,
+            digest,
+            over: Some(over),
+            sig: [0; 64],
+        };
+        record.sig = key.sign(&record.signed_bytes());
+        Ok(record)
+    }
+
+    /// The epochs this record takes over (`over..to_epoch`); `None` for version 2.
+    pub fn takes_over(&self) -> Option<std::ops::Range<u32>> {
+        self.over.map(|over| over..self.to_epoch)
+    }
+
     fn signed_bytes(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(HEAD_LEN);
-        out.extend_from_slice(HEAD_DOMAIN);
+        let mut out = Vec::with_capacity(HEAD_LEN_V3);
+        out.extend_from_slice(if self.over.is_some() {
+            HEAD_DOMAIN_V3
+        } else {
+            HEAD_DOMAIN
+        });
         out.extend_from_slice(&self.vault_id);
         out.extend_from_slice(&self.signer.0);
         out.extend_from_slice(&self.from_epoch.to_be_bytes());
@@ -204,6 +261,9 @@ impl HeadRecord {
         out.extend_from_slice(&self.base.to_be_bytes());
         out.extend_from_slice(&self.count.to_be_bytes());
         out.extend_from_slice(&self.digest);
+        if let Some(over) = self.over {
+            out.extend_from_slice(&over.to_be_bytes());
+        }
         out
     }
 
@@ -214,9 +274,12 @@ impl HeadRecord {
     }
 
     pub fn decode(bytes: &[u8]) -> Result<Self> {
-        if bytes.len() != HEAD_LEN || &bytes[..HEAD_DOMAIN.len()] != HEAD_DOMAIN {
-            return Err(invalid());
-        }
+        // the version is the domain and the length together; neither alone is enough
+        let v3 = match bytes.get(..HEAD_DOMAIN.len()) {
+            Some(d) if d == HEAD_DOMAIN && bytes.len() == HEAD_LEN => false,
+            Some(d) if d == HEAD_DOMAIN_V3 && bytes.len() == HEAD_LEN_V3 => true,
+            _ => return Err(invalid()),
+        };
         let mut at = HEAD_DOMAIN.len();
         let mut take = |n: usize| {
             let part = &bytes[at..at + n];
@@ -239,6 +302,15 @@ impl HeadRecord {
         let count = u32_of(take(4));
         let mut digest = [0u8; 32];
         digest.copy_from_slice(take(32));
+        let over = if v3 {
+            let over = u32_of(take(4));
+            if over == 0 || over > from_epoch {
+                return Err(invalid());
+            }
+            Some(over)
+        } else {
+            None
+        };
         let mut sig = [0u8; 64];
         sig.copy_from_slice(take(64));
         Ok(HeadRecord {
@@ -251,6 +323,7 @@ impl HeadRecord {
             base: u64::from_be_bytes(base),
             count,
             digest,
+            over,
             sig,
         })
     }
@@ -1205,6 +1278,164 @@ mod tests {
             hex(&record.encode()),
             "6d6f6f6e792072656b657920686561642076322222222222222222222222222222222201010101010101010101010101010101000000030000000400000009000000000000000d000000000000000a000000020c4975dbc30e2f9866ff89c16bdd9d42330faf65f2e5e009a7b2ddd98b08e870ac8071ec7de095282ab9578ff132bfeed6dc43fb646fb8fd8492bdcb32dde5ababe67e57dc0abb264debd694dedb58253a9e63210661ea155883288e43233a00"
         );
+    }
+
+    fn takeover_sample(seed: &SignSeed, over: u32) -> HeadRecord {
+        HeadRecord::sign_takeover(
+            [0x22; 16],
+            DeviceId([1; 16]),
+            3,
+            4,
+            9,
+            13,
+            10,
+            2,
+            two_note_digest(),
+            over,
+            seed,
+        )
+        .expect("over within bounds")
+    }
+
+    /// Version 3 layout (offsets in the 119 signed bytes): domain "moony rekey head v3" 0..19,
+    /// vault_id 0x22*16 19..35, signer 0x01*16 35..51, from_epoch 3 51..55, to_epoch 4 55..59,
+    /// rotation 9 59..63, head 13 63..71, base 10 71..79, count 2 79..83, digest 83..115 (the
+    /// version-2 digest), over 3 115..119 (`00000003`); then the 64-byte signature, 183 in all.
+    /// It is the version-2 vector with the domain's last byte `32` -> `33` and `over` appended.
+    #[test]
+    fn the_takeover_record_is_frozen_byte_for_byte() {
+        let seed = SignSeed::from_bytes(zeroize::Zeroizing::new([0x77; 32]));
+        let record = takeover_sample(&seed, 3);
+        let signed = record.signed_bytes();
+        assert_eq!(signed.len(), SIGNED_LEN_V3);
+        assert_eq!(signed.len(), 119);
+        assert_eq!(signed[83..115], two_note_digest());
+        assert_eq!(signed[115..119], [0, 0, 0, 3]);
+        assert_eq!(
+            hex(&signed),
+            "6d6f6f6e792072656b657920686561642076332222222222222222222222222222222201010101010101010101010101010101000000030000000400000009000000000000000d000000000000000a000000020c4975dbc30e2f9866ff89c16bdd9d42330faf65f2e5e009a7b2ddd98b08e87000000003"
+        );
+        let encoded = record.encode();
+        assert_eq!(encoded.len(), 183);
+        assert_eq!(encoded.len(), HEAD_LEN_V3);
+        assert_eq!(
+            hex(&encoded),
+            "6d6f6f6e792072656b657920686561642076332222222222222222222222222222222201010101010101010101010101010101000000030000000400000009000000000000000d000000000000000a000000020c4975dbc30e2f9866ff89c16bdd9d42330faf65f2e5e009a7b2ddd98b08e870000000030d7f3707ff16f4c7b58ad221566959d09f4c30f134c31139c2bce24f5bb43f93d1346e55f9f0f629dfdf3c90381841972c56e9eb7504f3008671d41ce165540a"
+        );
+    }
+
+    #[test]
+    fn a_version_2_record_still_decodes_and_verifies() {
+        let seed = new_sign_seed().expect("seed");
+        let record = sample(&seed);
+        assert_eq!(record.over, None);
+        assert_eq!(record.takes_over(), None);
+        let bytes = record.encode();
+        assert_eq!(bytes.len(), 179);
+        let back = HeadRecord::decode(&bytes).expect("decodes");
+        assert_eq!(back, record);
+        back.verify(&sign_pub(&seed)).expect("verifies");
+    }
+
+    #[test]
+    fn a_takeover_record_round_trips() {
+        let seed = new_sign_seed().expect("seed");
+        for over in 1..=3 {
+            let record = takeover_sample(&seed, over);
+            assert_eq!(record.over, Some(over));
+            assert_eq!(record.takes_over(), Some(over..4));
+            let back = HeadRecord::decode(&record.encode()).expect("decodes");
+            assert_eq!(back, record);
+            back.verify(&sign_pub(&seed)).expect("verifies");
+        }
+        let other = new_sign_seed().expect("seed");
+        assert!(takeover_sample(&seed, 2).verify(&sign_pub(&other)).is_err());
+    }
+
+    #[test]
+    fn over_out_of_bounds_is_refused() {
+        let seed = new_sign_seed().expect("seed");
+        let sign = |over| {
+            HeadRecord::sign_takeover(
+                [0x22; 16],
+                DeviceId([1; 16]),
+                3,
+                4,
+                9,
+                13,
+                10,
+                2,
+                two_note_digest(),
+                over,
+                &seed,
+            )
+        };
+        assert!(sign(0).is_err());
+        assert!(sign(4).is_err());
+        assert!(sign(3).is_ok());
+        // a record carrying such an `over` with a valid signature is refused by decode too
+        for over in [0u32, 4, u32::MAX] {
+            let mut record = takeover_sample(&seed, 3);
+            record.over = Some(over);
+            record.sig = seed.sign(&record.signed_bytes());
+            assert!(HeadRecord::decode(&record.encode()).is_err(), "over {over}");
+        }
+    }
+
+    #[test]
+    fn a_flipped_byte_anywhere_in_a_takeover_record_fails() {
+        let seed = new_sign_seed().expect("seed");
+        let bytes = takeover_sample(&seed, 2).encode();
+        assert_eq!(bytes.len(), HEAD_LEN_V3);
+        for at in 0..HEAD_LEN_V3 {
+            let mut changed = bytes.clone();
+            changed[at] ^= 1;
+            match HeadRecord::decode(&changed) {
+                Err(_) => {}
+                Ok(decoded) => {
+                    assert!(decoded.verify(&sign_pub(&seed)).is_err(), "byte {at}")
+                }
+            }
+        }
+        // the four bytes of `over` in particular: a decodable change must not verify
+        let mut changed = bytes.clone();
+        changed[118] ^= 3; // 2 -> 1, still within bounds
+        let decoded = HeadRecord::decode(&changed).expect("in bounds");
+        assert!(decoded.verify(&sign_pub(&seed)).is_err());
+    }
+
+    #[test]
+    fn a_version_2_record_cannot_be_read_as_version_3() {
+        let seed = new_sign_seed().expect("seed");
+        // version-2 bytes under the version-3 domain: wrong length
+        let mut v2 = sample(&seed).encode();
+        v2[18] = b'3';
+        assert!(HeadRecord::decode(&v2).is_err());
+        // version-2 bytes padded to the version-3 length under the version-2 domain
+        let mut padded = sample(&seed).encode();
+        padded.extend_from_slice(&[0; 4]);
+        assert!(HeadRecord::decode(&padded).is_err());
+    }
+
+    #[test]
+    fn a_version_3_record_cannot_be_read_as_version_2() {
+        let seed = new_sign_seed().expect("seed");
+        // version-3 bytes under the version-2 domain: wrong length
+        let mut v3 = takeover_sample(&seed, 2).encode();
+        v3[18] = b'2';
+        assert!(HeadRecord::decode(&v3).is_err());
+        // truncated to the version-2 length under the version-3 domain
+        let mut cut = takeover_sample(&seed, 2).encode();
+        cut.truncate(HEAD_LEN);
+        assert!(HeadRecord::decode(&cut).is_err());
+        // a version-2 signature never verifies a version-3 body and the reverse
+        let v2 = sample(&seed);
+        let mut as_v3 = v2.clone();
+        as_v3.over = Some(2);
+        assert!(as_v3.verify(&sign_pub(&seed)).is_err());
+        let mut as_v2 = takeover_sample(&seed, 2);
+        as_v2.over = None;
+        assert!(as_v2.verify(&sign_pub(&seed)).is_err());
     }
 
     #[test]

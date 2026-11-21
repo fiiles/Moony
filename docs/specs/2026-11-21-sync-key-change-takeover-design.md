@@ -1,6 +1,6 @@
 # Device sync: finishing a key change its maker never finished — design
 
-Date: 2026-11-21. Status: **approved by the owner on 2026-11-21** (T1 to T5), and **changed by him the same day** after an independent review of what a person meets in sync: the takeover happens by itself, nobody is asked (T1 and T4 as they now read; §9). One task of nine is built. It follows
+Date: 2026-11-21. Status: **approved by the owner on 2026-11-21** (T1 to T5), and **changed by him the same day** after an independent review of what a person meets in sync: the takeover happens by itself, nobody is asked (T1 and T4 as they now read; §9). **Parked by the owner on 2026-11-21**, before it was finished: the case it answers needs the removing device to vanish for good within seconds of a removal, and that did not justify the rest of the build. Tasks 1 to 5 of the plan are on branch `feat/sync-takeover` (Task 5 with two review findings open), Task 6 is unfinished on `wip/sync-takeover-task-6`; none of it is merged or to be merged as it stands. What was done instead is small and lives on `fix/sync-audit-2`: the waiting panel no longer offers a way out that cannot work, and one refusal says what is true. It follows
 `2026-11-20-sync-audit-2-fixes-design.md` ("the audit-2 design") and ADR 0034, whose first open
 item it answers. Sync stays behind `feature::RELEASED = false`; this lands before the flag is
 turned on. A reader who was asked to plan the build from this document alone raised nine

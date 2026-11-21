@@ -53,7 +53,6 @@ pub fn note(conn: &Connection, pos: u64, hash: &[u8; 32]) -> Result<()> {
 /// Notes the hash the first look saw at `pos` (spec 2026-11-21-sync-key-change-takeover-design
 /// §2.2): not an op handled, so it moves neither the place nor the watermark. A handled note at
 /// `pos` stays as it is (its hash, `looked = 0`); a look noted again keeps the newest hash.
-#[allow(dead_code)] // read by the look and its rules in the later tasks of the takeover plan
 pub fn note_looked(conn: &Connection, pos: u64, hash: &[u8; 32]) -> Result<()> {
     conn.execute(
         "INSERT INTO sync_seen_ops (pos, hash, looked) VALUES (?1, ?2, 1) \
@@ -81,14 +80,12 @@ pub fn noted(conn: &Connection, pos: u64) -> Result<Option<[u8; 32]>> {
 }
 
 /// What this device saw at `pos`: the same read as `noted`, under the name the look's rules use.
-#[allow(dead_code)] // read by the look and its rules in the later tasks of the takeover plan
 pub fn looked(conn: &Connection, pos: u64) -> Result<Option<[u8; 32]>> {
     noted(conn, pos)
 }
 
 /// The end of the furthest stretch this device has looked at (`sync_state.looked_through`), `None`
 /// while there is none (or no `sync_state` row).
-#[allow(dead_code)] // read by the look and its rules in the later tasks of the takeover plan
 pub fn looked_through(conn: &Connection) -> Result<Option<u64>> {
     let through: Option<Option<i64>> = conn
         .query_row(
@@ -108,7 +105,6 @@ pub fn looked_through(conn: &Connection) -> Result<Option<u64>> {
 }
 
 /// Raises the end of the looked stretch to `end`; never lowers it.
-#[allow(dead_code)] // read by the look and its rules in the later tasks of the takeover plan
 pub fn raise_looked_through(conn: &Connection, end: u64) -> Result<()> {
     conn.execute(
         "UPDATE sync_state SET looked_through = MAX(COALESCE(looked_through, 0), ?1) WHERE id = 1",

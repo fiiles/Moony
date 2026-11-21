@@ -727,6 +727,88 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(relay: &R, db: &D) -> SyncResul
     Ok(OwnHead::Signed)
 }
 
+/// The first look (takeover design §2.2): for every unverified entry whose look is `Pending`,
+/// reads the stretch `(after, head]` of the server's log once, with this device's token, and
+/// remembers the envelope hash at each position (`seen::note_looked`), applying nothing. From
+/// then on the pull accepts in that stretch only what it saw. `Complete` stores the notes and the
+/// end of the stretch in one savepoint (`Done`); a stretch longer than one read, or pruned, gets
+/// no look (`Look::None`, never asked again); an entry with no known head has none to read
+/// (`Look::None`); an empty stretch is `Done` with no read. Any other relay failure leaves the
+/// entry `Pending` and is not returned: the round's own pull meets the same failure.
+pub async fn look<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+    creds: &Credentials,
+) -> SyncResult<()> {
+    look_with(relay, db, creds, MAX_PULL_PAGES).await
+}
+
+/// `look` with the page limit of one read as a parameter (tests make "longer than one read" small).
+pub(crate) async fn look_with<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+    creds: &Credentials,
+    max_pages: usize,
+) -> SyncResult<()> {
+    let pending: Vec<UnverifiedEpoch> = db.with_conn(|conn| {
+        Ok(unverified_epochs(conn)?
+            .into_iter()
+            .filter(|e| e.look == Look::Pending)
+            .collect())
+    })?;
+    let auth = creds.auth();
+    for entry in pending {
+        let epoch = entry.epoch;
+        let Some(head) = entry.head else {
+            db.with_conn(|conn| set_look(conn, epoch, Look::None, None))?;
+            continue;
+        };
+        if entry.after >= head {
+            db.with_conn(|conn| set_look(conn, epoch, Look::Done, None))?;
+            continue;
+        }
+        match range::read_range(relay, &auth, entry.after, head, max_pages).await {
+            Ok(range::RangeRead::Complete(notes)) => {
+                db.with_conn(|conn| set_look(conn, epoch, Look::Done, Some((head, &notes))))?
+            }
+            Ok(range::RangeRead::More { .. }) | Err(SyncError::SnapshotRequired) => {
+                db.with_conn(|conn| set_look(conn, epoch, Look::None, None))?
+            }
+            Err(error) => {
+                log::info!("[SYNC] The first look at a key change's stretch waits: {error}");
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Settles the look of the entry of `epoch` (when it still waits for one), and with `stretch`
+/// notes what was seen and raises the end of the looked stretch, all in one savepoint.
+fn set_look(
+    conn: &Connection,
+    epoch: u32,
+    look: Look,
+    stretch: Option<(u64, &[range::RangeNote])>,
+) -> Result<()> {
+    in_savepoint(conn, "sync_first_look", || {
+        let mut epochs = unverified_epochs(conn)?;
+        let Some(entry) = epochs
+            .iter_mut()
+            .find(|e| e.epoch == epoch && e.look == Look::Pending)
+        else {
+            return Ok(());
+        };
+        entry.look = look;
+        if let Some((head, notes)) = stretch {
+            for note in notes {
+                seen::note_looked(conn, note.pos, &note.hash)?;
+            }
+            seen::raise_looked_through(conn, head)?;
+        }
+        store(conn, &epochs)
+    })
+}
+
 /// What `verify_heads` found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HeadCheck {

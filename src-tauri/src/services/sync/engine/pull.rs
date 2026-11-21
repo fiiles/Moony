@@ -497,6 +497,17 @@ async fn pull_pages_from_cursor<R: Relay, D: ConnAccess>(
                     );
                     return Ok(OpStep::Stop(PullStop::Invalid));
                 }
+                // The first look (takeover design §2.2): in a stretch this device looked at, only
+                // the op it saw at a position is accepted there; none seen, or another, stops.
+                if seen::looked_through(conn)?.is_some_and(|through| op.seq <= through)
+                    && seen::looked(conn, op.seq)? != Some(hash)
+                {
+                    log::warn!(
+                        "[SYNC] Relay op {} is not what this device saw at that position",
+                        op.seq
+                    );
+                    return Ok(OpStep::Stop(PullStop::Invalid));
+                }
                 let step = handle_op(conn, creds, op, now, &mut report)?;
                 if !holding && matches!(step, OpStep::Advance | OpStep::Rejoined) {
                     state::set_cursor(conn, op.seq)?;

@@ -1276,6 +1276,7 @@ fn commit(
 /// step 8): it gets an entry for the epoch (no rotation, the head from `sync_epochs`, `after` and
 /// `scanned` at the watermark) that finds the signed record and settles like any other.
 ///
+/// An epoch marked as taken over (`state::taken_over_by`) gets no entry, whatever `replaced` is.
 /// An epoch whose entry is refuted or is this device's own is left alone. With `replaced` false
 /// (a join, a merge restore) so is one that has an entry or a stored range. With `replaced` true
 /// (the profile was replaced, spec §2.3 step 6) every epoch whose head lies above `mark` starts
@@ -1286,6 +1287,9 @@ pub(crate) fn require_ranges(conn: &Connection, mark: u64, replaced: bool) -> Re
     let mut changed = false;
     for (epoch, head) in state::epochs(conn)? {
         if epoch == 0 || head <= mark {
+            continue;
+        }
+        if state::taken_over_by(conn, epoch)?.is_some() {
             continue;
         }
         let existing = epochs.iter().find(|e| e.epoch == epoch);

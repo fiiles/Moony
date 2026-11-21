@@ -249,6 +249,9 @@ pub enum Taker {
 ///   when `B` is not known yet or `B < seq <= H` (an honest snapshot can sit above the base when
 ///   another device was ahead of the remover).
 ///
+/// A key change marked as taken over (`state::taken_over_by`) with no base of its own has the
+/// lower of the base of the change that took it over and its own head.
+///
 /// A catching-up device that verified a head while at or past it has no base: for it every
 /// old-key snapshot is `No` by the place test alone.
 pub fn snapshot_admissible(
@@ -286,12 +289,17 @@ pub fn snapshot_admissible(
     if seq > head {
         return Ok(Admissible::No);
     }
-    Ok(
-        match crate::services::sync::rekey::range::base_of(conn, epoch)? {
-            Some(base) if seq <= base => Admissible::Yes,
-            _ => Admissible::Wait,
-        },
-    )
+    // A key change taken over by another has the taker's base, but never above its own head.
+    let own = crate::services::sync::rekey::range::base_of(conn, epoch)?;
+    let base = match own {
+        Some(base) => Some(base),
+        None => crate::services::sync::rekey::range::effective_base(conn, epoch)?
+            .map(|taker| taker.min(head)),
+    };
+    Ok(match base {
+        Some(base) if seq <= base => Admissible::Yes,
+        _ => Admissible::Wait,
+    })
 }
 
 /// The size check and `open_stream`: the raw deflate stream.

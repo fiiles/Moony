@@ -370,6 +370,23 @@ pub struct UnverifiedEpoch {
     /// other device's.
     #[serde(rename = "own", default)]
     pub own_pending: bool,
+    /// Where the first look of this key change's stretch stands (takeover design §2.2). An entry
+    /// stored before the look existed reads as `Pending`.
+    #[serde(rename = "look", default)]
+    pub look: Look,
+}
+
+/// How far the first look of a key change's stretch has come.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Look {
+    /// Not taken yet.
+    #[default]
+    Pending,
+    /// Taken: the hashes of the stretch are noted.
+    Done,
+    /// None can be taken (the stretch is too long, pruned, or has no bundle).
+    None,
 }
 
 /// The epochs whose head is not verified yet: empty when there is no row. A row that exists and
@@ -462,6 +479,7 @@ fn note(
         scanned: head.unwrap_or(after),
         refuted: false,
         own_pending,
+        look: Look::default(),
     });
     epochs.sort_by_key(|e| e.epoch);
     store(conn, &epochs)
@@ -1211,6 +1229,7 @@ pub(crate) fn require_ranges(conn: &Connection, mark: u64, replaced: bool) -> Re
             scanned: mark,
             refuted: false,
             own_pending: false,
+            look: Look::default(),
         });
         changed = true;
     }

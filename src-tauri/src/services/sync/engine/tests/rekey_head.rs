@@ -1199,3 +1199,37 @@ async fn a_bundle_signed_by_a_removed_device_does_not_name_the_signer() {
     assert_eq!(state::epoch_signer(&conn, 1).expect("signer"), None);
     assert!(!has_institution(&conn, "c-before"), "nothing of the range");
 }
+
+/// An entry stored by the build before the look existed (no `look` key) still reads, with the
+/// look pending; the look serializes as a short lowercase string.
+#[test]
+fn an_entry_stored_before_this_build_reads_with_a_pending_look() {
+    let conn = migrated();
+    conn.execute(
+        "INSERT INTO app_config (key, value) VALUES (?1, ?2)",
+        rusqlite::params![
+            state::UNVERIFIED_EPOCHS_KEY,
+            r#"[{"epoch":2,"head":9,"rotation":1,"by":"aa","after":4,"scanned":9,"refuted":false,"own":true}]"#
+        ],
+    )
+    .expect("stored by the previous build");
+    let read = entry(&conn, 2).expect("reads");
+    assert_eq!(read.look, head::Look::Pending);
+    assert!(read.own_pending && read.head == Some(9) && read.after == 4);
+
+    for (look, text) in [
+        (head::Look::Pending, "\"pending\""),
+        (head::Look::Done, "\"done\""),
+        (head::Look::None, "\"none\""),
+    ] {
+        assert_eq!(serde_json::to_string(&look).expect("json"), text);
+        let mut changed = read.clone();
+        changed.look = look;
+        let json = serde_json::to_string(&changed).expect("json");
+        assert!(json.contains(&format!("\"look\":{text}")), "{json}");
+        assert_eq!(
+            serde_json::from_str::<head::UnverifiedEpoch>(&json).expect("round trip"),
+            changed
+        );
+    }
+}

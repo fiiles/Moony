@@ -292,6 +292,7 @@ pub const MIGRATION_CLASSES: &[(&str, MigrationClass)] = &[
     ("040_sync_device_removal", A),
     ("041_sync_recovery_kit", A),
     ("042_sync_range_notes", A),
+    ("043_sync_takeover", A),
 ];
 
 pub fn schema_number() -> u32 {
@@ -681,8 +682,8 @@ mod tests {
     }
 
     #[test]
-    fn schema_number_is_42_and_the_newest_barrier_is_025() {
-        assert_eq!(schema_number(), 42);
+    fn schema_number_is_43_and_the_newest_barrier_is_025() {
+        assert_eq!(schema_number(), 43);
         assert_eq!(barrier_number(), 25);
     }
 }

@@ -107,6 +107,7 @@ fn all_migrations() -> Vec<(&'static str, &'static str)> {
         ("040_sync_device_removal", MIGRATION_040),
         ("041_sync_recovery_kit", MIGRATION_041),
         ("042_sync_range_notes", MIGRATION_042),
+        ("043_sync_takeover", MIGRATION_043),
     ]
 }
 
@@ -3408,12 +3409,9 @@ mod migration_029 {
     }
 
     #[test]
-    fn the_chain_now_has_42_migrations() {
-        assert_eq!(known_migration_names().len(), 42);
-        assert_eq!(
-            known_migration_names().last(),
-            Some(&"042_sync_range_notes")
-        );
+    fn the_chain_now_has_43_migrations() {
+        assert_eq!(known_migration_names().len(), 43);
+        assert_eq!(known_migration_names().last(), Some(&"043_sync_takeover"));
     }
 }
 
@@ -3593,6 +3591,79 @@ CREATE TABLE sync_epochs (epoch INTEGER PRIMARY KEY, rotation_head INTEGER NOT N
 INSERT INTO sync_epochs (epoch, rotation_head, adopted_at)
     SELECT key_epoch, 0, strftime('%s','now') FROM sync_state WHERE key_epoch IS NOT NULL;
 "#;
+
+/// 043: storage for the first look and for taken-over key changes (spec
+/// 2026-11-21-sync-key-change-takeover-design §2.2, §2.4); all Local. `sync_seen_ops.looked`: 1
+/// for a note made by the look (a hash seen at that position, not an op handled), 0 for a handled
+/// op. `sync_epochs.taken_over_by`: the epoch whose key change took this one over, NULL while
+/// none. `sync_state.looked_through`: the end of the furthest looked stretch, NULL while none.
+pub(crate) const MIGRATION_043: &str = r#"
+ALTER TABLE sync_seen_ops ADD COLUMN looked INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE sync_epochs ADD COLUMN taken_over_by INTEGER;
+ALTER TABLE sync_state ADD COLUMN looked_through INTEGER;
+"#;
+
+#[cfg(test)]
+mod migration_043 {
+    use super::*;
+
+    fn before_043(conn: &Connection) {
+        let all = all_migrations();
+        let before: Vec<_> = all
+            .iter()
+            .copied()
+            .filter(|(name, _)| *name < "043_sync_takeover")
+            .collect();
+        run_chain(conn, &before).expect("chain to 042");
+    }
+
+    #[test]
+    fn a_fresh_database_has_the_three_columns_empty() {
+        let conn = Connection::open_in_memory().expect("in-memory db");
+        run_chain(&conn, &all_migrations()).expect("full chain");
+        conn.execute_batch(
+            "INSERT INTO sync_seen_ops (pos, hash) VALUES (1, x'aa'); \
+             INSERT INTO sync_epochs (epoch, rotation_head, adopted_at) VALUES (0, 0, 1);",
+        )
+        .expect("rows");
+        let looked: i64 = conn
+            .query_row("SELECT looked FROM sync_seen_ops", [], |r| r.get(0))
+            .expect("looked");
+        let taken: Option<i64> = conn
+            .query_row("SELECT taken_over_by FROM sync_epochs", [], |r| r.get(0))
+            .expect("taken_over_by");
+        assert_eq!((looked, taken), (0, None));
+        conn.execute_batch("SELECT looked_through FROM sync_state")
+            .expect("looked_through exists");
+    }
+
+    #[test]
+    fn a_version_042_database_keeps_its_rows_as_handled_and_unmarked() {
+        let conn = Connection::open_in_memory().expect("in-memory db");
+        before_043(&conn);
+        conn.execute_batch(
+            "INSERT INTO sync_seen_ops (pos, hash) VALUES (7, x'bb'); \
+             INSERT INTO sync_epochs (epoch, rotation_head, adopted_at) VALUES (1, 4, 1); \
+             INSERT INTO sync_state (id, device_id, cursor) VALUES (1, x'11111111111111111111111111111111', 3);",
+        )
+        .expect("042 rows");
+        run_chain(&conn, &all_migrations()).expect("043");
+        let (looked, hash): (i64, Vec<u8>) = conn
+            .query_row("SELECT looked, hash FROM sync_seen_ops", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .expect("seen row");
+        assert_eq!((looked, hash), (0, vec![0xbb]), "a stored note is handled");
+        let taken: Option<i64> = conn
+            .query_row("SELECT taken_over_by FROM sync_epochs", [], |r| r.get(0))
+            .expect("epoch");
+        assert_eq!(taken, None);
+        let through: Option<i64> = conn
+            .query_row("SELECT looked_through FROM sync_state", [], |r| r.get(0))
+            .expect("state");
+        assert_eq!(through, None);
+    }
+}
 
 /// 042: local notes for a key change's range and for handled positions (spec
 /// 2026-11-20-sync-audit-2-fixes-design §2.3, rules 6 and 9a); all Local. `sync_range_notes`: per

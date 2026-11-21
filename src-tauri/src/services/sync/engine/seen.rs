@@ -17,6 +17,13 @@
 //! the handling, and refuses a different op at a noted position (`PullStop::Invalid`). A position
 //! above the cursor that has no note (a crash came between) is noted when it is next read.
 //!
+//! The first look of a key change (spec 2026-11-21-sync-key-change-takeover-design §2.2) keeps its
+//! notes in the same table, told apart by `looked = 1`: a hash seen at a position, not an op
+//! handled. The place ignores them, and so does the watermark (it never reads the table). The end
+//! of the furthest looked stretch is `sync_state.looked_through`. They leave on the same terms as
+//! the handled notes: the cursor passing them, a replace, sync turned off; a re-join under a new
+//! ID and a server found to have gone back leave them alone.
+//!
 //! Notes go as the cursor passes them (`forget_through`, from `state::set_cursor`), as a merge
 //! restore covers them (through the snapshot's position), all of them when the profile is replaced
 //! and when sync is turned off. Two things leave them alone on purpose. A re-join under a new ID:
@@ -32,17 +39,32 @@ use rusqlite::{params, Connection, OptionalExtension};
 use crate::error::{AppError, Result};
 use crate::services::sync::rekey::range::signed;
 
-/// Notes the hash of the op handled at `pos`; a position noted again keeps the newest hash.
+/// Notes the hash of the op handled at `pos`; a position noted again keeps the newest hash. A
+/// note the look made at `pos` is handled now: it becomes a handled note.
 pub fn note(conn: &Connection, pos: u64, hash: &[u8; 32]) -> Result<()> {
     conn.execute(
-        "INSERT INTO sync_seen_ops (pos, hash) VALUES (?1, ?2) \
-         ON CONFLICT(pos) DO UPDATE SET hash = excluded.hash",
+        "INSERT INTO sync_seen_ops (pos, hash, looked) VALUES (?1, ?2, 0) \
+         ON CONFLICT(pos) DO UPDATE SET hash = excluded.hash, looked = 0",
         params![signed(pos, "seen position")?, hash],
     )?;
     Ok(())
 }
 
-/// The hash noted for `pos`, if any.
+/// Notes the hash the first look saw at `pos` (spec 2026-11-21-sync-key-change-takeover-design
+/// §2.2): not an op handled, so it moves neither the place nor the watermark. A handled note at
+/// `pos` stays as it is (its hash, `looked = 0`); a look noted again keeps the newest hash.
+#[allow(dead_code)] // read by the look and its rules in the later tasks of the takeover plan
+pub fn note_looked(conn: &Connection, pos: u64, hash: &[u8; 32]) -> Result<()> {
+    conn.execute(
+        "INSERT INTO sync_seen_ops (pos, hash, looked) VALUES (?1, ?2, 1) \
+         ON CONFLICT(pos) DO UPDATE SET hash = excluded.hash WHERE looked = 1",
+        params![signed(pos, "seen position")?, hash],
+    )?;
+    Ok(())
+}
+
+/// The hash of the row at `pos`, looked or handled (a looked row is a hash this device saw there),
+/// if any.
 pub fn noted(conn: &Connection, pos: u64) -> Result<Option<[u8; 32]>> {
     let hash: Option<Vec<u8>> = conn
         .query_row(
@@ -58,17 +80,57 @@ pub fn noted(conn: &Connection, pos: u64) -> Result<Option<[u8; 32]>> {
     .transpose()
 }
 
-/// Drops the notes at or below `cursor`: the cursor covers them.
-pub fn forget_through(conn: &Connection, cursor: u64) -> Result<()> {
+/// What this device saw at `pos`: the same read as `noted`, under the name the look's rules use.
+#[allow(dead_code)] // read by the look and its rules in the later tasks of the takeover plan
+pub fn looked(conn: &Connection, pos: u64) -> Result<Option<[u8; 32]>> {
+    noted(conn, pos)
+}
+
+/// The end of the furthest stretch this device has looked at (`sync_state.looked_through`), `None`
+/// while there is none (or no `sync_state` row).
+#[allow(dead_code)] // read by the look and its rules in the later tasks of the takeover plan
+pub fn looked_through(conn: &Connection) -> Result<Option<u64>> {
+    let through: Option<Option<i64>> = conn
+        .query_row(
+            "SELECT looked_through FROM sync_state WHERE id = 1",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?;
+    through
+        .flatten()
+        .map(|end| {
+            u64::try_from(end).map_err(|_| {
+                AppError::Internal(format!("sync: looked_through is out of range: {end}"))
+            })
+        })
+        .transpose()
+}
+
+/// Raises the end of the looked stretch to `end`; never lowers it.
+#[allow(dead_code)] // read by the look and its rules in the later tasks of the takeover plan
+pub fn raise_looked_through(conn: &Connection, end: u64) -> Result<()> {
     conn.execute(
-        "DELETE FROM sync_seen_ops WHERE pos <= ?1",
-        [signed(cursor, "cursor")?],
+        "UPDATE sync_state SET looked_through = MAX(COALESCE(looked_through, 0), ?1) WHERE id = 1",
+        [signed(end, "looked_through")?],
     )?;
     Ok(())
 }
 
-/// Drops every note. Tests only: the replace and turning sync off clear the table with their own
-/// statements, and a re-join under a new ID keeps it.
+/// Drops the notes at or below `cursor`: the cursor covers them. The end of the looked stretch
+/// goes too once the cursor has reached it.
+pub fn forget_through(conn: &Connection, cursor: u64) -> Result<()> {
+    let cursor = signed(cursor, "cursor")?;
+    conn.execute("DELETE FROM sync_seen_ops WHERE pos <= ?1", [cursor])?;
+    conn.execute(
+        "UPDATE sync_state SET looked_through = NULL WHERE id = 1 AND looked_through <= ?1",
+        [cursor],
+    )?;
+    Ok(())
+}
+
+/// Drops every note (the look's too). Tests only: the replace and turning sync off clear the table
+/// and `looked_through` with their own statements, and a re-join under a new ID keeps them.
 #[cfg(test)]
 pub fn forget_all(conn: &Connection) -> Result<()> {
     conn.execute("DELETE FROM sync_seen_ops", [])?;
@@ -89,8 +151,11 @@ pub fn place(conn: &Connection) -> Result<Option<u64>> {
     let Some((cursor, restored)) = row else {
         return Ok(None);
     };
-    let highest: Option<i64> =
-        conn.query_row("SELECT MAX(pos) FROM sync_seen_ops", [], |r| r.get(0))?;
+    let highest: Option<i64> = conn.query_row(
+        "SELECT MAX(pos) FROM sync_seen_ops WHERE looked = 0",
+        [],
+        |r| r.get(0),
+    )?;
     let place = [restored, highest]
         .into_iter()
         .flatten()
@@ -222,5 +287,96 @@ mod tests {
             None,
             "notes alone are no place"
         );
+    }
+
+    #[test]
+    fn the_looks_notes_do_not_move_the_place_or_the_watermark() {
+        // Also the answer of `snapshot_admissible` (rule 10): it reads the place only.
+        let conn = set_up();
+        state::set_cursor(&conn, 10).expect("cursor");
+        note(&conn, 14, &[1; 32]).expect("handled above");
+        note_looked(&conn, 20, &[2; 32]).expect("looked");
+        note_looked(&conn, 16, &[3; 32]).expect("looked");
+        assert_eq!(
+            place(&conn).expect("place"),
+            Some(14),
+            "looked rows are not handled"
+        );
+        assert_eq!(watermark(&conn).expect("mark"), Some(10));
+        assert_eq!(looked(&conn, 20).expect("looked"), Some([2; 32]));
+        assert_eq!(
+            noted(&conn, 20).expect("noted"),
+            Some([2; 32]),
+            "any row at the position"
+        );
+        assert_eq!(looked(&conn, 14).expect("handled"), Some([1; 32]));
+        assert_eq!(looked(&conn, 15).expect("none"), None);
+        let only_looked = set_up();
+        note_looked(&only_looked, 30, &[4; 32]).expect("looked");
+        assert_eq!(place(&only_looked).expect("place"), Some(0));
+        assert!(note_looked(&only_looked, u64::MAX, &[4; 32]).is_err());
+    }
+
+    #[test]
+    fn a_handled_op_at_a_looked_position_becomes_handled() {
+        let conn = set_up();
+        note_looked(&conn, 8, &[1; 32]).expect("looked");
+        note(&conn, 8, &[1; 32]).expect("handled");
+        assert_eq!(place(&conn).expect("place"), Some(8), "it is handled now");
+        // A look over a handled row neither changes its hash nor makes it a look again.
+        note_looked(&conn, 8, &[9; 32]).expect("look again");
+        assert_eq!(noted(&conn, 8).expect("noted"), Some([1; 32]));
+        assert_eq!(place(&conn).expect("place"), Some(8));
+        // A look noted again keeps the newest hash and stays a look.
+        note_looked(&conn, 12, &[2; 32]).expect("looked");
+        note_looked(&conn, 12, &[3; 32]).expect("again");
+        assert_eq!(looked(&conn, 12).expect("looked"), Some([3; 32]));
+        assert_eq!(place(&conn).expect("place"), Some(8));
+    }
+
+    #[test]
+    fn looked_through_goes_when_the_cursor_reaches_it() {
+        let conn = set_up();
+        assert_eq!(looked_through(&conn).expect("none"), None);
+        raise_looked_through(&conn, 20).expect("raise");
+        raise_looked_through(&conn, 15).expect("never lowers");
+        assert_eq!(looked_through(&conn).expect("through"), Some(20));
+        raise_looked_through(&conn, 25).expect("raise");
+        for pos in [18, 22, 30] {
+            note_looked(&conn, pos, &[1; 32]).expect("looked");
+        }
+        state::set_cursor(&conn, 24).expect("cursor");
+        assert_eq!(
+            looked_through(&conn).expect("through"),
+            Some(25),
+            "not reached"
+        );
+        assert_eq!(looked(&conn, 22).expect("gone"), None);
+        assert_eq!(looked(&conn, 30).expect("kept"), Some([1; 32]));
+        state::set_cursor(&conn, 25).expect("cursor");
+        assert_eq!(looked_through(&conn).expect("through"), None, "reached");
+        assert_eq!(looked(&conn, 30).expect("kept"), Some([1; 32]));
+        assert!(raise_looked_through(&conn, u64::MAX).is_err());
+        assert_eq!(looked_through(&migrated()).expect("no row"), None);
+    }
+
+    #[test]
+    fn the_looks_notes_survive_a_rejoin_and_a_server_that_went_back_and_go_on_sync_off() {
+        let conn = set_up();
+        note_looked(&conn, 40, &[5; 32]).expect("looked");
+        raise_looked_through(&conn, 45).expect("through");
+
+        crate::services::sync::engine::pull::rejoin_as_new_device(&conn, None, 1_800_000_000)
+            .expect("re-join");
+        assert_eq!(looked(&conn, 40).expect("kept"), Some([5; 32]));
+        assert_eq!(looked_through(&conn).expect("kept"), Some(45));
+
+        state::note_vault_went_back(&conn, 1_800_000_001).expect("went back");
+        assert_eq!(looked(&conn, 40).expect("kept"), Some([5; 32]));
+        assert_eq!(looked_through(&conn).expect("kept"), Some(45));
+
+        state::disable(&conn).expect("sync off");
+        assert_eq!(looked(&conn, 40).expect("gone"), None);
+        assert_eq!(looked_through(&conn).expect("gone"), None);
     }
 }

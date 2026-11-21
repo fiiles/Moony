@@ -52,11 +52,13 @@ pub fn note(conn: &Connection, pos: u64, hash: &[u8; 32]) -> Result<()> {
 
 /// Notes the hash the first look saw at `pos` (spec 2026-11-21-sync-key-change-takeover-design
 /// §2.2): not an op handled, so it moves neither the place nor the watermark. A handled note at
-/// `pos` stays as it is (its hash, `looked = 0`); a look noted again keeps the newest hash.
+/// `pos` stays as it is (its hash, `looked = 0`); a look noted again keeps the FIRST hash: the
+/// stretches of two key changes overlap (a takeover's stretch lies over the one it takes over),
+/// and what a device saw first is what binds it, not what the server showed it later.
 pub fn note_looked(conn: &Connection, pos: u64, hash: &[u8; 32]) -> Result<()> {
     conn.execute(
         "INSERT INTO sync_seen_ops (pos, hash, looked) VALUES (?1, ?2, 1) \
-         ON CONFLICT(pos) DO UPDATE SET hash = excluded.hash WHERE looked = 1",
+         ON CONFLICT(pos) DO NOTHING",
         params![signed(pos, "seen position")?, hash],
     )?;
     Ok(())
@@ -323,10 +325,10 @@ mod tests {
         note_looked(&conn, 8, &[9; 32]).expect("look again");
         assert_eq!(noted(&conn, 8).expect("noted"), Some([1; 32]));
         assert_eq!(place(&conn).expect("place"), Some(8));
-        // A look noted again keeps the newest hash and stays a look.
+        // A look noted again keeps the first hash and stays a look.
         note_looked(&conn, 12, &[2; 32]).expect("looked");
         note_looked(&conn, 12, &[3; 32]).expect("again");
-        assert_eq!(looked(&conn, 12).expect("looked"), Some([3; 32]));
+        assert_eq!(looked(&conn, 12).expect("looked"), Some([2; 32]));
         assert_eq!(place(&conn).expect("place"), Some(8));
     }
 

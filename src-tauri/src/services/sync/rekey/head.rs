@@ -101,6 +101,23 @@
 //! `require_ranges` for an epoch this device signed before a replace (the replace gives it another
 //! ID) is settled like any other device's, by finding the record in the log.
 //!
+//! **A takeover** (spec 2026-11-21-sync-key-change-takeover-design §2.3, §2.4): a record of
+//! version 3 names the key changes it takes over (`over..to_epoch`). It is found and verified
+//! exactly like a version-2 one, for the entry of its own `to_epoch` only (never as the record of
+//! an epoch it merely names), and `plan_of` has checked that its epochs follow each other before
+//! its span is used. In the same savepoint `commit` then drops (`drop_taken_over`) every
+//! unverified entry of this device in the span, its own unsigned one included, and marks the epoch
+//! as taken over by the record's `to_epoch` (`state::mark_taken_over`), except a refuted entry, an
+//! entry whose head is above the record's, and an epoch this device holds as verified or not at
+//! all. While a device holds an unverified entry for a later epoch `verify_own` signs nothing for
+//! its own earlier one: the later change may take it over (then the entry is dropped and nothing
+//! is ever signed), or verify as an ordinary change (then it is signed afterwards). A record the
+//! device signed before it saw the takeover, and which reaches the log later, is ignored by a
+//! device that dropped the head (it has no entry any more) and verifies the head on one that had
+//! not verified the takeover yet. `after_restore` is unchanged: a snapshot's key list names only
+//! heads its dumper had verified, a dropped one included, and settles an entry whose head it names
+//! as before; it carries no mark.
+//!
 //! A device that had already applied ops past the verified head (the server hid the key change
 //! from it) learns it here and keeps a notice (`rekey::KeyChangeOverrun`); nothing is undone.
 //! Every device that verifies a head owes the vault a snapshot under the new key (rule 10,
@@ -668,7 +685,16 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(relay: &R, db: &D) -> SyncResul
     let Some((me, mine, creds)) = loaded else {
         return Ok(OwnHead::None);
     };
+    let mut waited = false;
     for entry in mine {
+        // A later key change this device holds unverified may take this one over (takeover
+        // design §2.3): nothing is signed for the earlier one while it is there. When the later
+        // one verifies as an ordinary change this entry is still here and is signed afterwards;
+        // when it verifies as a takeover naming this epoch, `commit` drops this entry.
+        if db.with_conn(|conn| holds_later(conn, entry.epoch))? {
+            waited = true;
+            continue;
+        }
         let (Some(head), Some(rotation)) = (entry.head, entry.rotation) else {
             log::warn!("[SYNC] This device's own key change has no head recorded");
             return Ok(OwnHead::Waiting);
@@ -694,14 +720,18 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(relay: &R, db: &D) -> SyncResul
                 return Ok(OwnHead::Waiting);
             }
         };
-        db.with_conn(|conn| {
+        let signed = db.with_conn(|conn| {
             in_savepoint(conn, "sync_sign_own_head", || {
                 let mut epochs = unverified_epochs(conn)?;
                 let before = epochs.len();
                 epochs.retain(|e| !(e.epoch == entry.epoch && e.own_pending));
                 if epochs.len() == before {
                     // Settled meanwhile: nothing to sign twice.
-                    return Ok(());
+                    return Ok(true);
+                }
+                if epochs.iter().any(|e| e.epoch > entry.epoch) {
+                    // A later key change arrived while the range was read.
+                    return Ok(false);
                 }
                 range::store_notes(conn, entry.epoch, entry.after, &notes)?;
                 queue_signed_head(
@@ -720,11 +750,21 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(relay: &R, db: &D) -> SyncResul
                     entry.epoch,
                     notes.len()
                 );
-                Ok(())
+                Ok(true)
             })
         })?;
+        waited |= !signed;
     }
-    Ok(OwnHead::Signed)
+    Ok(if waited {
+        OwnHead::Waiting
+    } else {
+        OwnHead::Signed
+    })
+}
+
+/// Whether this device holds an unverified head for an epoch above `epoch`.
+fn holds_later(conn: &Connection, epoch: u32) -> Result<bool> {
+    Ok(unverified_epochs(conn)?.iter().any(|e| e.epoch > epoch))
 }
 
 /// The first look (takeover design §2.2): for every unverified entry whose look is `Pending`,
@@ -1262,6 +1302,7 @@ fn commit(
             range::store_notes(conn, entry.epoch, record.base, notes)?;
         }
         epochs.retain(|e| !waiting(e));
+        drop_taken_over(conn, &mut epochs, record)?;
         store(conn, &epochs)?;
         note_verified(conn, entry, record.head)?;
         // Every device that verified a key change owes the vault a snapshot under the new key
@@ -1269,6 +1310,46 @@ fn commit(
         state::owe_snapshot(conn, entry.epoch)?;
         Ok(true)
     })
+}
+
+/// A verified takeover (`record` takes over `over..to_epoch`, takeover design §2.3, in the
+/// savepoint of `commit`): every unverified entry of this device for an epoch in that span is
+/// removed, its own unsigned one included, and the epoch is marked as taken over by the record's
+/// `to_epoch` (`state::mark_taken_over`). Left alone: a refuted entry (the device stays in
+/// `keyChangeUnverified`), an epoch this device holds as verified or not at all (it has no entry),
+/// and an entry whose head, as this device holds it (the entry's, else `sync_epochs`'), is above
+/// the record's head or unknown: the record is not a takeover of that change, whatever `over`
+/// says. A version-2 record takes nothing over.
+fn drop_taken_over(
+    conn: &Connection,
+    epochs: &mut Vec<UnverifiedEpoch>,
+    record: &HeadRecord,
+) -> Result<()> {
+    let Some(span) = record.takes_over() else {
+        return Ok(());
+    };
+    let held = state::epochs(conn)?;
+    let mut taken = Vec::new();
+    epochs.retain(|e| {
+        if !span.contains(&e.epoch) || e.refuted {
+            return true;
+        }
+        match e.head.or_else(|| held.get(&e.epoch).copied()) {
+            Some(head) if head <= record.head => {
+                taken.push(e.epoch);
+                false
+            }
+            _ => true,
+        }
+    });
+    for epoch in taken {
+        state::mark_taken_over(conn, epoch, record.to_epoch)?;
+        log::info!(
+            "[SYNC] The start of key epoch {epoch} was taken over by key epoch {}",
+            record.to_epoch
+        );
+    }
+    Ok(())
 }
 
 /// A device that holds a head for an epoch without a range stored for it and whose watermark
@@ -1569,6 +1650,67 @@ mod tests {
         assert!(HeadRecord::decode(&longer).is_err());
         let other = new_sign_seed().expect("seed");
         assert!(back.verify(&sign_pub(&other)).is_err());
+    }
+
+    fn entry_of(
+        epoch: u32,
+        head: Option<u64>,
+        refuted: bool,
+        own_pending: bool,
+    ) -> UnverifiedEpoch {
+        UnverifiedEpoch {
+            epoch,
+            head,
+            rotation: None,
+            by: String::new(),
+            after: 0,
+            scanned: 0,
+            refuted,
+            own_pending,
+            look: Look::Pending,
+        }
+    }
+
+    /// The takeover (`takeover_sample`: `to_epoch` 4, head 13) names epochs 1 to 3. A refused
+    /// entry stays and stays unmarked: a refuted one (1), one whose head is above the record's,
+    /// one with no head known, and any outside the span. The own unsigned entry (2) and one whose
+    /// head is only in `sync_epochs` (3) go and are marked.
+    #[test]
+    fn a_takeover_drops_what_it_may_and_leaves_the_rest() {
+        let conn = crate::services::sync::test_support::migrated();
+        for (epoch, head) in [(1u32, 5u64), (2, 8), (3, 9), (4, 13)] {
+            state::record_epoch(&conn, epoch, head, None, 1).expect("epoch");
+        }
+        let seed = new_sign_seed().expect("seed");
+        let record = takeover_sample(&seed, 1);
+        let mut epochs = vec![
+            entry_of(1, Some(5), true, false),
+            entry_of(2, Some(8), false, true),
+            entry_of(3, None, false, false),
+        ];
+        drop_taken_over(&conn, &mut epochs, &record).expect("dropped");
+        let left: Vec<(u32, bool)> = epochs.iter().map(|e| (e.epoch, e.refuted)).collect();
+        assert_eq!(left, vec![(1, true)], "the refuted one stays");
+        assert_eq!(state::taken_over_by(&conn, 1).expect("mark"), None);
+        assert_eq!(state::taken_over_by(&conn, 2).expect("mark"), Some(4));
+        assert_eq!(state::taken_over_by(&conn, 3).expect("mark"), Some(4));
+
+        // A head above the record's, an unknown head and an epoch outside the span stay.
+        let conn = crate::services::sync::test_support::migrated();
+        state::record_epoch(&conn, 1, 40, None, 1).expect("epoch");
+        let mut epochs = vec![
+            entry_of(1, Some(40), false, false),
+            entry_of(2, None, false, false),
+            entry_of(4, Some(13), false, false),
+        ];
+        drop_taken_over(&conn, &mut epochs, &record).expect("dropped");
+        assert_eq!(epochs.len(), 3);
+        assert_eq!(state::taken_over_by(&conn, 1).expect("mark"), None);
+
+        // A version-2 record takes nothing over.
+        let mut epochs = vec![entry_of(2, Some(8), false, true)];
+        drop_taken_over(&conn, &mut epochs, &sample(&seed)).expect("dropped");
+        assert_eq!(epochs.len(), 1);
     }
 
     #[test]

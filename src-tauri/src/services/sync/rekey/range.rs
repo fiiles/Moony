@@ -219,16 +219,24 @@ pub fn range_verdict(
 /// known: no base stored on the way, the chain ends unmarked, or it is longer than the number of
 /// epochs (a mark that points back on itself is corrupt, never a loop).
 pub fn effective_base(conn: &Connection, epoch: u32) -> Result<Option<u64>> {
-    let bound = state::epochs(conn)?.len();
     let mut at = epoch;
-    for _ in 0..=bound {
+    // The number of epochs bounds a chain of marks; it is read only when a mark is followed.
+    let mut bound: Option<usize> = None;
+    for hop in 0usize.. {
         if let Some(base) = base_of(conn, at)? {
             return Ok(Some(base));
         }
-        match state::taken_over_by(conn, at)? {
-            Some(by) => at = by,
-            None => return Ok(None),
+        let Some(by) = state::taken_over_by(conn, at)? else {
+            return Ok(None);
+        };
+        let limit = match bound {
+            Some(limit) => limit,
+            None => *bound.insert(state::epochs(conn)?.len()),
+        };
+        if hop >= limit {
+            return Ok(None);
         }
+        at = by;
     }
     Ok(None)
 }
@@ -540,6 +548,12 @@ mod tests {
         state::record_epoch(&waiting, 2, 20, None, 3).expect("epoch 2");
         state::mark_taken_over(&waiting, 1, 2).expect("mark");
         assert!(must_follow_directly(&waiting, 9).expect("unknown"));
+        assert_eq!(effective_base(&waiting, 1).expect("base"), None);
+        // The taker's base, once it has one, is the marked epoch's: a position above it is free
+        // (were the mark ignored, the marked epoch's own unknown base would still hold it).
+        store_notes(&waiting, 2, 3, &[]).expect("range 2");
+        assert_eq!(effective_base(&waiting, 1).expect("base"), Some(3));
+        assert!(!must_follow_directly(&waiting, 9).expect("above the taker's base"));
     }
 
     #[test]

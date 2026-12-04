@@ -252,7 +252,7 @@ export default function AuthPage() {
 
   if (wizardActive) {
     const screen = firstRunScreen({
-      desktop: DEMO_AVAILABLE,
+      demoAvailable: DEMO_AVAILABLE,
       introDone,
       demoExists: storedDemo?.exists === true,
       wizardEntry,

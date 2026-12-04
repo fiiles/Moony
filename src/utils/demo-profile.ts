@@ -21,8 +21,8 @@ export interface WizardEntry {
 }
 
 export interface FirstRunInput {
-  /** The desktop shell; the phone keeps today's intro → wizard and has no demo. */
-  desktop: boolean;
+  /** The demo can be offered (`DEMO_AVAILABLE`); false keeps the old intro → wizard. */
+  demoAvailable: boolean;
   /** The brand intro ran (or was skipped) in this visit of the auth page. */
   introDone: boolean;
   /** A demo is stored: a returning person, who starts on the choice screen without the intro. */
@@ -34,18 +34,19 @@ export interface FirstRunInput {
 /**
  * The screen to show while no real profile exists.
  *
- * - Phone: the intro, then the wizard (no choice, no demo).
- * - Desktop: an entered wizard wins (entered from the demo it skips the intro); otherwise the
- *   intro plays once for a new person and the choice screen follows. A person with a stored demo
- *   (the next launch, or right after leaving the demo) starts on the choice screen.
+ * - Demo not available: the intro, then the wizard (no choice, no demo).
+ * - Demo available (desktop and phone): an entered wizard wins (entered from the demo it skips the
+ *   intro); otherwise the intro plays once for a new person and the choice screen follows. A
+ *   person with a stored demo (the next launch, or right after leaving the demo) starts on the
+ *   choice screen.
  */
 export function firstRunScreen({
-  desktop,
+  demoAvailable,
   introDone,
   demoExists,
   wizardEntry,
 }: FirstRunInput): FirstRunScreen {
-  if (!desktop) return introDone ? 'wizard' : 'intro';
+  if (!demoAvailable) return introDone ? 'wizard' : 'intro';
   if (wizardEntry) return 'wizard';
   return introDone || demoExists ? 'choice' : 'intro';
 }

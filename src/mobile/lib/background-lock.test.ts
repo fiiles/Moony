@@ -110,6 +110,19 @@ describe('nextBootLock', () => {
     ).toBe('done');
   });
 
+  it('owes no lock when the first answer is the open demo (a restored webview keeps the demo)', () => {
+    expect(nextBootLock('checking', 'unlocked', true, true)).toBe('done');
+    expect(nextBootLock('checking', 'unlocked', false, true)).toBe('done');
+  });
+
+  it('still waits while the provider asks, demo or not', () => {
+    expect(nextBootLock('checking', 'locked', true, true)).toBe('checking');
+  });
+
+  it('drops an owed lock once the open profile turns out to be the demo', () => {
+    expect(nextBootLock('due', 'unlocked', false, true)).toBe('done');
+  });
+
   it('never locks an unlock that happened in this page session', () => {
     // A cold start: locked, then the person unlocks (with the profile loading, then loaded).
     expect(

@@ -428,6 +428,7 @@
   },
   "import": {
     "title": "Kontoauszug importieren",
+    "demoNote": "Sie importieren in die Demo. Das wird nicht in Ihr eigenes Profil übernommen.",
     "intoAccount": "In {{account}}",
     "fromShare": "Geteilt",
     "reads": "Unterstützt: {{formats}}.",

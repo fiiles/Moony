@@ -399,6 +399,7 @@
   },
   "import": {
     "title": "明細をインポート",
+    "demoNote": "デモにインポートしています。ご自身のプロファイルには引き継がれません。",
     "intoAccount": "{{account}}へ",
     "fromShare": "共有から",
     "reads": "対応形式：{{formats}}。",

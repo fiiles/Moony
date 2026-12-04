@@ -428,6 +428,7 @@
   },
   "import": {
     "title": "Importer kontoutskrift",
+    "demoNote": "Du importerer til demoen. Det blir ikke med over til din egen profil.",
     "intoAccount": "Til {{account}}",
     "fromShare": "Delt",
     "reads": "Støttet: {{formats}}.",

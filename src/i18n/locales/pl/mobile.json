@@ -486,6 +486,7 @@
   },
   "import": {
     "title": "Importuj wyciąg",
+    "demoNote": "Importujesz do wersji demo. Nie zostanie to przeniesione do Twojego profilu.",
     "intoAccount": "Do konta {{account}}",
     "fromShare": "Z udostępnienia",
     "reads": "Obsługiwane: {{formats}}.",

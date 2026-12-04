@@ -399,6 +399,7 @@
   },
   "import": {
     "title": "导入账单",
+    "demoNote": "你正在向演示导入。这些内容不会转入你自己的资料。",
     "intoAccount": "导入到 {{account}}",
     "fromShare": "来自分享",
     "reads": "支持：{{formats}}。",

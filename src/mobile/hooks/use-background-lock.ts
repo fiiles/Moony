@@ -45,11 +45,15 @@ function sessionStore(): Storage | null {
  * - While locked it does nothing, so the Face ID prompt of the lock screen (which deactivates the
  *   app) can never feed another lock.
  *
+ * The open demo is never locked: it has no password, and a lock would end it (ADR 0037).
+ *
  * The lock screen prompts for Face ID itself once it is visible (`Lock.tsx`).
  */
 export function useBackgroundLock(): { covered: boolean } {
-  const { appStatus, isLoading, lockMutation } = useAuth();
+  const { appStatus, isLoading, isDemo, lockMutation } = useAuth();
   const { mutate: lock } = lockMutation;
+  // The open demo is never locked, so it is not guarded either
+  const guarded = appStatus === 'unlocked' && !isDemo;
   const unlocked = appStatus === 'unlocked';
   const hiddenAt = useRef<number | null>(null);
   // Away: from "hidden" until the decision on the way back.
@@ -59,7 +63,7 @@ export function useBackgroundLock(): { covered: boolean } {
   const bootLockSent = useRef(false);
 
   // Bookkeeping during render, so the cover never lags a frame behind the status.
-  const nextBoot = nextBootLock(bootLock, appStatus, isLoading);
+  const nextBoot = nextBootLock(bootLock, appStatus, isLoading, isDemo);
   if (nextBoot !== bootLock) setBootLock(nextBoot);
   // Locked: the lock page replaces the cover, and the next unlock starts without one.
   if (away && !unlocked) setAway(false);
@@ -80,7 +84,7 @@ export function useBackgroundLock(): { covered: boolean } {
   }, [bootLock, lock]);
 
   useEffect(() => {
-    if (!unlocked) return;
+    if (!guarded) return;
     const session = sessionStore();
     // A stamp left by the page this one replaced: the lock at start already covers a restored
     // webview, and after a locked start the stamp is stale.
@@ -116,7 +120,7 @@ export function useBackgroundLock(): { covered: boolean } {
       hiddenAt.current = null;
       clearHiddenAt(session);
     };
-  }, [unlocked, lock]);
+  }, [guarded, lock]);
 
-  return { covered: showsLockCover({ unlocked, hidden: away, bootLock }) };
+  return { covered: showsLockCover({ unlocked: guarded, hidden: away, bootLock }) };
 }

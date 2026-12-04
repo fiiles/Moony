@@ -457,6 +457,7 @@
   },
   "import": {
     "title": "Import výpisu",
+    "demoNote": "Importujete do ukázky. Do vlastního profilu se nepřenese.",
     "intoAccount": "Do účtu {{account}}",
     "fromShare": "Ze sdílení",
     "reads": "Umím číst: {{formats}}.",

@@ -457,6 +457,7 @@
   },
   "import": {
     "title": "Importar extracto",
+    "demoNote": "Estás importando en la demo. No pasará a tu propio perfil.",
     "intoAccount": "A {{account}}",
     "fromShare": "Compartido",
     "reads": "Compatible: {{formats}}.",

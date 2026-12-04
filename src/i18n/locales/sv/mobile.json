@@ -428,6 +428,7 @@
   },
   "import": {
     "title": "Importera kontoutdrag",
+    "demoNote": "Du importerar till demon. Det följer inte med till din egen profil.",
     "intoAccount": "Till {{account}}",
     "fromShare": "Delad",
     "reads": "Stöds: {{formats}}.",

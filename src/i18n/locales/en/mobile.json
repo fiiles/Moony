@@ -428,6 +428,7 @@
   },
   "import": {
     "title": "Import statement",
+    "demoNote": "You are importing into the demo. It will not carry over to your own profile.",
     "intoAccount": "Into {{account}}",
     "fromShare": "From sharing",
     "reads": "Supported: {{formats}}.",

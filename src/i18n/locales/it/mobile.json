@@ -457,6 +457,7 @@
   },
   "import": {
     "title": "Importa estratto conto",
+    "demoNote": "Stai importando nella demo. Non verrà trasferito nel tuo profilo.",
     "intoAccount": "Nel conto {{account}}",
     "fromShare": "Condiviso",
     "reads": "Supportato: {{formats}}.",

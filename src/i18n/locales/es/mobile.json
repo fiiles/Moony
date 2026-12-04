@@ -898,6 +898,9 @@
     "osBackupNoteSyncAndroid": "El perfil no se guarda en la copia de seguridad del propio teléfono (Google u ordenador). Fuera de este teléfono, tus datos, una vez sincronizados, están en el servidor de sincronización y en tus otros dispositivos, y en cualquier copia de seguridad de Moony que guardes tú."
   },
   "firstRun": {
+    "choice": {
+      "ownText": "Una base de datos cifrada en este teléfono que solo abre tu contraseña. El asistente lleva unos tres minutos."
+    },
     "privacyLead": "Moony guarda todo en una base de datos cifrada en este teléfono. Sin nube y sin cuenta con nosotros.",
     "points": {
       "encryption": {

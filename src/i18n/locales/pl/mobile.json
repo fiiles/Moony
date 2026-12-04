@@ -946,6 +946,9 @@
     "osBackupNoteSyncAndroid": "Profil nie jest zapisywany w kopii zapasowej telefonu (Google ani komputer). Poza tym telefonem twoje dane, gdy tylko się zsynchronizują, są na serwerze synchronizacji i na innych urządzeniach, a także w każdej kopii Moony, którą zapiszesz sam."
   },
   "firstRun": {
+    "choice": {
+      "ownText": "Zaszyfrowana baza danych na tym telefonie, którą otwiera tylko Twoje hasło. Kreator zajmuje około trzech minut."
+    },
     "privacyLead": "Moony przechowuje wszystko w zaszyfrowanej bazie danych na tym telefonie. Bez chmury, bez konta u nas.",
     "points": {
       "encryption": {

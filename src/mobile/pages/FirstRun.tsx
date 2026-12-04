@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { MoonMark } from '@/components/common/MoonMark';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
+import { NavTextButton } from '@/mobile/shell/NavBar';
 import { StepProgress } from '@/mobile/components/StepProgress';
 import { useFirstRun } from '@/mobile/hooks/use-first-run';
 import { stepIndex, type FirstRunExit, type FirstRunStep } from '@/mobile/lib/first-run';
@@ -24,6 +25,15 @@ import { FirstAccountStep } from '@/mobile/pages/first-run/FirstAccountStep';
 import { PrivacyStep } from '@/mobile/pages/first-run/PrivacyStep';
 import { RecoveryStep } from '@/mobile/pages/first-run/RecoveryStep';
 
+/** The way back from the first step: to the choice screen, or to the demo the wizard was entered from. */
+export interface FirstRunBack {
+  label: string;
+  onBack: () => void;
+  pending?: boolean;
+  /** One sentence under the control ("Ukázková data se do vašeho profilu nepřenesou…"). */
+  note?: string;
+}
+
 interface FirstRunProps {
   /** The UI language (the country names follow it; it is saved with the profile). */
   language: string;
@@ -32,15 +42,19 @@ interface FirstRunProps {
    * Synchronizace (`sync`: "Nastavit synchronizaci" on the last step).
    */
   onFinished: (to: FirstRunExit) => void;
+  /** Where the run starts (`join` skips Soukromí); set when entered from the choice screen. */
+  entryPath?: 'new' | 'join';
+  /** The control above the first step, when the run was entered from the choice or the demo. */
+  back?: FirstRunBack;
 }
 
-export function FirstRun({ language, onFinished }: FirstRunProps) {
+export function FirstRun({ language, onFinished, entryPath, back }: FirstRunProps) {
   const { t } = useTranslation('auth');
   const { t: tm } = useTranslation('mobile');
   const { recoveryKey } = useAuth();
   // With sync built in the last step leads with sync: "Ochrana dat", not "Záloha"
   const syncFeature = useDeviceSyncFeature();
-  const flow = useFirstRun({ language, onFinished });
+  const flow = useFirstRun({ language, onFinished, entryPath });
   const { step } = flow;
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -68,6 +82,17 @@ export function FirstRun({ language, onFinished }: FirstRunProps) {
     >
       {/* The top 44 pt belong to the language menu that `Lock.tsx` floats over the first run */}
       <div className="mx-auto w-full max-w-[480px] px-5 pb-[calc(2rem+var(--safe-bottom))] pt-[calc(var(--safe-top)+3.5rem)]">
+        {back && step === 'privacy' && (
+          <div className="-mt-2 mb-4">
+            <NavTextButton
+              label={back.label}
+              onClick={back.onBack}
+              disabled={back.pending}
+              chevron
+            />
+            {back.note && <p className="mx-1 mt-1 text-m-sub text-ink-3">{back.note}</p>}
+          </div>
+        )}
         <div className="mb-6 flex items-center gap-[11px]">
           <MoonMark />
           <div>

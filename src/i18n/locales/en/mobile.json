@@ -850,6 +850,9 @@
     "osBackupNoteSyncAndroid": "The profile is not saved in the phone's own backup (Google or a computer). Outside this phone, your data is on the sync server and your other devices once it has synced, and in any Moony backup you save yourself."
   },
   "firstRun": {
+    "choice": {
+      "ownText": "An encrypted database on this phone that only your password opens. The guide takes about three minutes."
+    },
     "privacyLead": "Moony stores everything in an encrypted database on this phone. No cloud, no account with us.",
     "points": {
       "encryption": {

@@ -75,9 +75,12 @@ const STEPS_THAT_JUST_CONTINUE: readonly FirstRunStep[] = ['privacy', 'biometric
 export function useFirstRun({
   language,
   onFinished,
+  entryPath,
 }: {
   language: string;
   onFinished: (to: FirstRunExit) => void;
+  /** Where the run starts: `join` opens on the account step (entered from the choice screen). */
+  entryPath?: 'new' | 'join';
 }) {
   const { t } = useTranslation('auth');
   const { t: tc } = useTranslation('common');
@@ -88,8 +91,8 @@ export function useFirstRun({
   const { createAccount } = useBankAccountMutations();
 
   const systemRegion = useMemo(() => regionFromLocale(navigator.language), []);
-  const [step, setStep] = useState<FirstRunStep>('privacy');
-  const [path, setPath] = useState<OnboardingPath>('new');
+  const [step, setStep] = useState<FirstRunStep>(entryPath === 'join' ? 'account' : 'privacy');
+  const [path, setPath] = useState<OnboardingPath>(entryPath ?? 'new');
   /**
    * Join path: the device password typed on the account step, kept in memory only for Připojení
    * (a scanned pairing starts with it, a Kit join sends it) and dropped when that step ends.

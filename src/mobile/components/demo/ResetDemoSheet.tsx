@@ -12,9 +12,12 @@ import { Sheet } from '@/mobile/components/Sheet';
 export function ResetDemoSheet({
   open,
   onOpenChange,
+  onDone,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called after a successful reset, e.g. to close a sheet this one was opened from. */
+  onDone?: () => void;
 }) {
   const { t } = useTranslation('common');
   const { resetDemoMutation } = useAuth();
@@ -42,7 +45,10 @@ export function ResetDemoSheet({
             loading={pending}
             className="h-auto min-h-12 flex-1 whitespace-normal rounded-[10px] py-2 text-center text-m-row"
             onClick={() =>
-              resetDemoMutation.mutate(undefined, { onSettled: () => onOpenChange(false) })
+              resetDemoMutation.mutate(undefined, {
+                onSettled: () => onOpenChange(false),
+                onSuccess: () => onDone?.(),
+              })
             }
           >
             {t('demo.reset.confirm')}

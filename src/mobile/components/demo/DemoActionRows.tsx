@@ -40,7 +40,10 @@ export function DemoActionRows({
         icon={RotateCcw}
         title={t('demo.reset.title')}
         sub={ts('demo.resetHint')}
-        onClick={onReset}
+        onClick={() => {
+          if (closeDemoMutation.isPending) return;
+          onReset();
+        }}
       />
       <SettingsRow
         icon={LogOut}

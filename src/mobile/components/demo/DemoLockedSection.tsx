@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { DEMO_OUTLINE } from '@/components/common/DemoMark';
 import { useAuth } from '@/hooks/use-auth';
+import { cn } from '@/lib/utils';
 import { SectionPage } from '@/mobile/components/SectionPage';
 import type { SettingsSection } from '@/mobile/shell/routes';
 
@@ -41,7 +43,7 @@ export function DemoLockedSection({ section }: { section: SettingsSection }) {
     <SectionPage title={title}>
       <section
         data-testid="mobile-demo-locked"
-        className="mb-3.5 rounded-[15px] border border-dashed border-line-hover px-4 py-5 text-center"
+        className={cn('mb-3.5 rounded-[15px] px-4 py-5 text-center', DEMO_OUTLINE)}
       >
         <h2 className="m-0 text-m-row font-600 text-ink">
           {ts('demo.locked.title', { section: title })}

@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { MoonMark } from '@/components/common/MoonMark';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
-import { NavTextButton } from '@/mobile/shell/NavBar';
+import { ChevronLeft } from 'lucide-react';
 import { StepProgress } from '@/mobile/components/StepProgress';
 import { useFirstRun } from '@/mobile/hooks/use-first-run';
 import { stepIndex, type FirstRunExit, type FirstRunStep } from '@/mobile/lib/first-run';
@@ -84,12 +84,15 @@ export function FirstRun({ language, onFinished, entryPath, back }: FirstRunProp
       <div className="mx-auto w-full max-w-[480px] px-5 pb-[calc(2rem+var(--safe-bottom))] pt-[calc(var(--safe-top)+3.5rem)]">
         {back && step === 'privacy' && (
           <div className="-mt-2 mb-4">
-            <NavTextButton
-              label={back.label}
+            <button
+              type="button"
               onClick={back.onBack}
               disabled={back.pending}
-              chevron
-            />
+              className="inline-flex min-h-11 items-center gap-0.5 rounded-[12px] py-1 pl-1 pr-2 text-left text-m-row text-ink [-webkit-touch-callout:none] active:bg-well-2 disabled:pointer-events-none disabled:opacity-45"
+            >
+              <ChevronLeft className="size-6 shrink-0" strokeWidth={1.75} aria-hidden />
+              <span>{back.label}</span>
+            </button>
             {back.note && <p className="mx-1 mt-1 text-m-sub text-ink-3">{back.note}</p>}
           </div>
         )}

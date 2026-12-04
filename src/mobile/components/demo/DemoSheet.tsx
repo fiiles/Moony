@@ -28,7 +28,11 @@ export function DemoSheet({
           onBeforeLeave={() => onOpenChange(false)}
         />
       </Sheet>
-      <ResetDemoSheet open={resetOpen} onOpenChange={setResetOpen} />
+      <ResetDemoSheet
+        open={resetOpen}
+        onOpenChange={setResetOpen}
+        onDone={() => onOpenChange(false)}
+      />
     </>
   );
 }

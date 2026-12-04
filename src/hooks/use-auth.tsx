@@ -108,7 +108,7 @@ type AuthContextType = {
   isDemo: boolean;
   /** The stored demo while no real profile exists; null with a real profile. */
   storedDemo: StoredDemo | null;
-  /** How the first-run wizard was entered (desktop); null while it is not shown. */
+  /** How the first-run wizard was entered; null while it is not shown. */
   wizardEntry: WizardEntry | null;
   enterWizard: (entry: WizardEntry) => void;
   leaveWizard: () => void;

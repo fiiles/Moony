@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Check, RefreshCw } from 'lucide-react';
 import type { BackupInspection } from '@shared/schema';
 import { Button } from '@/components/ui/button';
-import { DemoAvatar } from '@/components/common/DemoMark';
+import { DemoAvatar, DEMO_OUTLINE } from '@/components/common/DemoMark';
 import { MoonMark } from '@/components/common/MoonMark';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
@@ -20,7 +20,7 @@ const DEMO_POINTS = ['content', 'change', 'separate', 'prices'] as const;
 
 const card = 'mb-4 rounded-[15px] border border-line bg-paper p-4 shadow-e1';
 /** The sample's card: the dashed outline means "sample, not yours" (design system README). */
-const demoCard = 'mb-4 rounded-[15px] border border-dashed border-line-hover p-4';
+const demoCard = cn('mb-4 rounded-[15px] p-4', DEMO_OUTLINE);
 
 /**
  * The phone's first-run choice (ADR 0037, spec 2026-12-04 §1): between the brand intro and the
@@ -88,7 +88,7 @@ export function ChoiceScreen({ language }: { language: string }) {
         {/* Own profile: the primary path */}
         <section className={card} data-testid="mobile-choice-own">
           <h2 className="m-0 mb-1.5 text-m-section text-ink">{t('firstRun.own.title')}</h2>
-          <p className="m-0 mb-3 text-m-body text-ink-3">{tm('firstRun.choice.ownText')}</p>
+          <p className="m-0 mb-3 text-m-lead text-ink-3">{tm('firstRun.choice.ownText')}</p>
           <Points items={ownPoints} />
           <Button
             className={primaryButton}
@@ -104,7 +104,7 @@ export function ChoiceScreen({ language }: { language: string }) {
           <h2 className="m-0 mb-1.5 text-m-section text-ink">
             {returning ? t('firstRun.demo.continueTitle') : t('firstRun.demo.title')}
           </h2>
-          <p className="m-0 mb-3 text-m-body text-ink-3">
+          <p className="m-0 mb-3 text-m-lead text-ink-3">
             {returning ? lastOpened : t('firstRun.demo.text')}
           </p>
           <div className="mb-3 flex items-center gap-2.5 rounded-r3 bg-well px-3 py-[11px]">
@@ -121,6 +121,7 @@ export function ChoiceScreen({ language }: { language: string }) {
             variant="outline"
             className={primaryButton}
             disabled={busy || restoring}
+            loading={opening}
             onClick={() => openDemoMutation.mutate(language)}
           >
             {opening && <RefreshCw aria-hidden />}

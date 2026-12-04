@@ -181,7 +181,7 @@ export default function Lock() {
     )
       return;
     left.current = true;
-    if (isDemo) setLocation(routes.overview);
+    if (isDemo) setLocation(routes.overview, { replace: true });
     else leaveLock(setLocation);
   }, [user, appStatus, setLocation, recoveryKey, wizardActive, isDemo]);
 
@@ -224,7 +224,9 @@ export default function Lock() {
             onFinished={(to) => {
               setWizardDone(true);
               leaveWizard();
-              setLocation(to === 'sync' ? settingsPath('sync') : routes.overview);
+              setLocation(to === 'sync' ? settingsPath('sync') : routes.overview, {
+                replace: true,
+              });
             }}
           />
         ) : screen === 'choice' ? (

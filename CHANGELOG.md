@@ -9,7 +9,7 @@ All notable changes to Moony are documented in this file. The format follows
 ### Added
 
 - **Demo profile on iPhone and Android.** The phone's first run now offers the same demo household
-  as the desktop. The demo is marked by a dashed "Ukázka" pill and an Overview card, can be reset
+  as the desktop. The demo is marked by a dashed "Sample" pill and an Overview card, can be reset
   or exited from either, and never locks or notifies; Settings pages that need a real profile say
   so. Creating your own profile removes it.
 

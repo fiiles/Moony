@@ -399,6 +399,7 @@
   },
   "import": {
     "title": "导入账单",
+    "demoNote": "你正在向演示导入。这些内容不会转入你自己的资料。",
     "intoAccount": "导入到 {{account}}",
     "fromShare": "来自分享",
     "reads": "支持：{{formats}}。",
@@ -802,6 +803,9 @@
     "osBackupNoteSyncAndroid": "配置文件不会保存到手机自带的备份中（Google 或电脑）。在这部手机之外，已同步的数据存放在同步服务器和您的其他设备上，以及您自己保存的 Moony 备份中。"
   },
   "firstRun": {
+    "choice": {
+      "ownText": "一个位于这部手机上的加密数据库，只有您的密码能打开。向导大约需要三分钟。"
+    },
     "privacyLead": "Moony 将所有内容存放在这部手机上的加密数据库中。没有云端，也无需在我们这里注册账户。",
     "points": {
       "encryption": {

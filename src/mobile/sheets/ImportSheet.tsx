@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import type { CsvPreviewRow, InsertBankAccount } from '@shared/schema';
 import { BankAccountFormDialog } from '@/components/bank-accounts/BankAccountFormDialog';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/use-auth';
 import { useBankAccountMutations } from '@/hooks/use-bank-account-mutations';
 import { useCategories } from '@/hooks/use-categories';
 import { useFormat } from '@/lib/use-format';
@@ -19,6 +21,7 @@ import {
   StatementBody,
   UnreadableBody,
 } from '@/mobile/components/import/StageBodies';
+import { InlineAlert } from '@/mobile/components/InlineAlert';
 import { Sheet } from '@/mobile/components/Sheet';
 import { useImportFlow } from '@/mobile/hooks/use-import-flow';
 import { leaveAfterSheet } from '@/mobile/hooks/use-leave-after-sheet';
@@ -51,6 +54,7 @@ export function ImportSheet({ request, open, onOpenChange }: ImportSheetProps) {
   const { t: tb } = useTranslation('bank_accounts');
   const { t: tc } = useTranslation('common');
   const fmt = useFormat();
+  const { isDemo } = useAuth();
   const [, setLocation] = useLocation();
   const flow = useImportFlow(request, open);
   const { categories } = useCategories();
@@ -265,6 +269,11 @@ export function ImportSheet({ request, open, onOpenChange }: ImportSheetProps) {
         footer={footer}
         full
       >
+        {isDemo && (
+          <InlineAlert icon={Info} muted>
+            {t('import.demoNote')}
+          </InlineAlert>
+        )}
         {stage === 'pick' && <PickBody guide={flow.accountGuide} />}
         {stage === 'reading' && <ReadingBody fileName={flow.fileName} />}
         {stage === 'unreadable' && flow.unreadable && (

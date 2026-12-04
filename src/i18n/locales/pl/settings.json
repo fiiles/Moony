@@ -299,7 +299,9 @@
       "security": "Przykład nie ma hasła ani blokady. Hasło, automatyczną blokadę i odblokowanie odciskiem palca ustawisz we własnym profilu.",
       "data": "Przykład nie wymaga kopii zapasowych, w każdej chwili przywrócisz go do stanu początkowego. Kopie zapasowe i przywracanie należą do własnego profilu.",
       "sync": "Zmyślone dane nie są synchronizowane między urządzeniami. Synchronizację włączysz we własnym profilu.",
-      "integrations": "Lokalny serwer MCP jest w przykładzie wyłączony, aby asystent nie traktował zmyślonych liczb jak Twoich."
+      "integrations": "Lokalny serwer MCP jest w przykładzie wyłączony, aby asystent nie traktował zmyślonych liczb jak Twoich.",
+      "securityPhone": "Przykład nie ma hasła ani blokady. Hasło, blokadę i odblokowanie biometryczne ustawisz we własnym profilu.",
+      "notifications": "Zmyślone terminy nigdy nie trafią na Twój telefon. Powiadomienia włączysz we własnym profilu."
     }
   }
 }

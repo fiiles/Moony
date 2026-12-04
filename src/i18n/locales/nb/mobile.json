@@ -428,6 +428,7 @@
   },
   "import": {
     "title": "Importer kontoutskrift",
+    "demoNote": "Du importerer til demoen. Det blir ikke med over til din egen profil.",
     "intoAccount": "Til {{account}}",
     "fromShare": "Delt",
     "reads": "Støttet: {{formats}}.",
@@ -850,6 +851,9 @@
     "osBackupNoteSyncAndroid": "Profilen lagres ikke i telefonens egen sikkerhetskopi (Google eller en datamaskin). Utenfor denne telefonen ligger dataene dine, så snart de er synkronisert, på synkroniseringsserveren og på de andre enhetene dine, og i alle Moony-sikkerhetskopier du lagrer selv."
   },
   "firstRun": {
+    "choice": {
+      "ownText": "En kryptert database på denne telefonen som bare passordet ditt åpner. Veiviseren tar omtrent tre minutter."
+    },
     "privacyLead": "Moony lagrer alt i en kryptert database på denne telefonen. Ingen sky, ingen konto hos oss.",
     "points": {
       "encryption": {

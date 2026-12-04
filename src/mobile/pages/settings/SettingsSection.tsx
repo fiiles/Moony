@@ -1,4 +1,7 @@
 import { Redirect, useParams } from 'wouter';
+import { useAuth } from '@/hooks/use-auth';
+import { DemoLockedSection } from '@/mobile/components/demo/DemoLockedSection';
+import { isDemoLockedSection } from '@/mobile/lib/demo';
 import { isSettingsSection, routes } from '@/mobile/shell/routes';
 import CategoriesSection from './CategoriesSection';
 import CategorizationSection from './CategorizationSection';
@@ -17,7 +20,10 @@ import TrackingSection from './TrackingSection';
  */
 export default function SettingsSection() {
   const { section } = useParams<{ section: string }>();
+  const { isDemo } = useAuth();
   if (!isSettingsSection(section)) return <Redirect to={routes.settings} />;
+  // The sample has no password, backups, sync or notifications: these pages explain why
+  if (isDemo && isDemoLockedSection(section)) return <DemoLockedSection section={section} />;
 
   switch (section) {
     case 'profile':

@@ -428,6 +428,7 @@
   },
   "import": {
     "title": "Importera kontoutdrag",
+    "demoNote": "Du importerar till demon. Det följer inte med till din egen profil.",
     "intoAccount": "Till {{account}}",
     "fromShare": "Delad",
     "reads": "Stöds: {{formats}}.",
@@ -850,6 +851,9 @@
     "osBackupNoteSyncAndroid": "Profilen sparas inte i telefonens egen säkerhetskopia (Google eller en dator). Utanför den här telefonen finns dina data, så snart de har synkroniserats, på synkroniseringsservern och på dina andra enheter samt i varje Moony-säkerhetskopia som du sparar själv."
   },
   "firstRun": {
+    "choice": {
+      "ownText": "En krypterad databas på den här telefonen som bara ditt lösenord öppnar. Guiden tar ungefär tre minuter."
+    },
     "privacyLead": "Moony lagrar allt i en krypterad databas på den här telefonen. Inget moln, inget konto hos oss.",
     "points": {
       "encryption": {

@@ -295,7 +295,9 @@
       "security": "El ejemplo no tiene contraseña ni bloqueo. La contraseña, el bloqueo automático y el desbloqueo con huella se configuran en tu propio perfil.",
       "data": "El ejemplo no necesita copias de seguridad: puedes devolverlo a su estado original en cualquier momento. Las copias y la restauración son parte de tu propio perfil.",
       "sync": "Los datos inventados no se sincronizan entre dispositivos. La sincronización se activa en tu propio perfil.",
-      "integrations": "El servidor MCP local está desactivado en el ejemplo para que ningún asistente tome cifras inventadas por las tuyas."
+      "integrations": "El servidor MCP local está desactivado en el ejemplo para que ningún asistente tome cifras inventadas por las tuyas.",
+      "securityPhone": "El ejemplo no tiene contraseña ni bloqueo. La contraseña, el bloqueo y el desbloqueo biométrico se configuran en tu propio perfil.",
+      "notifications": "Los plazos inventados nunca llegan a tu teléfono. Las notificaciones se activan en tu propio perfil."
     }
   }
 }

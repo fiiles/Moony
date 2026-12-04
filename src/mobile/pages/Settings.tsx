@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getVersion } from '@tauri-apps/api/app';
 import { useTranslation } from 'react-i18next';
@@ -36,12 +36,15 @@ import { useFormat } from '@/lib/use-format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { deviceStorage } from '@/utils/device-storage';
 import { kindsOf, visibleMilestoneGroups } from '@/utils/milestones';
+import { DemoActionRows } from '@/mobile/components/demo/DemoActionRows';
+import { ResetDemoSheet } from '@/mobile/components/demo/ResetDemoSheet';
 import { EntityRows } from '@/mobile/components/EntityRow';
 import { SettingsRow } from '@/mobile/components/SettingsRow';
 import { useBack } from '@/mobile/hooks/use-back';
 import { useCategorizationRules } from '@/mobile/hooks/use-categorization-rules';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
 import { useNotificationPermission } from '@/mobile/hooks/use-notification-permission';
+import { isDemoLockedSection } from '@/mobile/lib/demo';
 import { readBackgroundLockMinutes } from '@/mobile/lib/background-lock';
 import { BIOMETRIC_STATUS_KEY } from '@/lib/biometrics';
 import { clearQuietLock, requestQuietLock } from '@/mobile/lib/quiet-lock';
@@ -53,7 +56,7 @@ import {
   securitySummary,
 } from '@/mobile/lib/settings-summary';
 import { NavTextButton } from '@/mobile/shell/NavBar';
-import { routes, settingsPath } from '@/mobile/shell/routes';
+import { routes, settingsPath, type SettingsSection } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
 import { AppearanceSheet } from '@/mobile/sheets/AppearanceSheet';
 import { CurrencyPickerSheet } from '@/mobile/sheets/CurrencyPickerSheet';
@@ -117,7 +120,8 @@ export default function Settings() {
   const { t: ts } = useTranslation('settings');
   const { t: tsync } = useTranslation('deviceSync');
   const list = useListText();
-  const { user, lockMutation } = useAuth();
+  const { user, lockMutation, isDemo } = useAuth();
+  const [resetOpen, setResetOpen] = useState(false);
   const { language } = useLanguage();
   const { preference } = useTheme();
   const { currencyCode } = useCurrency();
@@ -195,12 +199,17 @@ export default function Settings() {
           : 'notifications.permission.notGranted'
       );
 
+  // In the sample the pages that need a real profile keep their place and say so
+  const lockedSub = ts('sections.description.lockedInDemo');
+  const demoSub = (section: SettingsSection, sub: ReactNode) =>
+    isDemo && isDemoLockedSection(section) ? lockedSub : sub;
+
   const reminderGroups = visibleMilestoneGroups(syncFeature);
   const backupRow = (
     <SettingsRow
       icon={Upload}
       title={t('settings.rows.backup')}
-      sub={backupSub}
+      sub={demoSub('backup', backupSub)}
       href={settingsPath('backup')}
     />
   );
@@ -251,17 +260,27 @@ export default function Settings() {
       <div className="mx-0.5 mb-4 mt-1 flex items-center gap-3">
         <span
           aria-hidden
-          className="inline-flex size-[42px] flex-none items-center justify-center rounded-full bg-well-2 text-m-row font-bold text-ink-2 shadow-[inset_0_0_0_1px_var(--line)]"
+          className={`inline-flex size-[42px] flex-none items-center justify-center rounded-full text-m-row font-bold text-ink-2 ${
+            isDemo
+              ? 'border border-dashed border-ink-5 bg-transparent shadow-none'
+              : 'bg-well-2 shadow-[inset_0_0_0_1px_var(--line)]'
+          }`}
         >
           {avatar}
         </span>
         <div className="min-w-0">
           <p className="m-0 truncate text-m-title text-ink">{fullName}</p>
-          {user?.email && (
-            <p className="m-0 mt-0.5 truncate text-m-lead text-ink-3">{user.email}</p>
+          {isDemo ? (
+            <p className="m-0 mt-0.5 truncate text-m-lead text-ink-3">{tc('demo.accountRow')}</p>
+          ) : (
+            user?.email && (
+              <p className="m-0 mt-0.5 truncate text-m-lead text-ink-3">{user.email}</p>
+            )
           )}
         </div>
       </div>
+
+      {isDemo && <DemoActionRows onReset={() => setResetOpen(true)} />}
 
       <EntityRows>
         <SettingsRow
@@ -304,7 +323,7 @@ export default function Settings() {
         <SettingsRow
           icon={Lock}
           title={t('settings.rows.security')}
-          sub={securitySub}
+          sub={demoSub('security', securitySub)}
           href={settingsPath('security')}
         />
         {/* With sync built in it comes first: the first way to look after the data, the backup
@@ -315,7 +334,9 @@ export default function Settings() {
             icon={RefreshCw}
             title={tsync('phone.title')}
             sub={
-              !syncFeature ? undefined : syncOutOfReach && syncSub ? (
+              isDemo ? (
+                lockedSub
+              ) : !syncFeature ? undefined : syncOutOfReach && syncSub ? (
                 <span className="font-semibold text-loss" data-testid="sync-row-out-of-reach">
                   {syncSub}
                 </span>
@@ -330,7 +351,7 @@ export default function Settings() {
         <SettingsRow
           icon={Bell}
           title={t('settings.rows.notifications')}
-          sub={notificationsSub}
+          sub={demoSub('notifications', notificationsSub)}
           href={settingsPath('notifications')}
         />
         <SettingsRow
@@ -366,27 +387,29 @@ export default function Settings() {
         />
       </EntityRows>
 
-      <EntityRows>
-        <SettingsRow
-          icon={Lock}
-          title={tc('nav.lockApp')}
-          // Every row of Nastavení carries a sub, so the rows are one height (D28)
-          sub={t('settings.rows.lockSub')}
-          onClick={() => {
-            if (lockMutation.isPending) return;
-            // The lock screen stays quiet after this lock: Face ID only from its button.
-            requestQuietLock();
-            lockMutation.mutate(undefined, { onError: clearQuietLock });
-          }}
-        />
-        <SettingsRow
-          icon={Trash2}
-          danger
-          title={ts('dangerZone.deleteAll')}
-          sub={t('settings.rows.deleteSub')}
-          onClick={() => setSheet('delete')}
-        />
-      </EntityRows>
+      {!isDemo && (
+        <EntityRows>
+          <SettingsRow
+            icon={Lock}
+            title={tc('nav.lockApp')}
+            // Every row of Nastavení carries a sub, so the rows are one height (D28)
+            sub={t('settings.rows.lockSub')}
+            onClick={() => {
+              if (lockMutation.isPending) return;
+              // The lock screen stays quiet after this lock: Face ID only from its button.
+              requestQuietLock();
+              lockMutation.mutate(undefined, { onError: clearQuietLock });
+            }}
+          />
+          <SettingsRow
+            icon={Trash2}
+            danger
+            title={ts('dangerZone.deleteAll')}
+            sub={t('settings.rows.deleteSub')}
+            onClick={() => setSheet('delete')}
+          />
+        </EntityRows>
+      )}
 
       <p className="mb-0 mt-6 text-center text-m-caption text-ink-4">
         {version
@@ -411,6 +434,7 @@ export default function Settings() {
       />
       <AppearanceSheet open={sheet === 'appearance'} onOpenChange={closeSheet} />
       <DeleteProfileSheet open={sheet === 'delete'} onOpenChange={closeSheet} />
+      {isDemo && <ResetDemoSheet open={resetOpen} onOpenChange={setResetOpen} />}
     </Screen>
   );
 }

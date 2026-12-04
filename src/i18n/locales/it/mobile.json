@@ -457,6 +457,7 @@
   },
   "import": {
     "title": "Importa estratto conto",
+    "demoNote": "Stai importando nella demo. Non verrà trasferito nel tuo profilo.",
     "intoAccount": "Nel conto {{account}}",
     "fromShare": "Condiviso",
     "reads": "Supportato: {{formats}}.",
@@ -898,6 +899,9 @@
     "osBackupNoteSyncAndroid": "Il profilo non viene salvato nel backup del telefono (Google o computer). Fuori da questo telefono, i tuoi dati, una volta sincronizzati, si trovano sul server di sincronizzazione e sugli altri dispositivi, e in ogni backup di Moony che salvi tu."
   },
   "firstRun": {
+    "choice": {
+      "ownText": "Un database cifrato su questo telefono che si apre solo con la tua password. La procedura guidata richiede circa tre minuti."
+    },
     "privacyLead": "Moony conserva tutto in un database cifrato su questo telefono. Nessun cloud, nessun account presso di noi.",
     "points": {
       "encryption": {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dayRelation, firstRunScreen, type FirstRunInput } from './demo-profile';
 
 const base: FirstRunInput = {
-  desktop: true,
+  demoAvailable: true,
   introDone: false,
   demoExists: false,
   wizardEntry: null,
@@ -37,11 +37,11 @@ describe('firstRunScreen', () => {
     expect(firstRunScreen({ ...base, introDone: true, wizardEntry: null })).toBe('choice');
   });
 
-  it('keeps the phone on the intro and the wizard, whatever the demo state', () => {
-    const phone = { ...base, desktop: false };
-    expect(firstRunScreen(phone)).toBe('intro');
-    expect(firstRunScreen({ ...phone, demoExists: true })).toBe('intro');
-    expect(firstRunScreen({ ...phone, introDone: true })).toBe('wizard');
+  it('keeps intro → wizard where the demo is not available', () => {
+    const noDemo = { ...base, demoAvailable: false };
+    expect(firstRunScreen(noDemo)).toBe('intro');
+    expect(firstRunScreen({ ...noDemo, demoExists: true })).toBe('intro');
+    expect(firstRunScreen({ ...noDemo, introDone: true })).toBe('wizard');
   });
 });
 

@@ -457,6 +457,7 @@
   },
   "import": {
     "title": "Import výpisu",
+    "demoNote": "Importujete do ukázky. Do vlastního profilu se nepřenese.",
     "intoAccount": "Do účtu {{account}}",
     "fromShare": "Ze sdílení",
     "reads": "Umím číst: {{formats}}.",
@@ -906,6 +907,9 @@
     "osBackupNoteSyncAndroid": "Profil se neukládá do zálohy telefonu (Google ani počítač). Mimo telefon jsou vaše data, jakmile se synchronizují, na synchronizačním serveru a na dalších zařízeních a v zálohách Moony, které si sami uložíte."
   },
   "firstRun": {
+    "choice": {
+      "ownText": "Šifrovaná databáze v tomto telefonu, kterou otevře jen vaše heslo. Průvodce zabere asi tři minuty."
+    },
     "privacyLead": "Moony ukládá vše do šifrované databáze v tomto telefonu. Žádný cloud, žádný účet u nás.",
     "points": {
       "encryption": {

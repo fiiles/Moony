@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'wouter';
 import { Landmark, Settings, Wallet } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
 import { useCategories, useCategoryName } from '@/hooks/use-categories';
 import { useDatedMainConvert } from '@/hooks/use-fx';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
@@ -30,6 +31,7 @@ import { Hero } from '@/mobile/components/Hero';
 import { Money } from '@/mobile/components/Money';
 import { SectionHead } from '@/mobile/components/SectionHead';
 import { StatRow, type StatItem } from '@/mobile/components/StatRow';
+import { DemoCard } from '@/mobile/components/demo/DemoCard';
 import { UpkeepCard } from '@/mobile/components/UpkeepCard';
 import { useApprox } from '@/mobile/hooks/use-approx';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
@@ -60,6 +62,7 @@ export default function Overview() {
   const { t } = useTranslation('mobile');
   const { t: td } = useTranslation('dashboard');
   const { t: tc } = useTranslation('common');
+  const { isDemo } = useAuth();
   const fmt = useFormat();
   // Money as text (the hero and the stats size themselves to it); `<Money>` where an element will do
   const moneyText = useMoneyText();
@@ -163,6 +166,7 @@ export default function Overview() {
         </Link>
       }
     >
+      {isDemo && <DemoCard />}
       {overview.isCheckingPortfolio ? (
         <OverviewSkeleton />
       ) : overview.metricsError ? (
@@ -218,7 +222,7 @@ export default function Overview() {
           for a first backup). Always mounted in this slot, whichever state the hero is in: it
           withholds its rows until its data has loaded, and an open sheet must not unmount when
           saving makes the portfolio metrics refetch. */}
-      <UpkeepCard />
+      {!isDemo && <UpkeepCard />}
       {/* The sections with queries of their own do not wait for the hero (E4): each shows as soon
           as it has answered and hides itself when it has nothing; a new or failed profile has none */}
       {(showContent || overview.isCheckingPortfolio) && <AgendaSection />}
@@ -244,7 +248,7 @@ export default function Overview() {
         </>
       )}
       {(showContent || overview.isCheckingPortfolio) && <RecentMovesSection />}
-      {showContent && <GettingStartedCard />}
+      {showContent && !isDemo && <GettingStartedCard />}
     </Screen>
   );
 }
@@ -411,6 +415,7 @@ function EmptyOverview() {
   const syncFeature = useDeviceSyncFeature();
   const { data: syncStatus } = useDeviceSyncStatus();
   const syncOn = syncIsOn(syncFeature, syncStatus);
+  const { isDemo } = useAuth();
   return (
     <>
       <ScaledEmptyState
@@ -429,7 +434,7 @@ function EmptyOverview() {
           </Button>
         }
       />
-      <GettingStartedCard />
+      {!isDemo && <GettingStartedCard />}
     </>
   );
 }

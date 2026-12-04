@@ -428,6 +428,7 @@
   },
   "import": {
     "title": "Kontoauszug importieren",
+    "demoNote": "Sie importieren in die Demo. Das wird nicht in Ihr eigenes Profil übernommen.",
     "intoAccount": "In {{account}}",
     "fromShare": "Geteilt",
     "reads": "Unterstützt: {{formats}}.",
@@ -850,6 +851,9 @@
     "osBackupNoteSyncAndroid": "Das Profil wird nicht in der eigenen Sicherung des Telefons gespeichert (Google oder Computer). Außerhalb dieses Telefons liegen Ihre Daten, sobald sie synchronisiert sind, auf dem Synchronisierungsserver und auf Ihren anderen Geräten sowie in jeder Moony-Sicherung, die Sie selbst speichern."
   },
   "firstRun": {
+    "choice": {
+      "ownText": "Eine verschlüsselte Datenbank auf diesem Telefon, die nur Ihr Passwort öffnet. Der Assistent dauert etwa drei Minuten."
+    },
     "privacyLead": "Moony speichert alles in einer verschlüsselten Datenbank auf diesem Telefon. Keine Cloud, kein Konto bei uns.",
     "points": {
       "encryption": {

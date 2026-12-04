@@ -209,7 +209,7 @@ time (`DemoLifecycle`); the end of a demo session also empties the exchange-rate
 categorization engine and the queued history work (`demo::profile::clear_session_state`), and
 background refreshes pin themselves to the session they started in. The demo is deleted once a real profile exists (after `confirm_setup`, after
 `restore_backup`, at startup). Frontend: `demoApi.status()` on start (`active` recovers an open demo
-after a webview reload); auto-lock is off in the demo.
+after a webview reload); auto-lock is off in the demo. The phone offers the same demo (choice screen, "Ukázka" pill, locked Settings sections, no background lock or notifications) over the same backend.
 
 ## Mobile shell
 

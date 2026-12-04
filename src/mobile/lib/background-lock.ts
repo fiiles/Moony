@@ -49,16 +49,23 @@ export type AuthStatus = 'needs_setup' | 'locked' | 'unlocked';
  * - `checking`: the provider is still asking (its `locked` default while `isLoading`);
  * - `due`: the first answer was `unlocked`; the lock is owed until the app is locked;
  * - `done`: nothing owed, for the rest of this page session (a later unlock is the person's own).
+ *
+ * The open demo owes no lock: it has no password, and locking it would end it.
  */
 export type BootLock = 'checking' | 'due' | 'done';
 
-export function nextBootLock(current: BootLock, status: AuthStatus, isLoading: boolean): BootLock {
+export function nextBootLock(
+  current: BootLock,
+  status: AuthStatus,
+  isLoading: boolean,
+  demo = false
+): BootLock {
   switch (current) {
     case 'checking':
       if (status === 'locked' && isLoading) return 'checking';
-      return status === 'unlocked' ? 'due' : 'done';
+      return status === 'unlocked' && !demo ? 'due' : 'done';
     case 'due':
-      return status === 'unlocked' ? 'due' : 'done';
+      return status === 'unlocked' && !demo ? 'due' : 'done';
     case 'done':
       return 'done';
   }

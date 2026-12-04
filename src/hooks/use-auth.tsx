@@ -15,7 +15,6 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { translateApiError } from '@/lib/translate-api-error';
 import { isAuthApiError } from '@/lib/api-error';
-import { isMobileShell } from '@/lib/platform';
 import type { WizardEntry } from '@/utils/demo-profile';
 import type { DemoStatus, UserProfile } from '@shared/schema';
 import type { MutateOptions, UseMutationResult } from '@tanstack/react-query';
@@ -23,10 +22,10 @@ import type { MutateOptions, UseMutationResult } from '@tanstack/react-query';
 type AppStatus = 'needs_setup' | 'locked' | 'unlocked';
 
 /**
- * The demo profile (ADR 0037) is a desktop feature: the phone keeps today's first run and never
- * asks for the demo's state.
+ * The demo profile (ADR 0037) is offered on every platform: the desktop since 1.5, the phone since
+ * spec 2026-12-04. Kept as a constant so a build can still switch it off in one place.
  */
-export const DEMO_AVAILABLE = !isMobileShell(import.meta.env);
+export const DEMO_AVAILABLE = true;
 
 /** What the choice screen needs to know about a stored demo while no profile is open. */
 export interface StoredDemo {
@@ -107,9 +106,9 @@ type AuthContextType = {
   pendingRecover: PendingRecover | null;
   /** The open profile is the demo (Alex Meyer's synthetic data), not a real profile. */
   isDemo: boolean;
-  /** The stored demo while no real profile exists; null on the phone or with a real profile. */
+  /** The stored demo while no real profile exists; null with a real profile. */
   storedDemo: StoredDemo | null;
-  /** How the first-run wizard was entered (desktop); null while it is not shown. */
+  /** How the first-run wizard was entered; null while it is not shown. */
   wizardEntry: WizardEntry | null;
   enterWizard: (entry: WizardEntry) => void;
   leaveWizard: () => void;

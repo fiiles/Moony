@@ -24,7 +24,7 @@ import { toast } from 'sonner';
 import { Download, Lock as LockIcon, RefreshCw } from 'lucide-react';
 import { z } from 'zod';
 import { recoverSchema, unlockSchema, type BackupInspection } from '@shared/schema';
-import { GREETING_NAME_KEY, LOCKED_AT_KEY, useAuth } from '@/hooks/use-auth';
+import { DEMO_AVAILABLE, GREETING_NAME_KEY, LOCKED_AT_KEY, useAuth } from '@/hooks/use-auth';
 import { REPLACE_DEVICE_MUTATION_KEY } from '@/hooks/use-device-sync-mutations';
 import { useSettingsMutations } from '@/hooks/use-settings-mutations';
 import { useFormat } from '@/lib/use-format';
@@ -71,6 +71,8 @@ import { changedRecoveryKeyFileName, exportsOnThisDevice } from '@/mobile/lib/ex
 import { takeQuietLock } from '@/mobile/lib/quiet-lock';
 import { whenVisible } from '@/mobile/lib/when-visible';
 import { FirstRun } from '@/mobile/pages/FirstRun';
+import { ChoiceScreen } from '@/mobile/pages/first-run/ChoiceScreen';
+import { firstRunScreen } from '@/utils/demo-profile';
 import { RestoreBackupSheet } from '@/mobile/sheets/RestoreBackupSheet';
 import { NavTextButton } from '@/mobile/shell/NavBar';
 import { routes, settingsPath } from '@/mobile/shell/routes';
@@ -122,9 +124,19 @@ const textLink =
   'mt-2.5 h-auto min-h-11 px-3 py-2 text-m-lead font-650 text-ink-2 underline underline-offset-[3px] [-webkit-touch-callout:none] active:text-ink disabled:pointer-events-none disabled:opacity-45';
 
 export default function Lock() {
-  const { user, appStatus, recoveryKey } = useAuth();
+  const {
+    user,
+    appStatus,
+    recoveryKey,
+    isDemo,
+    storedDemo,
+    wizardEntry,
+    leaveWizard,
+    openDemoMutation,
+  } = useAuth();
   const [, setLocation] = useLocation();
-  const { i18n } = useTranslation('auth');
+  const { t, i18n } = useTranslation('auth');
+  const { t: tc } = useTranslation('common');
   const { updateProfile } = useSettingsMutations();
   // The first run's Připojení step replaces this profile's data: no language save meanwhile
   const replacingData = useIsMutating({ mutationKey: REPLACE_DEVICE_MUTATION_KEY }) > 0;
@@ -158,13 +170,29 @@ export default function Lock() {
   // successful unlock: `leaveLock` reads what the shell recorded when the app locked.
   const left = useRef(false);
   useEffect(() => {
-    // Only leave once unlocked AND neither the wizard nor a new recovery key is still showing.
-    if (left.current || !user || appStatus !== 'unlocked' || recoveryKey || wizardActive) return;
+    // Only leave once unlocked AND neither the wizard nor a new recovery key is still showing; the
+    // demo opened from the first run goes straight to Přehled.
+    if (
+      left.current ||
+      !user ||
+      appStatus !== 'unlocked' ||
+      recoveryKey ||
+      (wizardActive && !isDemo)
+    )
+      return;
     left.current = true;
-    leaveLock(setLocation);
-  }, [user, appStatus, setLocation, recoveryKey, wizardActive]);
+    if (isDemo) setLocation(routes.overview, { replace: true });
+    else leaveLock(setLocation);
+  }, [user, appStatus, setLocation, recoveryKey, wizardActive, isDemo]);
 
   if (wizardActive) {
+    const screen = firstRunScreen({
+      demoAvailable: DEMO_AVAILABLE,
+      introDone,
+      demoExists: storedDemo?.exists === true,
+      wizardEntry,
+    });
+    const fromDemo = wizardEntry?.from === 'demo';
     return (
       <div className="relative h-full overflow-y-auto overscroll-contain bg-canvas">
         <header className="pointer-events-none absolute inset-x-0 top-[var(--safe-top)] z-10 flex h-11 items-center justify-end px-3">
@@ -173,17 +201,36 @@ export default function Lock() {
             showFormatSample={false}
             value={selectedLanguage}
             onChange={handleLanguageChange}
-            disabled={updateProfile.isPending || replacingData}
+            disabled={updateProfile.isPending || replacingData || openDemoMutation.isPending}
           />
         </header>
-        {introDone ? (
+        {screen === 'wizard' ? (
           <FirstRun
             language={selectedLanguage}
+            entryPath={wizardEntry?.path}
+            back={
+              wizardEntry
+                ? {
+                    label: fromDemo ? t('onboarding.fromDemo.back') : tc('buttons.back'),
+                    // From the demo: reopen it in the language chosen here; else the choice screen
+                    onBack: fromDemo
+                      ? () => openDemoMutation.mutate(selectedLanguage)
+                      : leaveWizard,
+                    pending: openDemoMutation.isPending,
+                    note: fromDemo ? t('onboarding.fromDemo.note') : undefined,
+                  }
+                : undefined
+            }
             onFinished={(to) => {
               setWizardDone(true);
-              setLocation(to === 'sync' ? settingsPath('sync') : routes.overview);
+              leaveWizard();
+              setLocation(to === 'sync' ? settingsPath('sync') : routes.overview, {
+                replace: true,
+              });
             }}
           />
+        ) : screen === 'choice' ? (
+          <ChoiceScreen language={selectedLanguage} />
         ) : (
           <OnboardingWelcome onContinue={finishIntro} />
         )}

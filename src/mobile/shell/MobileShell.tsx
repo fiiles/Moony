@@ -127,7 +127,7 @@ function Routes() {
 export function MobileShell() {
   const [location] = useLocation();
   const search = useSearch();
-  const { user, appStatus } = useAuth();
+  const { user, appStatus, isDemo } = useAuth();
   const unlocked = appStatus === 'unlocked' && !!user;
   const tab = unlocked ? tabForPath(location) : null;
   // A statement shared into Moony is on its way to the import sheet: the biometric offer waits
@@ -205,15 +205,15 @@ export function MobileShell() {
       {tab && <TabBar active={tab} />}
       {/* Once, after the first password unlock: "Odemykat Moony obličejem?" (spec §8.2). A shared
           statement's import comes first; the offer opens once that sheet has closed. */}
-      <EnableBiometricsSheet sharedPending={sharedPending} />
+      {!isDemo && <EnableBiometricsSheet sharedPending={sharedPending} />}
       {/* Only while unlocked: it reads the milestones, which the locked database cannot answer. */}
-      {appStatus === 'unlocked' && <NotificationScheduler />}
+      {appStatus === 'unlocked' && !isDemo && <NotificationScheduler />}
       {/* Likewise: a remote change refreshes the data, which the locked database cannot serve */}
-      {appStatus === 'unlocked' && <SyncEvents />}
+      {appStatus === 'unlocked' && !isDemo && <SyncEvents />}
       {/* Once per unlock: this device was removed from sync (readable with sync off) */}
-      {appStatus === 'unlocked' && <RemovedNoticeSheet />}
+      {appStatus === 'unlocked' && !isDemo && <RemovedNoticeSheet />}
       {/* Over everything while a repair, a re-sync or a join replaces this phone's data */}
-      <SyncBusyCover />
+      {!isDemo && <SyncBusyCover />}
       {/* A statement shared into the app opens the import sheet after the unlock, once. It stays
           mounted through a lock (and drains only while unlocked), so a path it has taken but not
           yet shown survives every unlock. */}

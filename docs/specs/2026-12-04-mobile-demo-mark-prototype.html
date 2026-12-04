@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moony — značka ukázky na telefonu</title>
+<link rel="stylesheet" href="../design-system/tokens.css">
+<link rel="stylesheet" href="../design-system/mobile.css">
+<script>
+  document.documentElement.setAttribute("data-theme", new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light");
+</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: var(--fw-body) var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+  button { cursor: pointer; }
+  .doc { max-width: 1400px; margin: 0 auto; padding: 32px 28px 80px; }
+  .doc-head { max-width: 820px; }
+  .doc-head h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; letter-spacing: -.04em; }
+  .doc-head p { margin: 0 0 8px; color: var(--ink-3); font-size: 14px; line-height: 1.55; }
+  .doc-head a { color: var(--ink-2); }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px 30px; align-items: flex-start; margin-top: 26px; }
+  .variant { width: 390px; max-width: 100%; }
+  .variant__cap { margin: 0 6px 12px; }
+  .variant__cap b { display: block; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .variant__cap span { display: block; margin-top: 3px; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
+  .variant__cap .rec { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: var(--gain-soft); color: var(--gain); font-size: 11px; font-weight: 650; vertical-align: 2px; }
+  .notes { margin: 12px 6px 0; padding: 0 0 0 16px; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; }
+  .notes li + li { margin-top: 3px; }
+  .phone { position: relative; height: 780px; overflow: hidden; border-radius: 38px; transform: translateZ(0); box-shadow: 0 0 0 1px var(--line-strong), var(--sh-3); --safe-top: 47px; --safe-bottom: 34px; }
+  .phone .m-screen__body { scrollbar-width: none; }
+  .phone .m-screen__body::-webkit-scrollbar { display: none; }
+  .demo-chart path:first-child { fill: var(--chart-area); }
+  .demo-chart path:last-child { fill: none; stroke: var(--chart-line); stroke-width: 2.25; vector-effect: non-scaling-stroke; }
+  .part { margin-top: 48px; }
+  .part h2 { margin: 0 0 6px; font-size: 19px; font-weight: 600; letter-spacing: -.03em; }
+  .part > p { max-width: 820px; margin: 0; color: var(--ink-3); font-size: 14px; line-height: 1.55; }
+
+  /* ===== The sample motif on the phone (proposed): a 1 px dashed line-hover outline, no new colour ===== */
+  .x-demo-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 30px; margin: 7px 4px; padding: 0 11px;
+    border: 1px dashed var(--line-hover); border-radius: 999px; background: transparent;
+    color: var(--ink-2); font: inherit; font-size: var(--m-fs-sub); font-weight: 600; white-space: nowrap;
+  }
+  .x-demo-pill svg { width: 14px; height: 14px; color: var(--ink-4); }
+  .x-demo-card {
+    margin-bottom: 14px; padding: 14px 16px; border: 1px dashed var(--line-hover); border-radius: var(--r-4);
+  }
+  .x-demo-card__head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .x-demo-badge {
+    display: inline-flex; align-items: center; min-height: 20px; padding: 2px 7px; border: 1px dashed var(--line-hover);
+    border-radius: var(--r-1); color: var(--ink-2); font-size: var(--m-fs-sub); font-weight: 600; line-height: 1;
+  }
+  .x-demo-card__t { color: var(--ink); font-size: var(--m-fs-body, 15px); font-weight: 600; }
+  .x-demo-card__s { margin: 0 0 12px; color: var(--ink-3); font-size: var(--m-fs-sub); line-height: 1.45; }
+  .x-demo-card .m-btn { width: 100%; }
+  .x-strip {
+    position: fixed; left: 10px; right: 10px; z-index: 29;
+    bottom: calc(var(--m-tabbar-h) + var(--safe-bottom) + 8px);
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 8px 6px 12px;
+    border: 1px dashed var(--line-hover); border-radius: 14px; background: var(--paper); box-shadow: var(--sh-1);
+  }
+  .x-strip__t { flex: 1; min-width: 0; color: var(--ink-2); font-size: var(--m-fs-sub); font-weight: 600; line-height: 1.3; }
+  .x-strip__t small { display: block; color: var(--ink-4); font-weight: 500; }
+  .x-strip .m-btn { flex: none; }
+  .x-sub-badge { margin-left: 6px; vertical-align: 1px; }
+  .x-sheet-actions { display: grid; gap: 10px; margin-top: 6px; }
+  .x-sheet-actions .m-btn { width: 100%; }
+  .x-sheet-facts { margin: 4px 0 14px; padding: 0 0 0 18px; color: var(--ink-3); font-size: var(--m-fs-sub); line-height: 1.5; }
+  .x-settings-lock { color: var(--ink-5); }
+  .theme-switch { display: inline-flex; gap: 6px; margin-top: 10px; }
+  .theme-switch a { padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink-2); font-size: 12px; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-head">
+    <h1>Kde bude na telefonu značka ukázky</h1>
+    <p>Desktop má značku na dvou místech: čárkovanou kartu nad účtem v postranním panelu a odznak „Ukázková data“ v horní liště. Telefon nemá ani jedno. Navigace má vlevo zámek a vpravo ozubené kolo, dole je tab bar se čtyřmi záložkami. Níže jsou tři varianty, všechny na Přehledu s daty Alexe Meyera. Motiv zůstává desktopový: čárkovaný obrys znamená „ukázka, ne vaše data“ a žádná nová barva nepřibývá.</p>
+    <p>Klepnutí na značku ve variantách A i B otevře stejný list (poslední telefon dole).</p>
+    <div class="theme-switch"><a href="?theme=light">Světlý</a><a href="?theme=dark">Tmavý</a></div>
+  </div>
+
+  <div class="variants">
+
+    <!-- ===== A: nav-bar pill + Overview card ===== -->
+    <div class="variant">
+      <div class="variant__cap"><b>A · Odznak v navigaci + karta na Přehledu <span class="rec">doporučuji</span></b><span>Zámek vlevo nahoře nahradí čárkovaný odznak „Ukázka“ na kořeni každé záložky. Na Přehledu je nahoře čárkovaná karta s tlačítkem k vlastnímu profilu, tam kde jinak bývá karta „Údržba dat“.</span></div>
+      <div class="phone"><div class="m-screen">
+        <header class="m-nav m-nav--large">
+          <div class="m-nav__side"><button class="x-demo-pill" type="button" data-icon="sparkles" data-size="14"><span>Ukázka</span></button></div>
+          <div class="m-nav__title" aria-hidden="true">Přehled</div>
+          <div class="m-nav__side m-nav__side--end"><button class="m-nav__btn" type="button" aria-label="Nastavení" data-icon="settings"></button></div>
+        </header>
+        <main class="m-screen__body">
+          <h1 class="m-title-lg">Dobrý den, Alexi</h1>
+          <p class="m-title-sub">Stav majetku k 4. 12. 2026</p>
+          <div class="x-demo-card">
+            <div class="x-demo-card__head"><span class="x-demo-badge">Ukázka</span><span class="x-demo-card__t">Prohlížíte si vymyšlená data</span></div>
+            <p class="x-demo-card__s">Pět let financí Alexe Meyera. Klidně cokoli změňte, nic z toho se do vašeho profilu nepřenese.</p>
+            <button class="m-btn m-btn--primary" type="button"><span>Založit vlastní profil</span></button>
+          </div>
+          <div class="m-card m-card--hero">
+            <div class="m-hero__label">Čisté jmění</div>
+            <div class="m-hero__value">268&nbsp;450&nbsp;€</div>
+            <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 1,8 %</span><span>+ 4&nbsp;760 € za 30 dní</span></div>
+            <div class="m-hero__seg"><div class="m-seg"><button class="m-seg__btn is-active" type="button">30 dní</button><button class="m-seg__btn" type="button">3 měsíce</button><button class="m-seg__btn" type="button">Letos</button><button class="m-seg__btn" type="button">Rok</button><button class="m-seg__btn" type="button">Vše</button></div></div>
+            <svg class="m-hero__chart demo-chart" data-chart viewBox="0 0 300 120" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="m-stats">
+            <div class="m-stat"><div class="m-stat__l">Aktiva</div><div class="m-stat__v">431&nbsp;200</div><div class="m-stat__n">+ 5&nbsp;120 €</div></div>
+            <div class="m-stat"><div class="m-stat__l">Závazky</div><div class="m-stat__v">162&nbsp;750</div><div class="m-stat__n">− 360 €</div></div>
+            <div class="m-stat"><div class="m-stat__l">Volné peníze</div><div class="m-stat__v">18&nbsp;940</div><div class="m-stat__n">na účtech</div></div>
+          </div>
+        </main>
+        <nav class="m-tabbar" data-active="overview"></nav>
+      </div></div>
+      <ul class="notes">
+        <li>Odznak je vidět na kořeni každé záložky. Na vnořených obrazovkách je vlevo tlačítko zpět, ale o úroveň výš je odznak vždycky.</li>
+        <li>Karta nejde zavřít, stejně jako karta v postranním panelu na desktopu.</li>
+        <li>Zamykat se v ukázce nedá, takže o tlačítko zámku nikdo nepřijde.</li>
+      </ul>
+    </div>
+
+    <!-- ===== B: strip above the tab bar ===== -->
+    <div class="variant">
+      <div class="variant__cap"><b>B · Pruh nad tab barem</b><span>Čárkovaný pruh visí nad tab barem na každé obrazovce. Na Přehledu žádná karta navíc není a zámek vlevo se jen schová.</span></div>
+      <div class="phone"><div class="m-screen">
+        <header class="m-nav m-nav--large">
+          <div class="m-nav__side"></div>
+          <div class="m-nav__title" aria-hidden="true">Přehled</div>
+          <div class="m-nav__side m-nav__side--end"><button class="m-nav__btn" type="button" aria-label="Nastavení" data-icon="settings"></button></div>
+        </header>
+        <main class="m-screen__body">
+          <h1 class="m-title-lg">Dobrý den, Alexi</h1>
+          <p class="m-title-sub">Stav majetku k 4. 12. 2026</p>
+          <div class="m-card m-card--hero">
+            <div class="m-hero__label">Čisté jmění</div>
+            <div class="m-hero__value">268&nbsp;450&nbsp;€</div>
+            <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 1,8 %</span><span>+ 4&nbsp;760 € za 30 dní</span></div>
+            <div class="m-hero__seg"><div class="m-seg"><button class="m-seg__btn is-active" type="button">30 dní</button><button class="m-seg__btn" type="button">3 měsíce</button><button class="m-seg__btn" type="button">Letos</button><button class="m-seg__btn" type="button">Rok</button><button class="m-seg__btn" type="button">Vše</button></div></div>
+            <svg class="m-hero__chart demo-chart" data-chart viewBox="0 0 300 120" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="m-stats">
+            <div class="m-stat"><div class="m-stat__l">Aktiva</div><div class="m-stat__v">431&nbsp;200</div><div class="m-stat__n">+ 5&nbsp;120 €</div></div>
+            <div class="m-stat"><div class="m-stat__l">Závazky</div><div class="m-stat__v">162&nbsp;750</div><div class="m-stat__n">− 360 €</div></div>
+            <div class="m-stat"><div class="m-stat__l">Volné peníze</div><div class="m-stat__v">18&nbsp;940</div><div class="m-stat__n">na účtech</div></div>
+          </div>
+          <div class="m-sec"><span class="m-sec__t">Co vás čeká</span><span class="m-sec__a">Vše (3)</span></div>
+          <div style="height: 120px"></div>
+        </main>
+        <div class="x-strip">
+          <span class="x-demo-badge">Ukázka</span>
+          <span class="x-strip__t">Vymyšlená data<small>Alex Meyer · nic se nepřenese</small></span>
+          <button class="m-btn m-btn--primary m-btn--sm" type="button"><span>Vlastní profil</span></button>
+        </div>
+        <nav class="m-tabbar" data-active="overview"></nav>
+      </div></div>
+      <ul class="notes">
+        <li>Pruh je vidět vždycky, i hluboko v detailu pozice nebo úvěru. Nikdo ho nepřehlédne.</li>
+        <li>Zabere ale zhruba 52 bodů výšky na každé obrazovce a kryje konec seznamů, takže každá stránka by potřebovala větší spodní okraj.</li>
+        <li>Na desktopu jsi pruh přes obsah zamítl (23. 11.). Na telefonu by šlo o totéž, jen dole.</li>
+      </ul>
+    </div>
+
+    <!-- ===== C: subtitle badge only ===== -->
+    <div class="variant">
+      <div class="variant__cap"><b>C · Jen štítek pod nadpisem</b><span>Pod velkým nadpisem každé záložky je k datu připojený štítek „Ukázka“. Navigace zůstává beze změny, jen místo zámku je prázdno. K vlastnímu profilu se jde přes Nastavení → Ukázka.</span></div>
+      <div class="phone"><div class="m-screen">
+        <header class="m-nav m-nav--large">
+          <div class="m-nav__side"></div>
+          <div class="m-nav__title" aria-hidden="true">Přehled</div>
+          <div class="m-nav__side m-nav__side--end"><button class="m-nav__btn" type="button" aria-label="Nastavení" data-icon="settings"></button></div>
+        </header>
+        <main class="m-screen__body">
+          <h1 class="m-title-lg">Dobrý den, Alexi</h1>
+          <p class="m-title-sub">Stav majetku k 4. 12. 2026 <span class="x-demo-badge x-sub-badge">Ukázka</span></p>
+          <div class="m-card m-card--hero">
+            <div class="m-hero__label">Čisté jmění</div>
+            <div class="m-hero__value">268&nbsp;450&nbsp;€</div>
+            <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 1,8 %</span><span>+ 4&nbsp;760 € za 30 dní</span></div>
+            <div class="m-hero__seg"><div class="m-seg"><button class="m-seg__btn is-active" type="button">30 dní</button><button class="m-seg__btn" type="button">3 měsíce</button><button class="m-seg__btn" type="button">Letos</button><button class="m-seg__btn" type="button">Rok</button><button class="m-seg__btn" type="button">Vše</button></div></div>
+            <svg class="m-hero__chart demo-chart" data-chart viewBox="0 0 300 120" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="m-stats">
+            <div class="m-stat"><div class="m-stat__l">Aktiva</div><div class="m-stat__v">431&nbsp;200</div><div class="m-stat__n">+ 5&nbsp;120 €</div></div>
+            <div class="m-stat"><div class="m-stat__l">Závazky</div><div class="m-stat__v">162&nbsp;750</div><div class="m-stat__n">− 360 €</div></div>
+            <div class="m-stat"><div class="m-stat__l">Volné peníze</div><div class="m-stat__v">18&nbsp;940</div><div class="m-stat__n">na účtech</div></div>
+          </div>
+        </main>
+        <nav class="m-tabbar" data-active="overview"></nav>
+      </div></div>
+      <ul class="notes">
+        <li>Nejtišší varianta. Jakmile se odroluje, štítek zmizí, a na vnořených obrazovkách není vůbec.</li>
+        <li>Cesta k vlastnímu profilu je schovaná, což jde proti tomu, proč demo děláme.</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <div class="part">
+    <h2>Co otevře klepnutí na značku (A i B)</h2>
+    <p>Jde o stejný obsah jako popover u desktopového odznaku a menu profilu dohromady. Na telefonu je to list zespodu se třemi akcemi. „Obnovit původní data“ se ještě zeptá, protože jako jediná něco zahodí.</p>
+    <div class="variants">
+      <div class="variant">
+        <div class="phone"><div class="m-screen">
+          <header class="m-nav m-nav--large">
+            <div class="m-nav__side"><button class="x-demo-pill" type="button" data-icon="sparkles" data-size="14"><span>Ukázka</span></button></div>
+            <div class="m-nav__title" aria-hidden="true">Přehled</div>
+            <div class="m-nav__side m-nav__side--end"><button class="m-nav__btn" type="button" aria-label="Nastavení" data-icon="settings"></button></div>
+          </header>
+          <main class="m-screen__body">
+            <h1 class="m-title-lg">Dobrý den, Alexi</h1>
+            <p class="m-title-sub">Stav majetku k 4. 12. 2026</p>
+          </main>
+          <nav class="m-tabbar" data-active="overview"></nav>
+          <div class="m-scrim"></div>
+          <div class="m-sheet" role="dialog" aria-modal="true" aria-label="Ukázková data">
+            <div class="m-sheet__handle"></div>
+            <div class="m-sheet__head"><div class="m-sheet__t">Ukázková data</div><div class="m-sheet__s">Alex Meyer je vymyšlený a jeho čísla taky. Ceny akcií a kurzy jsou skutečné.</div></div>
+            <div class="m-sheet__body">
+              <ul class="x-sheet-facts">
+                <li>Cokoli tu změníte, zůstane, dokud data neobnovíte.</li>
+                <li>Do vlastního profilu se z ukázky nic nepřenese.</li>
+                <li>Synchronizace, zálohy a Face ID fungují až ve vlastním profilu.</li>
+              </ul>
+              <div class="x-sheet-actions">
+                <button class="m-btn m-btn--primary" type="button"><span>Založit vlastní profil</span></button>
+                <button class="m-btn m-btn--secondary" type="button"><span>Obnovit původní data</span></button>
+                <button class="m-btn m-btn--ghost" type="button"><span>Ukončit ukázku</span></button>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../design-system/icons.js"></script>
+<script>
+(function () {
+  Object.assign(window.ICONS, {
+    "sparkles": '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
+    "briefcase": '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+    "settings": window.ICONS["settings"] || '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'
+  });
+  var TABS = [["overview", "layout-dashboard", "Přehled"], ["finance", "landmark", "Finance"], ["cashflow", "chart-column", "Cashflow"], ["wealth", "briefcase", "Majetek"]];
+  document.querySelectorAll(".m-tabbar").forEach(function (bar) {
+    bar.innerHTML = TABS.map(function (t) {
+      var active = t[0] === bar.dataset.active;
+      return '<a class="m-tab' + (active ? " is-active" : "") + '" href="#">' + icon(t[1], 24) + '<span class="m-tab__label">' + t[2] + '</span></a>';
+    }).join("");
+  });
+  document.querySelectorAll("[data-icon]").forEach(function (el) {
+    el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon, +el.dataset.size || 24));
+  });
+  document.querySelectorAll("[data-chart]").forEach(function (svg) {
+    var pts = [], n = 30;
+    for (var i = 0; i <= n; i++) pts.push([i * 10, 100 - i * 1.9 - Math.sin(i / 2.1) * 8 - (i >= 21 ? 10 : 0)]);
+    var line = "M" + pts.map(function (p) { return p[0] + " " + p[1].toFixed(1); }).join(" L");
+    svg.innerHTML = '<path d="' + line + ' L300 120 L0 120 Z"/><path d="' + line + '"/>';
+  });
+})();
+</script>
+</body>
+</html>

@@ -71,6 +71,16 @@ wrapped in one transaction.
 The decrypted copies opened in other apps live in the app cache folder, shared by both profiles and
 wiped at every close of either.
 
+## Phone (2026-12-04)
+
+The phone offers the demo too: `DEMO_AVAILABLE` is true on every platform and the backend is
+unchanged (same folder, key and Rust gates). The phone adds gates in the UI only: no background lock
+and no boot lock in the demo (`nextBootLock(…, demo)`), no notification scheduler, biometric offer,
+sync events, removed-device notice or sync cover, a note in the import sheet, and Settings pages
+that need a real profile (security, sync, backup, notifications) keep their rows and open a locked
+section. Spec: `docs/specs/2026-12-04-mobile-demo-profile-design.md`. Generating the demo took about
+3 seconds on the iPhone 17e simulator.
+
 ## Consequences
 
 - Synthetic data cannot reach a backup, the sync server or an MCP client, and the real profile's

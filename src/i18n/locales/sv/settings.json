@@ -291,7 +291,9 @@
       "security": "Exemplet har varken lösenord eller lås. Lösenord, automatisk låsning och upplåsning med fingeravtryck ställer du in i din egen profil.",
       "data": "Exemplet behöver ingen säkerhetskopia, du kan när som helst återställa det till ursprungligt skick. Säkerhetskopior och återställning hör till din egen profil.",
       "sync": "Påhittade data synkroniseras inte mellan enheter. Synkronisering slår du på i din egen profil.",
-      "integrations": "Den lokala MCP-servern är avstängd i exemplet så att en assistent inte tar påhittade siffror för dina."
+      "integrations": "Den lokala MCP-servern är avstängd i exemplet så att en assistent inte tar påhittade siffror för dina.",
+      "securityPhone": "Exemplet har varken lösenord eller lås. Lösenord, låsning och biometrisk upplåsning ställer du in i din egen profil.",
+      "notifications": "Påhittade tidsfrister når aldrig din telefon. Aviseringar slår du på i din egen profil."
     }
   }
 }

@@ -291,7 +291,9 @@
       "security": "The sample has no password and no lock. You set up a password, auto-lock and fingerprint unlock in your own profile.",
       "data": "The sample needs no backups – you can return it to its original state at any time. Backups and restoring belong to your own profile.",
       "sync": "Made-up data is not synced between devices. You turn on sync in your own profile.",
-      "integrations": "The local MCP server is off in the sample, so that an assistant never treats made-up numbers as yours."
+      "integrations": "The local MCP server is off in the sample, so that an assistant never treats made-up numbers as yours.",
+      "securityPhone": "The demo has no password and no lock. You set the password, locking and biometric unlock in your own profile.",
+      "notifications": "Made-up deadlines never reach your phone. You turn notifications on in your own profile."
     }
   }
 }

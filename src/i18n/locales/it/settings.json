@@ -295,7 +295,9 @@
       "security": "L'esempio non ha password né blocco. Password, blocco automatico e sblocco con impronta si impostano nel tuo profilo.",
       "data": "L'esempio non ha bisogno di backup: puoi riportarlo allo stato originale in qualsiasi momento. Backup e ripristino fanno parte del tuo profilo.",
       "sync": "I dati inventati non si sincronizzano tra i dispositivi. La sincronizzazione si attiva nel tuo profilo.",
-      "integrations": "Il server MCP locale è spento nell'esempio, così un assistente non scambia numeri inventati per i tuoi."
+      "integrations": "Il server MCP locale è spento nell'esempio, così un assistente non scambia numeri inventati per i tuoi.",
+      "securityPhone": "L'esempio non ha password né blocco. Password, blocco e sblocco biometrico si impostano nel tuo profilo.",
+      "notifications": "Le scadenze inventate non arrivano mai sul tuo telefono. Le notifiche si attivano nel tuo profilo."
     }
   }
 }

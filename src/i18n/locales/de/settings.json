@@ -291,7 +291,9 @@
       "security": "Das Beispiel hat kein Passwort und keine Sperre. Passwort, automatische Sperre und Entsperren per Fingerabdruck richten Sie im eigenen Profil ein.",
       "data": "Das Beispiel braucht kein Backup, Sie können es jederzeit in den ursprünglichen Zustand zurücksetzen. Backups und Wiederherstellung gehören zum eigenen Profil.",
       "sync": "Erfundene Daten werden nicht zwischen Geräten synchronisiert. Die Synchronisierung schalten Sie im eigenen Profil ein.",
-      "integrations": "Der lokale MCP-Server ist im Beispiel ausgeschaltet, damit ein Assistent erfundene Zahlen nicht für Ihre hält."
+      "integrations": "Der lokale MCP-Server ist im Beispiel ausgeschaltet, damit ein Assistent erfundene Zahlen nicht für Ihre hält.",
+      "securityPhone": "Das Beispiel hat kein Passwort und keine Sperre. Passwort, Sperre und biometrisches Entsperren richten Sie im eigenen Profil ein.",
+      "notifications": "Erfundene Termine landen nie auf Ihrem Telefon. Benachrichtigungen schalten Sie im eigenen Profil ein."
     }
   }
 }

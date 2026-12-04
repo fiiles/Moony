@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { clearQuietLock, requestQuietLock } from '@/mobile/lib/quiet-lock';
+import { DemoPill } from '@/mobile/components/demo/DemoPill';
 import { NavIconButton } from './NavBar';
 
 /**
@@ -11,7 +12,8 @@ import { NavIconButton } from './NavBar';
  */
 export function LockButton() {
   const { t } = useTranslation('common');
-  const { lockMutation } = useAuth();
+  const { lockMutation, isDemo } = useAuth();
+  if (isDemo) return <DemoPill />;
   return (
     <NavIconButton
       aria-label={t('nav.lockApp')}

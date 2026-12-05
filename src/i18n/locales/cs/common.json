@@ -524,7 +524,9 @@
     "syncing": "Synchronizace {{current}}/{{total}}...",
     "complete": "Synchronizace dokončena",
     "loadingHistorical": "Načítání historických cen...",
-    "recalculatingHistory": "Přepočítávám historii..."
+    "recalculatingHistory": "Přepočítávám historii...",
+    "historyUnsettled": "Historie čeká na přepočet",
+    "historyUnsettledDetail": "Historie zatím není přepočítaná, minulé dny se můžou lišit."
   },
   "export": {
     "button": "Exportovat CSV",

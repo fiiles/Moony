@@ -524,7 +524,9 @@
     "syncing": "Synchronisierung {{current}}/{{total}}...",
     "complete": "Synchronisierung abgeschlossen",
     "loadingHistorical": "Historische Kurse werden geladen...",
-    "recalculatingHistory": "Verlauf wird neu berechnet..."
+    "recalculatingHistory": "Verlauf wird neu berechnet...",
+    "historyUnsettled": "Verlauf wartet auf Neuberechnung",
+    "historyUnsettledDetail": "Der Verlauf ist noch nicht neu berechnet, vergangene Tage können abweichen."
   },
   "export": {
     "button": "CSV exportieren",

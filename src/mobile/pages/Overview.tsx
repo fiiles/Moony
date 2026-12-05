@@ -28,6 +28,7 @@ import { AllocationRing } from '@/mobile/components/AllocationRing';
 import { EntityRow, EntityRows } from '@/mobile/components/EntityRow';
 import { GettingStartedCard } from '@/mobile/components/GettingStartedCard';
 import { Hero } from '@/mobile/components/Hero';
+import { HistoryStatusNote } from '@/mobile/components/HistoryStatusNote';
 import { Money } from '@/mobile/components/Money';
 import { SectionHead } from '@/mobile/components/SectionHead';
 import { StatRow, type StatItem } from '@/mobile/components/StatRow';
@@ -208,6 +209,8 @@ export default function Overview() {
             renderEventTip={jumpTip}
             chartLabel={td('charts.netWorthTrend')}
           >
+            {/* A rebuild running, or a copied history not yet recalculated here (spec 2026-12-05) */}
+            <HistoryStatusNote />
             {/* The rings on the line name themselves, as under the desktop's chart (C11) */}
             {overview.jumps.length > 0 && overview.points.length > 1 && (
               <ScaledChartLegend

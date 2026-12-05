@@ -11,6 +11,7 @@ import { useSyncStatus } from '@/hooks/sync-context';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
 import { useAuth } from '@/hooks/use-auth';
 import { useHistoryRecalculation } from '@/hooks/use-history-recalculation';
+import { useHistoryStatus } from '@/hooks/use-history-status';
 import { FX_HISTORY_KEY, FX_SNAPSHOT_KEY } from '@/hooks/use-fx';
 import { cn } from '@/lib/utils';
 import { dataStatus } from '@/utils/data-status';
@@ -61,7 +62,12 @@ export function DataStatus({ override }: { override?: ShellStatus }) {
   const [open, setOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { isSyncing: loadingHistory } = useSyncStatus();
-  const recalculating = useHistoryRecalculation().length > 0;
+  // The per-ticker events (and the refetches they drive) and the backend's own status, which also
+  // covers the refresh a sync merge queued and a copied history still waiting for its settle
+  const rebuildingTickers = useHistoryRecalculation().length > 0;
+  const historyStatus = useHistoryStatus();
+  const recalculating = rebuildingTickers || historyStatus.running;
+  const historyUnsettled = historyStatus.unsettled;
   // The demo profile never syncs (ADR 0037): no sync section, whatever the build offers
   const { isDemo, profileOpen } = useAuth();
   const syncFeature = useDeviceSyncFeature() && !isDemo;
@@ -100,6 +106,7 @@ export function DataStatus({ override }: { override?: ShellStatus }) {
     page: override,
     loadingHistory,
     recalculating,
+    historyUnsettled,
   });
 
   let text: string;
@@ -121,6 +128,9 @@ export function DataStatus({ override }: { override?: ShellStatus }) {
       break;
     case 'recalculating':
       text = t('sync.recalculatingHistory');
+      break;
+    case 'historyUnsettled':
+      text = t('sync.historyUnsettled');
       break;
     case 'fresh':
       text = t('priceStatus.fresh');
@@ -243,6 +253,9 @@ export function DataStatus({ override }: { override?: ShellStatus }) {
             )}
             {recalculating && (
               <p className="py-2 text-caption text-ink-3">{t('sync.recalculatingHistory')}</p>
+            )}
+            {historyUnsettled && !recalculating && (
+              <p className="py-2 text-caption text-ink-3">{t('sync.historyUnsettledDetail')}</p>
             )}
           </div>
           <div className="mt-2.5">

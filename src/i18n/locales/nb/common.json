@@ -524,7 +524,9 @@
     "syncing": "Synkroniserer {{current}}/{{total}}...",
     "complete": "Synkroniseringen er fullført",
     "loadingHistorical": "Laster historiske kurser...",
-    "recalculatingHistory": "Beregner historikken på nytt..."
+    "recalculatingHistory": "Beregner historikken på nytt...",
+    "historyUnsettled": "Historikken venter på ny beregning",
+    "historyUnsettledDetail": "Historikken er ikke beregnet på nytt ennå, tidligere dager kan avvike."
   },
   "export": {
     "button": "Eksporter CSV",

@@ -16,6 +16,7 @@ const calm: DataStatusInput = {
   sync: null,
   loadingHistory: false,
   recalculating: false,
+  historyUnsettled: false,
 };
 
 describe('dataStatus', () => {
@@ -88,6 +89,22 @@ describe('dataStatus', () => {
     expect(dataStatus({ ...calm, sync: running })).toEqual({
       tone: 'neutral',
       label: { kind: 'sync', sync: running },
+    });
+  });
+
+  it('names a history that waits for its recalculation after the running work', () => {
+    expect(dataStatus({ ...calm, historyUnsettled: true })).toEqual({
+      tone: 'neutral',
+      label: { kind: 'historyUnsettled' },
+    });
+    expect(dataStatus({ ...calm, historyUnsettled: true, recalculating: true }).label).toEqual({
+      kind: 'recalculating',
+    });
+    expect(
+      dataStatus({ ...calm, historyUnsettled: true, sync: sync('syncing', 'neutral') }).label
+    ).toEqual({ kind: 'historyUnsettled' });
+    expect(dataStatus({ ...calm, historyUnsettled: true, pricesStale: true }).label).toEqual({
+      kind: 'pricesStale',
     });
   });
 });

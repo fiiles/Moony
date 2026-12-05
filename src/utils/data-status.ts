@@ -11,8 +11,13 @@ export interface DataStatusInput {
   page?: { text: string; tone?: DataStatusTone };
   /** Historical prices are being fetched. */
   loadingHistory: boolean;
-  /** A ticker's value history is being rebuilt. */
+  /** History work runs: a rebuild, or the refresh a sync merge or an MCP write queued. */
   recalculating: boolean;
+  /**
+   * The stock and crypto history was never settled to closing prices on this device: another
+   * device's copy after a join, waiting for its recalculation (spec 2026-12-05).
+   */
+  historyUnsettled: boolean;
 }
 
 export type DataStatusLabel =
@@ -22,6 +27,7 @@ export type DataStatusLabel =
   | { kind: 'page'; text: string }
   | { kind: 'loadingHistory' }
   | { kind: 'recalculating' }
+  | { kind: 'historyUnsettled' }
   | { kind: 'fresh' };
 
 /**
@@ -46,6 +52,7 @@ export function dataStatus(input: DataStatusInput): {
   }
   if (input.loadingHistory) return { tone: 'neutral', label: { kind: 'loadingHistory' } };
   if (input.recalculating) return { tone: 'neutral', label: { kind: 'recalculating' } };
+  if (input.historyUnsettled) return { tone: 'neutral', label: { kind: 'historyUnsettled' } };
   if (input.sync && input.sync.tone !== 'fresh') {
     return { tone: 'neutral', label: { kind: 'sync', sync: input.sync } };
   }

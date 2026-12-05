@@ -8,10 +8,20 @@ All notable changes to Moony are documented in this file. The format follows
 
 ### Added
 
+- **History status.** While Moony recalculates your net worth history, the phone says so under the
+  Overview and asset charts, and the desktop's data status now also counts the recalculation that
+  follows a sync. When the history is still another device's copy that this device has not
+  recalculated yet, both say that past days may differ.
 - **Demo profile on iPhone and Android.** The phone's first run now offers the same demo household
   as the desktop. The demo is marked by a dashed "Sample" pill and an Overview card, can be reset
   or exited from either, and never locks or notifies; Settings pages that need a real profile say
   so. Creating your own profile removes it.
+
+### Fixed
+
+- **History right after joining a device.** A newly joined device showed the history copied from
+  the other device, possibly weeks old, until the app was locked and unlocked. It now
+  recalculates the history straight after the join, a repair or a re-sync.
 
 ## [1.5.0] - 2026-11-23
 

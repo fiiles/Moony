@@ -68,6 +68,8 @@ static DAYS_GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 pub const EVENT_STATUS: &str = "history-recalculation";
 /// Existing event the trend charts refetch on; fired after a finished batch.
 pub const EVENT_COMPLETE: &str = "recalculation-complete";
+/// The history status (`get_history_status`) may have changed: a worker started or went idle.
+pub const EVENT_HISTORY_STATUS: &str = "history-status-changed";
 /// Days written (or aggregated) per transaction / lock acquisition.
 pub const CHUNK_DAYS: i64 = 60;
 
@@ -95,6 +97,10 @@ pub struct HistoryRecalcEvent {
 pub enum Notice {
     Status(HistoryRecalcEvent),
     BatchComplete,
+    /// A worker started draining the queue (`HistoryRecalc::is_busy` is true).
+    WorkerStarted,
+    /// The worker found the queue empty and stopped; its batches' completions have run.
+    WorkerIdle,
 }
 
 pub type Notifier = Arc<dyn Fn(Notice) + Send + Sync>;
@@ -329,6 +335,13 @@ impl HistoryRecalc {
         dropped
     }
 
+    /// Is history work queued or running? True from the enqueue that starts a worker until that
+    /// worker finds the queue empty, so the completions of its last batch have run by then.
+    pub fn is_busy(&self) -> bool {
+        let queue = self.lock();
+        queue.worker_active || !queue.pending.is_empty()
+    }
+
     /// Is a rebuild of the ticker (either class) queued behind the running batch?
     fn is_pending_ticker(&self, ticker: &str) -> bool {
         let queue = self.lock();
@@ -408,6 +421,7 @@ pub fn schedule(
     let state = state.clone();
     // The worker outlives sessions (later jobs ride along); each batch pins itself below.
     let db = db.unpinned();
+    notify(Notice::WorkerStarted);
     tauri::async_runtime::spawn(async move {
         let mut guard = WorkerGuard::new(&state);
         while let Some((batch, completions)) = state.take_batch() {
@@ -437,6 +451,7 @@ pub fn schedule(
             }
         }
         guard.finish();
+        notify(Notice::WorkerIdle);
     });
 }
 
@@ -1271,6 +1286,18 @@ mod tests {
         assert_eq!(second.stocks["AAPL"], 2 * DAY);
         assert_eq!(second.crypto["BTC"], 3 * DAY);
         assert!(!queue.is_pending_ticker("AAPL"));
+    }
+
+    #[test]
+    fn the_queue_is_busy_from_the_enqueue_until_the_worker_finds_nothing() {
+        let queue = HistoryRecalc::new();
+        assert!(!queue.is_busy(), "a new queue is idle");
+        assert!(queue.enqueue([stock("AAPL", DAY)], None));
+        assert!(queue.is_busy(), "queued work");
+        queue.take_batch().expect("batch");
+        assert!(queue.is_busy(), "the batch is running");
+        assert!(queue.take_batch().is_none());
+        assert!(!queue.is_busy(), "the worker went idle");
     }
 
     #[test]

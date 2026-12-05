@@ -31,9 +31,9 @@ use tauri::{AppHandle, State};
 use zeroize::Zeroizing;
 
 use super::sync::{
-    app_error, app_error_for, data_dir, guarded_change, kit_owner, mapped_for_server, now,
-    require_feature, require_feature_outside_demo, sync_on, verify_password, AppEngine,
-    KeychainBinding, KitOwner,
+    app_error, app_error_for, data_dir, guarded_change, kit_owner, mapped_for_server,
+    notify_profile_replaced, now, require_feature, require_feature_outside_demo, sync_on,
+    verify_password, AppEngine, KeychainBinding, KitOwner,
 };
 use super::sync_backups::{consent_of, outcome_view};
 use crate::db::Database;
@@ -702,6 +702,7 @@ pub async fn sync_pairing_join(
     match joined {
         Ok(outcome) => {
             pairing.take();
+            notify_profile_replaced(&app);
             Ok(outcome_view(&outcome))
         }
         Err(error) => {
@@ -764,6 +765,7 @@ pub async fn sync_join_with_recovery_kit(
     };
     let join = mapped_for_server(relay_url, join);
     let outcome = guarded_change(&AppEngine { app: &app, db: &db }, join).await?;
+    notify_profile_replaced(&app);
     Ok(outcome_view(&outcome))
 }
 

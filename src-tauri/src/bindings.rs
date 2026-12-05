@@ -109,6 +109,7 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::models::StockBenchmark>();
     types.register::<crate::models::TickerValueHistoryReport>();
     types.register::<crate::services::history_recalc::HistoryRecalcEvent>();
+    types.register::<crate::models::HistoryStatus>();
 
     // Crypto models
     types.register::<crate::models::CryptoInvestment>();

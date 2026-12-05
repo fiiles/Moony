@@ -2,7 +2,7 @@
 
 use crate::db::Database;
 use crate::error::Result;
-use crate::models::{DatedFact, PortfolioHistoryResponse, PortfolioMetrics};
+use crate::models::{DatedFact, HistoryStatus, PortfolioHistoryResponse, PortfolioMetrics};
 use crate::services::dated_facts;
 use crate::services::loan_amortization::today_utc_day;
 use crate::services::net_worth;
@@ -375,6 +375,9 @@ pub fn schedule_history_rebuild_then(
             restore_todays_ticker_values(&notifier_db);
             handle.emit(history_recalc::EVENT_COMPLETE, ()).ok();
         }
+        Notice::WorkerStarted | Notice::WorkerIdle => {
+            handle.emit(history_recalc::EVENT_HISTORY_STATUS, ()).ok();
+        }
     });
     history_recalc::schedule(recalc, db, notify, find_closest_price, jobs, completion);
 }
@@ -502,6 +505,19 @@ pub async fn start_snapshot_backfill(
     log::info!("[BACKFILL] {}", result.message);
     schedule_history_rebuild_then(&app, &db, &recalc, plan.jobs, completion);
     Ok(result)
+}
+
+/// Where this device's history stands (spec `2026-12-05-history-status-after-join`, D2): work
+/// running in the rebuild queue or the durable refresh worker, and whether the stock and crypto
+/// days were ever settled here. `history-status-changed` says when to read it again.
+#[tauri::command]
+pub async fn get_history_status(
+    db: State<'_, Database>,
+    recalc: State<'_, HistoryRecalc>,
+) -> Result<HistoryStatus> {
+    let running = recalc.is_busy() || super::mcp_refresh::is_draining();
+    let unsettled = db.with_conn(history_plan::is_unsettled)?;
+    Ok(HistoryStatus { running, unsettled })
 }
 
 /// Queue a rebuild of the whole history: the days from the first dated fact and every ticker

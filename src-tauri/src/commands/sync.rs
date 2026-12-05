@@ -71,6 +71,19 @@ pub const STATUS_CHANGED_EVENT: &str = "sync-status-changed";
 /// The event that tells the UI documents' or photos' content or counts changed (no payload).
 pub const SYNC_ATTACHMENTS_EVENT: &str = "sync-attachments-changed";
 
+/// The profile was replaced from a snapshot (a join, a repair, a re-sync; no payload). Its
+/// history is another device's copy with the settled-through mark forgotten, so the UI runs
+/// what an unlock runs: stale prices, then the start's history plan, which settles it
+/// (spec `2026-12-05-history-status-after-join`, D1).
+pub const PROFILE_REPLACED_EVENT: &str = "sync-profile-replaced";
+
+/// Tells the UI the profile was replaced (`PROFILE_REPLACED_EVENT`).
+pub(super) fn notify_profile_replaced(app: &AppHandle) {
+    if let Err(e) = app.emit(PROFILE_REPLACED_EVENT, ()) {
+        log::warn!("[SYNC] Could not emit {PROFILE_REPLACED_EVENT}: {e}");
+    }
+}
+
 /// How long a sync change, a lock or a restore waits for the stopped engine's tasks to end before
 /// it goes on anyway (a task can only be slow to end inside one database hold).
 const ENGINE_STOP_WAIT: Duration = Duration::from_secs(5);
@@ -1121,6 +1134,7 @@ pub async fn sync_repair_device(
         join::repair_capture(&relay, &session, &dir, &native, now()),
     );
     let outcome = guarded_change(&AppEngine { app: &app, db: &db }, repair).await?;
+    notify_profile_replaced(&app);
     Ok(outcome_view(&outcome))
 }
 
@@ -1149,6 +1163,7 @@ pub async fn sync_resync_device(
         join::resync_by_replace(&relay, &session, consent, &dir, &native, now()),
     );
     let outcome = guarded_change(&AppEngine { app: &app, db: &db }, resync).await?;
+    notify_profile_replaced(&app);
     Ok(outcome_view(&outcome))
 }
 

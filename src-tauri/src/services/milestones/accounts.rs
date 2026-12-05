@@ -1,5 +1,5 @@
 //! Bank account milestones: a term account ending, a promotional rate ending, and one
-//! reminder for balances nobody recorded or edited for a month.
+//! reminder for balances nobody recorded for a month.
 
 use rusqlite::Connection;
 
@@ -20,13 +20,33 @@ struct AccountRow {
     termination: Option<i64>,
     rate_end: Option<i64>,
     excluded: bool,
+    created_at: i64,
     updated_at: i64,
     balance_as_of: Option<i64>,
 }
 
-pub(super) fn build(conn: &Connection, today: i64) -> Result<Vec<Milestone>> {
+impl AccountRow {
+    /// The day the balance dates from: the recorded one, else the day the account was added. Both
+    /// columns travel with sync, so every device dates the account alike; `updated_at` stays on its
+    /// device (a joined device holds its own insert time) and must not decide this.
+    fn balance_day(&self) -> i64 {
+        day_floor(self.balance_as_of.unwrap_or(self.created_at))
+    }
+
+    /// The rule before 2026-12: without a record, the last edit on this device.
+    fn legacy_balance_day(&self) -> i64 {
+        day_floor(self.balance_as_of.unwrap_or(self.updated_at))
+    }
+
+    fn closed_before(&self, today: i64) -> bool {
+        self.termination.map(day_floor).is_some_and(|t| t < today)
+    }
+}
+
+fn load(conn: &Connection) -> Result<Vec<AccountRow>> {
     let mut stmt = conn.prepare(
-        "SELECT id, name, termination_date, interest_rate_valid_until, exclude_from_balance, updated_at, balance_as_of
+        "SELECT id, name, termination_date, interest_rate_valid_until, exclude_from_balance,
+                created_at, updated_at, balance_as_of
          FROM bank_accounts ORDER BY name",
     )?;
     let accounts = stmt
@@ -37,20 +57,53 @@ pub(super) fn build(conn: &Connection, today: i64) -> Result<Vec<Milestone>> {
                 termination: r.get(2)?,
                 rate_end: r.get(3)?,
                 excluded: r.get::<_, i32>(4)? != 0,
-                updated_at: r.get(5)?,
-                balance_as_of: r.get(6)?,
+                created_at: r.get(5)?,
+                updated_at: r.get(6)?,
+                balance_as_of: r.get(7)?,
             })
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
+    Ok(accounts)
+}
 
+/// How many open accounts in the balance date from more than a month ago, and the oldest such
+/// day; None when there are none.
+fn stale(
+    accounts: &[AccountRow],
+    today: i64,
+    day_of: fn(&AccountRow) -> i64,
+) -> Option<(i64, i64)> {
+    let days: Vec<i64> = accounts
+        .iter()
+        .filter(|a| !a.excluded && !a.closed_before(today))
+        .map(day_of)
+        .filter(|d| *d < today - STALE_BALANCE_DAYS * DAY)
+        .collect();
+    let oldest = days.iter().copied().min()?;
+    Some((days.len() as i64, oldest))
+}
+
+fn stale_key(oldest_day: i64) -> String {
+    format!("balances_stale:{oldest_day}")
+}
+
+/// The key the stale-balances item had under the pre-2026-12 rule on this device, when it
+/// differs from today's key: a state hidden under it is carried over (`list_milestones`).
+pub(super) fn legacy_stale_key(conn: &Connection, today: i64) -> Result<Option<String>> {
+    let accounts = load(conn)?;
+    let current = stale(&accounts, today, AccountRow::balance_day);
+    let legacy = stale(&accounts, today, AccountRow::legacy_balance_day);
+    Ok(match (current, legacy) {
+        (Some((_, now)), Some((_, before))) if now != before => Some(stale_key(before)),
+        _ => None,
+    })
+}
+
+pub(super) fn build(conn: &Connection, today: i64) -> Result<Vec<Milestone>> {
+    let accounts = load(conn)?;
     let mut out = Vec::new();
-    let mut stale = 0_i64;
-    let mut oldest: Option<i64> = None;
-    for a in accounts {
+    for a in accounts.iter().filter(|a| !a.closed_before(today)) {
         let termination = a.termination.map(day_floor);
-        if termination.is_some_and(|t| t < today) {
-            continue;
-        }
         if let Some(t) = termination {
             if let Some(m) = dated(
                 "account_termination",
@@ -79,22 +132,10 @@ pub(super) fn build(conn: &Connection, today: i64) -> Result<Vec<Milestone>> {
                 out.push(m);
             }
         }
-        // A recorded balance dates the account; without one, the last edit does
-        let updated = day_floor(a.balance_as_of.unwrap_or(a.updated_at));
-        if !a.excluded && updated < today - STALE_BALANCE_DAYS * DAY {
-            stale += 1;
-            oldest = Some(oldest.map_or(updated, |o| o.min(updated)));
-        }
     }
-    // `oldest` is set exactly when `stale > 0`.
-    if let Some(oldest_day) = oldest {
-        let mut m = milestone(
-            "balances_stale",
-            format!("balances_stale:{oldest_day}"),
-            None,
-            "",
-        );
-        m.count = Some(stale);
+    if let Some((count, oldest_day)) = stale(&accounts, today, AccountRow::balance_day) {
+        let mut m = milestone("balances_stale", stale_key(oldest_day), None, "");
+        m.count = Some(count);
         m.since_day = Some(oldest_day);
         out.push(m);
     }
@@ -114,14 +155,60 @@ mod tests {
         termination: Option<i64>,
         rate_end: Option<i64>,
         exclude: bool,
-        updated: i64,
+        added: i64,
     ) {
         conn.execute(
-            "INSERT INTO bank_accounts (id, name, termination_date, interest_rate_valid_until, exclude_from_balance, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![id, format!("Účet {id}"), termination, rate_end, exclude as i32, updated],
+            "INSERT INTO bank_accounts (id, name, termination_date, interest_rate_valid_until, exclude_from_balance, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
+            params![id, format!("Účet {id}"), termination, rate_end, exclude as i32, added],
         )
         .expect("account");
+    }
+
+    /// One device's copy of a synced account without a balance record: `created_at` travels,
+    /// `updated_at` stays on the device (sync registry) and differs per device.
+    fn synced_account(conn: &Connection, id: &str, created: i64, updated: i64, as_of: Option<i64>) {
+        conn.execute(
+            "INSERT INTO bank_accounts (id, name, created_at, updated_at, balance_as_of)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![id, format!("Účet {id}"), created, updated, as_of],
+        )
+        .expect("account");
+    }
+
+    #[test]
+    fn two_devices_with_the_same_synced_rows_agree_on_stale_balances() {
+        let today = day(2026, 12, 5);
+        let created = day(2026, 6, 1);
+        // The Mac edited the record-less account in August; the phone joined yesterday, so its
+        // copy of the row was inserted (and `updated_at` set) then.
+        let mac = setup();
+        synced_account(&mac, "no-records", created, day(2026, 8, 1), None);
+        synced_account(
+            &mac,
+            "recorded",
+            created,
+            day(2026, 10, 1),
+            Some(day(2026, 10, 1)),
+        );
+        let phone = setup();
+        synced_account(&phone, "no-records", created, today - DAY, None);
+        synced_account(
+            &phone,
+            "recorded",
+            created,
+            today - DAY,
+            Some(day(2026, 10, 1)),
+        );
+
+        let on_mac = build(&mac, today).unwrap();
+        let on_phone = build(&phone, today).unwrap();
+        assert_eq!(on_mac.len(), 1);
+        assert_eq!(on_mac[0].key, on_phone[0].key);
+        assert_eq!(on_mac[0].count, on_phone[0].count);
+        // Without a balance record the account dates from the day it was added.
+        assert_eq!(on_mac[0].count, Some(2));
+        assert_eq!(on_mac[0].key, format!("balances_stale:{created}"));
     }
 
     #[test]
@@ -165,14 +252,14 @@ mod tests {
     fn a_fresh_balance_record_keeps_an_otherwise_old_account_out_of_stale() {
         let conn = setup();
         let today = day(2026, 8, 1);
-        // Edited two days ago, balance recorded a week ago: fresh
+        // Added two days ago, balance recorded a week ago: fresh
         account(&conn, "acc-old-edit", None, None, false, today - 2 * DAY);
         conn.execute(
             "UPDATE bank_accounts SET balance_as_of = ?1 WHERE id = 'acc-old-edit'",
             params![today - 7 * DAY],
         )
         .unwrap();
-        // Edited yesterday, but the balance dates from two months ago: stale
+        // Added yesterday, but the balance dates from two months ago: stale
         account(&conn, "acc-stale", None, None, false, today - DAY);
         conn.execute(
             "UPDATE bank_accounts SET balance_as_of = ?1 WHERE id = 'acc-stale'",

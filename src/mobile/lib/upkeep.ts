@@ -56,7 +56,7 @@ export interface UpkeepRow {
 /** What the card needs of an account (`BankAccount`, or one with its institution). */
 export type UpkeepAccount = Pick<
   BankAccount,
-  'id' | 'name' | 'balanceAsOf' | 'updatedAt' | 'excludeFromBalance' | 'terminationDate'
+  'id' | 'name' | 'balanceAsOf' | 'createdAt' | 'excludeFromBalance' | 'terminationDate'
 > & { institution?: { name: string } | null };
 
 export interface UpkeepInput {
@@ -98,9 +98,13 @@ function isClosed(account: UpkeepAccount, todayDay: number): boolean {
   return account.terminationDate !== null && daysBetween(todayDay, account.terminationDate) < 0;
 }
 
-/** The day an account's balance dates from: the recorded one, else its last edit. */
+/**
+ * The day an account's balance dates from: the recorded one, else the day the account was added
+ * (as in the backend). Never `updatedAt`: it stays on its device, so a joined phone would date
+ * the account by when it joined and disagree with the other devices.
+ */
 function balanceDay(account: UpkeepAccount): number {
-  return account.balanceAsOf ?? account.updatedAt;
+  return account.balanceAsOf ?? account.createdAt;
 }
 
 /**

@@ -714,6 +714,10 @@ pub async fn sync_pairing_join(
             if spent || !after_join_error(&error) {
                 pairing.dispose_current();
             }
+            // A replace that committed before the error still left another device's history
+            if spent {
+                notify_profile_replaced(&app);
+            }
             Err(app_error_for(&relay_url, error))
         }
     }
@@ -764,9 +768,11 @@ pub async fn sync_join_with_recovery_kit(
         .await
     };
     let join = mapped_for_server(relay_url, join);
-    let outcome = guarded_change(&AppEngine { app: &app, db: &db }, join).await?;
+    let joined = guarded_change(&AppEngine { app: &app, db: &db }, join).await;
+    // Also after an error: the replace may have committed before it (the start's run is
+    // idempotent, so an extra one costs a plan)
     notify_profile_replaced(&app);
-    Ok(outcome_view(&outcome))
+    Ok(outcome_view(&joined?))
 }
 
 /// The devices of the sync account.

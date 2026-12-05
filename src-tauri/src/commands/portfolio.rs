@@ -504,6 +504,8 @@ pub async fn start_snapshot_backfill(
     };
     log::info!("[BACKFILL] {}", result.message);
     schedule_history_rebuild_then(&app, &db, &recalc, plan.jobs, completion);
+    // A plan with nothing historical stores its marks inline, without a worker to announce it
+    app.emit(history_recalc::EVENT_HISTORY_STATUS, ()).ok();
     Ok(result)
 }
 

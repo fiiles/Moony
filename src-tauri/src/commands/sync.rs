@@ -1133,9 +1133,11 @@ pub async fn sync_repair_device(
         stored_relay_url(&db)?,
         join::repair_capture(&relay, &session, &dir, &native, now()),
     );
-    let outcome = guarded_change(&AppEngine { app: &app, db: &db }, repair).await?;
+    let replaced = guarded_change(&AppEngine { app: &app, db: &db }, repair).await;
+    // Also after an error: the replace may have committed before it (the start's run is
+    // idempotent, so an extra one costs a plan)
     notify_profile_replaced(&app);
-    Ok(outcome_view(&outcome))
+    Ok(outcome_view(&replaced?))
 }
 
 /// "Re-sync this device" (ruling T8-4): backup, then join by replace without a drain, once the
@@ -1162,9 +1164,11 @@ pub async fn sync_resync_device(
         stored_relay_url(&db)?,
         join::resync_by_replace(&relay, &session, consent, &dir, &native, now()),
     );
-    let outcome = guarded_change(&AppEngine { app: &app, db: &db }, resync).await?;
+    let replaced = guarded_change(&AppEngine { app: &app, db: &db }, resync).await;
+    // Also after an error: the replace may have committed before it (the start's run is
+    // idempotent, so an extra one costs a plan)
     notify_profile_replaced(&app);
-    Ok(outcome_view(&outcome))
+    Ok(outcome_view(&replaced?))
 }
 
 /// Changes the sync server address of a device that syncs (`server::change_server_address`) once

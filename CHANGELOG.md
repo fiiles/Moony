@@ -6,6 +6,8 @@ All notable changes to Moony are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-05
+
 ### Added
 
 - **History status.** While Moony recalculates your net worth history, the phone says so under the
@@ -22,6 +24,16 @@ All notable changes to Moony are documented in this file. The format follows
 - **History right after joining a device.** A newly joined device showed the history copied from
   the other device, possibly weeks old, until the app was locked and unlocked. It now
   recalculates the history straight after the join, a repair or a re-sync.
+- **"Recalculating history" no longer sticks on the phone.** The note stayed after the
+  recalculation had finished when you had left the Overview in the meantime; it now checks again
+  whenever a screen shows it or the app comes back to the foreground. The note also shows on the
+  Assets screen.
+- **The same "Account balances" reminder on every device.** An account without a balance record
+  was dated differently on each synced device, so a reminder you had hidden on the Mac came back
+  on the phone. It is now dated by when the account was created, on every device, and a reminder
+  you had already hidden stays hidden.
+- **Security updates of dependencies.** `curve25519-dalek` 5.1.0 (RUSTSEC-2026-0620) and
+  `pin-project-lite` 0.2.19 (the previous release was yanked).
 
 ## [1.5.0] - 2026-11-23
 
@@ -941,7 +953,8 @@ local tool). Everything below is new to the public.
 - The updater only offers versions higher than the installed one, so a machine running an
   older 1.x build from the previous private repository must install 0.9.0 by hand.
 
-[Unreleased]: https://github.com/fiiles/Moony/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/fiiles/Moony/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/fiiles/Moony/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/fiiles/Moony/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/fiiles/Moony/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/fiiles/Moony/compare/v1.3.0...v1.4.0

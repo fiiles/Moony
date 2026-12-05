@@ -1101,14 +1101,17 @@ mod tests {
     }
 
     /// A demo opened after the built-in data ends: the first start settles only the tail.
-    /// The seed runs at the fixed `now` (the services refuse a later one); the plan is asked for
-    /// a later `now`.
+    /// The seed runs on the day after the data (never later than the real clock: the services
+    /// refuse a future `now`, and the data ends before the day it was refreshed); the plan is
+    /// asked for a later `now`. Anchored to the data, not to `now_2026`, so a price refresh
+    /// that moves the data past that fixed day does not break it.
     #[test]
     fn a_later_start_settles_only_the_tail_after_the_data() {
         let _serial = serial();
-        let (conn, _) = seeded("en", now_2026());
-        assert!(clock::today(now_2026()) - clock::DAY <= prices::data_through());
-        check_startup_plan(&conn, now_2026());
-        check_startup_plan(&conn, now_2026() + 9 * clock::DAY);
+        let seed_now = prices::data_through() + clock::DAY + 12 * 3_600;
+        let (conn, _) = seeded("en", seed_now);
+        assert!(clock::today(seed_now) - clock::DAY <= prices::data_through());
+        check_startup_plan(&conn, seed_now);
+        check_startup_plan(&conn, seed_now + 9 * clock::DAY);
     }
 }

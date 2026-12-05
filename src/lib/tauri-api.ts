@@ -63,6 +63,7 @@ import type {
   DatedFact,
   PortfolioHistoryResponse,
   PortfolioMetrics,
+  HistoryStatus,
   PriceStatus,
   BudgetGoal,
   BudgetGoalInterval,
@@ -1112,6 +1113,9 @@ export const portfolioApi = {
   getPriceStatus: () => tauriInvoke<PriceStatus>('get_price_status'),
 
   startBackfill: () => tauriInvoke<BackfillResult>('start_snapshot_backfill'),
+
+  /** Whether history work runs and whether the ticker history was ever settled on this device. */
+  getHistoryStatus: () => tauriInvoke<HistoryStatus>('get_history_status'),
 
   recalculateAllHistory: () => tauriInvoke<BackfillResult>('recalculate_all_portfolio_history'),
 

@@ -2921,6 +2921,16 @@ export interface HistoryRecalculationEvent {
   status: HistoryRecalculationStatus;
 }
 
+// Where this device's net worth history stands (`get_history_status`, spec
+// 2026-12-05-history-status-after-join). `running`: history work runs now (a rebuild, or the
+// durable refresh a sync merge or an MCP write queued). `unsettled`: the stock and crypto days
+// were never settled to closing prices here (a copy from another device after a join). Read it
+// again on `history-status-changed`.
+export interface HistoryStatus {
+  running: boolean;
+  unsettled: boolean;
+}
+
 // ============================================================================
 // Stock Monitor (watchlist) Types — spec 2026-08-17-stock-monitor-design
 // ============================================================================

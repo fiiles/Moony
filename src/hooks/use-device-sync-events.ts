@@ -10,6 +10,11 @@ import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
 export const SYNC_STATUS_EVENT = 'sync-status-changed';
 /** Emitted after a round merged other devices' changes or restored a snapshot. */
 export const SYNC_DATA_EVENT = 'sync-data-changed';
+/**
+ * Emitted after a join, repair or re-sync replaced the profile from a snapshot: `SyncProvider`
+ * runs the start's price refresh and history plan, which settles the copied history.
+ */
+export const PROFILE_REPLACED_EVENT = 'sync-profile-replaced';
 
 /**
  * Emitted (at most once per 250 ms) when documents or photos moved or their transfer state

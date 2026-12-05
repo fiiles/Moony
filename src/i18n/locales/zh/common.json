@@ -524,7 +524,9 @@
     "syncing": "正在同步{{current}}/{{total}}…",
     "complete": "同步完成",
     "loadingHistorical": "正在加载历史价格…",
-    "recalculatingHistory": "正在重新计算历史…"
+    "recalculatingHistory": "正在重新计算历史…",
+    "historyUnsettled": "历史等待重新计算",
+    "historyUnsettledDetail": "历史尚未重新计算，过去几天的数值可能不同。"
   },
   "export": {
     "button": "导出 CSV",

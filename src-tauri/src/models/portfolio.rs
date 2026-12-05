@@ -136,3 +136,16 @@ pub struct DatedFact {
     #[serde(rename = "count")]
     pub count: Option<i32>,
 }
+
+/// Where this device's net worth history stands (spec `2026-12-05-history-status-after-join`,
+/// D2): whether history work runs now, and whether the stock and crypto days were never settled
+/// to closing prices here (a copy from another device, waiting for its settle).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct HistoryStatus {
+    /// The rebuild queue or the durable refresh worker (a sync merge, an MCP write) is busy.
+    #[serde(rename = "running")]
+    pub running: bool,
+    /// No settled-through mark while a stock or crypto transaction exists.
+    #[serde(rename = "unsettled")]
+    pub unsettled: bool,
+}

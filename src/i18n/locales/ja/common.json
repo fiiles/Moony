@@ -524,7 +524,9 @@
     "syncing": "同期中 {{current}}/{{total}}...",
     "complete": "同期が完了しました",
     "loadingHistorical": "過去の価格を読み込んでいます...",
-    "recalculatingHistory": "履歴を再計算しています..."
+    "recalculatingHistory": "履歴を再計算しています...",
+    "historyUnsettled": "履歴の再計算待ち",
+    "historyUnsettledDetail": "履歴はまだ再計算されていません。過去の日の値が異なる場合があります。"
   },
   "export": {
     "button": "CSV をエクスポート",

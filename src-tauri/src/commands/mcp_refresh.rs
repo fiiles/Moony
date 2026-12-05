@@ -11,6 +11,21 @@ use crate::services::{fx_backfill, history_recalc, mcp_refresh, price_api};
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 static REQUESTED: AtomicBool = AtomicBool::new(false);
+/// The worker is running pending jobs (not only checking for some): history work a sync merge
+/// or an MCP write queued is under way.
+static DRAINING: AtomicBool = AtomicBool::new(false);
+
+/// Whether the durable worker is running pending jobs now (`get_history_status`).
+pub(crate) fn is_draining() -> bool {
+    DRAINING.load(Ordering::SeqCst)
+}
+
+/// Marks the worker draining or not, and tells the frontend when that changed.
+fn set_draining(app: &tauri::AppHandle, draining: bool) {
+    if DRAINING.swap(draining, Ordering::SeqCst) != draining {
+        app.emit(history_recalc::EVENT_HISTORY_STATUS, ()).ok();
+    }
+}
 
 /// A renderer is never needed. Retries happen on the next mutation or unlock; failed jobs
 /// remain on disk. One worker drains all domains and concurrent writes request another pass.
@@ -35,6 +50,9 @@ pub(crate) fn resume(app: tauri::AppHandle, db: Database) {
                     break;
                 }
             };
+            if !jobs.is_empty() {
+                set_draining(&app, true);
+            }
             for job in jobs {
                 match run(&session, &job).await {
                     Ok(()) => {
@@ -51,6 +69,7 @@ pub(crate) fn resume(app: tauri::AppHandle, db: Database) {
                 app.emit("recalculation-complete", ()).ok();
             }
         }
+        set_draining(&app, false);
         ACTIVE.store(false, Ordering::SeqCst);
         // Close the race between the last pending check and releasing the active flag.
         if REQUESTED.load(Ordering::SeqCst) {

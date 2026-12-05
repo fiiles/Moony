@@ -1112,6 +1112,21 @@ datedAt: number | null }
 export type HistoryRecalcEvent = { ticker: string; status: RecalcStatus }
 
 /**
+ * Where this device's net worth history stands (spec `2026-12-05-history-status-after-join`,
+ * D2): whether history work runs now, and whether the stock and crypto days were never settled
+ * to closing prices here (a copy from another device, waiting for its settle).
+ */
+export type HistoryStatus = { 
+/**
+ * The rebuild queue or the durable refresh worker (a sync merge, an MCP write) is busy.
+ */
+running: boolean; 
+/**
+ * No settled-through mark while a stock or crypto transaction exists.
+ */
+unsettled: boolean }
+
+/**
  * Rows that would be written inside the period of an earlier import of the
  * account (TS `ImportOverlap`). Payments imported earlier in another format
  * carry other bank ids, so the duplicate check may not recognize them (D12).

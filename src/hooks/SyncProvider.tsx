@@ -7,6 +7,7 @@ import { listen } from '@tauri-apps/api/event';
 import type { McpDataChangedPayload } from '@shared/schema';
 import { SyncContext } from './sync-context';
 import { useAuth } from './use-auth';
+import { PROFILE_REPLACED_EVENT } from './use-device-sync-events';
 import { FX_HISTORY_KEY, FX_SNAPSHOT_KEY } from './use-fx';
 
 export function SyncProvider({ children }: { children: ReactNode }) {
@@ -47,47 +48,57 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Auto-run after every unlock: refresh stale prices then queue the history rebuild. Every
-  // command fails while the database is locked, and the provider mounts before the lock screen
-  // is answered, so a timer from mount would fire against a locked database and the one-time
-  // rebuild would never run.
+  // What every start runs: refresh stale prices, then queue the history plan of the start (the
+  // whole history once, later the missing days and the finished days' settle)
+  const runStartupSync = useCallback(async () => {
+    // Step 1: refresh any stale prices so charts and values are up to date
+    try {
+      const status = await portfolioApi.getPriceStatus();
+      const needsRefresh = status.stocksStale || status.cryptoStale || status.exchangeRatesStale;
+
+      if (needsRefresh) {
+        await Promise.allSettled([
+          status.exchangeRatesStale
+            ? portfolioApi.refreshExchangeRates().then(() => {
+                queryClient.invalidateQueries({ queryKey: FX_SNAPSHOT_KEY });
+                queryClient.invalidateQueries({ queryKey: FX_HISTORY_KEY });
+              })
+            : Promise.resolve(),
+          status.stocksStale ? priceApi.refreshStockPrices() : Promise.resolve(),
+          status.cryptoStale ? priceApi.refreshCryptoPrices() : Promise.resolve(),
+        ]);
+        // Fresh prices change every position value, list or detail, and what is built on them
+        void invalidateAfterPriceRefresh(queryClient);
+        queryClient.invalidateQueries({ queryKey: ['price-status'] });
+      }
+    } catch (error) {
+      console.error('[Sync] Auto price refresh failed:', error);
+    }
+
+    // Step 2: queue the history rebuild (prices are now fresh)
+    await startBackfill();
+  }, [startBackfill, queryClient]);
+
+  // Auto-run after every unlock. Every command fails while the database is locked, and the
+  // provider mounts before the lock screen is answered, so a timer from mount would fire against
+  // a locked database and the one-time rebuild would never run.
   useEffect(() => {
     if (appStatus !== 'unlocked') return;
-
-    const runStartupSync = async () => {
-      // Step 1: refresh any stale prices so charts and values are up to date
-      try {
-        const status = await portfolioApi.getPriceStatus();
-        const needsRefresh = status.stocksStale || status.cryptoStale || status.exchangeRatesStale;
-
-        if (needsRefresh) {
-          await Promise.allSettled([
-            status.exchangeRatesStale
-              ? portfolioApi.refreshExchangeRates().then(() => {
-                  queryClient.invalidateQueries({ queryKey: FX_SNAPSHOT_KEY });
-                  queryClient.invalidateQueries({ queryKey: FX_HISTORY_KEY });
-                })
-              : Promise.resolve(),
-            status.stocksStale ? priceApi.refreshStockPrices() : Promise.resolve(),
-            status.cryptoStale ? priceApi.refreshCryptoPrices() : Promise.resolve(),
-          ]);
-          // Fresh prices change every position value, list or detail, and what is built on them
-          void invalidateAfterPriceRefresh(queryClient);
-          queryClient.invalidateQueries({ queryKey: ['price-status'] });
-        }
-      } catch (error) {
-        console.error('[Sync] Auto price refresh failed:', error);
-      }
-
-      // Step 2: queue the history rebuild, the whole history once and later the missing days
-      // (prices are now fresh)
-      await startBackfill();
-    };
-
     const timer = setTimeout(runStartupSync, 5000);
-
     return () => clearTimeout(timer);
-  }, [appStatus, startBackfill, queryClient]);
+  }, [appStatus, runStartupSync]);
+
+  // A join, repair or re-sync replaced the profile from a snapshot after the unlock: its history
+  // is another device's copy waiting for its settle, so run the start's work now rather than at
+  // the next unlock (spec 2026-12-05-history-status-after-join, D1).
+  useEffect(() => {
+    const unlisten = listen(PROFILE_REPLACED_EVENT, () => {
+      void runStartupSync();
+    });
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, [runStartupSync]);
 
   // Record today's snapshot (called after asset changes)
   const recordTodaySnapshot = useCallback(async () => {

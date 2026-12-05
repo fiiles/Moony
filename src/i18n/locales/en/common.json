@@ -524,7 +524,9 @@
     "syncing": "Syncing {{current}}/{{total}}...",
     "complete": "Sync complete",
     "loadingHistorical": "Loading historical prices...",
-    "recalculatingHistory": "Recalculating history..."
+    "recalculatingHistory": "Recalculating history...",
+    "historyUnsettled": "History waiting to recalculate",
+    "historyUnsettledDetail": "History is not recalculated yet; past days may differ."
   },
   "export": {
     "button": "Export CSV",

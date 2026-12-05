@@ -529,6 +529,7 @@ async fn run_app() {
             commands::portfolio::get_fx_snapshot,
             commands::portfolio::get_fx_history,
             commands::portfolio::start_snapshot_backfill,
+            commands::portfolio::get_history_status,
             commands::portfolio::recalculate_all_portfolio_history,
             commands::portfolio::backfill_stock_ticker_history,
             commands::portfolio::backfill_crypto_ticker_history,

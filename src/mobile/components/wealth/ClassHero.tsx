@@ -12,6 +12,7 @@ import {
   type TradeLike,
 } from '@/utils/trade-events';
 import { ScaledChartLegend } from '@/mobile/components/Scaled';
+import { HistoryStatusNote } from '@/mobile/components/HistoryStatusNote';
 import { Hero } from '@/mobile/components/Hero';
 import { Money } from '@/mobile/components/Money';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
@@ -157,6 +158,7 @@ export function ClassHero({
       renderEventTip={trades === undefined ? undefined : eventTip}
       chartLabel={label}
     >
+      <HistoryStatusNote />
       {trades !== undefined && points.length > 1 && (
         <ScaledChartLegend
           items={[

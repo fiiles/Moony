@@ -150,6 +150,23 @@ pub fn forget_settled_through(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// Is this device's ticker history unsettled (spec `2026-12-05-history-status-after-join`, D2)?
+/// True when there is no settled-through mark and a stock or crypto transaction exists: the
+/// stock and crypto days were never settled to closing prices here, so after a replace they are
+/// another device's copy, possibly weeks old. A mark that is only older than yesterday is not
+/// unsettled: that is one day at a mid-session price (ADR 0033), not a copy.
+pub fn is_unsettled(conn: &Connection) -> Result<bool> {
+    if stored_settled_through(conn)?.is_some() {
+        return Ok(false);
+    }
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM investment_transactions)
+             OR EXISTS(SELECT 1 FROM crypto_transactions)",
+        [],
+        |row| row.get::<_, bool>(0),
+    )?)
+}
+
 /// Does the finished batch earn the settled-through mark? The days must have been re-derived,
 /// and then either no ticker failed (everything that needed a request got one) or at least one
 /// request was answered: a failure next to an answered request means the provider was
@@ -1905,5 +1922,57 @@ mod tests {
         );
         assert!(!rebuild_version_earned(&outcome(false, &["AAPL"])));
         assert!(rebuild_version_earned(&BatchOutcome::nothing_to_do()));
+    }
+
+    // --- unsettled (spec 2026-12-05-history-status-after-join, D2) -------------------------
+
+    #[test]
+    fn a_profile_without_stock_or_crypto_trades_is_never_unsettled() {
+        let conn = setup_test_db();
+        balance_record(&conn, d(-10));
+        assert!(
+            !is_unsettled(&conn).expect("status"),
+            "no ticker history to settle"
+        );
+    }
+
+    #[test]
+    fn held_trades_without_a_mark_are_unsettled_until_the_mark_is_stored() {
+        let conn = complete_profile_with_stock();
+        assert!(is_unsettled(&conn).expect("status"), "never settled here");
+        store_settled_through(&conn, d(-1)).expect("mark");
+        assert!(!is_unsettled(&conn).expect("status"));
+        forget_settled_through(&conn).expect("forget");
+        assert!(
+            is_unsettled(&conn).expect("status"),
+            "a replace forgets the mark: the copied history waits for its settle"
+        );
+    }
+
+    #[test]
+    fn an_old_mark_is_not_unsettled() {
+        let conn = complete_profile_with_stock();
+        store_settled_through(&conn, d(-30)).expect("mark");
+        assert!(
+            !is_unsettled(&conn).expect("status"),
+            "an app left open over midnight holds one mid-session day (ADR 0033), not a copy"
+        );
+    }
+
+    #[test]
+    fn a_crypto_trade_alone_counts() {
+        let conn = setup_test_db();
+        trade(&conn, "crypto_transactions", "BTC", "buy", "1", d(-3));
+        assert!(is_unsettled(&conn).expect("status"));
+    }
+
+    #[test]
+    fn a_tried_settle_without_a_mark_stays_unsettled() {
+        let conn = complete_profile_with_stock();
+        store_settle_tried_at(&conn, d(0)).expect("tried");
+        assert!(
+            is_unsettled(&conn).expect("status"),
+            "an offline first settle leaves the copied history as it was"
+        );
     }
 }

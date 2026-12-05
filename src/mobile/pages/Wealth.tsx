@@ -25,6 +25,7 @@ import { EntityRow, EntityRows, RowChip } from '@/mobile/components/EntityRow';
 import { RowBadge } from '@/mobile/components/RowBadge';
 import { RowMenuItem } from '@/mobile/components/RowMenu';
 import { Hero } from '@/mobile/components/Hero';
+import { HistoryStatusNote } from '@/mobile/components/HistoryStatusNote';
 import { Money } from '@/mobile/components/Money';
 import { SectionHead } from '@/mobile/components/SectionHead';
 import { SubFacts } from '@/mobile/components/SubFacts';
@@ -176,6 +177,8 @@ export default function Wealth() {
             zeroBaseline={period === 'All'}
             chartLabel={t('wealth.assetsTrendLabel')}
           >
+            {/* A rebuild running, or a copied history not yet recalculated here (spec 2026-12-05) */}
+            <HistoryStatusNote />
             <AllocationBar
               segments={segments}
               otherLabel={td('cards.other')}

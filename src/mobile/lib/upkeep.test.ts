@@ -38,7 +38,7 @@ function account(id: string, patch: Partial<UpkeepAccount> = {}): UpkeepAccount 
     id,
     name: `Účet ${id}`,
     balanceAsOf: ago(1),
-    updatedAt: ago(1),
+    createdAt: ago(1),
     excludeFromBalance: false,
     terminationDate: null,
     institution: null,
@@ -113,11 +113,11 @@ describe('buildUpkeepRows', () => {
       expect(rows[0].title).toEqual({ key: 'upkeep.balancesStale', params: { count: 2 } });
     });
 
-    it('dates an account without a recorded balance by its last edit', () => {
+    it('dates an account without a recorded balance by the day it was added', () => {
       const rows = buildUpkeepRows(
         input({
           milestones: [stale],
-          accounts: [account('a', { balanceAsOf: null, updatedAt: ago(45) })],
+          accounts: [account('a', { balanceAsOf: null, createdAt: ago(45) })],
         })
       );
       expect(rows[0].accountIds).toEqual(['a']);

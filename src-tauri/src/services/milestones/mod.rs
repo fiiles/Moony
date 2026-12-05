@@ -141,7 +141,11 @@ pub fn list_milestones(
     all.extend(sync.and_then(|s| upkeep::sync_stalled(today, s)));
     let muted = muted_kinds(conn)?;
     all.retain(|m| !muted.contains(&m.kind));
-    let states = load_states(conn)?;
+    let mut states = load_states(conn)?;
+    // A failed carry-over must not hide the agenda; the item merely shows again.
+    if let Err(e) = carry_legacy_balances_state(conn, today, &all, &mut states) {
+        log::warn!("[MILESTONES] stale balances state not carried over: {e}");
+    }
     all.retain(|m| match states.get(&m.key) {
         Some((state, _)) if state == MILESTONE_STATE_DONE => false,
         Some((_, Some(until))) => *until <= today,
@@ -180,6 +184,42 @@ fn load_states(conn: &Connection) -> Result<HashMap<String, (String, Option<i64>
         ))
     })?;
     Ok(rows.collect::<std::result::Result<HashMap<_, _>, _>>()?)
+}
+
+/// Until 2026-12 an account without a balance record was dated by `updated_at`, a column that
+/// stays on its device, so the stale-balances key differed between devices and changed with the
+/// new rule (`accounts::legacy_stale_key`). A done or still-snoozed state on the key the old rule
+/// gives today moves once to today's key, written like any other state so that sync carries it to
+/// the other devices: the item the person hid stays hidden.
+fn carry_legacy_balances_state(
+    conn: &Connection,
+    today: i64,
+    all: &[Milestone],
+    states: &mut HashMap<String, (String, Option<i64>)>,
+) -> Result<()> {
+    let Some(current) = all.iter().find(|m| m.kind == "balances_stale") else {
+        return Ok(());
+    };
+    if states.contains_key(&current.key) {
+        return Ok(());
+    }
+    let Some(legacy) = accounts::legacy_stale_key(conn, today)? else {
+        return Ok(());
+    };
+    let Some((state, until)) = states.get(&legacy).cloned() else {
+        return Ok(());
+    };
+    if state != MILESTONE_STATE_DONE && !until.is_some_and(|u| u > today) {
+        return Ok(());
+    }
+    conn.execute(
+        "INSERT INTO milestone_states (key, state, until_day, updated_at)
+         VALUES (?1, ?2, ?3, unixepoch())
+         ON CONFLICT(key) DO NOTHING",
+        params![current.key, state, until],
+    )?;
+    states.insert(current.key.clone(), (state, until));
+    Ok(())
 }
 
 /// Last day an occurrence is still worth showing, read from its key
@@ -807,5 +847,115 @@ mod tests {
         // 45 days away: there is no notice deadline to cap the snooze (a 43-day one would be
         // two days ahead and cut it short), so it keeps the full week.
         assert_eq!(snooze(today + 45 * DAY), today + 7 * DAY);
+    }
+
+    /// A record-less account added on `created` and last edited on this device on `updated`.
+    fn record_less_account(conn: &Connection, id: &str, created: i64, updated: i64) {
+        conn.execute(
+            "INSERT INTO bank_accounts (id, name, created_at, updated_at) VALUES (?1, ?1, ?2, ?3)",
+            params![id, created, updated],
+        )
+        .unwrap();
+    }
+
+    fn state_of(conn: &Connection, key: &str) -> Option<(String, Option<i64>)> {
+        conn.query_row(
+            "SELECT state, until_day FROM milestone_states WHERE key = ?1",
+            [key],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .unwrap()
+    }
+
+    fn stale_items(conn: &Connection, today: i64) -> usize {
+        list_milestones(conn, today, None)
+            .unwrap()
+            .iter()
+            .filter(|m| m.kind == "balances_stale")
+            .count()
+    }
+
+    #[test]
+    fn a_stale_balances_item_hidden_under_the_old_rule_stays_hidden_and_reaches_the_other_device() {
+        let today = day(2026, 12, 5);
+        let created = day(2026, 6, 1);
+        let mac = setup();
+        record_less_account(&mac, "a", created, day(2026, 8, 1));
+        // Hidden on the Mac before the fix, under the key the last edit gave it.
+        let old_key = format!("balances_stale:{}", day(2026, 8, 1));
+        set_milestone_state(&mac, &old_key, MILESTONE_STATE_DONE, day(2026, 9, 10)).unwrap();
+
+        assert_eq!(stale_items(&mac, today), 0, "still hidden on the Mac");
+        let new_key = format!("balances_stale:{created}");
+        let carried = state_of(&mac, &new_key).expect("state moved to today's key");
+        assert_eq!(carried, (MILESTONE_STATE_DONE.to_string(), None));
+
+        // The phone holds the same synced rows and its own insert time; the carried state syncs.
+        let phone = setup();
+        record_less_account(&phone, "a", created, today - DAY);
+        assert_eq!(stale_items(&phone, today), 1);
+        phone
+            .execute(
+                "INSERT INTO milestone_states (key, state, until_day) VALUES (?1, ?2, NULL)",
+                params![new_key, carried.0],
+            )
+            .unwrap();
+        assert_eq!(stale_items(&phone, today), 0);
+    }
+
+    #[test]
+    fn a_snooze_under_the_old_rule_carries_its_end_and_an_expired_one_is_not_carried() {
+        let today = day(2026, 12, 5);
+        let created = day(2026, 6, 1);
+        let new_key = format!("balances_stale:{created}");
+        let old_key = format!("balances_stale:{}", day(2026, 8, 1));
+
+        let snoozed = setup();
+        record_less_account(&snoozed, "a", created, day(2026, 8, 1));
+        set_milestone_state(
+            &snoozed,
+            &old_key,
+            MILESTONE_STATE_SNOOZED,
+            today - 10 * DAY,
+        )
+        .unwrap();
+        assert_eq!(stale_items(&snoozed, today), 0);
+        assert_eq!(
+            state_of(&snoozed, &new_key),
+            Some((MILESTONE_STATE_SNOOZED.to_string(), Some(today + 20 * DAY)))
+        );
+        // The month runs out on the same day as it would have.
+        assert_eq!(stale_items(&snoozed, today + 20 * DAY), 1);
+
+        let expired = setup();
+        record_less_account(&expired, "a", created, day(2026, 8, 1));
+        set_milestone_state(
+            &expired,
+            &old_key,
+            MILESTONE_STATE_SNOOZED,
+            today - 40 * DAY,
+        )
+        .unwrap();
+        assert_eq!(stale_items(&expired, today), 1);
+        assert_eq!(state_of(&expired, &new_key), None);
+    }
+
+    #[test]
+    fn a_state_on_today_s_key_wins_over_the_old_rule_s() {
+        let today = day(2026, 12, 5);
+        let created = day(2026, 6, 1);
+        let conn = setup();
+        record_less_account(&conn, "a", created, day(2026, 8, 1));
+        let new_key = format!("balances_stale:{created}");
+        let old_key = format!("balances_stale:{}", day(2026, 8, 1));
+        set_milestone_state(&conn, &old_key, MILESTONE_STATE_DONE, today).unwrap();
+        set_milestone_state(&conn, &new_key, MILESTONE_STATE_SNOOZED, today - 40 * DAY).unwrap();
+        // The person's own (expired) snooze of today's item stands: it shows, nothing is copied.
+        assert_eq!(stale_items(&conn, today), 1);
+        assert_eq!(
+            state_of(&conn, &new_key).map(|(s, _)| s),
+            Some(MILESTONE_STATE_SNOOZED.to_string())
+        );
     }
 }

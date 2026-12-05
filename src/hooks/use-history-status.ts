@@ -36,6 +36,12 @@ export function useHistoryStatus(): HistoryStatus {
     queryKey: HISTORY_STATUS_KEY,
     queryFn: () => portfolioApi.getHistoryStatus(),
     enabled: profileOpen,
+    // The events below only reach a mounted reader. On the phone the note lives on a page, so a
+    // worker that went idle while another tab was shown left a cached `running: true` that the
+    // app-wide `staleTime: Infinity` kept showing on the way back. The read is one cheap
+    // command: ask again on every mount and when the app comes back to the foreground.
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   });
 
   useEffect(() => {

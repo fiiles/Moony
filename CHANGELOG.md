@@ -6,6 +6,19 @@ All notable changes to Moony are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Menu.** Projection sits right under Overview; stocks have their own group "Stocks & ETFs" with short labels; Cashflow planning moved to Money; the calculators have their own collapsed group.
+- **Charts open on a year** and remember the last range you picked on each screen of this device (desktop Overview; phone Overview, Assets, Finance, Stocks, Crypto, Other assets).
+- **Cashflow's running month** shows its figures "so far" with the days elapsed and no savings rate until it ends; the desktop links to the last full month. On the phone the sub-tab is now "Overview".
+- **Charts** have an even, light fill under the line instead of a fading gradient.
+
+### Fixed
+
+- **Allocation:** the folded slice is named by what it holds instead of "Other" next to "Other assets".
+- **Watchlist on a weekend** shows the last trading day's move with its date instead of 0.00 % (also in the sample profile).
+- **Phone:** "Free cash" uses the desktop's term.
+
 ## [1.5.1] - 2026-12-05
 
 ### Added

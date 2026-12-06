@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { translateApiError } from '@/lib/translate-api-error';
 import { isAuthApiError } from '@/lib/api-error';
+import { clearFirstItemRetry } from '@/lib/first-item-retry';
 import type { WizardEntry } from '@/utils/demo-profile';
 import type { DemoStatus, UserProfile } from '@shared/schema';
 import type { MutateOptions, UseMutationResult } from '@tanstack/react-query';
@@ -401,6 +402,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: () => {
       queryClient.clear();
+      // A first item still waiting to be offered again must never surface in another profile
+      clearFirstItemRetry();
       // A lock that slips through in the demo ends the demo in Rust: back to the choice screen.
       if (isDemo) {
         leaveDemoState();

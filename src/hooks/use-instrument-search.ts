@@ -27,7 +27,8 @@ export function useInstrumentSearch(query: string): {
     staleTime: SEARCH_STALE_MS,
   });
   return {
-    results: tooShort ? [] : (data ?? []),
+    // While the typed text is still debouncing, the data belongs to the previous text
+    results: tooShort || debounced !== trimmed ? [] : (data ?? []),
     searching: !tooShort && (isFetching || debounced !== trimmed),
     failed: !tooShort && isError,
     tooShort,

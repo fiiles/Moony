@@ -28,7 +28,8 @@ export function FirstItemRetry() {
 
   switch (draft.kind) {
     case 'account':
-      // Never an account dialog with the accounts area off (the wizard does not offer one then)
+      // The guard: with the accounts area off the wizard never offers an account item, and an
+      // account dialog must never open then, so nothing renders
       if (!tracksMoney(user?.menuPreferences)) return null;
       return (
         <BankAccountFormDialog

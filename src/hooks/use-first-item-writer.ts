@@ -73,6 +73,7 @@ export function useFirstItemWriter() {
             ALL_REAL_ESTATE_VALUATIONS_KEY,
             ['portfolio-metrics'],
             ['cashflow-report'],
+            ['available-insurances'],
           ];
           for (const queryKey of keys)
             void queryClient.invalidateQueries({ queryKey: [...queryKey] });

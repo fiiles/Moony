@@ -161,7 +161,7 @@
   "data": {
     "title": "Data and backups",
     "description": "Where your data lives and how to keep a copy of it.",
-    "syncOffer": "Sync looks after your data best: an end-to-end encrypted copy stays on your sync server and your other devices.",
+    "syncOffer": "Your data is only on this computer for now. Sync keeps a copy on your other devices too; for now it needs your own sync server, and Moony Cloud is on its way.",
     "location": "Data folder",
     "size": "{{size}} on disk",
     "openFolder": "Open folder",

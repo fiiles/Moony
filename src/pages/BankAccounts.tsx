@@ -1,6 +1,6 @@
 import { completeAccountIdentifier } from '@/utils/iban-utils';
-import { useMemo, useState } from 'react';
-import { useLocation } from 'wouter';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useSearch } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,6 +21,7 @@ import { useBankAccountMutations } from '@/hooks/use-bank-account-mutations';
 import { useBankAccountActivity } from '@/hooks/use-bank-account-activity';
 import { useCurrency } from '@/lib/currency';
 import { useMainConvert } from '@/hooks/use-fx';
+import { readChecklistQuery } from '@/utils/getting-started';
 import { accountTotals } from '@/utils/bank-account-summary';
 import { compareConverted } from '@/utils/fx-totals';
 import { ConversionQualityNote } from '@/components/reports/ReportQualityNote';
@@ -86,6 +87,7 @@ export default function BankAccounts() {
   const { t } = useTranslation('bank_accounts');
   const { t: tc } = useTranslation('common');
   const [, setLocation] = useLocation();
+  const locationSearch = useSearch();
   const { accounts, isLoading } = useBankAccounts();
   const { createAccount, updateAccount, deleteAccount } = useBankAccountMutations();
   const { currencyCode, fxReady, fxRevision } = useCurrency();
@@ -109,7 +111,15 @@ export default function BankAccounts() {
   const uncategorized = uncategorizedRows?.length ?? 0;
   const [reviewOpen, setReviewOpen] = useState(false);
 
-  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  // A checklist link (`?add=account&then=import`) opens the add dialog once; the query is dropped
+  const [checklist] = useState(() => readChecklistQuery(locationSearch));
+  const [addDialogOpen, setAddDialogOpen] = useState(checklist.add === 'account');
+  const [thenImport, setThenImport] = useState(checklist.thenImport);
+  useEffect(() => {
+    if (new URLSearchParams(locationSearch).has('add')) {
+      setLocation('/bank-accounts', { replace: true });
+    }
+  }, [locationSearch, setLocation]);
   const [editing, setEditing] = useState<BankAccountWithInstitution | null>(null);
   const [recording, setRecording] = useState<BankAccountWithInstitution | null>(null);
   const { records: recordingRecords } = useBalanceRecords(recording?.id);
@@ -573,14 +583,21 @@ export default function BankAccounts() {
 
       <BankAccountFormDialog
         open={addDialogOpen}
-        onOpenChange={setAddDialogOpen}
+        onOpenChange={(next) => {
+          setAddDialogOpen(next);
+          if (!next) setThenImport(false);
+        }}
         onSubmit={(data, zones) => {
           createAccount.mutate(
             { data: data as InsertBankAccount, zones },
             {
-              onSuccess: () => {
+              onSuccess: (account) => {
                 setAddDialogOpen(false);
                 queryClient.invalidateQueries({ queryKey: ['portfolio-metrics'] });
+                if (thenImport) {
+                  setThenImport(false);
+                  setLocation(`/bank-accounts/${account.id}?import=1`);
+                }
               },
             }
           );

@@ -17,7 +17,12 @@ import { useNetWorthJumpTip } from '@/hooks/use-net-worth-jump-tip';
 import { useRecentMoves } from '@/hooks/use-recent-moves';
 import type { JumpEvent } from '@/utils/net-worth-jumps';
 import { syncIsOn } from '@/utils/safe-copy';
-import { investmentPage } from '@/utils/getting-started';
+import {
+  ADD_ACCOUNT_THEN_IMPORT_HREF,
+  SET_LIMIT_HREF,
+  addInvestmentHref,
+  tracksMoney,
+} from '@/utils/getting-started';
 import { CHART_PERIODS } from '@/utils/period';
 import TimePeriodSelector from '@/components/cashflow/TimePeriodSelector';
 import { PageHead, SectionHead } from '@/components/shell/PageHead';
@@ -164,7 +169,8 @@ export default function Dashboard() {
 
   if (isEmptyPortfolio) {
     // Only the areas chosen in the wizard / Settings get a shortcut
-    const investmentHref = investmentPage(user?.menuPreferences);
+    const investmentHref = addInvestmentHref(user?.menuPreferences);
+    const money = tracksMoney(user?.menuPreferences);
     return (
       <>
         {head}
@@ -175,20 +181,24 @@ export default function Dashboard() {
           description={syncOn ? t('empty.descriptionSync') : t('empty.description')}
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button onClick={() => setLocation('/bank-accounts')}>
-                <Landmark />
-                {t('empty.addAccount')}
-              </Button>
+              {money && (
+                <Button onClick={() => setLocation(ADD_ACCOUNT_THEN_IMPORT_HREF)}>
+                  <Landmark />
+                  {t('empty.addAccount')}
+                </Button>
+              )}
               {investmentHref && (
                 <Button variant="outline" onClick={() => setLocation(investmentHref)}>
                   <Plus />
                   {t('empty.addInvestment')}
                 </Button>
               )}
-              <Button variant="outline" onClick={() => setLocation('/reports/cashflow')}>
-                <Target />
-                {t('empty.setBudget')}
-              </Button>
+              {money && (
+                <Button variant="outline" onClick={() => setLocation(SET_LIMIT_HREF)}>
+                  <Target />
+                  {t('empty.setBudget')}
+                </Button>
+              )}
             </div>
           }
         />

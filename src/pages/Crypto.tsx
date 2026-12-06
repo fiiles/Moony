@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { invalidateAfterPriceRefresh } from '@/lib/price-refresh';
-import { useLocation } from 'wouter';
+import { useLocation, useSearch } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Bitcoin, Plus, RefreshCw } from 'lucide-react';
 import type { CryptoPositions, CryptoTransaction } from '@shared/schema';
 import { cryptoApi, exportApi, priceApi } from '@/lib/tauri-api';
+import { readChecklistQuery } from '@/utils/getting-started';
 import { amountOf, toCryptoRow, totalOf } from '@/utils/positions';
 import { useCurrency } from '@/lib/currency';
 import { useFormat } from '@/lib/use-format';
@@ -46,7 +47,12 @@ export default function Crypto() {
   const queryClient = useQueryClient();
   const { currencyCode, fxRevision } = useCurrency();
   const fmt = useFormat();
-  const [addOpen, setAddOpen] = useState(false);
+  // A checklist link (`?add=investment`) opens the add dialog once; the query is dropped
+  const search = useSearch();
+  const [addOpen, setAddOpen] = useState(() => readChecklistQuery(search).add === 'investment');
+  useEffect(() => {
+    if (new URLSearchParams(search).has('add')) setLocation('/crypto', { replace: true });
+  }, [search, setLocation]);
   const [rowModal, setRowModal] = useState<RowModal>(null);
   const [selected, setSelected] = useState<CryptoTableRow | null>(null);
 

@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { invalidateAfterPriceRefresh } from '@/lib/price-refresh';
-import { useLocation } from 'wouter';
+import { useLocation, useSearch } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -11,6 +11,7 @@ import { useCurrency } from '@/lib/currency';
 import { useFormat } from '@/lib/use-format';
 import { useStockTagsByInvestment } from '@/hooks/use-stock-tags';
 import { useTransactionFx } from '@/hooks/use-fx';
+import { readChecklistQuery } from '@/utils/getting-started';
 import type { HoldingData } from '@/utils/stocks';
 import { amountOf, toStockRow, topPerformer, totalOf } from '@/utils/positions';
 import type { EventCluster } from '@/utils/chart-scale';
@@ -51,7 +52,12 @@ export default function Stocks() {
   const queryClient = useQueryClient();
   const { currencyCode, fxRevision } = useCurrency();
   const fmt = useFormat();
-  const [addOpen, setAddOpen] = useState(false);
+  // A checklist link (`?add=investment`) opens the add dialog once; the query is dropped
+  const search = useSearch();
+  const [addOpen, setAddOpen] = useState(() => readChecklistQuery(search).add === 'investment');
+  useEffect(() => {
+    if (new URLSearchParams(search).has('add')) setLocation('/stocks', { replace: true });
+  }, [search, setLocation]);
   const [importOpen, setImportOpen] = useState(false);
   const [importsOpen, setImportsOpen] = useState(false);
   const [pendingBatch, setPendingBatch] = useState<StockImportBatch | null>(null);

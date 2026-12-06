@@ -161,7 +161,7 @@
   "data": {
     "title": "Daten und Sicherungen",
     "description": "Wo Ihre Daten liegen und wie Sie eine Kopie davon aufbewahren.",
-    "syncOffer": "Am besten schützt die Synchronisierung Ihre Daten: Eine Ende-zu-Ende-verschlüsselte Kopie liegt auf Ihrem Synchronisierungsserver und Ihren anderen Geräten.",
+    "syncOffer": "Ihre Daten liegen vorerst nur auf diesem Computer. Die Synchronisierung hält eine Kopie auch auf Ihren anderen Geräten; dafür brauchen Sie vorerst einen eigenen Synchronisierungsserver, Moony Cloud ist in Vorbereitung.",
     "location": "Datenordner",
     "size": "{{size}} auf dem Datenträger",
     "openFolder": "Ordner öffnen",

@@ -162,7 +162,7 @@
   "data": {
     "title": "Dati e backup",
     "description": "Dove si trovano i tuoi dati e come conservarne una copia.",
-    "syncOffer": "La sincronizzazione protegge al meglio i tuoi dati: una copia cifrata end-to-end resta sul tuo server di sincronizzazione e sugli altri tuoi dispositivi.",
+    "syncOffer": "Per ora i tuoi dati sono solo su questo computer. La sincronizzazione mantiene una copia anche sugli altri tuoi dispositivi; per ora serve un tuo server di sincronizzazione, e Moony Cloud è in arrivo.",
     "location": "Cartella dati",
     "size": "{{size}} su disco",
     "openFolder": "Apri cartella",

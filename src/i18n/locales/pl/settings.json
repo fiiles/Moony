@@ -163,7 +163,7 @@
   "data": {
     "title": "Dane i kopie zapasowe",
     "description": "Gdzie leżą twoje dane i jak zachować ich kopię.",
-    "syncOffer": "Najlepiej chroni dane synchronizacja: kopia szyfrowana end-to-end zostaje na twoim serwerze synchronizacji i pozostałych urządzeniach.",
+    "syncOffer": "Twoje dane są na razie tylko na tym komputerze. Synchronizacja trzyma kopię także na twoich pozostałych urządzeniach; na razie potrzebuje własnego serwera synchronizacji, a Moony Cloud jest w drodze.",
     "location": "Folder danych",
     "size": "{{size}} na dysku",
     "openFolder": "Otwórz folder",

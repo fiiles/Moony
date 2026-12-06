@@ -472,9 +472,16 @@ pub struct StatementBalancesOutcome {
     pub account: BankAccount,
     /// Records written or replaced (earlier statements' ones).
     pub written: usize,
-    /// Days a hand-entered record kept.
+    /// Days a hand-entered record kept (the closing day included).
     #[serde(rename = "keptManual")]
     pub kept_manual: usize,
+    /// The closing balance itself was not written: a hand-entered record holds its day.
+    #[serde(rename = "closingKept")]
+    pub closing_kept: bool,
+    /// History days left out because the next stored line does not chain to the day's last
+    /// balance (a line of that stretch was skipped, errored or filtered out).
+    #[serde(rename = "skippedUnproven")]
+    pub skipped_unproven: usize,
     /// The earliest day written; `None` when nothing was.
     #[serde(rename = "firstDay")]
     pub first_day: Option<i64>,

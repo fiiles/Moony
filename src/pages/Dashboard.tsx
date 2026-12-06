@@ -41,6 +41,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { NoHistoryNote } from '@/components/dashboard/NoHistoryNote';
 import { GettingStartedCard } from '@/components/dashboard/GettingStartedCard';
 import { DemoWelcomeCard } from '@/components/dashboard/DemoWelcomeCard';
+import { FirstItemRetry } from '@/components/dashboard/FirstItemRetry';
 import { AllocationRing } from '@/components/dashboard/AllocationRing';
 import { RecentMoves } from '@/components/dashboard/RecentMoves';
 import { UpcomingCard } from '@/components/dashboard/UpcomingCard';
@@ -147,6 +148,7 @@ export default function Dashboard() {
   // The demo profile's one-time welcome sits above the head (nothing outside the demo)
   const head = (
     <>
+      <FirstItemRetry />
       <DemoWelcomeCard />
       <PageHead
         eyebrow={t('eyebrow')}

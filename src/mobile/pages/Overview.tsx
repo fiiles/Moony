@@ -30,6 +30,7 @@ import { LoadError } from '@/mobile/components/LoadError';
 import { AgendaRow } from '@/mobile/components/AgendaRow';
 import { AllocationRing } from '@/mobile/components/AllocationRing';
 import { EntityRow, EntityRows } from '@/mobile/components/EntityRow';
+import { FirstItemRetry } from '@/components/dashboard/FirstItemRetry';
 import { GettingStartedCard } from '@/mobile/components/GettingStartedCard';
 import { Hero } from '@/mobile/components/Hero';
 import { HistoryStatusNote } from '@/mobile/components/HistoryStatusNote';
@@ -186,6 +187,7 @@ export default function Overview() {
         </Link>
       }
     >
+      <FirstItemRetry />
       {isDemo && <DemoCard />}
       {/* Začínáme is the first block while a core step is open (spec 2026-12-06 B1, open point 6);
           with only the optional budget step left it goes back to the last block, below */}

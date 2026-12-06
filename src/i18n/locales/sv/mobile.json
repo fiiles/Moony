@@ -989,7 +989,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "En krypterad fil med allt, under Inställningar → Säkerhetskopia och överföring."
+    "makeBackupHint": "Dina data finns än så länge bara på den här telefonen. En säkerhetskopia är en krypterad fil som du sparar var du vill."
   },
   "sheet": {
     "discard": {

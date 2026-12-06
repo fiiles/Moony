@@ -989,7 +989,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "One encrypted file with everything, in Settings → Backup and transfer."
+    "makeBackupHint": "Your data is only on this phone for now. A backup is one encrypted file you keep wherever you like."
   },
   "sheet": {
     "discard": {

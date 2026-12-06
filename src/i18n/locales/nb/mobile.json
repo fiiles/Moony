@@ -989,7 +989,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "Én kryptert fil med alt, under Innstillinger → Sikkerhetskopi og overføring."
+    "makeBackupHint": "Dataene dine ligger foreløpig bare på denne telefonen. En sikkerhetskopi er én kryptert fil som du lagrer der du vil."
   },
   "sheet": {
     "discard": {

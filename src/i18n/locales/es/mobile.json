@@ -1040,7 +1040,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "Un archivo cifrado con todo, en Ajustes → Copia de seguridad y traslado."
+    "makeBackupHint": "Por ahora tus datos solo están en este teléfono. Una copia de seguridad es un archivo cifrado que guardas donde quieras."
   },
   "sheet": {
     "discard": {

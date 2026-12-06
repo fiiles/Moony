@@ -94,7 +94,7 @@ export default function StockTransactions() {
 
   const head = (
     <PageHead
-      eyebrow={[tc('nav.groupTools'), tc('nav.stocks')]}
+      eyebrow={tc('nav.groupStocks')}
       title={t('title')}
       description={t('subtitle')}
       actions={

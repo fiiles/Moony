@@ -202,16 +202,18 @@ with at most one primary button. Content column grids: `1.4fr .6fr` for detail p
 ## 5. Navigation
 
 The sidebar is continuous, no boxed groups. The tree is the real IA from
-`src/components/common/nav-config.ts`: Přehled · Peníze · Investice · Závazky a pojištění · Nástroje,
+`src/components/common/nav-config.ts`: Přehled · Projekce (untitled) · Peníze · Akcie a ETF · Další investice · Závazky a pojištění · Kalkulačky,
 with the account row pinned at the bottom; Nastavení lives only in its menu (with Pravidla kategorizace, O aplikaci and Zamknout). **Peníze** is Bankovní účty and Cashflow (budgets live inside
 Cashflow; `/reports/budgeting` redirects there); **"Plánování cashflow"**
-(icon `Repeat`) opens **Nástroje**, see §7 and §11. Akciové transakce (`Receipt`) follows Analýza akcií there. Hiding Akcie in Settings → Menu visibility also hides
-Analýza akcií, Akciové transakce and Sledování akcií (one toggle per `menuPreferences` flag).
+(icon `Repeat`) is the last row of Peníze, see §7 and §11. **Akcie a ETF** shows the menu labels Portfolio, Analýza,
+Transakce (`Receipt`) and Sledované, while page headings, the breadcrumb and Settings keep the full names (Akcie, Analýza akcií,
+Akciové transakce, Sledování akcií). Hiding Akcie in Settings → Menu visibility hides the whole group (one toggle per
+`menuPreferences` flag); a group whose every item is hidden is not drawn.
 
 - Row 36 px, 14/600, Lucide icon 16 px stroke 1.75 in `ink-3`; the active row is the contrast material with
   text and icon in `ink-inverse`. Hover is 5 % ink. Counts sit right in micro type.
 - Group titles are 10 px uppercase eyebrows; a chevron appears on hover and groups collapse. State persists
-  per group (existing `moony-sidebar-groups` behavior). **Nástroje is collapsed by default** so the 18 items
+  per group (existing `moony-sidebar-groups` behavior). **Kalkulačky is collapsed by default** so the 16 rows and 5 group titles
   fit a 900 px window; the middle region scrolls, Nastavení and the account stay pinned.
 - Account row: avatar initials, name, "Účet a zámek aplikace"; click opens the existing menu (Pravidla
   kategorizace, Zamknout aplikaci). In the demo profile (ADR 0037) the row reads "Ukázkový profil" with the

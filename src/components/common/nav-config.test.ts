@@ -3,13 +3,17 @@ import {
   DEFAULT_COLLAPSED_GROUPS,
   NAV_GROUPS,
   OVERVIEW_ITEM,
+  PROJECTION_ITEM,
   SETTINGS_ITEM,
   SIDEBAR_GROUPS_STORAGE_KEY,
+  TOP_ITEMS,
   findNavLocation,
   isGroupOpen,
   isNavItemActive,
+  menuLabelKey,
   menuToggleItems,
   readGroupState,
+  visibleGroups,
   visibleItems,
   writeGroupState,
 } from './nav-config';
@@ -25,48 +29,68 @@ function fakeStorage(initial?: string) {
 }
 
 describe('nav tree (design system §5)', () => {
-  it('has the four groups in the agreed order', () => {
-    expect(NAV_GROUPS.map((g) => g.id)).toEqual(['money', 'investments', 'liabilities', 'tools']);
+  const allItems = [...TOP_ITEMS, ...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM];
+
+  it('puts Projection directly under Overview, outside any group', () => {
+    expect(TOP_ITEMS.map((i) => i.id)).toEqual(['overview', 'projection']);
+    expect(PROJECTION_ITEM.url).toBe('/reports/projection');
   });
 
-  it('keeps every existing route path, with cashflow planning first under tools', () => {
-    const urls = [OVERVIEW_ITEM, ...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM].map(
-      (i) => i.url
-    );
-    expect(urls).toEqual([
+  it('has the five groups in the agreed order', () => {
+    expect(NAV_GROUPS.map((g) => g.id)).toEqual([
+      'money',
+      'stocksEtfs',
+      'otherInvestments',
+      'liabilities',
+      'calculators',
+    ]);
+  });
+
+  it('keeps every existing route path', () => {
+    expect(allItems.map((i) => i.url)).toEqual([
       '/',
+      '/reports/projection',
       '/bank-accounts',
       '/reports/cashflow',
       '/spending-plans',
+      '/reports/cashflow-planning',
       '/stocks',
+      '/reports/stocks-analysis',
+      '/reports/stock-transactions',
+      '/stock-monitor',
       '/crypto',
       '/bonds',
       '/real-estate',
       '/other-assets',
       '/loans',
       '/insurance',
-      '/reports/cashflow-planning',
-      '/reports/projection',
-      '/reports/stocks-analysis',
-      '/reports/stock-transactions',
-      '/stock-monitor',
       '/calculators/annuity',
       '/calculators/estate',
       '/settings',
     ]);
   });
 
-  it('never repeats a url or label key', () => {
-    const items = [OVERVIEW_ITEM, ...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM];
-    expect(new Set(items.map((i) => i.url)).size).toBe(items.length);
-    expect(new Set(items.map((i) => i.labelKey)).size).toBe(items.length);
+  it('shortens the stock labels in the menu only', () => {
+    const stocks = NAV_GROUPS.find((g) => g.id === 'stocksEtfs')!;
+    expect(stocks.items.map((i) => [i.labelKey, menuLabelKey(i)])).toEqual([
+      ['nav.stocks', 'nav.stocksMenu'],
+      ['nav.stocksAnalysis', 'nav.stocksAnalysisMenu'],
+      ['nav.stockTransactions', 'nav.stockTransactionsMenu'],
+      ['nav.stockMonitor', 'nav.stockMonitorMenu'],
+    ]);
+    expect(menuLabelKey(OVERVIEW_ITEM)).toBe('nav.overview');
+  });
+
+  it('never repeats a url or a label key', () => {
+    const keys = allItems.flatMap((i) => [i.labelKey, ...(i.menuLabelKey ? [i.menuLabelKey] : [])]);
+    expect(new Set(allItems.map((i) => i.url)).size).toBe(allItems.length);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it('uses nav.* label keys everywhere', () => {
     const keys = [
-      OVERVIEW_ITEM.labelKey,
-      SETTINGS_ITEM.labelKey,
-      ...NAV_GROUPS.flatMap((g) => [g.labelKey, ...g.items.map((i) => i.labelKey)]),
+      ...allItems.flatMap((i) => [i.labelKey, i.menuLabelKey ?? i.labelKey]),
+      ...NAV_GROUPS.map((g) => g.labelKey),
     ];
     for (const key of keys) expect(key).toMatch(/^nav\.[a-zA-Z]+$/);
   });
@@ -108,7 +132,7 @@ describe('findNavLocation (breadcrumb)', () => {
 
   it('resolves a list page to its group and item', () => {
     const loc = findNavLocation('/stocks');
-    expect(loc?.group?.id).toBe('investments');
+    expect(loc?.group?.id).toBe('stocksEtfs');
     expect(loc?.item.id).toBe('stocks');
     expect(loc?.isDetail).toBe(false);
   });
@@ -119,11 +143,18 @@ describe('findNavLocation (breadcrumb)', () => {
     expect(loc?.isDetail).toBe(true);
   });
 
+  it('resolves Projection as a top item without a group', () => {
+    expect(findNavLocation('/reports/projection')).toEqual({
+      item: PROJECTION_ITEM,
+      isDetail: false,
+    });
+  });
+
   it('tells cashflow and cashflow planning apart', () => {
     expect(findNavLocation('/reports/cashflow')?.item.id).toBe('cashflow');
     const planning = findNavLocation('/reports/cashflow-planning');
     expect(planning?.item.id).toBe('cashflowPlanning');
-    expect(planning?.group?.id).toBe('tools');
+    expect(planning?.group?.id).toBe('money');
   });
 
   it('returns undefined for routes outside the tree', () => {
@@ -133,25 +164,22 @@ describe('findNavLocation (breadcrumb)', () => {
 });
 
 describe('visibleItems', () => {
-  const investments = NAV_GROUPS.find((g) => g.id === 'investments')!;
+  const other = NAV_GROUPS.find((g) => g.id === 'otherInvestments')!;
+  const stocks = NAV_GROUPS.find((g) => g.id === 'stocksEtfs')!;
   const liabilities = NAV_GROUPS.find((g) => g.id === 'liabilities')!;
 
   it('shows everything when no preferences are loaded', () => {
-    expect(visibleItems(investments, undefined)).toHaveLength(investments.items.length);
-    expect(visibleItems(investments, null)).toHaveLength(investments.items.length);
+    expect(visibleItems(other, undefined)).toHaveLength(other.items.length);
+    expect(visibleItems(other, null)).toHaveLength(other.items.length);
   });
 
   it('hides items switched off in menuPreferences', () => {
     const prefs = { crypto: false, bonds: false };
-    expect(visibleItems(investments, prefs).map((i) => i.id)).toEqual([
-      'stocks',
-      'realEstate',
-      'otherAssets',
-    ]);
+    expect(visibleItems(other, prefs).map((i) => i.id)).toEqual(['realEstate', 'otherAssets']);
   });
 
   it('treats missing optional flags as visible', () => {
-    expect(visibleItems(investments, { investments: true }).length).toBe(5);
+    expect(visibleItems(other, { investments: true }).length).toBe(4);
   });
 
   it('can empty a group', () => {
@@ -165,12 +193,27 @@ describe('visibleItems', () => {
   });
 
   it('hides the stock tools together with stocks', () => {
-    const tools = NAV_GROUPS.find((g) => g.id === 'tools')!;
-    const ids = visibleItems(tools, { investments: false }).map((i) => i.id);
-    expect(ids).not.toContain('stocksAnalysis');
-    expect(ids).not.toContain('stockTransactions');
-    expect(ids).not.toContain('stockMonitor');
-    expect(ids).toContain('cashflowPlanning');
+    expect(visibleItems(stocks, { investments: false })).toEqual([]);
+  });
+});
+
+describe('visibleGroups', () => {
+  it('draws every group when no preferences are loaded', () => {
+    expect(visibleGroups(undefined).map((g) => g.group.id)).toEqual(NAV_GROUPS.map((g) => g.id));
+  });
+
+  it('leaves out a group whose every item is hidden', () => {
+    expect(visibleGroups({ investments: false }).map((g) => g.group.id)).not.toContain(
+      'stocksEtfs'
+    );
+    expect(visibleGroups({ loans: false, insurance: false }).map((g) => g.group.id)).not.toContain(
+      'liabilities'
+    );
+  });
+
+  it('keeps the visible items of a partly hidden group', () => {
+    const other = visibleGroups({ crypto: false }).find((g) => g.group.id === 'otherInvestments');
+    expect(other?.items.map((i) => i.id)).toEqual(['bonds', 'realEstate', 'otherAssets']);
   });
 });
 
@@ -195,16 +238,24 @@ describe('sidebar group state', () => {
 
   it('round-trips through storage', () => {
     const storage = fakeStorage();
-    writeGroupState({ money: false, tools: true }, storage);
-    expect(readGroupState(storage)).toEqual({ money: false, tools: true });
+    writeGroupState({ money: false, calculators: true }, storage);
+    expect(readGroupState(storage)).toEqual({ money: false, calculators: true });
   });
 
   it('ignores corrupt or foreign values', () => {
     expect(readGroupState(fakeStorage('not json'))).toEqual({});
     expect(readGroupState(fakeStorage('[1,2]'))).toEqual({});
-    expect(readGroupState(fakeStorage('{"money":false,"tools":"yes","x":1}'))).toEqual({
+    expect(readGroupState(fakeStorage('{"money":false,"calculators":"yes","x":1}'))).toEqual({
       money: false,
     });
+  });
+
+  it('ignores the stored state of a group that no longer exists (the old Tools)', () => {
+    expect(readGroupState(fakeStorage('{"tools":true,"investments":false,"money":false}'))).toEqual(
+      {
+        money: false,
+      }
+    );
   });
 
   it('survives a storage that throws', () => {
@@ -220,19 +271,19 @@ describe('sidebar group state', () => {
     expect(() => writeGroupState({ money: true }, broken)).not.toThrow();
   });
 
-  it('collapses only Tools by default (design system §5)', () => {
-    expect([...DEFAULT_COLLAPSED_GROUPS]).toEqual(['tools']);
+  it('collapses only Calculators by default (design system §5)', () => {
+    expect([...DEFAULT_COLLAPSED_GROUPS]).toEqual(['calculators']);
     expect(isGroupOpen({}, 'money', false)).toBe(true);
-    expect(isGroupOpen({}, 'tools', false)).toBe(false);
+    expect(isGroupOpen({}, 'calculators', false)).toBe(false);
   });
 
   it('respects the stored choice over the default', () => {
-    expect(isGroupOpen({ tools: true }, 'tools', false)).toBe(true);
+    expect(isGroupOpen({ calculators: true }, 'calculators', false)).toBe(true);
     expect(isGroupOpen({ money: false }, 'money', false)).toBe(false);
   });
 
   it('always opens the group that holds the active page', () => {
-    expect(isGroupOpen({}, 'tools', true)).toBe(true);
+    expect(isGroupOpen({}, 'calculators', true)).toBe(true);
     expect(isGroupOpen({ money: false }, 'money', true)).toBe(true);
   });
 });

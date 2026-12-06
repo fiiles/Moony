@@ -28,12 +28,12 @@ import { useAuth } from '@/hooks/use-auth';
 import { MoonMark } from '@/components/common/MoonMark';
 import { cn } from '@/lib/utils';
 import {
-  NAV_GROUPS,
-  OVERVIEW_ITEM,
+  TOP_ITEMS,
   isGroupOpen,
   isNavItemActive,
+  menuLabelKey,
   readGroupState,
-  visibleItems,
+  visibleGroups,
   writeGroupState,
   type NavItem,
 } from '@/components/common/nav-config';
@@ -42,7 +42,7 @@ import {
  * Sidebar (design system §5): continuous, no boxed groups. Rows 36 px,
  * 14/600, 16 px Lucide icons in ink-3; the active row is dark material.
  * Group titles are eyebrows with a chevron on hover; state persists per
- * group and Tools starts collapsed. The middle scrolls; the account row stays
+ * group and Kalkulačky starts collapsed. The middle scrolls; the account row stays
  * pinned above a hairline, and its menu holds Settings.
  *
  * In the demo profile (ADR 0037) a dashed card above the account row says the data is made up,
@@ -96,7 +96,7 @@ export function AppSidebar() {
   const leavingDemo = closeDemoMutation.isPending;
 
   // Open/closed state per group, remembered across reloads (groups never
-  // toggled follow the default: everything open except Tools).
+  // toggled follow the default: everything open except Calculators).
   const [groupState, setGroupState] = useState<Record<string, boolean>>(() => readGroupState());
   const setGroupOpen = (id: string, open: boolean) => {
     const next = { ...groupState, [id]: open };
@@ -120,16 +120,17 @@ export function AppSidebar() {
 
       <nav className="-mx-1.5 min-h-0 flex-1 overflow-y-auto px-1.5" aria-label={t('nav.main')}>
         <div className="mb-[18px] grid gap-[3px]">
-          <NavRow
-            item={OVERVIEW_ITEM}
-            active={isNavItemActive(location, OVERVIEW_ITEM.url)}
-            label={t(OVERVIEW_ITEM.labelKey)}
-          />
+          {TOP_ITEMS.map((item) => (
+            <NavRow
+              key={item.id}
+              item={item}
+              active={isNavItemActive(location, item.url)}
+              label={t(menuLabelKey(item))}
+            />
+          ))}
         </div>
 
-        {NAV_GROUPS.map((group) => {
-          const items = visibleItems(group, user?.menuPreferences);
-          if (items.length === 0) return null;
+        {visibleGroups(user?.menuPreferences).map(({ group, items }) => {
           const containsActive = items.some((item) => isNavItemActive(location, item.url));
           const open = isGroupOpen(groupState, group.id, containsActive);
           return (
@@ -157,7 +158,7 @@ export function AppSidebar() {
                       key={item.id}
                       item={item}
                       active={isNavItemActive(location, item.url)}
-                      label={t(item.labelKey)}
+                      label={t(menuLabelKey(item))}
                     />
                   ))}
                 </div>

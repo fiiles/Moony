@@ -51,6 +51,9 @@ export function TopBar() {
         label: lower(ts(`sections.${resolveSettingsSection(location, syncFeature, isDemo)}`)),
         kind: 'tag',
       });
+  } else if (!nav.group) {
+    // A top item other than Přehled (Projekce): its name alone
+    crumbs.push({ label: t(nav.item.labelKey), kind: 'strong' });
   } else if (nav.isDetail && page.crumb) {
     if (nav.group) crumbs.push({ label: t(nav.group.labelKey), kind: 'link', href: nav.item.url });
     crumbs.push({ label: t(nav.item.labelKey), kind: 'link', href: nav.item.url });

@@ -75,6 +75,7 @@
     "notHeld": "ポートフォリオに未保有",
     "price": "価格",
     "today": "本日 {{change}} · 終値 {{close}}",
+    "on": "{{day}} {{change}} · 終値 {{close}}",
     "target": "目標価格",
     "toTarget": "あと{{pct}}",
     "targetReached": "目標に到達",
@@ -190,6 +191,6 @@
     "topToday": "本日の最高",
     "topOn": "{{day}}の最高",
     "worstNote": "最低 {{name}} {{change}}",
-    "noChanges": "本日の変動なし"
+    "noChanges": "日次の変動なし"
   }
 }

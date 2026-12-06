@@ -77,6 +77,7 @@
     "notHeld": "no está en tu cartera",
     "price": "Precio",
     "today": "{{change}} hoy · cierre {{close}}",
+    "on": "{{change}} el {{day}} · cierre {{close}}",
     "target": "Precio objetivo",
     "toTarget": "faltan {{pct}}",
     "targetReached": "objetivo alcanzado",
@@ -200,6 +201,6 @@
     "topToday": "Mayor subida hoy",
     "topOn": "Mayor subida el {{day}}",
     "worstNote": "menor {{name}} {{change}}",
-    "noChanges": "sin cambios hoy"
+    "noChanges": "sin variación diaria"
   }
 }

@@ -76,6 +76,7 @@
     "notHeld": "not in your portfolio",
     "price": "Price",
     "today": "{{change}} today · close {{close}}",
+    "on": "{{change}} on {{day}} · close {{close}}",
     "target": "Target price",
     "toTarget": "{{pct}} to go",
     "targetReached": "target reached",
@@ -195,6 +196,6 @@
     "topToday": "Most today",
     "topOn": "Most on {{day}}",
     "worstNote": "least {{name}} {{change}}",
-    "noChanges": "no change today"
+    "noChanges": "no day change"
   }
 }

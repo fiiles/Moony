@@ -35,6 +35,17 @@ export function sessionDayBeforeToday(
   return day < today ? day : null;
 }
 
+/** What a day change is labelled with: "today", or the date of the earlier session it comes from. */
+export type DayChangeStamp = { kind: 'today' } | { kind: 'session'; day: number };
+
+export function dayChangeStamp(
+  priceDate: number | null | undefined,
+  now: Date = new Date()
+): DayChangeStamp {
+  const day = sessionDayBeforeToday(priceDate, now);
+  return day === null ? { kind: 'today' } : { kind: 'session', day };
+}
+
 export interface DayChange {
   abs: number;
   pct: number;

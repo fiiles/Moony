@@ -78,6 +78,7 @@
     "notHeld": "poza twoim portfelem",
     "price": "Cena",
     "today": "{{change}} dziś · zamknięcie {{close}}",
+    "on": "{{change}} {{day}} · zamknięcie {{close}}",
     "target": "Cena docelowa",
     "toTarget": "{{pct}} do celu",
     "targetReached": "cel osiągnięty",
@@ -205,6 +206,6 @@
     "topToday": "Najwięcej dziś",
     "topOn": "Najwięcej {{day}}",
     "worstNote": "najmniej {{name}} {{change}}",
-    "noChanges": "brak zmian dziś"
+    "noChanges": "brak zmian dziennych"
   }
 }

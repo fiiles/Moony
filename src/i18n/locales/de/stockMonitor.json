@@ -76,6 +76,7 @@
     "notHeld": "nicht in Ihrem Portfolio",
     "price": "Kurs",
     "today": "{{change}} heute · Schluss {{close}}",
+    "on": "{{change}} am {{day}} · Schluss {{close}}",
     "target": "Kursziel",
     "toTarget": "noch {{pct}}",
     "targetReached": "Ziel erreicht",
@@ -195,6 +196,6 @@
     "topToday": "Stärkster heute",
     "topOn": "Stärkster am {{day}}",
     "worstNote": "schwächster {{name}} {{change}}",
-    "noChanges": "heute keine Änderung"
+    "noChanges": "keine Tagesänderung"
   }
 }

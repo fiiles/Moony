@@ -75,6 +75,7 @@
     "notHeld": "不在您的投资组合中",
     "price": "价格",
     "today": "今日 {{change}} · 收盘 {{close}}",
+    "on": "{{day}} {{change}} · 收盘 {{close}}",
     "target": "目标价",
     "toTarget": "还差 {{pct}}",
     "targetReached": "已达到目标价",
@@ -190,6 +191,6 @@
     "topToday": "今日涨幅最大",
     "topOn": "{{day}}涨幅最大",
     "worstNote": "最小：{{name}} {{change}}",
-    "noChanges": "今日无变动"
+    "noChanges": "无单日变动"
   }
 }

@@ -76,6 +76,7 @@
     "notHeld": "ikke i porteføljen din",
     "price": "Kurs",
     "today": "{{change}} i dag · slutt {{close}}",
+    "on": "{{change}} {{day}} · slutt {{close}}",
     "target": "Målkurs",
     "toTarget": "{{pct}} igjen",
     "targetReached": "målet er nådd",
@@ -195,6 +196,6 @@
     "topToday": "Mest i dag",
     "topOn": "Mest {{day}}",
     "worstNote": "minst {{name}} {{change}}",
-    "noChanges": "ingen endring i dag"
+    "noChanges": "ingen dagsendring"
   }
 }

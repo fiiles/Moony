@@ -77,6 +77,7 @@
     "notHeld": "není v portfoliu",
     "price": "Cena",
     "today": "{{change}} dnes · závěr {{close}}",
+    "on": "{{change}} {{day}} · závěr {{close}}",
     "target": "Cílová cena",
     "toTarget": "zbývá {{pct}}",
     "targetReached": "cíl dosažen",
@@ -201,6 +202,6 @@
     "topToday": "Dnes nejvíc",
     "topOn": "Nejvíc {{day}}",
     "worstNote": "nejméně {{name}} {{change}}",
-    "noChanges": "bez dnešní změny"
+    "noChanges": "bez denní změny"
   }
 }

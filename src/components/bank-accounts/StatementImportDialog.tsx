@@ -217,7 +217,8 @@ export function StatementImportDialog({
       let detectedMapping = mappingFromInspection(parsed);
       let nextGuess: ColumnGuess | null = null;
       let dateKnown = !parsed.dateFormatAmbiguous;
-      if (guessFromContent && !parsed.detectedPresetId) {
+      // A preset the person picked (or the account's bank) keeps its form even if it did not fit
+      if (guessFromContent && options.presetId === undefined && !parsed.detectedPresetId) {
         try {
           const inferred = await bankAccountsApi.inferCsvColumns(path, {
             delimiter: parsed.delimiter,

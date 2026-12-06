@@ -171,8 +171,8 @@ export type ColumnStepView = 'summary' | 'form';
  */
 export function columnStepView(
   guess: ColumnGuess,
-  inspection: Pick<CsvPreviewResult, 'detectedPresetId' | 'dateFormatAmbiguous'>,
-  inferred: Pick<InferredColumns, 'signCheck' | 'amount' | 'debit' | 'credit'>
+  inspection: CsvPreviewResult,
+  inferred: InferredColumns
 ): ColumnStepView {
   const { mapping, confidence, fromContent } = guess;
   if (inspection.detectedPresetId !== null || !isMappingComplete(mapping)) return 'form';
@@ -188,6 +188,8 @@ export function columnStepView(
       mapping.debitColumn === inferred.debit?.column &&
       mapping.creditColumn === inferred.credit?.column);
   if (checked && inferred.signCheck === 'inverted') return 'form';
+  // A single column the headers chose, all positive in the sample, with nothing proving its signs
+  if (amountsAllPositive(mapping, inferred, inspection)) return 'form';
   return 'summary';
 }
 
@@ -221,4 +223,70 @@ export function guessRows({ mapping, confidence }: ColumnGuess): GuessRow[] {
     ...one('currency'),
     ...one('transactionId'),
   ];
+}
+
+export function cellOf(
+  inspection: CsvPreviewResult,
+  row: readonly string[],
+  header: string
+): string {
+  const index = inspection.headers.indexOf(header);
+  return index < 0 ? '' : (row[index] ?? '').trim();
+}
+
+const MINUSES = /[\u2212\u2012\u2013]/g;
+/** `10.10.2026`, `2026-10-10`, `3/4/26`, `10.10.`: three numbers between one kind of separator. */
+const DATE_LIKE = /^\d{1,4}([./-])\d{1,2}\1\d{0,4}$/;
+
+/**
+ * A cell read as a number the way banks write one: a sign or brackets, digit groups, a decimal
+ * mark, a currency before or after it, `1500,-`. A date is no number. `null` for anything that is
+ * not one.
+ */
+function readNumber(cell: string): { body: string } | null {
+  const text = cell
+    .trim()
+    .replace(MINUSES, '-')
+    .replace(/^(?:\p{Sc}|[A-Za-z]{3}(?=\s))\s*/u, '') // "€ 12,50", "CZK 5 000"
+    .replace(/\s*(?:\p{Sc}|\p{L}{1,4}\.?)$/u, '') // "1 500 Kč", "12,50 €"
+    .replace(/[,.]-$/, ''); // "1500,-"
+  const body = text.replace(/[\s'’]/g, '');
+  if (!/^[+-]?\(?\d[\d.,]*\)?$/.test(body) || DATE_LIKE.test(body)) return null;
+  return { body };
+}
+
+export const isNumericCell = (cell: string) => readNumber(cell) !== null;
+export const isNonZero = (cell: string) => /[1-9]/.test(readNumber(cell)?.body ?? '');
+
+/**
+ * Whether the import reads a cell as negative (`clean_and_parse_amount`): a minus before or after
+ * the number, or brackets around it, whatever currency or letters stand outside them.
+ */
+function readsNegative(cell: string): boolean {
+  const core = cell.trim().replace(/^[\s\p{L}\p{Sc}]+|[\s\p{L}\p{Sc}]+$/gu, '');
+  return /^[(\-−‒–]|[)\-−‒–]$/u.test(core);
+}
+
+/**
+ * The single amount column the person chose holds only positive amounts in the sample rows and
+ * nothing proves its signs: every expense would be saved as income. Not for a pair (it reads its
+ * sides), nor for the inferred column — the inference read it over many more rows, and took it
+ * only with both signs or with a balance that proved them (any other column is `unchecked`).
+ */
+export function amountsAllPositive(
+  mapping: MappingState,
+  inferred: InferredColumns,
+  inspection: CsvPreviewResult
+): boolean {
+  const column = mapping.amountColumn;
+  if (column === '' || column === inferred.amount?.column) return false;
+  const cells = inspection.sampleRows
+    .map((row) => cellOf(inspection, row, column))
+    .filter((cell) => cell !== '');
+  return (
+    cells.length > 0 &&
+    cells.every(isNumericCell) &&
+    cells.some(isNonZero) &&
+    !cells.some(readsNegative)
+  );
 }

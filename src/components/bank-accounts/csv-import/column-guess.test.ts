@@ -106,6 +106,35 @@ describe('columnStepView', () => {
     expect(view(inspection(), inferred({ signCheck: 'inverted' }))).toBe('form');
   });
 
+  it('opens the form for a header-picked amount that is all positive', () => {
+    const insp = inspection({
+      suggestedMappings: { amount: ['Kolik', 0.95] },
+      sampleRows: [
+        ['01.12.2025', '842,00', 'Albert', 'nákup', ''],
+        ['02.12.2025', '120,00', 'Tesco', 'nákup', ''],
+      ],
+    });
+    expect(view(insp, inferred({ amount: null, balance: null }))).toBe('form');
+  });
+
+  it('shows the summary for a header-picked amount with both signs', () => {
+    const insp = inspection({
+      suggestedMappings: { amount: ['Kolik', 0.95] },
+      sampleRows: [
+        ['01.12.2025', '-842,00', 'Albert', 'nákup', ''],
+        ['02.12.2025', '1 200,00', 'Firma', 'mzda', ''],
+      ],
+    });
+    expect(view(insp, inferred({ amount: null, balance: null }))).toBe('summary');
+  });
+
+  it('keeps the summary for an inferred amount proved by a balance', () => {
+    const insp = inspection({
+      sampleRows: [['01.12.2025', '842,00', 'Albert', 'nákup', '47 912,00']],
+    });
+    expect(view(insp, inferred())).toBe('summary');
+  });
+
   it('never replaces a matched preset', () => {
     expect(view(inspection({ detectedPresetId: 'cz-fio' }))).toBe('form');
   });

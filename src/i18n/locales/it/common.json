@@ -82,7 +82,6 @@
   "labels": {
     "name": "Nome",
     "surname": "Cognome",
-    "email": "Email",
     "password": "Password",
     "amount": "Importo",
     "date": "Data",
@@ -125,12 +124,10 @@
   },
   "validation": {
     "required": "Questo campo è obbligatorio",
-    "invalidEmail": "Indirizzo email non valido",
     "minLength": "Deve contenere almeno {{count}} caratteri",
     "maxLength": "Può contenere al massimo {{count}} caratteri",
     "passwordMismatch": "Le password non coincidono",
     "nameRequired": "Il nome è obbligatorio",
-    "surnameRequired": "Il cognome è obbligatorio",
     "passwordRequired": "La password è obbligatoria",
     "currentPasswordRequired": "La password attuale è obbligatoria",
     "passwordMinLength": "La password deve contenere almeno 8 caratteri",

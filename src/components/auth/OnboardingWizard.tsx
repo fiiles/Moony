@@ -172,18 +172,18 @@ export function OnboardingWizard({
   // ---------------- Step 2: account form ----------------
   const setupForm = useForm<z.infer<typeof setupSchema>>({
     resolver: zodResolver(setupSchema),
-    defaultValues: { name: '', surname: '', email: '', password: '', confirmPassword: '' },
+    defaultValues: { name: '', password: '', confirmPassword: '' },
   });
   // Set once the account exists, when the form is emptied: the name the preview greets by
   const [confirmedName, setConfirmedName] = useState<string | null>(null);
   const passwordValue = setupForm.watch('password');
   const strength = passwordStrength(passwordValue);
 
-  // Join path: only the device password; the synced profile brings name, surname, e-mail and
+  // Join path: only the device password; the synced profile brings name, surname and
   // currency (the backend checks only the password and the currency here).
   const submitDevicePassword = (password: string) => {
     joinPassword.current = password;
-    setupMutation.mutate({ name: '', surname: '', email: '', password, language, currency });
+    setupMutation.mutate({ name: '', password, language, currency });
   };
   const leaveJoinPath = () => {
     joinPassword.current = null;
@@ -260,7 +260,7 @@ export function OnboardingWizard({
   // Declined path: the profile has no name yet (the account step asked only the password)
   const nameForm = useForm<z.infer<typeof profileNameSchema>>({
     resolver: zodResolver(profileNameSchema),
-    defaultValues: { name: '', surname: '', email: '' },
+    defaultValues: { name: '' },
   });
   const firstName = (
     path === 'declined' ? nameForm.watch('name') : (confirmedName ?? setupForm.watch('name'))
@@ -280,7 +280,7 @@ export function OnboardingWizard({
         insurance: areas.liabilities,
       };
       const profile = await authApi.updateProfile({
-        ...(names ? { name: names.name, surname: names.surname, email: names.email ?? '' } : {}),
+        ...(names ? { name: names.name } : {}),
         menuPreferences,
         ...(country !== NONE ? { country: country.toUpperCase() } : {}),
       });
@@ -582,49 +582,14 @@ export function OnboardingWizard({
                   title={t('onboarding.account.title')}
                   lead={t('onboarding.account.subtitle')}
                 />
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField
-                    control={setupForm.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('onboarding.account.name')}</FormLabel>
-                        <FormControl>
-                          <Input autoFocus autoComplete="given-name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={setupForm.control}
-                    name="surname"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('onboarding.account.surname')}</FormLabel>
-                        <FormControl>
-                          <Input autoComplete="family-name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
                 <FormField
                   control={setupForm.control}
-                  name="email"
+                  name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex justify-between">
-                        <span>{t('onboarding.account.email')}</span>
-                        <span className="font-500 text-ink-5">{tc('labels.optional')}</span>
-                      </FormLabel>
+                      <FormLabel>{t('onboarding.account.name')}</FormLabel>
                       <FormControl>
-                        <Input
-                          type="text"
-                          placeholder={t('onboarding.account.emailPlaceholder')}
-                          {...field}
-                        />
+                        <Input autoFocus autoComplete="given-name" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -783,49 +748,14 @@ export function OnboardingWizard({
                     <p className="m-0 text-caption font-500 text-ink-3">
                       {t('onboarding.areas.nameLead')}
                     </p>
-                    <div className="grid grid-cols-2 gap-3">
-                      <FormField
-                        control={nameForm.control}
-                        name="name"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>{t('onboarding.account.name')}</FormLabel>
-                            <FormControl>
-                              <Input autoFocus autoComplete="given-name" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={nameForm.control}
-                        name="surname"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>{t('onboarding.account.surname')}</FormLabel>
-                            <FormControl>
-                              <Input autoComplete="family-name" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
                     <FormField
                       control={nameForm.control}
-                      name="email"
+                      name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="flex justify-between">
-                            <span>{t('onboarding.account.email')}</span>
-                            <span className="font-500 text-ink-5">{tc('labels.optional')}</span>
-                          </FormLabel>
+                          <FormLabel>{t('onboarding.account.name')}</FormLabel>
                           <FormControl>
-                            <Input
-                              type="text"
-                              placeholder={t('onboarding.account.emailPlaceholder')}
-                              {...field}
-                            />
+                            <Input autoFocus autoComplete="given-name" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

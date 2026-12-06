@@ -82,7 +82,6 @@
   "labels": {
     "name": "Navn",
     "surname": "Etternavn",
-    "email": "E-post",
     "password": "Passord",
     "amount": "Beløp",
     "date": "Dato",
@@ -125,12 +124,10 @@
   },
   "validation": {
     "required": "Dette feltet er påkrevd",
-    "invalidEmail": "Ugyldig e-postadresse",
     "minLength": "Må ha minst {{count}} tegn",
     "maxLength": "Må ha høyst {{count}} tegn",
     "passwordMismatch": "Passordene er ikke like",
     "nameRequired": "Navn er påkrevd",
-    "surnameRequired": "Etternavn er påkrevd",
     "passwordRequired": "Passord er påkrevd",
     "currentPasswordRequired": "Nåværende passord er påkrevd",
     "passwordMinLength": "Passordet må ha minst 8 tegn",

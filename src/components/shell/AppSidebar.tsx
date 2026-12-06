@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { MoonMark } from '@/components/common/MoonMark';
 import { cn } from '@/lib/utils';
+import { profileDisplayName, profileInitials } from '@/utils/profile-name';
 import {
   TOP_ITEMS,
   isGroupOpen,
@@ -104,7 +105,7 @@ export function AppSidebar() {
     writeGroupState(next);
   };
 
-  const initials = `${user?.name?.charAt(0) ?? ''}${user?.surname?.charAt(0) ?? ''}`.toUpperCase();
+  const initials = profileInitials(user);
 
   return (
     <aside className="sticky top-0 z-[2] flex h-screen flex-col border-r border-line-sidebar bg-sidebar-grad px-4 pb-4 pt-[25px] shadow-sidebar">
@@ -201,7 +202,7 @@ export function AppSidebar() {
               )}
               <span className="min-w-0">
                 <b className="block truncate text-table font-650 text-ink">
-                  {user?.name} {user?.surname}
+                  {profileDisplayName(user)}
                 </b>
                 <small className="mt-0.5 block truncate text-micro font-500 text-ink-4">
                   {isDemo ? t('demo.accountRow') : t('nav.accountRow')}

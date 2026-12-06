@@ -27,7 +27,6 @@
     "description": "Jméno se zobrazuje v pozdravu na přehledu.",
     "name": "Jméno",
     "surname": "Příjmení",
-    "email": "E-mail",
     "save": "Uložit změny",
     "saving": "Ukládám...",
     "country": "Země",

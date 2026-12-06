@@ -27,7 +27,6 @@
     "description": "Your name appears in the greeting on the overview.",
     "name": "Name",
     "surname": "Surname",
-    "email": "Email",
     "save": "Save Changes",
     "saving": "Saving...",
     "country": "Country",

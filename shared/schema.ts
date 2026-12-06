@@ -1131,9 +1131,7 @@ export const MIN_PASSWORD_LENGTH = 8;
 
 export const setupSchema = z
   .object({
-    name: z.string().min(1, 'validation.nameRequired'),
-    surname: z.string().min(1, 'validation.surnameRequired'),
-    email: z.string().email('validation.invalidEmail').optional().or(z.literal('')),
+    name: z.string().trim().min(1, 'validation.nameRequired'),
     password: z.string().min(MIN_PASSWORD_LENGTH, 'validation.passwordMinLength'),
     confirmPassword: z.string().min(1, 'validation.passwordRequired'),
   })

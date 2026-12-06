@@ -12,11 +12,10 @@ export const devicePasswordSchema = z
     path: ['confirmPassword'],
   });
 
-/** The declined path asks the name on Co sledovat: name and surname required (trimmed), e-mail optional. */
+/** The profile's name (Settings, the declined join path): one name, an optional surname, no e-mail. */
 export const profileNameSchema = z.object({
   name: z.string().trim().min(1, 'validation.nameRequired'),
-  surname: z.string().trim().min(1, 'validation.surnameRequired'),
-  email: z.string().trim().email('validation.invalidEmail').optional().or(z.literal('')),
+  surname: z.string().trim().optional(),
 });
 
 /**

@@ -47,8 +47,6 @@ export interface FirstAccountInput {
 /** The name the declined path asks on Co sledovat (the join path's account step asked none). */
 export interface ProfileNameValues {
   name: string;
-  surname: string;
-  email: string;
 }
 
 /** The steps whose "Pokračovat" or "Teď ne" does nothing but move on. */
@@ -98,11 +96,7 @@ export function useFirstRun({
    * (a scanned pairing starts with it, a Kit join sends it) and dropped when that step ends.
    */
   const [joinPassword, setJoinPassword] = useState<string | null>(null);
-  const [profileName, setProfileName] = useState<ProfileNameValues>({
-    name: '',
-    surname: '',
-    email: '',
-  });
+  const [profileName, setProfileName] = useState<ProfileNameValues>({ name: '' });
   const [currency, setCurrency] = useState<CurrencyCode>(() =>
     defaultCurrencyForRegion(systemRegion)
   );
@@ -178,14 +172,14 @@ export function useFirstRun({
   };
 
   /**
-   * Join path: only the device password; the synced profile brings name, surname, e-mail and
+   * Join path: only the device password; the synced profile brings name, surname and
    * currency (the backend checks only the password and the currency here). The password stays in
    * memory for Připojení.
    */
   const submitJoinPassword = (password: string) => {
     if (setupMutation.isPending) return;
     setJoinPassword(password);
-    setupMutation.mutate({ name: '', surname: '', email: '', password, language, currency });
+    setupMutation.mutate({ name: '', password, language, currency });
   };
 
   // ---------------- Klíč: discard it, or create the database ----------------
@@ -267,7 +261,7 @@ export function useFirstRun({
         toast.error(tc(parsed.error.issues[0]?.message ?? 'status.error'));
         return;
       }
-      names = { ...parsed.data, email: parsed.data.email ?? '' };
+      names = { name: parsed.data.name };
     }
     setSavingAreas(true);
     try {

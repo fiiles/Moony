@@ -82,7 +82,6 @@
   "labels": {
     "name": "Namn",
     "surname": "Efternamn",
-    "email": "E-post",
     "password": "Lösenord",
     "amount": "Belopp",
     "date": "Datum",
@@ -125,12 +124,10 @@
   },
   "validation": {
     "required": "Det här fältet är obligatoriskt",
-    "invalidEmail": "Ogiltig e-postadress",
     "minLength": "Måste vara minst {{count}} tecken",
     "maxLength": "Får vara högst {{count}} tecken",
     "passwordMismatch": "Lösenorden matchar inte",
     "nameRequired": "Förnamn krävs",
-    "surnameRequired": "Efternamn krävs",
     "passwordRequired": "Lösenord krävs",
     "currentPasswordRequired": "Nuvarande lösenord krävs",
     "passwordMinLength": "Lösenordet måste vara minst 8 tecken",

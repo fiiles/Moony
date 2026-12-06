@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
 import { SwitchRow } from '@/mobile/components/SwitchRow';
 import type { FirstRunFlow } from '@/mobile/hooks/use-first-run';
 import { StepHead } from './StepHead';
@@ -13,7 +12,7 @@ import { caption, field48, fieldLabel, primaryButton, rowCard } from './styles';
  * others can be left out and are changed later in Nastavení. With a banking country chosen, a
  * sentence says its categorization rules are switched on. There is no way back from here: the
  * database exists. After Připojení left without sync (the declined path) the profile has no name
- * yet: name, surname and an optional e-mail are asked above the areas, and "Pokračovat" checks them.
+ * yet: the name is asked above the areas, and "Pokračovat" checks them.
  */
 export function AreasStep({ flow }: { flow: FirstRunFlow }) {
   const { t } = useTranslation('auth');
@@ -44,43 +43,6 @@ export function AreasStep({ flow }: { flow: FirstRunFlow }) {
               autoCapitalize="words"
               autoCorrect="off"
               enterKeyHint="next"
-              className={field48}
-              readOnly={pending.areas}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${fieldId}-surname`} className={fieldLabel}>
-              {t('onboarding.account.surname')}
-            </label>
-            <Input
-              id={`${fieldId}-surname`}
-              value={names.surname}
-              onChange={(event) => setName('surname')(event.target.value)}
-              autoComplete="family-name"
-              autoCapitalize="words"
-              autoCorrect="off"
-              enterKeyHint="next"
-              className={field48}
-              readOnly={pending.areas}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${fieldId}-email`} className={cn(fieldLabel, 'flex justify-between')}>
-              <span>{t('onboarding.account.email')}</span>
-              <span className="font-500 text-ink-5">{tc('labels.optional')}</span>
-            </label>
-            {/* Text, not `email`: the schema validates, and the browser's own message would not be translated */}
-            <Input
-              id={`${fieldId}-email`}
-              type="text"
-              inputMode="email"
-              value={names.email}
-              onChange={(event) => setName('email')(event.target.value)}
-              autoComplete="email"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder={t('onboarding.account.emailPlaceholder')}
               className={field48}
               readOnly={pending.areas}
             />

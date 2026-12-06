@@ -27,7 +27,6 @@
     "description": "概要画面のあいさつにお名前が表示されます。",
     "name": "名",
     "surname": "姓",
-    "email": "メールアドレス",
     "save": "変更を保存",
     "saving": "保存中...",
     "country": "国",

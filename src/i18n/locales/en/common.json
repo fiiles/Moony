@@ -82,7 +82,6 @@
   "labels": {
     "name": "Name",
     "surname": "Surname",
-    "email": "Email",
     "password": "Password",
     "amount": "Amount",
     "date": "Date",
@@ -125,12 +124,10 @@
   },
   "validation": {
     "required": "This field is required",
-    "invalidEmail": "Invalid email address",
     "minLength": "Must be at least {{count}} characters",
     "maxLength": "Must be at most {{count}} characters",
     "passwordMismatch": "Passwords do not match",
     "nameRequired": "Name is required",
-    "surnameRequired": "Surname is required",
     "passwordRequired": "Password is required",
     "currentPasswordRequired": "Current password is required",
     "passwordMinLength": "Password must be at least 8 characters",

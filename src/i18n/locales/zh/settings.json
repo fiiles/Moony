@@ -27,7 +27,6 @@
     "description": "您的名字会显示在概览的问候语中。",
     "name": "名字",
     "surname": "姓氏",
-    "email": "电子邮箱",
     "save": "保存更改",
     "saving": "正在保存…",
     "country": "国家/地区",

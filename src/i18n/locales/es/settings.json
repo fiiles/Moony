@@ -27,7 +27,6 @@
     "description": "Tu nombre aparece en el saludo del resumen.",
     "name": "Nombre",
     "surname": "Apellidos",
-    "email": "Correo electrónico",
     "save": "Guardar cambios",
     "saving": "Guardando...",
     "country": "País",

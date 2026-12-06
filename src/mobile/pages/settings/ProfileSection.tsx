@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -15,22 +15,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
 import { useSettingsMutations } from '@/hooks/use-settings-mutations';
+import { profileNameSchema } from '@/utils/form-schemas';
 import { RULE_PACK_COUNTRY_IDS, countryOptionsFromPacks } from '@/utils/locale-defaults';
 import { KeyValueRow } from '@/mobile/components/KeyValueRow';
 import { SectionPage } from '@/mobile/components/SectionPage';
 import { CountryPickerSheet } from '@/mobile/sheets/CountryPickerSheet';
 
-/**
- * The desktop `ProfileCard`'s keys and messages, except that the e-mail stays optional as it is in
- * the phone's first run (`setupSchema`): an empty one passes, a filled one must be an address.
- */
-const profileSchema = z.object({
-  name: z.string().min(1, 'validation.nameRequired'),
-  surname: z.string().min(1, 'validation.surnameRequired'),
-  email: z.string().email('validation.invalidEmail').or(z.literal('')),
-});
-
-type ProfileData = z.infer<typeof profileSchema>;
+type ProfileData = z.infer<typeof profileNameSchema>;
 
 /** Fields and the primary button as on the lock screen (`Lock.tsx`): 48 pt, radius 10. */
 const field48 = 'h-12 rounded-[10px] text-m-field';
@@ -39,10 +30,10 @@ const primaryButton =
 const fieldMessage = 'text-left text-m-sub';
 
 /**
- * Nastavení → Profil (spec §8.9): name, surname and e-mail as on the desktop's profile card, then
+ * Nastavení → Profil (spec §8.9): the name and an optional surname, as on the desktop's profile card, then
  * the country (the desktop card's select): it puts the person's banks first in the import and picks
  * the statements' file encoding. The country is saved as soon as it is picked (a picker sheet, as
- * the language's), and alone: a name or e-mail edit never rewrites it. The main currency is not
+ * the language's), and alone: a name edit never rewrites it. The main currency is not
  * here: it is a row of Nastavení next to the language (Jazyk a měna).
  */
 export default function ProfileSection() {
@@ -67,11 +58,10 @@ export default function ProfileSection() {
   };
 
   const form = useForm<ProfileData>({
-    resolver: zodResolver(profileSchema),
+    resolver: zodResolver(profileNameSchema),
     defaultValues: {
       name: user?.name ?? '',
       surname: user?.surname ?? '',
-      email: user?.email ?? '',
     },
   });
 
@@ -79,10 +69,10 @@ export default function ProfileSection() {
     <SectionPage title={t('settings.rows.profile')} lead={t('settings.profile.lead')}>
       <Form {...form}>
         <form
-          onSubmit={form.handleSubmit((data) => updateProfile.mutate(data))}
+          onSubmit={form.handleSubmit((data) =>
+            updateProfile.mutate({ name: data.name, surname: data.surname ?? '' })
+          )}
           aria-busy={updateProfile.isPending}
-          // The messages are zod's (translated), not the browser's bubble for `type="email"`
-          noValidate
           className="space-y-4"
         >
           <FormField
@@ -109,33 +99,14 @@ export default function ProfileSection() {
             name="surname"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{tc('labels.surname')}</FormLabel>
+                <FormLabel className="flex justify-between">
+                  <span>{tc('labels.surname')}</span>
+                  <span className="font-500 text-ink-5">{tc('labels.optional')}</span>
+                </FormLabel>
                 <FormControl>
                   <Input
                     autoComplete="family-name"
                     autoCapitalize="words"
-                    enterKeyHint="next"
-                    className={field48}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage className={fieldMessage} />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{tc('labels.email')}</FormLabel>
-                <FormControl>
-                  <Input
-                    type="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
                     enterKeyHint="done"
                     className={field48}
                     {...field}

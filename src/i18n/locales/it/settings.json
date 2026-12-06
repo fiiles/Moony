@@ -27,7 +27,6 @@
     "description": "Il tuo nome compare nel saluto della panoramica.",
     "name": "Nome",
     "surname": "Cognome",
-    "email": "Email",
     "save": "Salva modifiche",
     "saving": "Salvataggio...",
     "country": "Paese",

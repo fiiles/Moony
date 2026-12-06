@@ -27,7 +27,6 @@
     "description": "Ihr Name erscheint in der Begrüßung auf der Übersicht.",
     "name": "Vorname",
     "surname": "Nachname",
-    "email": "E-Mail",
     "save": "Änderungen speichern",
     "saving": "Wird gespeichert...",
     "country": "Land",

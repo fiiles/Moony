@@ -82,7 +82,6 @@
   "labels": {
     "name": "Nazwa",
     "surname": "Nazwisko",
-    "email": "E-mail",
     "password": "Hasło",
     "amount": "Kwota",
     "date": "Data",
@@ -125,12 +124,10 @@
   },
   "validation": {
     "required": "To pole jest wymagane",
-    "invalidEmail": "Nieprawidłowy adres e-mail",
     "minLength": "Wymagane co najmniej {{count}} znaków",
     "maxLength": "Dozwolone co najwyżej {{count}} znaków",
     "passwordMismatch": "Hasła nie są zgodne",
     "nameRequired": "Imię jest wymagane",
-    "surnameRequired": "Nazwisko jest wymagane",
     "passwordRequired": "Hasło jest wymagane",
     "currentPasswordRequired": "Obecne hasło jest wymagane",
     "passwordMinLength": "Hasło musi mieć co najmniej 8 znaków",

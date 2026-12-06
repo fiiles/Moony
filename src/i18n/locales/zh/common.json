@@ -82,7 +82,6 @@
   "labels": {
     "name": "名字",
     "surname": "姓氏",
-    "email": "电子邮箱",
     "password": "密码",
     "amount": "金额",
     "date": "日期",
@@ -125,12 +124,10 @@
   },
   "validation": {
     "required": "此项为必填",
-    "invalidEmail": "电子邮箱地址无效",
     "minLength": "至少需要 {{count}} 个字符",
     "maxLength": "最多 {{count}} 个字符",
     "passwordMismatch": "两次输入的密码不一致",
     "nameRequired": "请输入名字",
-    "surnameRequired": "请输入姓氏",
     "passwordRequired": "请输入密码",
     "currentPasswordRequired": "请输入当前密码",
     "passwordMinLength": "密码至少需要 8 个字符",

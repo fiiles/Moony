@@ -40,8 +40,6 @@ export type DemoExit = 'choice' | 'ownProfile';
 // Pending setup data (stored between prepare and confirm phases)
 interface PendingSetup {
   name: string;
-  surname: string;
-  email: string;
   password: string;
   language?: string;
   currency?: string;
@@ -70,8 +68,6 @@ type AuthContextType = {
     Error,
     {
       name: string;
-      surname: string;
-      email?: string;
       password: string;
       language?: string;
       currency?: string;
@@ -257,8 +253,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setupMutation = useMutation({
     mutationFn: async (data: {
       name: string;
-      surname: string;
-      email?: string;
       password: string;
       language?: string;
       currency?: string;
@@ -267,7 +261,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { recoveryKey } = await authApi.prepareSetup();
       return {
         ...data,
-        email: data.email || '',
         recoveryKey,
       };
     },
@@ -275,8 +268,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store pending setup data
       setPendingSetup({
         name: result.name,
-        surname: result.surname,
-        email: result.email,
         password: result.password,
         language: result.language,
         currency: result.currency,
@@ -297,7 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('No pending setup to confirm');
       }
       // Now actually create the account
-      const profile = await authApi.confirmSetup(pendingSetup);
+      const profile = await authApi.confirmSetup({ ...pendingSetup, surname: '', email: '' });
       return profile;
     },
     onSuccess: (profile) => {

@@ -63,6 +63,7 @@ import { CurrencyPickerSheet } from '@/mobile/sheets/CurrencyPickerSheet';
 import { DeleteProfileSheet } from '@/mobile/sheets/DeleteProfileSheet';
 import { LanguagePickerSheet } from '@/mobile/sheets/LanguagePickerSheet';
 import { useListText } from '@/mobile/hooks/use-list-text';
+import { profileDisplayName, profileInitials } from '@/utils/profile-name';
 
 type SheetKind = 'language' | 'currency' | 'appearance' | 'delete';
 
@@ -248,8 +249,8 @@ export default function Settings() {
       : list(shownAreas as string[]) || t('settings.tracking.none');
 
   // The same letters as the avatar on Přehled
-  const avatar = `${user?.name?.charAt(0) ?? ''}${user?.surname?.charAt(0) ?? ''}`.toUpperCase();
-  const fullName = [user?.name, user?.surname].filter(Boolean).join(' ');
+  const avatar = profileInitials(user);
+  const fullName = profileDisplayName(user);
 
   return (
     <Screen
@@ -270,12 +271,8 @@ export default function Settings() {
         </span>
         <div className="min-w-0">
           <p className="m-0 truncate text-m-title text-ink">{fullName}</p>
-          {isDemo ? (
+          {isDemo && (
             <p className="m-0 mt-0.5 truncate text-m-lead text-ink-3">{tc('demo.accountRow')}</p>
-          ) : (
-            user?.email && (
-              <p className="m-0 mt-0.5 truncate text-m-lead text-ink-3">{user.email}</p>
-            )
           )}
         </div>
       </div>

@@ -27,7 +27,6 @@
     "description": "Ditt namn visas i hälsningen i översikten.",
     "name": "Förnamn",
     "surname": "Efternamn",
-    "email": "E-post",
     "save": "Spara ändringar",
     "saving": "Sparar...",
     "country": "Land",

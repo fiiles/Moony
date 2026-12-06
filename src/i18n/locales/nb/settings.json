@@ -27,7 +27,6 @@
     "description": "Navnet ditt vises i hilsenen på oversikten.",
     "name": "Navn",
     "surname": "Etternavn",
-    "email": "E-post",
     "save": "Lagre endringer",
     "saving": "Lagrer...",
     "country": "Land",

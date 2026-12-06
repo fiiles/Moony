@@ -24,14 +24,12 @@ import { field48, fieldMessage, primaryButton, textLink } from './styles';
 
 const EMPTY: SetupFormValues = {
   name: '',
-  surname: '',
-  email: '',
   password: '',
   confirmPassword: '',
 };
 
 /**
- * Účet: name, surname, an optional e-mail (only for the person's own orientation) and the password
+ * Účet: one name and the password
  * that encrypts the database. "Pokračovat" prepares the keys; the recovery key arrives and the flow
  * moves to its step. Validation messages show under their field, one column of 48 pt fields. On
  * the join path only this device's password is asked (`JoinPasswordStep`).
@@ -79,56 +77,6 @@ function NewAccountStep({ flow }: { flow: FirstRunFlow }) {
                     autoCapitalize="words"
                     autoCorrect="off"
                     enterKeyHint="next"
-                    className={field48}
-                    readOnly={pending}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage className={fieldMessage} />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="surname"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('onboarding.account.surname')}</FormLabel>
-                <FormControl>
-                  <Input
-                    autoComplete="family-name"
-                    autoCapitalize="words"
-                    autoCorrect="off"
-                    enterKeyHint="next"
-                    className={field48}
-                    readOnly={pending}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage className={fieldMessage} />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex justify-between">
-                  <span>{t('onboarding.account.email')}</span>
-                  <span className="font-500 text-ink-5">{tc('labels.optional')}</span>
-                </FormLabel>
-                <FormControl>
-                  {/* Text, not `email`: the schema validates, and the browser's own message would not be translated */}
-                  <Input
-                    type="text"
-                    inputMode="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    enterKeyHint="next"
-                    placeholder={t('onboarding.account.emailPlaceholder')}
                     className={field48}
                     readOnly={pending}
                     {...field}
@@ -207,7 +155,7 @@ type DevicePasswordValues = z.infer<typeof devicePasswordSchema>;
 
 /**
  * The join path's account step (spec 2026-11-14 §5.2): this device's password, twice, with the
- * strength hint. Name, surname and e-mail come from the synced profile; the password unlocks this
+ * strength hint. Name and surname come from the synced profile; the password unlocks this
  * phone only and may differ from the other devices'. "Zpět" returns to Soukromí and to the normal
  * path, and the typed password does not come back.
  */

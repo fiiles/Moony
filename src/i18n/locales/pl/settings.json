@@ -27,7 +27,6 @@
     "description": "Twoje imię pojawia się w powitaniu w przeglądzie.",
     "name": "Imię",
     "surname": "Nazwisko",
-    "email": "E-mail",
     "save": "Zapisz zmiany",
     "saving": "Zapisywanie...",
     "country": "Kraj",

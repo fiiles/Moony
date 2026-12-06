@@ -82,7 +82,6 @@
   "labels": {
     "name": "Jméno",
     "surname": "Příjmení",
-    "email": "E-mail",
     "password": "Heslo",
     "amount": "Částka",
     "date": "Datum",
@@ -125,12 +124,10 @@
   },
   "validation": {
     "required": "Toto pole je povinné",
-    "invalidEmail": "Neplatná e-mailová adresa",
     "minLength": "Musí obsahovat alespoň {{count}} znaků",
     "maxLength": "Může obsahovat maximálně {{count}} znaků",
     "passwordMismatch": "Hesla se neshodují",
     "nameRequired": "Jméno je povinné",
-    "surnameRequired": "Příjmení je povinné",
     "passwordRequired": "Heslo je povinné",
     "currentPasswordRequired": "Současné heslo je povinné",
     "passwordMinLength": "Heslo musí mít alespoň 8 znaků",

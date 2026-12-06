@@ -82,7 +82,6 @@
   "labels": {
     "name": "名",
     "surname": "姓",
-    "email": "メールアドレス",
     "password": "パスワード",
     "amount": "金額",
     "date": "日付",
@@ -125,12 +124,10 @@
   },
   "validation": {
     "required": "この項目は必須です",
-    "invalidEmail": "メールアドレスが正しくありません",
     "minLength": "{{count}}文字以上で入力してください",
     "maxLength": "{{count}}文字以内で入力してください",
     "passwordMismatch": "パスワードが一致しません",
     "nameRequired": "名を入力してください",
-    "surnameRequired": "姓を入力してください",
     "passwordRequired": "パスワードを入力してください",
     "currentPasswordRequired": "現在のパスワードを入力してください",
     "passwordMinLength": "パスワードは8文字以上にしてください",

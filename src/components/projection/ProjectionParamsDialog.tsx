@@ -14,7 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useCurrency } from '@/lib/currency';
-import type { ClassParams } from '@/components/projection/projection-classes';
+import type { ClassParams } from '@/utils/projection-classes';
 import { contributionToStore, rateToStore } from '@/utils/projection-assumptions';
 
 interface Draft {

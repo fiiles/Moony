@@ -36,7 +36,7 @@ import {
 } from '@/components/charts/MoonyBandChart';
 import { ChartLegend } from '@/components/charts/ChartLegend';
 import { ProjectionParamsDialog } from '@/components/projection/ProjectionParamsDialog';
-import { resolveClassParams } from '@/components/projection/projection-classes';
+import { resolveClassParams } from '@/utils/projection-classes';
 import { ConversionQualityNote } from '@/components/reports/ReportQualityNote';
 import { cn } from '@/lib/utils';
 

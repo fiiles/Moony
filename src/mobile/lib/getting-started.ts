@@ -10,6 +10,9 @@ import { routes, settingsPath } from '@/mobile/shell/routes';
 /** Finance with the add-account form open (`?add=account`): the empty Přehled's first action. */
 export const addAccountPath = `${routes.finance}?add=account`;
 
+/** Finance with the add-account form open and, once the account exists, its import (Začínáme). */
+export const addAccountThenImportPath = `${routes.finance}?add=account&then=import`;
+
 /** The query that opens the add-account form on Finance. */
 export function opensAddAccount(search: string): boolean {
   return new URLSearchParams(search).get('add') === 'account';

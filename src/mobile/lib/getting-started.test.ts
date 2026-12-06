@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addAccountPath, opensAddAccount, phoneGettingStartedItems } from './getting-started';
+import { readChecklistQuery } from '@/utils/getting-started';
+import {
+  addAccountPath,
+  addAccountThenImportPath,
+  opensAddAccount,
+  phoneGettingStartedItems,
+} from './getting-started';
 
 const progress = {
   hasTransactions: false,
@@ -85,5 +91,14 @@ describe('phoneGettingStartedItems with sync', () => {
       syncOn: false,
     });
     expect(off.find((i) => i.key === 'protectData')?.done).toBe(false);
+  });
+});
+
+describe('addAccountThenImportPath', () => {
+  it('opens the account form on Finance and the import after it', () => {
+    const search = addAccountThenImportPath.slice(addAccountThenImportPath.indexOf('?'));
+    expect(addAccountThenImportPath.startsWith('/finance?')).toBe(true);
+    expect(opensAddAccount(search)).toBe(true);
+    expect(readChecklistQuery(search).thenImport).toBe(true);
   });
 });

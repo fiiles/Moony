@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { MenuPreferences } from '@shared/schema';
-import { gettingStartedItems, offerBackupLink } from './getting-started';
+import {
+  ADD_ACCOUNT_THEN_IMPORT_HREF,
+  SET_LIMIT_HREF,
+  addInvestmentHref,
+  gettingStartedItems,
+  importStatementHref,
+  importTarget,
+  offerBackupLink,
+  readChecklistQuery,
+  tracksMoney,
+} from './getting-started';
 
 const nothingDone = {
   hasTransactions: false,
@@ -25,7 +35,7 @@ describe('gettingStartedItems', () => {
     const items = gettingStartedItems(nothingDone, prefs());
     expect(items.map((i) => [i.key, i.optional])).toEqual([
       ['importStatement', false],
-      ['addInvestment', true],
+      ['addInvestment', false],
       ['setBudget', true],
       ['makeBackup', false],
     ]);
@@ -113,5 +123,65 @@ describe('offerBackupLink', () => {
     const sync = { featureOn: true, syncOn: false };
     const done = gettingStartedItems({ ...nothingDone, lastBackupAt: 1 }, prefs(), sync);
     expect(done.some((i) => offerBackupLink(i, sync))).toBe(false);
+  });
+});
+
+describe('importTarget', () => {
+  it('adds an account first when there is none', () => {
+    expect(importTarget([])).toEqual({ kind: 'addAccount' });
+  });
+  it('imports into the one account without asking', () => {
+    expect(importTarget(['acc_1'])).toEqual({ kind: 'account', accountId: 'acc_1' });
+  });
+  it('lets the person pick among several', () => {
+    expect(importTarget(['acc_1', 'acc_2'])).toEqual({ kind: 'pick' });
+  });
+});
+
+describe('checklist hrefs', () => {
+  it('opens the import over the account, after a new account, or on the list', () => {
+    expect(importStatementHref({ kind: 'account', accountId: 'acc_1' })).toBe(
+      '/bank-accounts/acc_1?import=1'
+    );
+    expect(importStatementHref({ kind: 'addAccount' })).toBe(ADD_ACCOUNT_THEN_IMPORT_HREF);
+    expect(importStatementHref({ kind: 'pick' })).toBe('/bank-accounts');
+  });
+  it('opens the add dialog of stocks, else crypto, else nothing', () => {
+    expect(addInvestmentHref(prefs())).toBe('/stocks?add=investment');
+    expect(addInvestmentHref(prefs({ investments: false }))).toBe('/crypto?add=investment');
+    expect(addInvestmentHref(prefs({ investments: false, crypto: false }))).toBeNull();
+  });
+});
+
+describe('readChecklistQuery', () => {
+  it('reads what the checklist links ask a page to open', () => {
+    const query = (href: string) => readChecklistQuery(href.slice(href.indexOf('?')));
+    expect(query(ADD_ACCOUNT_THEN_IMPORT_HREF)).toEqual({
+      add: 'account',
+      thenImport: true,
+      topLimit: false,
+    });
+    expect(query('/stocks?add=investment')).toEqual({
+      add: 'investment',
+      thenImport: false,
+      topLimit: false,
+    });
+    expect(query(SET_LIMIT_HREF)).toEqual({ add: null, thenImport: false, topLimit: true });
+  });
+  it('ignores anything else, with or without the question mark', () => {
+    expect(readChecklistQuery('')).toEqual({ add: null, thenImport: false, topLimit: false });
+    expect(readChecklistQuery('add=loan&then=import')).toEqual({
+      add: null,
+      thenImport: false,
+      topLimit: false,
+    });
+    expect(readChecklistQuery('then=import').thenImport).toBe(false);
+  });
+});
+
+describe('tracksMoney', () => {
+  it('is on for every profile until the bankAccounts preference exists (package D)', () => {
+    expect(tracksMoney(undefined)).toBe(true);
+    expect(tracksMoney(prefs())).toBe(true);
   });
 });

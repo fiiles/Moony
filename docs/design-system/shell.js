@@ -9,8 +9,8 @@
     groups: [
       { id: "money", label: "Peníze", items: [
         { id: "bankAccounts", label: "Bankovní účty", icon: "landmark", count: 3 },
-        { id: "budgets", label: "Rozpočty", icon: "piggy-bank" },
         { id: "cashflow", label: "Cashflow", icon: "chart-column" },
+        { id: "spendingPlans", label: "Výdajové plány", icon: "clipboard-list" },
         { id: "cashflowPlanning", label: "Plánování cashflow", icon: "repeat" } ] },
       { id: "stocksEtfs", label: "Akcie a ETF", items: [
         { id: "stocks", label: "Portfolio", icon: "trending-up" },

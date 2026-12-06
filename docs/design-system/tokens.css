@@ -55,7 +55,7 @@
   --s2: #454a73;
   --s3: #7176a0;
   --s4: #a6a9c8;
-  --s-other: #ebe9e3;       /* "Ostatní" bucket, always labeled */
+  --s-other: #ebe9e3;       /* the folded slice, named by its classes, always labeled */
   --chart-line: #3c3f67;    /* primary value line */
   --chart-area: #e1e1ee;    /* drawdown area of the stock analysis */
   --chart-fill: rgba(60, 63, 103, 0.14); /* even fill under a value line: chart-line at 14 % */

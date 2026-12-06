@@ -16,7 +16,7 @@ All notable changes to Moony are documented in this file. The format follows
 ### Fixed
 
 - **Allocation:** the folded slice is named by what it holds instead of "Other" next to "Other assets".
-- **Watchlist on a weekend** shows the last trading day's move with its date instead of 0.00 % (also in the sample profile).
+- **Watchlist on a weekend** shows the last trading day's move with its date; the sample profile no longer shows 0.00 %.
 - **Phone:** "Free cash" uses the desktop's term.
 
 ## [1.5.1] - 2026-12-05

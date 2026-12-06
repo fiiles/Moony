@@ -1,0 +1,199 @@
+/**
+ * The wizard's "První krok" (spec 2026-12-06 D2): one first item from the chosen areas, kept as a
+ * draft until the profile exists, then written through the create command its own dialog uses.
+ * Amounts in a draft are dot-decimal text; the forms normalise what was typed.
+ */
+import type {
+  InsertBankAccount,
+  InsertInvestmentTransaction,
+  InsertLoan,
+  InsertRealEstate,
+} from '@shared/schema';
+import { utcDayStart } from '@/utils/period';
+import type { TrackedAreas } from '@/utils/tracked-areas';
+
+export type FirstItemKind = 'account' | 'investment' | 'property' | 'loan';
+
+export type FirstItemDraft =
+  | { kind: 'account'; name: string; balance: string; currency: string }
+  | {
+      kind: 'investment';
+      ticker: string;
+      companyName: string;
+      quantity: string;
+      price: string;
+      currency: string;
+      date: string;
+    }
+  | { kind: 'property'; name: string; value: string; currency: string }
+  | { kind: 'loan'; name: string; outstanding: string; payment: string; currency: string };
+
+/** Field → `common:validation.*` key (the backend's own keys for the same rule). */
+export type FirstItemErrors = Partial<Record<string, string>>;
+
+export type FirstItemPayload =
+  | { kind: 'account'; data: InsertBankAccount }
+  | {
+      kind: 'investment';
+      data: { ticker: string; companyName: string };
+      initialTransaction: InsertInvestmentTransaction;
+    }
+  | { kind: 'property'; data: InsertRealEstate }
+  | { kind: 'loan'; data: InsertLoan };
+
+export type PreviewSlot = 'accounts' | 'investments' | 'realEstate' | 'liabilities';
+
+const KIND_OF_AREA: readonly [keyof TrackedAreas, FirstItemKind][] = [
+  ['accounts', 'account'],
+  ['investments', 'investment'],
+  ['realEstate', 'property'],
+  ['liabilities', 'loan'],
+];
+
+export function firstItemKinds(areas: TrackedAreas): FirstItemKind[] {
+  return KIND_OF_AREA.filter(([area]) => areas[area]).map(([, kind]) => kind);
+}
+
+export function emptyFirstItem(kind: FirstItemKind, currency: string): FirstItemDraft {
+  switch (kind) {
+    case 'account':
+      return { kind, name: '', balance: '', currency };
+    case 'investment':
+      return { kind, ticker: '', companyName: '', quantity: '', price: '', currency, date: '' };
+    case 'property':
+      return { kind, name: '', value: '', currency };
+    case 'loan':
+      return { kind, name: '', outstanding: '', payment: '', currency };
+  }
+}
+
+const DECIMAL = /^-?\d+(\.\d+)?$/;
+const decimal = (text: string): number | null => (DECIMAL.test(text.trim()) ? Number(text) : null);
+const positive = (text: string) => (decimal(text) ?? 0) > 0;
+
+export function validateFirstItem(draft: FirstItemDraft, todayIso: string): FirstItemErrors {
+  const errors: FirstItemErrors = {};
+  switch (draft.kind) {
+    case 'account':
+      if (!draft.name.trim()) errors.name = 'validation.nameRequired';
+      if (draft.balance.trim() !== '' && decimal(draft.balance) === null)
+        errors.balance = 'validation.invalidAmount';
+      break;
+    case 'investment':
+      if (!draft.ticker.trim()) errors.ticker = 'validation.tickerRequired';
+      if (!positive(draft.quantity)) errors.quantity = 'validation.quantityPositive';
+      if (!positive(draft.price)) errors.price = 'validation.pricePositive';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) errors.date = 'validation.dateRequired';
+      else if (draft.date > todayIso) errors.date = 'validation.purchaseDateInFuture';
+      break;
+    case 'property':
+      if (!draft.name.trim()) errors.name = 'validation.propertyNameRequired';
+      if (draft.value.trim() === '') errors.value = 'validation.amountRequired';
+      else if (!positive(draft.value)) errors.value = 'validation.invalidAmount';
+      break;
+    case 'loan':
+      if (!draft.name.trim()) errors.name = 'validation.loanNameRequired';
+      if (!positive(draft.outstanding)) errors.outstanding = 'validation.principalPositive';
+      if (draft.payment.trim() !== '' && (decimal(draft.payment) ?? -1) < 0)
+        errors.payment = 'validation.monthlyPaymentPositive';
+      break;
+  }
+  return errors;
+}
+
+/** The create command's input as the item's own dialog would send it; `today` is UTC midnight (s). */
+export function firstItemPayload(draft: FirstItemDraft, today: number): FirstItemPayload {
+  switch (draft.kind) {
+    case 'account': {
+      const balance = draft.balance.trim();
+      return {
+        kind: 'account',
+        data: {
+          name: draft.name.trim(),
+          accountType: 'checking',
+          currency: draft.currency,
+          ...(balance !== '' ? { balance, balanceAsOf: today } : {}),
+        },
+      };
+    }
+    case 'investment': {
+      const ticker = draft.ticker.trim();
+      const companyName = draft.companyName.trim() || ticker;
+      return {
+        kind: 'investment',
+        data: { ticker, companyName },
+        initialTransaction: {
+          type: 'buy',
+          ticker,
+          companyName,
+          quantity: draft.quantity.trim(),
+          pricePerUnit: draft.price.trim(),
+          currency: draft.currency,
+          transactionDate: utcDayStart(draft.date),
+        },
+      };
+    }
+    case 'property': {
+      const name = draft.name.trim();
+      return {
+        kind: 'property',
+        data: {
+          name,
+          // The backend requires an address; the one field stands in until the person edits it
+          address: name,
+          type: 'personal',
+          purchasePrice: '0',
+          purchasePriceCurrency: draft.currency,
+          purchaseDate: null,
+          marketPrice: draft.value.trim(),
+          marketPriceCurrency: draft.currency,
+          marketPriceDate: today,
+          monthlyRent: null,
+        },
+      };
+    }
+    case 'loan': {
+      const outstanding = draft.outstanding.trim();
+      const payment = draft.payment.trim();
+      return {
+        kind: 'loan',
+        data: {
+          name: draft.name.trim(),
+          // The original amount is not asked; the outstanding one is today's hand-entered balance
+          principal: outstanding,
+          currency: draft.currency,
+          ...(payment !== '' ? { monthlyPayment: payment } : {}),
+          balanceAnchorAmount: outstanding,
+          balanceAnchorDate: today,
+        },
+      };
+    }
+  }
+}
+
+/** What the wizard's preview shows for a draft: the value in its area tile, or nothing yet. */
+export function firstItemPreview(
+  draft: FirstItemDraft
+): { slot: PreviewSlot; amount: number; currency: string } | null {
+  switch (draft.kind) {
+    case 'account': {
+      const v = decimal(draft.balance);
+      return v === null ? null : { slot: 'accounts', amount: v, currency: draft.currency };
+    }
+    case 'investment': {
+      const q = decimal(draft.quantity);
+      const p = decimal(draft.price);
+      return q === null || p === null
+        ? null
+        : { slot: 'investments', amount: q * p, currency: draft.currency };
+    }
+    case 'property': {
+      const v = decimal(draft.value);
+      return v === null ? null : { slot: 'realEstate', amount: v, currency: draft.currency };
+    }
+    case 'loan': {
+      const v = decimal(draft.outstanding);
+      return v === null ? null : { slot: 'liabilities', amount: -v, currency: draft.currency };
+    }
+  }
+}

@@ -105,19 +105,25 @@ export function splitProjected(
 }
 
 /**
- * The rows of a line whose first part comes from a statement (spec 2026-12-06 C4): readings at
- * or before `dashedUntil` carry `derived` (drawn dashed), readings at or after it carry `actual`,
- * so the two lines share the reading on the split. Without `dashedUntil` the whole line is
- * `actual`. `dashedUntil` is a reading's `t` (a record's day or today), so no reading is added.
+ * The rows of a balance line whose segments come from statements in places (spec 2026-12-06 C4):
+ * a reading with `fromStatement` starts a segment drawn dashed (`derived`), any other starts a solid
+ * one (`actual`). A step line draws the segment from a reading to the next one, so a reading also
+ * ends the segment before it: where the style switches, the reading carries both values and the two
+ * lines join without a gap. Every other reading carries one. Several dashed pieces come out as
+ * `derived` runs broken by `undefined`.
  */
 export function splitDerived(
-  points: readonly Reading[],
-  dashedUntil: number | undefined
+  points: readonly (Reading & { fromStatement?: boolean })[]
 ): SplitReading[] {
-  if (dashedUntil === undefined) return points.map((p) => ({ ...p, actual: p.value }));
-  return points.map((p) => ({
-    ...p,
-    derived: p.t <= dashedUntil ? p.value : undefined,
-    actual: p.t >= dashedUntil ? p.value : undefined,
-  }));
+  return points.map((p, i) => {
+    const dashed = p.fromStatement === true;
+    const prevDashed = i > 0 ? points[i - 1].fromStatement === true : undefined;
+    const { fromStatement, ...reading } = p;
+    void fromStatement;
+    return {
+      ...reading,
+      derived: dashed || prevDashed === true ? p.value : undefined,
+      actual: !dashed || prevDashed === false ? p.value : undefined,
+    };
+  });
 }

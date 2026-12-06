@@ -144,21 +144,35 @@ describe('splitProjected', () => {
 });
 
 describe('splitDerived', () => {
-  const pts = [
-    { t: 0, value: 1 },
-    { t: 10, value: 2 },
-    { t: 20, value: 3 },
-  ];
-  it('puts the readings up to the split on the dashed line and the rest on the solid one', () => {
-    expect(splitDerived(pts, 10)).toEqual([
-      { t: 0, value: 1, derived: 1, actual: undefined },
-      { t: 10, value: 2, derived: 2, actual: 2 },
-      { t: 20, value: 3, derived: undefined, actual: 3 },
+  const pt = (t: number, fromStatement: boolean) => ({ t, value: t + 1, fromStatement });
+  const shape = (rows: ReturnType<typeof splitDerived>) =>
+    rows.map((r) =>
+      [r.derived !== undefined ? 'd' : '', r.actual !== undefined ? 'a' : ''].join('')
+    );
+
+  it('shares the reading where the style switches, both ways', () => {
+    // S, H, S, S: dashed [0,1], solid [1,2], dashed [2,3]
+    expect(shape(splitDerived([pt(0, true), pt(1, false), pt(2, true), pt(3, true)]))).toEqual([
+      'd',
+      'da',
+      'da',
+      'd',
     ]);
   });
-  it('is all solid without a split', () => {
-    expect(
-      splitDerived(pts, undefined).every((p) => p.actual === p.value && p.derived === undefined)
-    ).toBe(true);
+  it('is all solid without a statement and all dashed with one alone', () => {
+    expect(shape(splitDerived([pt(0, false), pt(1, false)]))).toEqual(['a', 'a']);
+    expect(shape(splitDerived([pt(0, true), pt(1, true)]))).toEqual(['d', 'd']);
+  });
+  it('starts the dashed line at the statement record that follows hand records', () => {
+    expect(shape(splitDerived([pt(0, false), pt(1, false), pt(2, true), pt(3, true)]))).toEqual([
+      'a',
+      'a',
+      'da',
+      'd',
+    ]);
+  });
+  it('keeps every reading value and drops the flag', () => {
+    const [row] = splitDerived([pt(5, true)]);
+    expect(row).toEqual({ t: 5, value: 6, derived: 6, actual: undefined });
   });
 });

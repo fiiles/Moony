@@ -700,13 +700,12 @@ function BalanceHero({
         onPeriodChange,
         points: line.points,
         step: true,
-        dashedUntil: line.dashedUntil,
         events,
         renderEventTip: recordTip,
         chartLabel: tb('chart.balance'),
       })}
     >
-      {charted && line.dashedUntil !== undefined && (
+      {charted && line.points.some((p) => p.fromStatement) && (
         <ScaledChartLegend
           items={[
             {

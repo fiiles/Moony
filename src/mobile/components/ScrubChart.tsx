@@ -50,11 +50,6 @@ interface ScrubChartProps<E extends ChartEvent> {
    * scrub over the plan reports the planned value.
    */
   projectedFrom?: number;
-  /**
-   * Up to this time (unix seconds) the line comes from a statement and is drawn dashed; the area
-   * stays under the whole line. The solid and the dashed line share the reading at `dashedUntil`.
-   */
-  dashedUntil?: number;
   /** 160 pt in the hero (spec §10.4). */
   height?: number;
   /** Value ticks ("4,2 mil."); default the locale's compact number. */
@@ -98,7 +93,6 @@ export function ScrubChart<E extends ChartEvent>({
   step = false,
   cost = false,
   projectedFrom,
-  dashedUntil,
   height = 160,
   formatTick,
   events,
@@ -144,11 +138,12 @@ export function ScrubChart<E extends ChartEvent>({
   // the marks keep to `points`, whose values are the same)
   const rows = useMemo(
     () =>
-      dashedUntil !== undefined
-        ? splitDerived(points, dashedUntil)
+      points.some((p) => p.fromStatement)
+        ? splitDerived(points)
         : splitProjected(points, projectedFrom),
-    [points, projectedFrom, dashedUntil]
+    [points, projectedFrom]
   );
+  // Segments a bank statement wrote are dashed (`CostPoint.fromStatement`); a break in them is a gap
   const hasDerived = rows.some((row) => row.derived !== undefined);
   const hasProjected = rows.some((row) => row.projected !== undefined);
   // A refetch can shorten the series under a finger; a new period remounts the chart (`key`).
@@ -265,7 +260,9 @@ export function ScrubChart<E extends ChartEvent>({
     if (width <= 0 || points.length < 2) return null;
     // The end ring sits on the last reading of the solid line ("today" when the rest is a plan);
     // a line that is all plan (a loan that has not started) has none
-    const last = [...rows].reverse().find((row) => row.actual !== undefined);
+    const last = [...rows]
+      .reverse()
+      .find((row) => row.actual !== undefined || row.derived !== undefined);
     return (
       <ComposedChart width={width} height={height} data={rows} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={tk.grid} strokeDasharray="0" />

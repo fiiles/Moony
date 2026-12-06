@@ -101,12 +101,7 @@ export function BalanceHistoryDialog({
                           {delta == null ? '—' : money(delta, true)}
                         </TableCell>
                         <TableCell>
-                          <span
-                            className={cn(
-                              'text-micro',
-                              r.source === 'statement' ? 'text-ink-4' : 'text-ink-3'
-                            )}
-                          >
+                          <span className="text-micro text-ink-3">
                             {t(
                               r.source === 'statement'
                                 ? 'balanceHistory.sourceStatement'

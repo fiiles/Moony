@@ -83,8 +83,6 @@ export default function Dashboard() {
     jumps,
   } = useNetWorthOverview(selectedPeriod);
 
-  const statementHistory = useStatementHistorySpan(points[0]?.t ?? null);
-
   // Everything below is in the report currency the backend valued it in (ADR 0011)
   const money = (value: number) => fmt.money(value, reportCurrency, { decimals: 0 });
   const totalMoney = (value: number, isUnknown: boolean) => (isUnknown ? '—' : money(value));
@@ -123,6 +121,7 @@ export default function Dashboard() {
 
   // Loading keeps the hero as it always was; the note is only for a loaded, empty history
   const heroState = heroHistoryState({ ready: historyReady, hasHistory });
+  const statementHistory = useStatementHistorySpan(points[0]?.t ?? null, heroState === 'chart');
 
   // The import button needs somewhere to land: only when money is tracked
   const importHref = tracksMoney(user?.menuPreferences)
@@ -262,7 +261,7 @@ export default function Dashboard() {
                 />
               )}
               {statementHistory && (
-                <p className="m-0 mt-2 text-micro text-ink-4">
+                <p className="m-0 mt-2 text-micro text-ink-3">
                   {t('statementHistory', {
                     from: fmt.day(statementHistory.from),
                     to: fmt.day(statementHistory.to),

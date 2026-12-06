@@ -82,7 +82,10 @@ export default function Overview() {
   const overview = useNetWorthOverview(period);
   const { reportCurrency, display, unknown, hasHistory, shortHistoryBase } = overview;
   const { items: checklist } = usePhoneChecklist();
-  const statementHistory = useStatementHistorySpan(overview.points[0]?.t ?? null);
+  const statementHistory = useStatementHistorySpan(
+    overview.points[0]?.t ?? null,
+    overview.points.length > 1
+  );
   const checklistAtTop = checklist !== null && checklistPlacement(checklist) === 'top';
   const jumpTip = useNetWorthJumpTip(reportCurrency, moneyText);
   // The hero has loaded and the profile holds something: the sections under Údržba show

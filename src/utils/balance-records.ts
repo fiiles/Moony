@@ -138,23 +138,49 @@ export function markedRecords<T extends MarkableRecord>(records: readonly T[]): 
 
 /**
  * The days the accounts' balances come from statements (the Overview's note): the first and last
- * statement record over all accounts; null when no statement drew more than one day, or when the
- * span ends before the chart starts.
+ * statement record over all accounts, counting only the records of an import that wrote more
+ * than one day (its history; a lone closing balance is not one, nor a record no longer tied to an
+ * import); null when no such import drew more than one day, or when the span ends before the
+ * chart starts.
  */
 export function statementSpan(
-  recordLists: readonly (readonly { asOf: number; source?: string }[])[],
+  recordLists: readonly (readonly {
+    asOf: number;
+    source?: string;
+    sourceBatchId?: string | null;
+  }[])[],
   chartStart: number | null
 ): { from: number; to: number } | null {
-  let from = Infinity;
-  let to = -Infinity;
+  const byBatch = new Map<string, number[]>();
   for (const list of recordLists) {
     for (const r of list) {
-      if (r.source !== 'statement') continue;
-      from = Math.min(from, r.asOf);
-      to = Math.max(to, r.asOf);
+      if (r.source !== 'statement' || !r.sourceBatchId) continue;
+      const days = byBatch.get(r.sourceBatchId) ?? [];
+      days.push(r.asOf);
+      byBatch.set(r.sourceBatchId, days);
     }
+  }
+  let from = Infinity;
+  let to = -Infinity;
+  for (const days of byBatch.values()) {
+    if (days.length < 2) continue;
+    from = Math.min(from, ...days);
+    to = Math.max(to, ...days);
   }
   if (!Number.isFinite(from) || from === to) return null;
   if (chartStart !== null && to < chartStart) return null;
   return { from, to };
+}
+
+/**
+ * How many balance records undoing an import removes: its `statement` records, less the newest
+ * one when they are all the account has (the undo keeps it, ADR 0038).
+ */
+export function balancesRemovedByUndo(
+  records: readonly { source?: string; sourceBatchId?: string | null }[],
+  batchId: string
+): number {
+  const tied = records.filter((r) => r.source === 'statement' && r.sourceBatchId === batchId);
+  if (tied.length === 0) return 0;
+  return tied.length === records.length ? tied.length - 1 : tied.length;
 }

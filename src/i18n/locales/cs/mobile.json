@@ -572,9 +572,6 @@
       "open_few": "{{count}} zůstávají bez kategorie.",
       "open_other": "{{count}} zůstává bez kategorie.",
       "allSorted": "Všechno má kategorii.",
-      "promoted_one": "{{count}} čekající platba byla zaúčtována.",
-      "promoted_few": "{{count}} čekající platby byly zaúčtovány.",
-      "promoted_other": "{{count}} čekajících plateb bylo zaúčtováno.",
       "queue_one": "Zařadit {{count}} platbu",
       "queue_few": "Zařadit {{count}} platby",
       "queue_other": "Zařadit {{count}} plateb"

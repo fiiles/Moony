@@ -335,7 +335,7 @@
     "done": {
       "title": "账单已导入",
       "summary_other": "{{from}} 至 {{to}} 的 {{count}} 笔交易。",
-      "nothing": "没有导入任何内容。",
+      "nothing": "没有导入任何内容",
       "statementBalance": "截至 {{date}} 的账单余额：<b>{{balance}}</b>。",
       "categorization": "规则分类 {{rules}} 笔，您在预览中手动分类 {{manual}} 笔，仍有 {{open}} 笔无类别。",
       "learnedNote": "您新手动选择的类别已成为已学习的规则。"
@@ -403,6 +403,8 @@
       "closing": "记录账单余额：截至 {{date}} 为 {{balance}}",
       "closingCurrent": "将成为账户的当前余额。",
       "closingHistory": "将存入账户历史。当前余额（截至 {{date}} 为 {{balance}}）保持不变。",
+      "closingKeptHint": "{{date}} 的余额是您手动输入的，将保持不变。",
+      "closingReplacesUndated": "将替换没有日期的余额 {{balance}}。",
       "history": "同时补全账单整个期间（{{from}} – {{to}}）的余额",
       "historyHint": "账单给出每笔付款后的余额：Moony 会为有付款的每一天记录余额。不做任何估算，手动输入的余额始终优先。"
     }
@@ -717,7 +719,8 @@
     "bankCodeHint": "境内账号的银行代码，例如 0800。用于识别您自己账户之间的转账；缺失的代码不会被猜测。",
     "countryColumn": "交易对方国家",
     "countryHint": "交易对方账户所在国家，例如 CZ。有助于正确读取境内账号。",
-    "deleteBatchPromoted_other": "之前导入中、被此次导入入账的 {{count}} 笔待处理条目，仍保留为按此次导入数据入账的状态。"
+    "deleteBatchPromoted_other": "之前导入中、被此次导入入账的 {{count}} 笔待处理条目，仍保留为按此次导入数据入账的状态。",
+    "deleteBatchBalances_other": "从此对账单记录的余额（{{count}} 天）也会一并删除。"
   },
   "recordDialog": {
     "title": "记录余额",

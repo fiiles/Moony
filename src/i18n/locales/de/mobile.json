@@ -540,8 +540,6 @@
       "open_one": "{{count}} hat noch keine Kategorie.",
       "open_other": "{{count}} haben noch keine Kategorie.",
       "allSorted": "Alles hat eine Kategorie.",
-      "promoted_one": "{{count}} vorgemerkte Zahlung wurde gebucht.",
-      "promoted_other": "{{count}} vorgemerkte Zahlungen wurden gebucht.",
       "queue_one": "{{count}} Zahlung kategorisieren",
       "queue_other": "{{count}} Zahlungen kategorisieren"
     }

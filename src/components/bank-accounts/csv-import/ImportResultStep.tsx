@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { BalanceOptions } from './BalanceOptions';
 import { regionName, type ImportKind } from './import-config';
-import { importEnding } from './import-ending';
+import { ENDING_SEPARATOR, endingPartText, endingParts, importEnding } from './import-ending';
 import { useEnableRulePack } from './use-csv-import-mutations';
 import type { StatementBalanceChoice } from './use-statement-balance-choice';
 
@@ -113,6 +113,9 @@ export function ImportResultStep({
     [result.errors, t, tc, kind]
   );
 
+  // The shared ending (the phone's too): its first part is the headline, the rest follow the
+  // period and the categorized count
+  const [headline, ...rest] = endingParts(result).map((part) => endingPartText(part, t));
   const details = [
     result.dateRange &&
       t('csvImport.ending.period', {
@@ -120,10 +123,7 @@ export function ImportResultStep({
         to: fmt.day(result.dateRange.to),
       }),
     ending.categorized > 0 && t('csvImport.ending.categorized', { count: ending.categorized }),
-    ending.promoted > 0 && t('csvImport.ending.promoted', { count: ending.promoted }),
-    ending.duplicates === 0 && ending.errors === 0 && t('csvImport.ending.clean'),
-    ending.duplicates > 0 && t('csvImport.ending.duplicates', { count: ending.duplicates }),
-    ending.errors > 0 && t('csvImport.ending.errors', { count: ending.errors }),
+    ...rest,
   ].filter((part): part is string => typeof part === 'string');
 
   const packId = result.suggestedRulePack;
@@ -153,13 +153,9 @@ export function ImportResultStep({
           <Check className="size-[22px]" aria-hidden />
         </div>
         <div className="min-w-0">
-          <b className="block text-[18px] font-650 tracking-[-0.03em] text-ink">
-            {ending.written
-              ? t('csvImport.ending.imported', { count: result.importedCount })
-              : t('csvImport.done.nothing')}
-          </b>
+          <b className="block text-[18px] font-650 tracking-[-0.03em] text-ink">{headline}</b>
           <p className="m-0 mt-1 text-caption text-ink-3">
-            {details.join(' · ')} {manualCount > 0 && t('readiness.oneTimeChoices')}
+            {details.join(ENDING_SEPARATOR)} {manualCount > 0 && t('readiness.oneTimeChoices')}
           </p>
         </div>
       </div>

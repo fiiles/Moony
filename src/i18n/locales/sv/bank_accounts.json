@@ -346,7 +346,7 @@
       "title": "Kontoutdraget är importerat",
       "summary_one": "{{count}} transaktion från {{from}} till {{to}}.",
       "summary_other": "{{count}} transaktioner från {{from}} till {{to}}.",
-      "nothing": "Ingenting importerades.",
+      "nothing": "Ingenting importerades",
       "statementBalance": "Saldo enligt kontoutdraget per {{date}}: <b>{{balance}}</b>.",
       "categorization": "{{rules}} kategoriserade av reglerna, {{manual}} av dig i förhandsgranskningen, {{open}} fortfarande utan kategori.",
       "learnedNote": "Dina nya manuella val blev inlärda regler."
@@ -422,6 +422,8 @@
       "closing": "Registrera saldot från kontoutdraget: {{balance}} per {{date}}",
       "closingCurrent": "Det blir kontots aktuella saldo.",
       "closingHistory": "Det sparas i kontots historik. Det aktuella saldot {{balance}} per {{date}} ligger kvar.",
+      "closingKeptHint": "För {{date}} har du angett saldot för hand; det ligger kvar.",
+      "closingReplacesUndated": "Ersätter saldot på {{balance}}, som saknar datum.",
       "history": "Rita även upp saldot för hela kontoutdragets period ({{from}} – {{to}})",
       "historyHint": "Kontoutdraget anger saldot efter varje betalning: Moony registrerar det för varje dag med betalningar. Inget uppskattas, och saldon du skrivit in själv går alltid före."
     }
@@ -752,7 +754,9 @@
     "countryColumn": "Motpartens land",
     "countryHint": "Land för motpartens konto, t.ex. CZ. Hjälper till att läsa inhemska kontonummer rätt.",
     "deleteBatchPromoted_one": "{{count}} väntande post från en tidigare import som den här importen bokförde förblir bokförd med den här importens data.",
-    "deleteBatchPromoted_other": "{{count}} väntande poster från tidigare importer som den här importen bokförde förblir bokförda med den här importens data."
+    "deleteBatchPromoted_other": "{{count}} väntande poster från tidigare importer som den här importen bokförde förblir bokförda med den här importens data.",
+    "deleteBatchBalances_one": "Saldot som registrerades från det här kontoutdraget tas också bort ({{count}} dag).",
+    "deleteBatchBalances_other": "Saldona som registrerades från det här kontoutdraget tas också bort ({{count}} dagar)."
   },
   "recordDialog": {
     "title": "Registrera saldo",

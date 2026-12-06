@@ -3,7 +3,10 @@
  * "Podívat se, kam šly peníze" leads, which balance options are offered and how they start, the
  * write the step sends when the person leaves it, and what is said about its outcome.
  */
+import type { TFunction } from 'i18next';
 import type {
+  BankAccount,
+  BankBalanceRecord,
   CsvImportResult,
   InsertStatementBalances,
   StatementBalancesOutcome,
@@ -39,30 +42,69 @@ export function importEnding(result: CsvImportResult): ImportEnding {
 /** One piece of the one-line ending; the caller turns each into its translated text. */
 export type EndingPart =
   | { part: 'imported'; count: number }
+  | { part: 'promoted'; count: number }
   | { part: 'nothing' }
   | { part: 'clean' }
   | { part: 'duplicates'; count: number }
   | { part: 'errors'; count: number };
 
 /**
- * The sentence of the ending in order (spec C3): what was imported ("nothing imported" when no row
- * was), then "clean" when no duplicate and no error, else the duplicates skipped and the errors,
- * each only when not zero — whatever was imported. Nothing to say gives `[]`.
+ * The ending in order (spec C3), the same on both platforms: what was written (the rows imported,
+ * the pending payments booked; "nothing imported" when neither), then "clean" when something was
+ * written without a duplicate or an error, else the duplicates skipped and the errors, each only
+ * when not zero. Never empty.
  */
 export function endingParts(
-  result: Pick<CsvImportResult, 'importedCount' | 'skippedDuplicates' | 'errorCount'>
+  result: Pick<
+    CsvImportResult,
+    'importedCount' | 'promotedCount' | 'skippedDuplicates' | 'errorCount'
+  >
 ): EndingPart[] {
   const duplicates = result.skippedDuplicates.length;
   const errors = result.errorCount;
-  if (result.importedCount === 0 && duplicates === 0 && errors === 0) return [];
+  const written: EndingPart[] = [
+    ...(result.importedCount > 0
+      ? [{ part: 'imported' as const, count: result.importedCount }]
+      : []),
+    ...(result.promotedCount > 0
+      ? [{ part: 'promoted' as const, count: result.promotedCount }]
+      : []),
+  ];
   return [
-    result.importedCount > 0
-      ? { part: 'imported', count: result.importedCount }
-      : { part: 'nothing' },
-    ...(duplicates === 0 && errors === 0 ? [{ part: 'clean' as const }] : []),
+    ...(written.length > 0 ? written : [{ part: 'nothing' as const }]),
+    ...(written.length > 0 && duplicates === 0 && errors === 0 ? [{ part: 'clean' as const }] : []),
     ...(duplicates > 0 ? [{ part: 'duplicates' as const, count: duplicates }] : []),
     ...(errors > 0 ? [{ part: 'errors' as const, count: errors }] : []),
   ];
+}
+
+/** The parts are a "·" list, so no part carries its own sentence punctuation in any locale. */
+export const ENDING_SEPARATOR = ' · ';
+
+/** One part's text (`bank_accounts` namespace). */
+export function endingPartText(part: EndingPart, t: TFunction): string {
+  switch (part.part) {
+    case 'imported':
+      return t('csvImport.ending.imported', { count: part.count });
+    case 'promoted':
+      return t('csvImport.ending.promoted', { count: part.count });
+    case 'nothing':
+      return t('csvImport.done.nothing');
+    case 'clean':
+      return t('csvImport.ending.clean');
+    case 'duplicates':
+      return t('csvImport.ending.duplicates', { count: part.count });
+    case 'errors':
+      return t('csvImport.ending.errors', { count: part.count });
+  }
+}
+
+/** The phone sheet's line under its title: the rows and their period, only when rows came in. */
+export function doneSummary(
+  result: Pick<CsvImportResult, 'importedCount' | 'dateRange'>
+): { count: number; from: number; to: number } | null {
+  if (result.importedCount === 0 || !result.dateRange) return null;
+  return { count: result.importedCount, from: result.dateRange.from, to: result.dateRange.to };
 }
 
 export interface BalanceOffer {
@@ -72,28 +114,46 @@ export interface BalanceOffer {
   history: boolean;
 }
 
+/**
+ * The closing balance is offered when it is in the account's currency and not dated after UTC
+ * today (`utcToday`, a UTC day start; a later day is refused by the write); the history only with
+ * it, and only when the rows carried their balance.
+ */
 export function balanceOffer(
   result: Pick<CsvImportResult, 'statementBalance' | 'rowBalanceDays'>,
-  accountCurrency: string | null | undefined
+  accountCurrency: string | null | undefined,
+  utcToday: number
 ): BalanceOffer {
   const statement = result.statementBalance;
   const closing =
     statement != null &&
     accountCurrency != null &&
-    statement.currency.toUpperCase() === accountCurrency.toUpperCase();
+    statement.currency.toUpperCase() === accountCurrency.toUpperCase() &&
+    statement.asOf <= utcToday;
   return { closing, history: closing && result.rowBalanceDays > 0 };
 }
 
+/** The account's balance as the dialog reads it. */
+export type AccountBalance = Pick<BankAccount, 'balance' | 'balanceAsOf'>;
+
+/** A nonzero balance typed without a date: a first dated record replaces it. */
+export function hasUndatedBalance(account: AccountBalance | null | undefined): boolean {
+  if (!account || account.balanceAsOf != null) return false;
+  return Number(account.balance) !== 0;
+}
+
 /**
- * The closing balance starts on (open point 2) unless this device last left it off; the history
- * starts off unless this device last left it on (owner decision 5). An option not offered is off,
- * and the history needs the closing balance.
+ * The closing balance starts on (open point 2) unless this device last left it off, and always
+ * off over an undated nonzero balance (turning it on is the confirmation that replaces it); the
+ * history starts off unless this device last left it on (owner decision 5). An option not offered
+ * is off, and the history needs the closing balance.
  */
 export function initialBalanceChoice(
   offer: BalanceOffer,
-  stored: StoredBalanceChoice
+  stored: StoredBalanceChoice,
+  account: AccountBalance | null | undefined
 ): BalanceChoice {
-  const closing = offer.closing && (stored.closing ?? true);
+  const closing = offer.closing && !hasUndatedBalance(account) && (stored.closing ?? true);
   return { closing, history: offer.history && closing && (stored.history ?? false) };
 }
 
@@ -122,19 +182,39 @@ export function statementBalancesInput(
   };
 }
 
-/** Whether the statement balance becomes the account's current one or goes into its history. */
+/**
+ * What writing the statement balance would do, for the hint under its checkbox: `kept` when a
+ * hand-entered record holds its day (the write keeps it), `replacesUndated` when it would replace
+ * a balance typed without a date, `history` when a newer dated balance stays current, else
+ * `current`.
+ */
+export type ClosingEffect = 'kept' | 'replacesUndated' | 'history' | 'current';
+
 export function closingEffect(
   statementAsOf: number,
-  accountBalanceAsOf: number | null
-): 'current' | 'history' {
-  return accountBalanceAsOf != null && statementAsOf < accountBalanceAsOf ? 'history' : 'current';
+  account: AccountBalance | null | undefined,
+  records: readonly Pick<BankBalanceRecord, 'asOf' | 'source'>[] | undefined
+): ClosingEffect {
+  if (records?.some((r) => r.asOf === statementAsOf && r.source !== 'statement')) return 'kept';
+  if (hasUndatedBalance(account)) return 'replacesUndated';
+  const asOf = account?.balanceAsOf ?? null;
+  return asOf != null && statementAsOf < asOf ? 'history' : 'current';
 }
 
-/** What the device remembers: only the checkboxes that were shown. */
+/**
+ * What the device remembers: only the checkboxes that were shown, and nothing when the closing
+ * started off over an undated balance (`closingForcedOff`) and the person did not touch the boxes:
+ * that start is not their choice.
+ */
 export function choiceToRemember(
   offer: BalanceOffer,
-  choice: BalanceChoice
+  choice: BalanceChoice,
+  start: { closingForcedOff: boolean; picked: boolean } = {
+    closingForcedOff: false,
+    picked: false,
+  }
 ): Partial<BalanceChoice> {
+  if (start.closingForcedOff && !start.picked) return {};
   return {
     ...(offer.closing && { closing: choice.closing }),
     ...(offer.history && { history: choice.history }),

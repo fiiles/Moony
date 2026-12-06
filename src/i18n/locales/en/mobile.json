@@ -540,8 +540,6 @@
       "open_one": "{{count}} is still without a category.",
       "open_other": "{{count}} are still without a category.",
       "allSorted": "Everything has a category.",
-      "promoted_one": "{{count}} pending payment was booked.",
-      "promoted_other": "{{count}} pending payments were booked.",
       "queue_one": "Categorize {{count}} payment",
       "queue_other": "Categorize {{count}} payments"
     }

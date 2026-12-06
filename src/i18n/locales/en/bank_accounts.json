@@ -346,7 +346,7 @@
       "title": "Statement imported",
       "summary_one": "{{count}} transaction from {{from}} to {{to}}.",
       "summary_other": "{{count}} transactions from {{from}} to {{to}}.",
-      "nothing": "Nothing was imported.",
+      "nothing": "Nothing was imported",
       "statementBalance": "Statement balance as of {{date}}: <b>{{balance}}</b>.",
       "categorization": "{{rules}} categorized by the rules, {{manual}} by you in the preview, {{open}} still without a category.",
       "learnedNote": "Your new manual picks became learned rules."
@@ -422,6 +422,8 @@
       "closing": "Record the statement balance: {{balance}} as of {{date}}",
       "closingCurrent": "It becomes the account's current balance.",
       "closingHistory": "It goes into the account's history. The current balance of {{balance}} as of {{date}} stays.",
+      "closingKeptHint": "You entered the balance for {{date}} by hand; it stays.",
+      "closingReplacesUndated": "Replaces the balance of {{balance}}, which has no date.",
       "history": "Also draw the balance for the whole statement period ({{from}} – {{to}})",
       "historyHint": "The statement gives the balance after every payment: Moony records it for each day with payments. Nothing is estimated, and balances you enter by hand always win."
     }
@@ -752,7 +754,9 @@
     "countryColumn": "Counterparty country",
     "countryHint": "Country of the counterparty account, e.g. CZ. Helps read domestic account numbers correctly.",
     "deleteBatchPromoted_one": "{{count}} pending entry from an earlier import that this import booked stays booked with this import's data.",
-    "deleteBatchPromoted_other": "{{count}} pending entries from earlier imports that this import booked stay booked with this import's data."
+    "deleteBatchPromoted_other": "{{count}} pending entries from earlier imports that this import booked stay booked with this import's data.",
+    "deleteBatchBalances_one": "The balance written from this statement goes too ({{count}} day).",
+    "deleteBatchBalances_other": "The balances written from this statement go too ({{count}} days)."
   },
   "recordDialog": {
     "title": "Record balance",

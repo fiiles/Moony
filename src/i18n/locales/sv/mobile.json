@@ -540,8 +540,6 @@
       "open_one": "{{count}} saknar fortfarande kategori.",
       "open_other": "{{count}} saknar fortfarande kategori.",
       "allSorted": "Allt har en kategori.",
-      "promoted_one": "{{count}} väntande betalning bokfördes.",
-      "promoted_other": "{{count}} väntande betalningar bokfördes.",
       "queue_one": "Kategorisera {{count}} betalning",
       "queue_other": "Kategorisera {{count}} betalningar"
     }

@@ -56,6 +56,7 @@ import {
   utcDayEnd,
   type PeriodTimeframe,
 } from '@/utils/period';
+import { balancesRemovedByUndo } from '@/utils/balance-records';
 import { utcDayFloor } from '@/utils/chart-axis';
 import { completeAccountIdentifier } from '@/utils/iban-utils';
 import { formatAmountWithCode, formatAmountInCurrency } from '@/utils/format-amount';
@@ -367,6 +368,8 @@ function BankAccountDetailPage() {
     mutationFn: (batchId: string) => bankAccountsApi.deleteImportBatch(batchId),
     onSuccess: async (count) => {
       await refreshMoneyFlows(queryClient);
+      // The undo can remove balance records: the checklist reads them (stale balances)
+      await queryClient.invalidateQueries({ queryKey: ['milestones'] });
       toast(t('readiness.batchDeleted', { count }));
       setPendingUndo(null);
     },
@@ -477,6 +480,8 @@ function BankAccountDetailPage() {
 
   // ---- Sections by data (spec "Section combinations") ----
   const { records } = useBalanceRecords(accountId);
+  // Balances the import being taken back wrote (its confirmation says they go too)
+  const undoBalances = pendingUndo ? balancesRemovedByUndo(records, pendingUndo.id) : 0;
   const today = utcDayFloor(Date.now() / 1000);
   const currentMonth = monthOf(today);
   const balance = parseFloat(account?.balance || '0');
@@ -1396,6 +1401,7 @@ function BankAccountDetailPage() {
           pendingUndo?.promotedCount
             ? t('readiness.deleteBatchPromoted', { count: pendingUndo.promotedCount })
             : null,
+          undoBalances > 0 ? t('readiness.deleteBatchBalances', { count: undoBalances }) : null,
         ]
           .filter(Boolean)
           .join(' ')}

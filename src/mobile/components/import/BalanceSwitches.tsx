@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import type { CsvImportResult } from '@shared/schema';
-import { closingEffect } from '@/components/bank-accounts/csv-import/import-ending';
 import type { StatementBalanceChoice } from '@/components/bank-accounts/csv-import/use-statement-balance-choice';
 import { SwitchRow } from '@/mobile/components/SwitchRow';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
@@ -23,11 +22,22 @@ export function BalanceSwitches({ balance, result }: BalanceSwitchesProps) {
   const fmt = useFormat();
   const moneyText = useMoneyText();
   const statement = result.statementBalance;
-  const { account, offer, choice } = balance;
+  const { account, offer, choice, effect } = balance;
   if (!statement || !account) return null;
 
   const wrongCurrency = statement.currency.toUpperCase() !== account.currency.toUpperCase();
-  const effect = closingEffect(statement.asOf, account.balanceAsOf ?? null);
+  const accountBalance = exactMoneyText(moneyText, account.balance, account.currency);
+  const hint =
+    effect === 'kept'
+      ? t('csvImport.balance.closingKeptHint', { date: fmt.day(statement.asOf) })
+      : effect === 'replacesUndated'
+        ? t('csvImport.balance.closingReplacesUndated', { balance: accountBalance })
+        : effect === 'history' && account.balanceAsOf
+          ? t('csvImport.balance.closingHistory', {
+              balance: accountBalance,
+              date: fmt.day(account.balanceAsOf),
+            })
+          : t('csvImport.balance.closingCurrent');
 
   return (
     <section className="mt-1.5 mb-3.5">
@@ -42,14 +52,7 @@ export function BalanceSwitches({ balance, result }: BalanceSwitchesProps) {
             balance: exactMoneyText(moneyText, statement.amount, statement.currency),
             date: fmt.day(statement.asOf),
           })}
-          sub={
-            effect === 'history'
-              ? t('csvImport.balance.closingHistory', {
-                  balance: exactMoneyText(moneyText, account.balance, account.currency),
-                  date: account.balanceAsOf ? fmt.day(account.balanceAsOf) : '',
-                })
-              : t('csvImport.balance.closingCurrent')
-          }
+          sub={hint}
           checked={choice.closing}
           onCheckedChange={balance.setClosing}
         />

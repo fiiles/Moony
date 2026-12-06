@@ -6,7 +6,6 @@ import { useCurrency } from '@/lib/currency';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/lib/use-format';
 import { formatBalance } from './import-config';
-import { closingEffect } from './import-ending';
 import type { StatementBalanceChoice } from './use-statement-balance-choice';
 
 interface BalanceOptionsProps {
@@ -28,13 +27,26 @@ export function BalanceOptions({ balance, result, locale }: BalanceOptionsProps)
   const closingId = useId();
   const historyId = useId();
   const statement = result.statementBalance;
-  const { account, offer, choice } = balance;
+  const { account, offer, choice, effect } = balance;
   if (!statement) return null;
 
   const wrongCurrency =
     account != null && statement.currency.toUpperCase() !== account.currency.toUpperCase();
   const amount = formatBalance(statement.amount, statement.currency, locale, currencyCode);
-  const effect = closingEffect(statement.asOf, account?.balanceAsOf ?? null);
+  const accountBalance = account
+    ? formatBalance(account.balance, account.currency, locale, currencyCode)
+    : '';
+  const hint =
+    effect === 'kept'
+      ? t('csvImport.balance.closingKeptHint', { date: fmt.day(statement.asOf) })
+      : effect === 'replacesUndated'
+        ? t('csvImport.balance.closingReplacesUndated', { balance: accountBalance })
+        : effect === 'history' && account?.balanceAsOf
+          ? t('csvImport.balance.closingHistory', {
+              balance: accountBalance,
+              date: fmt.day(account.balanceAsOf),
+            })
+          : t('csvImport.balance.closingCurrent');
 
   return (
     <div className="mt-4 rounded-r3 border border-line bg-paper">
@@ -56,14 +68,7 @@ export function BalanceOptions({ balance, result, locale }: BalanceOptionsProps)
             <b className="block text-table font-600 text-ink">
               {t('csvImport.balance.closing', { balance: amount, date: fmt.day(statement.asOf) })}
             </b>
-            <small className="mt-0.5 block text-micro text-ink-4">
-              {effect === 'history' && account
-                ? t('csvImport.balance.closingHistory', {
-                    balance: formatBalance(account.balance, account.currency, locale, currencyCode),
-                    date: account.balanceAsOf ? fmt.day(account.balanceAsOf) : '',
-                  })
-                : t('csvImport.balance.closingCurrent')}
-            </small>
+            <small className="mt-0.5 block text-micro text-ink-4">{hint}</small>
           </span>
         </label>
       )}

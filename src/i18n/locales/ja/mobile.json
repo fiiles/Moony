@@ -508,7 +508,6 @@
       "categorized_other": "ルールで{{count}}件の支払いを分類しました。",
       "open_other": "{{count}}件はカテゴリがありません。",
       "allSorted": "すべてにカテゴリがあります。",
-      "promoted_other": "保留中の支払い{{count}}件を記帳しました。",
       "queue_other": "{{count}}件の支払いを分類"
     }
   },

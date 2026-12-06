@@ -4,21 +4,25 @@ import { toast } from 'sonner';
 import type { BankAccount, CsvImportResult } from '@shared/schema';
 import { useAuth } from '@/hooks/use-auth';
 import { useBankAccount } from '@/hooks/use-bank-accounts';
-import { useRecordStatementBalances } from '@/hooks/use-balance-records';
+import { useBalanceRecords, useRecordStatementBalances } from '@/hooks/use-balance-records';
 import { translateApiError } from '@/lib/translate-api-error';
 import {
   readBalanceChoice,
   rememberBalanceChoice,
   type BalanceChoice,
 } from '@/utils/import-balance-choice';
+import { todayIsoUtc, utcDayStart } from '@/utils/period';
 import {
   balanceOffer,
   balanceOutcomeParts,
   choiceToRemember,
+  closingEffect,
+  hasUndatedBalance,
   initialBalanceChoice,
   statementBalancesInput,
   withClosing,
   type BalanceOffer,
+  type ClosingEffect,
 } from './import-ending';
 
 export interface StatementBalanceChoice {
@@ -26,6 +30,8 @@ export interface StatementBalanceChoice {
   choice: BalanceChoice;
   /** The account the import wrote to. */
   account: BankAccount | null | undefined;
+  /** What writing the statement balance would do (the hint under it); null without one. */
+  effect: ClosingEffect | null;
   setClosing(on: boolean): void;
   setHistory(on: boolean): void;
   /**
@@ -38,8 +44,9 @@ export interface StatementBalanceChoice {
 
 /**
  * The two balance checkboxes of an import's last step (spec C4): what is offered, how it starts
- * (the closing balance on, the history as this device last left it), and the one write that
- * happens when the step is left by any exit.
+ * (the closing balance on, off over an undated balance; the history as this device last left
+ * it), what writing the closing would do, and the one write that happens when the step is left
+ * by any exit.
  */
 export function useStatementBalanceChoice({
   result,
@@ -51,19 +58,24 @@ export function useStatementBalanceChoice({
   const { t } = useTranslation('bank_accounts');
   const { t: tc } = useTranslation('common');
   const { account } = useBankAccount(accountId);
+  const { records } = useBalanceRecords(accountId);
   const { isDemo } = useAuth();
   const batchId = result?.statementBalance?.batchId ?? null;
   // Read per import: the last one may have left the boxes differently.
   const stored = useMemo(() => readBalanceChoice(), [batchId]); // eslint-disable-line react-hooks/exhaustive-deps
   const offer = result
-    ? balanceOffer(result, account?.currency)
+    ? balanceOffer(result, account?.currency, utcDayStart(todayIsoUtc()))
     : { closing: false, history: false };
+  // Over an undated balance the closing starts off: only the person turns it on
+  const closingForcedOff = offer.closing && hasUndatedBalance(account);
   // The person's picks belong to one import, so the next one starts fresh.
   const [picked, setPicked] = useState<{ batchId: string | null; choice: BalanceChoice } | null>(
     null
   );
-  const choice =
-    picked && picked.batchId === batchId ? picked.choice : initialBalanceChoice(offer, stored);
+  const isPicked = picked !== null && picked.batchId === batchId;
+  const choice = isPicked ? picked.choice : initialBalanceChoice(offer, stored, account);
+  const statement = result?.statementBalance;
+  const effect = statement ? closingEffect(statement.asOf, account, records) : null;
   const write = useRecordStatementBalances(accountId);
   const committed = useRef<string | null>(null);
   // Set before the first await: two exits fired before a re-render must not both write.
@@ -91,7 +103,11 @@ export function useStatementBalanceChoice({
         return false;
       }
     }
-    if (!isDemo) rememberBalanceChoice(choiceToRemember(offer, choice));
+    if (!isDemo) {
+      rememberBalanceChoice(
+        choiceToRemember(offer, choice, { closingForcedOff, picked: isPicked })
+      );
+    }
     committed.current = batchId ?? '';
     return true;
   };
@@ -107,6 +123,7 @@ export function useStatementBalanceChoice({
     offer,
     choice,
     account,
+    effect,
     setClosing: (on) => setPicked({ batchId, choice: withClosing(choice, on) }),
     setHistory: (on) =>
       setPicked({ batchId, choice: { ...choice, history: on && choice.closing } }),

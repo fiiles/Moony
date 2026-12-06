@@ -43,7 +43,12 @@ import {
   recentWindowStart,
   summarizeFlow,
 } from '@/utils/bank-activity';
-import { averageMonthlyChange, changeThisYear, newestRecord } from '@/utils/balance-records';
+import {
+  averageMonthlyChange,
+  balancesRemovedByUndo,
+  changeThisYear,
+  newestRecord,
+} from '@/utils/balance-records';
 import { utcDayFloor } from '@/utils/chart-axis';
 import type { EventCluster } from '@/utils/chart-scale';
 import { completeAccountIdentifier } from '@/utils/iban-utils';
@@ -257,6 +262,8 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
   const undoLabel = tb(
     pendingUndo?.linkedCount ? 'readiness.deleteImported' : 'readiness.deleteRecord'
   );
+  // Balances the import being taken back wrote (the sentence says they go too)
+  const undoBalances = pendingUndo ? balancesRemovedByUndo(records, pendingUndo.id) : 0;
   const undoDescription = [
     tb('readiness.deleteBatchDescription', {
       count: pendingUndo?.linkedCount ?? 0,
@@ -268,6 +275,7 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
     pendingUndo?.promotedCount
       ? tb('readiness.deleteBatchPromoted', { count: pendingUndo.promotedCount })
       : null,
+    undoBalances > 0 ? tb('readiness.deleteBatchBalances', { count: undoBalances }) : null,
   ]
     .filter(Boolean)
     .join(' ');

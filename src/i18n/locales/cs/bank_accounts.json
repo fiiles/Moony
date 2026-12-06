@@ -361,7 +361,7 @@
       "summary_one": "{{count}} transakce od {{from}} do {{to}}.",
       "summary_few": "{{count}} transakce od {{from}} do {{to}}.",
       "summary_other": "{{count}} transakcí od {{from}} do {{to}}.",
-      "nothing": "Nic nebylo importováno.",
+      "nothing": "Nic nebylo importováno",
       "statementBalance": "Zůstatek z výpisu k {{date}}: <b>{{balance}}</b>.",
       "categorization": "{{rules}} zařadila pravidla, {{manual}} jste zařadili ručně v náhledu, {{open}} zůstává bez kategorie.",
       "learnedNote": "Nová ruční zařazení se stala naučenými pravidly."
@@ -445,6 +445,8 @@
       "closing": "Zapsat zůstatek z výpisu: {{balance}} k {{date}}",
       "closingCurrent": "Stane se aktuálním zůstatkem účtu.",
       "closingHistory": "Uloží se do historie účtu. Aktuální zůstatek {{balance}} k {{date}} zůstává.",
+      "closingKeptHint": "Na {{date}} máte ručně zadaný zůstatek, ten zůstává.",
+      "closingReplacesUndated": "Nahradí zůstatek {{balance}}, u kterého není datum.",
       "history": "Dokreslit i zůstatek za celé období výpisu ({{from}} – {{to}})",
       "historyHint": "Výpis má zůstatek u každé platby: Moony z něj zapíše zůstatek ke každému dni s platbami. Nic se neodhaduje a zůstatky zadané ručně mají vždy přednost."
     }
@@ -796,7 +798,10 @@
     "countryHint": "Země účtu protistrany, např. CZ. Pomáhá správně přečíst tuzemská čísla účtů.",
     "deleteBatchPromoted_one": "{{count}} čekající položka z dřívějšího importu, kterou tento import zaúčtoval, zůstane zaúčtovaná s jeho údaji.",
     "deleteBatchPromoted_few": "{{count}} čekající položky z dřívějších importů, které tento import zaúčtoval, zůstanou zaúčtované s jeho údaji.",
-    "deleteBatchPromoted_other": "{{count}} čekajících položek z dřívějších importů, které tento import zaúčtoval, zůstane zaúčtováno s jeho údaji."
+    "deleteBatchPromoted_other": "{{count}} čekajících položek z dřívějších importů, které tento import zaúčtoval, zůstane zaúčtováno s jeho údaji.",
+    "deleteBatchBalances_one": "Odstraní se i zůstatky zapsané z tohoto výpisu ({{count}} den).",
+    "deleteBatchBalances_few": "Odstraní se i zůstatky zapsané z tohoto výpisu ({{count}} dny).",
+    "deleteBatchBalances_other": "Odstraní se i zůstatky zapsané z tohoto výpisu ({{count}} dní)."
   },
   "recordDialog": {
     "title": "Zaznamenat zůstatek",

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import type { CsvPreviewRow, InsertBankAccount } from '@shared/schema';
 import { BankAccountFormDialog } from '@/components/bank-accounts/BankAccountFormDialog';
-import { importEnding } from '@/components/bank-accounts/csv-import/import-ending';
+import { doneSummary, importEnding } from '@/components/bank-accounts/csv-import/import-ending';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { useStatementBalanceChoice } from '@/components/bank-accounts/csv-import/use-statement-balance-choice';
@@ -132,16 +132,19 @@ export function ImportSheet({ request, open, onOpenChange }: ImportSheetProps) {
     case 'importing':
       description = t('import.importing');
       break;
-    case 'done':
+    case 'done': {
       title = tb('csvImport.done.title');
-      description = result?.dateRange
+      // The note below says what was (or was not) imported; this line only adds the period
+      const summary = result ? doneSummary(result) : null;
+      description = summary
         ? tb('csvImport.done.summary', {
-            count: result.importedCount,
-            from: fmt.day(result.dateRange.from),
-            to: fmt.day(result.dateRange.to),
+            count: summary.count,
+            from: fmt.day(summary.from),
+            to: fmt.day(summary.to),
           })
-        : tb('csvImport.done.nothing');
+        : undefined;
       break;
+    }
     case 'unreadable':
       title = t('import.unreadable.title');
       description = undefined;

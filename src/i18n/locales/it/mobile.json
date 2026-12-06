@@ -572,9 +572,6 @@
       "open_many": "{{count}} sono ancora senza categoria.",
       "open_other": "{{count}} sono ancora senza categoria.",
       "allSorted": "Tutto ha una categoria.",
-      "promoted_one": "{{count}} pagamento in sospeso è stato registrato.",
-      "promoted_many": "{{count}} pagamenti in sospeso sono stati registrati.",
-      "promoted_other": "{{count}} pagamenti in sospeso sono stati registrati.",
       "queue_one": "Categorizza {{count}} pagamento",
       "queue_many": "Categorizza {{count}} pagamenti",
       "queue_other": "Categorizza {{count}} pagamenti"

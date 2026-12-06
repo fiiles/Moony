@@ -368,7 +368,7 @@
       "summary_few": "{{count}} transakcje od {{from}} do {{to}}.",
       "summary_many": "{{count}} transakcji od {{from}} do {{to}}.",
       "summary_other": "{{count}} transakcji od {{from}} do {{to}}.",
-      "nothing": "Nic nie zostało zaimportowane.",
+      "nothing": "Nic nie zostało zaimportowane",
       "statementBalance": "Saldo z wyciągu na dzień {{date}}: <b>{{balance}}</b>.",
       "categorization": "{{rules}} zakategoryzowano regułami, {{manual}} ręcznie w podglądzie, {{open}} nadal bez kategorii.",
       "learnedNote": "Twoje nowe ręczne wybory stały się regułami wyuczonymi."
@@ -460,6 +460,8 @@
       "closing": "Zapisz saldo z wyciągu: {{balance}} na dzień {{date}}",
       "closingCurrent": "Stanie się bieżącym saldem konta.",
       "closingHistory": "Trafi do historii konta. Bieżące saldo {{balance}} na dzień {{date}} pozostaje.",
+      "closingKeptHint": "Na {{date}} masz saldo wpisane ręcznie, ono pozostaje.",
+      "closingReplacesUndated": "Zastąpi saldo {{balance}}, które nie ma daty.",
       "history": "Dorysuj też saldo za cały okres wyciągu ({{from}} – {{to}})",
       "historyHint": "Wyciąg podaje saldo po każdej płatności: Moony zapisuje je dla każdego dnia z płatnościami. Nic nie jest szacowane, a salda wpisane ręcznie zawsze mają pierwszeństwo."
     }
@@ -822,7 +824,11 @@
     "deleteBatchPromoted_one": "{{count}} oczekujący wpis z wcześniejszego importu, który ten import zaksięgował, pozostaje zaksięgowany z danymi tego importu.",
     "deleteBatchPromoted_few": "{{count}} oczekujące wpisy z wcześniejszych importów, które ten import zaksięgował, pozostają zaksięgowane z danymi tego importu.",
     "deleteBatchPromoted_many": "{{count}} oczekujących wpisów z wcześniejszych importów, które ten import zaksięgował, pozostaje zaksięgowanych z danymi tego importu.",
-    "deleteBatchPromoted_other": "{{count}} oczekującego wpisu z wcześniejszych importów, który ten import zaksięgował, pozostaje zaksięgowany z danymi tego importu."
+    "deleteBatchPromoted_other": "{{count}} oczekującego wpisu z wcześniejszych importów, który ten import zaksięgował, pozostaje zaksięgowany z danymi tego importu.",
+    "deleteBatchBalances_one": "Usunięte zostaną też salda zapisane z tego wyciągu ({{count}} dzień).",
+    "deleteBatchBalances_few": "Usunięte zostaną też salda zapisane z tego wyciągu ({{count}} dni).",
+    "deleteBatchBalances_many": "Usunięte zostaną też salda zapisane z tego wyciągu ({{count}} dni).",
+    "deleteBatchBalances_other": "Usunięte zostaną też salda zapisane z tego wyciągu ({{count}} dnia)."
   },
   "recordDialog": {
     "title": "Zapisz saldo",

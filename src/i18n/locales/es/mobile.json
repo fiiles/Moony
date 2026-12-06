@@ -572,9 +572,6 @@
       "open_many": "{{count}} siguen sin categoría.",
       "open_other": "{{count}} siguen sin categoría.",
       "allSorted": "Todo tiene categoría.",
-      "promoted_one": "Se contabilizó {{count}} pago pendiente.",
-      "promoted_many": "Se contabilizaron {{count}} pagos pendientes.",
-      "promoted_other": "Se contabilizaron {{count}} pagos pendientes.",
       "queue_one": "Categorizar {{count}} pago",
       "queue_many": "Categorizar {{count}} pagos",
       "queue_other": "Categorizar {{count}} pagos"

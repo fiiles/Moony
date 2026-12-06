@@ -346,7 +346,7 @@
       "title": "Kontoauszug importiert",
       "summary_one": "{{count}} Transaktion vom {{from}} bis {{to}}.",
       "summary_other": "{{count}} Transaktionen vom {{from}} bis {{to}}.",
-      "nothing": "Es wurde nichts importiert.",
+      "nothing": "Es wurde nichts importiert",
       "statementBalance": "Kontoauszugssaldo zum {{date}}: <b>{{balance}}</b>.",
       "categorization": "{{rules}} durch die Regeln kategorisiert, {{manual}} von Ihnen in der Vorschau, {{open}} noch ohne Kategorie.",
       "learnedNote": "Ihre neuen manuellen Auswahlen sind zu gelernten Regeln geworden."
@@ -422,6 +422,8 @@
       "closing": "Kontoauszugssaldo erfassen: {{balance}} zum {{date}}",
       "closingCurrent": "Er wird zum aktuellen Kontostand.",
       "closingHistory": "Er kommt in den Verlauf des Kontos. Der aktuelle Kontostand von {{balance}} zum {{date}} bleibt.",
+      "closingKeptHint": "Für den {{date}} haben Sie den Kontostand von Hand eingetragen; er bleibt.",
+      "closingReplacesUndated": "Ersetzt den Kontostand von {{balance}}, der kein Datum hat.",
       "history": "Auch den Saldo für den gesamten Zeitraum des Auszugs nachzeichnen ({{from}} – {{to}})",
       "historyHint": "Der Auszug nennt den Saldo nach jeder Zahlung: Moony erfasst ihn für jeden Tag mit Zahlungen. Nichts wird geschätzt, und von Hand eingegebene Salden haben immer Vorrang."
     }
@@ -752,7 +754,9 @@
     "countryColumn": "Land der Gegenpartei",
     "countryHint": "Land des Kontos der Gegenpartei, z. B. CZ. Hilft, inländische Kontonummern korrekt zu lesen.",
     "deleteBatchPromoted_one": "{{count}} vorgemerkter Eintrag aus einem früheren Import, den dieser Import gebucht hat, bleibt mit den Daten dieses Imports gebucht.",
-    "deleteBatchPromoted_other": "{{count}} vorgemerkte Einträge aus früheren Importen, die dieser Import gebucht hat, bleiben mit den Daten dieses Imports gebucht."
+    "deleteBatchPromoted_other": "{{count}} vorgemerkte Einträge aus früheren Importen, die dieser Import gebucht hat, bleiben mit den Daten dieses Imports gebucht.",
+    "deleteBatchBalances_one": "Auch der aus diesem Auszug erfasste Kontostand wird entfernt ({{count}} Tag).",
+    "deleteBatchBalances_other": "Auch die aus diesem Auszug erfassten Kontostände werden entfernt ({{count}} Tage)."
   },
   "recordDialog": {
     "title": "Saldo erfassen",

@@ -508,7 +508,6 @@
       "categorized_other": "规则已将 {{count}} 笔付款分类。",
       "open_other": "还有 {{count}} 笔未分类。",
       "allSorted": "全部已分类。",
-      "promoted_other": "已入账 {{count}} 笔待处理付款。",
       "queue_other": "分类 {{count}} 笔付款"
     }
   },

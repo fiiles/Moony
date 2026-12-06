@@ -357,7 +357,7 @@
       "summary_one": "{{count}} movimento dal {{from}} al {{to}}.",
       "summary_many": "{{count}} movimenti dal {{from}} al {{to}}.",
       "summary_other": "{{count}} movimenti dal {{from}} al {{to}}.",
-      "nothing": "Non è stato importato nulla.",
+      "nothing": "Non è stato importato nulla",
       "statementBalance": "Saldo dell'estratto conto al {{date}}: <b>{{balance}}</b>.",
       "categorization": "{{rules}} categorizzati dalle regole, {{manual}} da te nell'anteprima, {{open}} ancora senza categoria.",
       "learnedNote": "Le tue nuove scelte manuali sono diventate regole apprese."
@@ -441,6 +441,8 @@
       "closing": "Registra il saldo dell'estratto conto: {{balance}} al {{date}}",
       "closingCurrent": "Diventa il saldo attuale del conto.",
       "closingHistory": "Va nello storico del conto. Il saldo attuale di {{balance}} al {{date}} resta.",
+      "closingKeptHint": "Per il {{date}} hai inserito il saldo a mano; resta quello.",
+      "closingReplacesUndated": "Sostituisce il saldo di {{balance}}, che non ha una data.",
       "history": "Ricostruire anche il saldo per tutto il periodo dell'estratto ({{from}} – {{to}})",
       "historyHint": "L'estratto conto riporta il saldo dopo ogni pagamento: Moony lo registra per ogni giorno con pagamenti. Non si stima nulla e i saldi inseriti a mano hanno sempre la precedenza."
     }
@@ -787,7 +789,10 @@
     "countryHint": "Paese del conto della controparte, es. CZ. Aiuta a leggere correttamente i numeri di conto nazionali.",
     "deleteBatchPromoted_one": "{{count}} voce in sospeso di un import precedente che questo import ha contabilizzato resta contabilizzata con i dati di questo import.",
     "deleteBatchPromoted_many": "{{count}} voci in sospeso di import precedenti che questo import ha contabilizzato restano contabilizzate con i dati di questo import.",
-    "deleteBatchPromoted_other": "{{count}} voci in sospeso di import precedenti che questo import ha contabilizzato restano contabilizzate con i dati di questo import."
+    "deleteBatchPromoted_other": "{{count}} voci in sospeso di import precedenti che questo import ha contabilizzato restano contabilizzate con i dati di questo import.",
+    "deleteBatchBalances_one": "Vengono rimossi anche i saldi registrati da questo estratto conto ({{count}} giorno).",
+    "deleteBatchBalances_many": "Vengono rimossi anche i saldi registrati da questo estratto conto ({{count}} di giorni).",
+    "deleteBatchBalances_other": "Vengono rimossi anche i saldi registrati da questo estratto conto ({{count}} giorni)."
   },
   "recordDialog": {
     "title": "Registra saldo",

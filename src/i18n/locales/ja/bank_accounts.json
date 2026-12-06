@@ -335,7 +335,7 @@
     "done": {
       "title": "明細をインポートしました",
       "summary_other": "{{from}}から{{to}}までの{{count}}件の取引。",
-      "nothing": "何もインポートされませんでした。",
+      "nothing": "何もインポートされませんでした",
       "statementBalance": "{{date}}時点の明細の残高：<b>{{balance}}</b>。",
       "categorization": "ルールで{{rules}}件、プレビューであなたが{{manual}}件を分類しました。{{open}}件はまだカテゴリがありません。",
       "learnedNote": "新しく手動で選んだカテゴリは、学習済みルールになりました。"
@@ -403,6 +403,8 @@
       "closing": "明細の残高を記録：{{date}}時点で{{balance}}",
       "closingCurrent": "口座の現在の残高になります。",
       "closingHistory": "口座の履歴に保存されます。{{date}}時点の現在の残高{{balance}}はそのままです。",
+      "closingKeptHint": "{{date}}の残高は手入力されているため、そのまま残ります。",
+      "closingReplacesUndated": "日付のない残高 {{balance}} を置き換えます。",
       "history": "明細の全期間（{{from}} – {{to}}）の残高も描く",
       "historyHint": "明細には各支払い後の残高があります。Moonyは支払いのあった日ごとに残高を記録します。推定はせず、手入力した残高が常に優先されます。"
     }
@@ -717,7 +719,8 @@
     "bankCodeHint": "国内の口座番号の銀行コード（例：0800）。自分の口座間の振替を認識するために必要です。銀行コードがない場合に推測されることはありません。",
     "countryColumn": "取引相手の国",
     "countryHint": "取引相手の口座の国（例：CZ）。国内の口座番号を正しく読み取るのに役立ちます。",
-    "deleteBatchPromoted_other": "以前のインポートの保留中の項目のうち、このインポートが計上した{{count}}件は、このインポートのデータで計上されたままになります。"
+    "deleteBatchPromoted_other": "以前のインポートの保留中の項目のうち、このインポートが計上した{{count}}件は、このインポートのデータで計上されたままになります。",
+    "deleteBatchBalances_other": "この明細書から記録した残高（{{count}}日分）も削除されます。"
   },
   "recordDialog": {
     "title": "残高を記録",

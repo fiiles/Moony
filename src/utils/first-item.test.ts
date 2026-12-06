@@ -173,3 +173,69 @@ describe('firstItemPreview', () => {
     expect(firstItemPreview({ ...account, balance: '' })).toBeNull();
   });
 });
+
+describe('validateFirstItem mirrors the backend limits', () => {
+  const day = '2026-12-06';
+  it('limits the ticker to 10 characters of letters, digits, dot and dash', () => {
+    expect(validateFirstItem({ ...stock, ticker: 'ABCDEFGHIJ' }, day)).toEqual({});
+    expect(validateFirstItem({ ...stock, ticker: 'ABCDEFGHIJK' }, day)).toEqual({
+      ticker: 'validation.tickerTooLong',
+    });
+    expect(validateFirstItem({ ...stock, ticker: ' BRK-B.X ' }, day)).toEqual({});
+    expect(validateFirstItem({ ...stock, ticker: 'VW CE' }, day)).toEqual({
+      ticker: 'validation.tickerInvalid',
+    });
+    expect(validateFirstItem({ ...stock, ticker: 'ČEZ' }, day)).toEqual({
+      ticker: 'validation.tickerInvalid',
+    });
+  });
+  it('caps names at 100 UTF-8 bytes, with each model its own key', () => {
+    const ok = 'a'.repeat(100);
+    const long = 'a'.repeat(101);
+    expect(validateFirstItem({ ...account, name: ok }, day)).toEqual({});
+    expect(validateFirstItem({ ...account, name: long }, day)).toEqual({
+      name: 'validation.accountNameTooLong',
+    });
+    expect(validateFirstItem({ ...flat, name: ok }, day)).toEqual({});
+    expect(validateFirstItem({ ...flat, name: long }, day)).toEqual({
+      name: 'validation.nameTooLong',
+    });
+    expect(validateFirstItem({ ...mortgage, name: ok }, day)).toEqual({});
+    expect(validateFirstItem({ ...mortgage, name: long }, day)).toEqual({
+      name: 'validation.loanNameRequired',
+    });
+    // 40 Japanese characters are 120 bytes
+    const ja = 'あ'.repeat(40);
+    expect(ja.length).toBeLessThan(100);
+    expect(validateFirstItem({ ...account, name: ja }, day)).toEqual({
+      name: 'validation.accountNameTooLong',
+    });
+    expect(validateFirstItem({ ...account, name: 'あ'.repeat(33) }, day)).toEqual({});
+  });
+  it('wants a currency of three ASCII letters', () => {
+    for (const draft of [account, stock, flat, mortgage]) {
+      expect(validateFirstItem({ ...draft, currency: 'EUR' }, day)).toEqual({});
+      expect(validateFirstItem({ ...draft, currency: 'EU' }, day)).toEqual({
+        currency: 'validation.currencyInvalid',
+      });
+      expect(validateFirstItem({ ...draft, currency: 'E1R' }, day)).toEqual({
+        currency: 'validation.currencyInvalid',
+      });
+    }
+  });
+  it('takes the local calendar day as today: that day is valid, the next is not', () => {
+    expect(validateFirstItem({ ...stock, date: day }, day)).toEqual({});
+    expect(validateFirstItem({ ...stock, date: '2026-12-07' }, day)).toEqual({
+      date: 'validation.purchaseDateInFuture',
+    });
+  });
+});
+
+describe('firstItemPreview never shows a negative amount for a typed negative', () => {
+  it('shows nothing for a negative quantity, price, value or outstanding amount', () => {
+    expect(firstItemPreview({ ...stock, quantity: '-10' })).toBeNull();
+    expect(firstItemPreview({ ...stock, price: '-1' })).toBeNull();
+    expect(firstItemPreview({ ...flat, value: '-5' })).toBeNull();
+    expect(firstItemPreview({ ...mortgage, outstanding: '-5' })).toBeNull();
+  });
+});

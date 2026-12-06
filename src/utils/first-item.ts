@@ -71,16 +71,33 @@ const DECIMAL = /^-?\d+(\.\d+)?$/;
 const decimal = (text: string): number | null => (DECIMAL.test(text.trim()) ? Number(text) : null);
 const positive = (text: string) => (decimal(text) ?? 0) > 0;
 
+const utf8Bytes = (text: string) => new TextEncoder().encode(text).length;
+/** The backend caps names at 100 bytes (Rust `String::len`), not characters. */
+const NAME_MAX_BYTES = 100;
+const TICKER_MAX = 10;
+
+/**
+ * `todayIso` is the person's LOCAL calendar date (`YYYY-MM-DD`), so someone ahead of UTC can
+ * enter their own today; a purchase dated `todayIso` is valid, the next day is not. Limits the
+ * backend enforces only at the write (name bytes, ticker, currency) are checked here too,
+ * because that write happens after the profile exists.
+ */
 export function validateFirstItem(draft: FirstItemDraft, todayIso: string): FirstItemErrors {
   const errors: FirstItemErrors = {};
+  if (!/^[A-Za-z]{3}$/.test(draft.currency)) errors.currency = 'validation.currencyInvalid';
   switch (draft.kind) {
     case 'account':
       if (!draft.name.trim()) errors.name = 'validation.nameRequired';
+      else if (utf8Bytes(draft.name.trim()) > NAME_MAX_BYTES)
+        errors.name = 'validation.accountNameTooLong';
       if (draft.balance.trim() !== '' && decimal(draft.balance) === null)
         errors.balance = 'validation.invalidAmount';
       break;
     case 'investment':
       if (!draft.ticker.trim()) errors.ticker = 'validation.tickerRequired';
+      else if (draft.ticker.trim().length > TICKER_MAX) errors.ticker = 'validation.tickerTooLong';
+      else if (!/^[A-Za-z0-9.-]+$/.test(draft.ticker.trim()))
+        errors.ticker = 'validation.tickerInvalid';
       if (!positive(draft.quantity)) errors.quantity = 'validation.quantityPositive';
       if (!positive(draft.price)) errors.price = 'validation.pricePositive';
       if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) errors.date = 'validation.dateRequired';
@@ -88,11 +105,15 @@ export function validateFirstItem(draft: FirstItemDraft, todayIso: string): Firs
       break;
     case 'property':
       if (!draft.name.trim()) errors.name = 'validation.propertyNameRequired';
+      else if (utf8Bytes(draft.name.trim()) > NAME_MAX_BYTES)
+        errors.name = 'validation.nameTooLong';
       if (draft.value.trim() === '') errors.value = 'validation.amountRequired';
       else if (!positive(draft.value)) errors.value = 'validation.invalidAmount';
       break;
     case 'loan':
-      if (!draft.name.trim()) errors.name = 'validation.loanNameRequired';
+      // The backend answers an over-long loan name with the same key as an empty one
+      if (!draft.name.trim() || utf8Bytes(draft.name.trim()) > NAME_MAX_BYTES)
+        errors.name = 'validation.loanNameRequired';
       if (!positive(draft.outstanding)) errors.outstanding = 'validation.principalPositive';
       if (draft.payment.trim() !== '' && (decimal(draft.payment) ?? -1) < 0)
         errors.payment = 'validation.monthlyPaymentPositive';
@@ -101,7 +122,11 @@ export function validateFirstItem(draft: FirstItemDraft, todayIso: string): Firs
   return errors;
 }
 
-/** The create command's input as the item's own dialog would send it; `today` is UTC midnight (s). */
+/**
+ * The create command's input as the item's own dialog would send it. `today` is the UTC day
+ * start (unix seconds) of today, never a local midnight: the backend refuses a `marketPriceDate`
+ * in the future, which a local day ahead of UTC would be.
+ */
 export function firstItemPayload(draft: FirstItemDraft, today: number): FirstItemPayload {
   switch (draft.kind) {
     case 'account': {
@@ -183,17 +208,21 @@ export function firstItemPreview(
     case 'investment': {
       const q = decimal(draft.quantity);
       const p = decimal(draft.price);
-      return q === null || p === null
+      return q === null || p === null || q <= 0 || p <= 0
         ? null
         : { slot: 'investments', amount: q * p, currency: draft.currency };
     }
     case 'property': {
       const v = decimal(draft.value);
-      return v === null ? null : { slot: 'realEstate', amount: v, currency: draft.currency };
+      return v === null || v <= 0
+        ? null
+        : { slot: 'realEstate', amount: v, currency: draft.currency };
     }
     case 'loan': {
       const v = decimal(draft.outstanding);
-      return v === null ? null : { slot: 'liabilities', amount: -v, currency: draft.currency };
+      return v === null || v <= 0
+        ? null
+        : { slot: 'liabilities', amount: -v, currency: draft.currency };
     }
   }
 }

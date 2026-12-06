@@ -883,5 +883,10 @@
     "appliedLine_one": "Split {{ratio}} am {{date}} · {{count}} Transaktion umgerechnet",
     "appliedLine_other": "Split {{ratio}} am {{date}} · {{count}} Transaktionen umgerechnet",
     "hint": "Am {{date}} gab es einen Split {{ratio}}; geben Sie Menge und Kurs in heutigen Einheiten ein."
+  },
+  "emptyPreview": {
+    "title": "Hier erscheinen Ihre Aktien und ETFs",
+    "description": "Bei jeder Position sehen Sie den heutigen Wert, den Gewinn seit dem Kauf und die Dividenden. Die Kurse aktualisieren sich von selbst. Oben sehen Sie ein Beispiel.",
+    "importBroker": "Vom Broker importieren"
   }
 }

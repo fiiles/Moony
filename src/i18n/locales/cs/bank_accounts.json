@@ -822,5 +822,15 @@
   "importPicker": {
     "title": "Z kterého účtu je výpis?",
     "description": "Vyberte účet, ke kterému výpis patří. Moony otevře jeho import."
+  },
+  "emptyPreview": {
+    "title": "Tady budou vaše účty",
+    "description": "U každého účtu uvidíte zůstatek, změnu za posledních 30 dní a poslední pohyb. Výš je ukázka, jak to vypadá.",
+    "addAndImport": "Přidat účet a importovat výpis",
+    "sample": {
+      "current": "Běžný účet",
+      "savings": "Spořicí účet",
+      "travel": "Cestovní účet"
+    }
   }
 }

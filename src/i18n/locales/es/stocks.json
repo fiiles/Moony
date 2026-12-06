@@ -916,5 +916,10 @@
     "appliedLine_many": "Split {{ratio}} el {{date}} · {{count}} operaciones recalculadas",
     "appliedLine_other": "Split {{ratio}} el {{date}} · {{count}} operaciones recalculadas",
     "hint": "El {{date}} hubo un split {{ratio}}; introduce la cantidad y el precio en las unidades actuales."
+  },
+  "emptyPreview": {
+    "title": "Aquí estarán tus acciones y ETF",
+    "description": "En cada posición verás el valor de hoy, la ganancia desde la compra y los dividendos. Los precios se actualizan solos. Arriba tienes un ejemplo de cómo se ve.",
+    "importBroker": "Importar desde el bróker"
   }
 }

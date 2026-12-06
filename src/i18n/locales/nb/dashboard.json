@@ -18,8 +18,7 @@
   "insight": {
     "up": "Verdien stiger. Største andel av endringen: {{class}}.",
     "down": "Verdien faller. Største andel av endringen: {{class}}.",
-    "flat": "Verdien holder seg. Største bevegelse: {{class}}.",
-    "noHistory": "Utviklingen vises etter de første dagsøyeblikksbildene."
+    "flat": "Verdien holder seg. Største bevegelse: {{class}}."
   },
   "stats": {
     "netWorth": "Nettoformue",
@@ -158,5 +157,9 @@
       "stocks": "Hvordan aksjene går",
       "projection": "Hva tjue år gir"
     }
+  },
+  "noHistory": {
+    "title": "Diagrammet starter i dag",
+    "text": "Fyll ut fortiden ved å importere et kontoutdrag med saldokolonne, eller ved å registrere en tidligere saldo på en konto."
   }
 }

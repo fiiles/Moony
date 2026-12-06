@@ -783,5 +783,15 @@
   "importPicker": {
     "title": "Von welchem Konto ist der Auszug?",
     "description": "Wählen Sie das Konto, zu dem der Auszug gehört. Moony öffnet dessen Import."
+  },
+  "emptyPreview": {
+    "title": "Hier erscheinen Ihre Konten",
+    "description": "Bei jedem Konto sehen Sie den Kontostand, die Veränderung der letzten 30 Tage und die letzte Bewegung. Oben sehen Sie ein Beispiel.",
+    "addAndImport": "Konto hinzufügen und Kontoauszug importieren",
+    "sample": {
+      "current": "Girokonto",
+      "savings": "Sparkonto",
+      "travel": "Reisekonto"
+    }
   }
 }

@@ -34,7 +34,8 @@ import { PageHead } from '@/components/shell/PageHead';
 import { Stat, StatSkeleton, Stats } from '@/components/common/Stat';
 import { SortableTableHead } from '@/components/common/SortableTableHead';
 import PortfolioTrendCard from '@/components/common/PortfolioTrendCard';
-import { EmptyState } from '@/components/common/EmptyState';
+import { PreviewEmptyState } from '@/components/common/PreviewEmptyState';
+import { AccountsEmptyPreview } from '@/components/bank-accounts/AccountsEmptyPreview';
 import { McpTip } from '@/components/common/McpTip';
 import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
 import { Button } from '@/components/ui/button';
@@ -272,19 +273,29 @@ export default function BankAccounts() {
           <StatSkeleton />
         </Stats>
       ) : isEmpty ? (
-        <EmptyState
-          icon={<Landmark />}
-          title={t('empty.title')}
-          description={t('empty.description')}
-          action={
-            <div className="flex flex-col items-center gap-4">
+        <PreviewEmptyState
+          preview={<AccountsEmptyPreview />}
+          title={t('emptyPreview.title')}
+          description={t('emptyPreview.description')}
+          actions={
+            <>
               <Button onClick={() => setAddDialogOpen(true)}>
                 <Plus />
                 {t('addAccount')}
               </Button>
-              <McpTip domain="bankAccounts" />
-            </div>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setThenImport(true);
+                  setAddDialogOpen(true);
+                }}
+              >
+                <Upload />
+                {t('emptyPreview.addAndImport')}
+              </Button>
+            </>
           }
+          footer={<McpTip domain="bankAccounts" />}
         />
       ) : (
         <>

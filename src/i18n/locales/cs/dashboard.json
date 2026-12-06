@@ -18,8 +18,7 @@
   "insight": {
     "up": "Hodnota roste. Největší podíl na změně: {{class}}.",
     "down": "Hodnota klesá. Největší podíl na změně: {{class}}.",
-    "flat": "Hodnota se drží. Největší pohyb: {{class}}.",
-    "noHistory": "Vývoj se ukáže po prvních několika denních snímcích."
+    "flat": "Hodnota se drží. Největší pohyb: {{class}}."
   },
   "stats": {
     "netWorth": "Čisté jmění",
@@ -159,5 +158,9 @@
       "stocks": "Jak si vedou akcie",
       "projection": "Co bude za dvacet let"
     }
+  },
+  "noHistory": {
+    "title": "Graf začíná dneškem",
+    "text": "Minulost doplníte importem výpisu se sloupcem zůstatku, nebo zápisem dřívějšího zůstatku na účtu."
   }
 }

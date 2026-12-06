@@ -18,8 +18,7 @@
   "insight": {
     "up": "El valor sube. Mayor parte del cambio: {{class}}.",
     "down": "El valor baja. Mayor parte del cambio: {{class}}.",
-    "flat": "El valor se mantiene. Mayor movimiento: {{class}}.",
-    "noHistory": "La tendencia aparecerá tras las primeras instantáneas diarias."
+    "flat": "El valor se mantiene. Mayor movimiento: {{class}}."
   },
   "stats": {
     "netWorth": "Patrimonio neto",
@@ -159,5 +158,9 @@
       "stocks": "Cómo van las acciones",
       "projection": "Qué habrá dentro de veinte años"
     }
+  },
+  "noHistory": {
+    "title": "El gráfico empieza hoy",
+    "text": "Completa el pasado importando un extracto con columna de saldo o registrando un saldo anterior en una cuenta."
   }
 }

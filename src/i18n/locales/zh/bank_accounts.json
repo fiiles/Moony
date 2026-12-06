@@ -753,5 +753,15 @@
   "importPicker": {
     "title": "账单属于哪个账户？",
     "description": "请选择账单所属的账户，Moony 会打开该账户的导入。"
+  },
+  "emptyPreview": {
+    "title": "你的账户将显示在这里",
+    "description": "每个账户都会显示余额、近30天的变化和最近一笔变动。上方是显示效果的示例。",
+    "addAndImport": "添加账户并导入对账单",
+    "sample": {
+      "current": "活期账户",
+      "savings": "储蓄账户",
+      "travel": "旅行账户"
+    }
   }
 }

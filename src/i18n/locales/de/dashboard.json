@@ -18,8 +18,7 @@
   "insight": {
     "up": "Der Wert steigt. Größter Anteil an der Veränderung: {{class}}.",
     "down": "Der Wert sinkt. Größter Anteil an der Veränderung: {{class}}.",
-    "flat": "Der Wert bleibt stabil. Größte Bewegung: {{class}}.",
-    "noHistory": "Der Trend erscheint nach den ersten täglichen Momentaufnahmen."
+    "flat": "Der Wert bleibt stabil. Größte Bewegung: {{class}}."
   },
   "stats": {
     "netWorth": "Nettovermögen",
@@ -158,5 +157,9 @@
       "stocks": "Wie sich die Aktien entwickeln",
       "projection": "Was in zwanzig Jahren sein wird"
     }
+  },
+  "noHistory": {
+    "title": "Das Diagramm beginnt heute",
+    "text": "Die Vergangenheit ergänzen Sie, indem Sie einen Kontoauszug mit Saldenspalte importieren oder einen früheren Kontostand erfassen."
   }
 }

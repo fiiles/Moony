@@ -843,5 +843,15 @@
   "importPicker": {
     "title": "Z którego konta jest wyciąg?",
     "description": "Wybierz konto, do którego należy wyciąg. Moony otworzy jego import."
+  },
+  "emptyPreview": {
+    "title": "Tutaj pojawią się Twoje konta",
+    "description": "Przy każdym koncie zobaczysz saldo, zmianę z ostatnich 30 dni i ostatni ruch. Wyżej widać przykład, jak to wygląda.",
+    "addAndImport": "Dodaj konto i zaimportuj wyciąg",
+    "sample": {
+      "current": "Konto bieżące",
+      "savings": "Konto oszczędnościowe",
+      "travel": "Konto podróżne"
+    }
   }
 }

@@ -783,5 +783,15 @@
   "importPicker": {
     "title": "Vilket konto är utdraget från?",
     "description": "Välj kontot som utdraget tillhör. Moony öppnar importen för det."
+  },
+  "emptyPreview": {
+    "title": "Här kommer dina konton att finnas",
+    "description": "För varje konto ser du saldot, förändringen de senaste 30 dagarna och den senaste rörelsen. Ovan syns ett exempel på hur det ser ut.",
+    "addAndImport": "Lägg till ett konto och importera ett kontoutdrag",
+    "sample": {
+      "current": "Lönekonto",
+      "savings": "Sparkonto",
+      "travel": "Resekonto"
+    }
   }
 }

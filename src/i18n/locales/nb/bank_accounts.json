@@ -783,5 +783,15 @@
   "importPicker": {
     "title": "Hvilken konto er utskriften fra?",
     "description": "Velg kontoen utskriften tilhører. Moony åpner importen for den."
+  },
+  "emptyPreview": {
+    "title": "Her kommer kontoene dine",
+    "description": "For hver konto ser du saldoen, endringen de siste 30 dagene og den siste bevegelsen. Over ser du et eksempel på hvordan det ser ut.",
+    "addAndImport": "Legg til en konto og importer et kontoutdrag",
+    "sample": {
+      "current": "Brukskonto",
+      "savings": "Sparekonto",
+      "travel": "Reisekonto"
+    }
   }
 }

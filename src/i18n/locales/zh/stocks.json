@@ -850,5 +850,10 @@
     },
     "appliedLine_other": "{{date}} 拆股 {{ratio}} · 已重新计算 {{count}} 笔交易",
     "hint": "{{date}} 发生了 {{ratio}} 拆股；请按当前单位输入数量和价格。"
+  },
+  "emptyPreview": {
+    "title": "你的股票和ETF将显示在这里",
+    "description": "每个持仓都会显示今日市值、买入以来的收益和股息。价格会自动更新。上方是显示效果的示例。",
+    "importBroker": "从券商导入"
   }
 }

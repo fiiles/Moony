@@ -18,8 +18,7 @@
   "insight": {
     "up": "Wartość rośnie. Największy udział w zmianie: {{class}}.",
     "down": "Wartość spada. Największy udział w zmianie: {{class}}.",
-    "flat": "Wartość się utrzymuje. Największy ruch: {{class}}.",
-    "noHistory": "Trend pojawi się po pierwszych dziennych zapisach."
+    "flat": "Wartość się utrzymuje. Największy ruch: {{class}}."
   },
   "stats": {
     "netWorth": "Majątek netto",
@@ -160,5 +159,9 @@
       "stocks": "Jak radzą sobie akcje",
       "projection": "Co będzie za dwadzieścia lat"
     }
+  },
+  "noHistory": {
+    "title": "Wykres zaczyna się dzisiaj",
+    "text": "Przeszłość uzupełnisz, importując wyciąg z kolumną salda albo zapisując wcześniejsze saldo na koncie."
   }
 }

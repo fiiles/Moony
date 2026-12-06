@@ -949,5 +949,10 @@
     "appliedLine_many": "Split {{ratio}} z {{date}} · przeliczono {{count}} transakcji",
     "appliedLine_other": "Split {{ratio}} z {{date}} · przeliczono {{count}} transakcji",
     "hint": "{{date}} nastąpił split {{ratio}}; wpisz liczbę i cenę w dzisiejszych jednostkach."
+  },
+  "emptyPreview": {
+    "title": "Tutaj pojawią się Twoje akcje i ETF-y",
+    "description": "Przy każdej pozycji zobaczysz dzisiejszą wartość, zysk od zakupu i dywidendy. Kursy aktualizują się same. Wyżej widać przykład, jak to wygląda.",
+    "importBroker": "Importuj od brokera"
   }
 }

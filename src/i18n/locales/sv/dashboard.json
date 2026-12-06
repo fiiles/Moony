@@ -18,8 +18,7 @@
   "insight": {
     "up": "Värdet stiger. Störst andel av förändringen: {{class}}.",
     "down": "Värdet sjunker. Störst andel av förändringen: {{class}}.",
-    "flat": "Värdet är stabilt. Största rörelsen: {{class}}.",
-    "noHistory": "Trenden visas efter de första dagliga ögonblicksbilderna."
+    "flat": "Värdet är stabilt. Största rörelsen: {{class}}."
   },
   "stats": {
     "netWorth": "Nettoförmögenhet",
@@ -158,5 +157,9 @@
       "stocks": "Hur aktierna går",
       "projection": "Vad tjugo år ger"
     }
+  },
+  "noHistory": {
+    "title": "Diagrammet börjar i dag",
+    "text": "Fyll i det förflutna genom att importera ett kontoutdrag med saldokolumn, eller genom att registrera ett tidigare saldo på ett konto."
   }
 }

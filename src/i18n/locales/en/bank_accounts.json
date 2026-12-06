@@ -783,5 +783,15 @@
   "importPicker": {
     "title": "Which account is the statement from?",
     "description": "Pick the account the statement belongs to. Moony opens its import."
+  },
+  "emptyPreview": {
+    "title": "Your accounts will be here",
+    "description": "For each account you will see its balance, the change over the last 30 days and the latest movement. Above is a sample of how it looks.",
+    "addAndImport": "Add an account and import a statement",
+    "sample": {
+      "current": "Current account",
+      "savings": "Savings account",
+      "travel": "Travel account"
+    }
   }
 }

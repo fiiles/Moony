@@ -923,5 +923,10 @@
     "appliedLine_many": "Split {{ratio}} k {{date}} · {{count}} transakce přepočteno",
     "appliedLine_other": "Split {{ratio}} k {{date}} · {{count}} transakcí přepočteno",
     "hint": "K {{date}} proběhl split {{ratio}}; zadejte množství a cenu v dnešních jednotkách."
+  },
+  "emptyPreview": {
+    "title": "Tady budou vaše akcie a ETF",
+    "description": "U každé pozice uvidíte dnešní hodnotu, zisk od nákupu a dividendy. Kurzy se stahují samy. Výš je ukázka, jak to vypadá.",
+    "importBroker": "Importovat od brokera"
   }
 }

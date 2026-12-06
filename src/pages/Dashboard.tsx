@@ -6,6 +6,7 @@ import { useFormat } from '@/lib/use-format';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
 import { useChartRange } from '@/hooks/use-chart-range';
+import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { useFoldNaming } from '@/hooks/use-fold-naming';
 import { useGreeting } from '@/hooks/use-greeting';
 import {
@@ -21,6 +22,8 @@ import {
   ADD_ACCOUNT_THEN_IMPORT_HREF,
   SET_LIMIT_HREF,
   addInvestmentHref,
+  importStatementHref,
+  importTarget,
   tracksMoney,
 } from '@/utils/getting-started';
 import { CHART_PERIODS } from '@/utils/period';
@@ -33,6 +36,7 @@ import { SeriesDot, Stat, StatSkeleton, Stats } from '@/components/common/Stat';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { NoHistoryNote } from '@/components/dashboard/NoHistoryNote';
 import { GettingStartedCard } from '@/components/dashboard/GettingStartedCard';
 import { DemoWelcomeCard } from '@/components/dashboard/DemoWelcomeCard';
 import { AllocationRing } from '@/components/dashboard/AllocationRing';
@@ -49,6 +53,7 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
   const fmt = useFormat();
+  const { accounts } = useBankAccounts();
   const [selectedPeriod, setSelectedPeriod] = useChartRange('overview');
 
   const greeting = useGreeting();
@@ -95,7 +100,7 @@ export default function Dashboard() {
 
   // Insight: the asset class with the largest absolute contribution to the change
   const insight = useMemo(() => {
-    if (!oldest || !hasHistory) return t('insight.noHistory');
+    if (!oldest || !hasHistory) return null;
     // An unknown net worth today has no change to explain
     if (unknown.netWorth) return null;
     const deltas: { cls: AssetClass | 'liabilities'; delta: number }[] = ASSET_CLASSES.map(
@@ -110,6 +115,11 @@ export default function Dashboard() {
     // display is rebuilt every render; its input is the metrics response
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [oldest, hasHistory, netWorthPct, t, portfolioMetrics, unknown.netWorth]);
+
+  // The import button needs somewhere to land: only when money is tracked
+  const importHref = tracksMoney(user?.menuPreferences)
+    ? importStatementHref(importTarget(accounts.map((a) => a.id)))
+    : null;
 
   const jumpTip = useNetWorthJumpTip(reportCurrency);
 
@@ -218,28 +228,34 @@ export default function Dashboard() {
 
       <HeroCard
         aside={
-          <p className="m-0 mt-0.5 max-w-[220px] text-right text-caption leading-[1.5] text-ink-4">
-            {insight}
-          </p>
+          hasHistory && (
+            <p className="m-0 mt-0.5 max-w-[220px] text-right text-caption leading-[1.5] text-ink-4">
+              {insight}
+            </p>
+          )
         }
         chart={
-          <>
-            <MoonyLineChart<JumpEvent>
-              points={points}
-              zeroBaseline={selectedPeriod === 'All'}
-              height={220}
-              className="mt-[18px] -mx-1"
-              formatValue={money}
-              renderTip={(p) => ({ title: money(p.value), lines: [fmt.day(p.t)] })}
-              events={jumps}
-              renderEventTip={jumpTip}
-            />
-            {jumps.length > 0 && (
-              <ChartLegend
-                items={[{ label: t('jumps.legend'), swatch: { kind: 'event', type: 'mark' } }]}
+          hasHistory ? (
+            <>
+              <MoonyLineChart<JumpEvent>
+                points={points}
+                zeroBaseline={selectedPeriod === 'All'}
+                height={220}
+                className="mt-[18px] -mx-1"
+                formatValue={money}
+                renderTip={(p) => ({ title: money(p.value), lines: [fmt.day(p.t)] })}
+                events={jumps}
+                renderEventTip={jumpTip}
               />
-            )}
-          </>
+              {jumps.length > 0 && (
+                <ChartLegend
+                  items={[{ label: t('jumps.legend'), swatch: { kind: 'event', type: 'mark' } }]}
+                />
+              )}
+            </>
+          ) : (
+            <NoHistoryNote importHref={importHref} />
+          )
         }
       >
         <HeroValue
@@ -256,7 +272,7 @@ export default function Dashboard() {
               ? undefined
               : hasHistory
                 ? `${signedMoney(netWorthDelta)} ${changeLabel}`
-                : t('stats.noHistory')
+                : undefined
           }
         />
       </HeroCard>

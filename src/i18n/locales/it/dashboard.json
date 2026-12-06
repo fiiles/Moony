@@ -18,8 +18,7 @@
   "insight": {
     "up": "Il valore è in crescita. Contributo maggiore alla variazione: {{class}}.",
     "down": "Il valore è in calo. Contributo maggiore alla variazione: {{class}}.",
-    "flat": "Il valore è stabile. Movimento maggiore: {{class}}.",
-    "noHistory": "L'andamento comparirà dopo i primi snapshot giornalieri."
+    "flat": "Il valore è stabile. Movimento maggiore: {{class}}."
   },
   "stats": {
     "netWorth": "Patrimonio netto",
@@ -159,5 +158,9 @@
       "stocks": "Come vanno le azioni",
       "projection": "Cosa succederà tra vent'anni"
     }
+  },
+  "noHistory": {
+    "title": "Il grafico parte da oggi",
+    "text": "Completa il passato importando un estratto conto con la colonna del saldo o registrando un saldo precedente su un conto."
   }
 }

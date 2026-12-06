@@ -883,5 +883,10 @@
     "appliedLine_one": "Splitt {{ratio}} {{date}} · {{count}} transaksjon omregnet",
     "appliedLine_other": "Splitt {{ratio}} {{date}} · {{count}} transaksjoner omregnet",
     "hint": "{{date}} var det en splitt {{ratio}}; oppgi antall og kurs i dagens enheter."
+  },
+  "emptyPreview": {
+    "title": "Her kommer aksjene og ETF-ene dine",
+    "description": "For hver posisjon ser du dagens verdi, gevinsten siden kjøpet og utbyttet. Kursene oppdateres av seg selv. Over ser du et eksempel på hvordan det ser ut.",
+    "importBroker": "Importer fra megler"
   }
 }

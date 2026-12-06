@@ -813,5 +813,15 @@
   "importPicker": {
     "title": "Di quale conto è l'estratto?",
     "description": "Scegli il conto a cui appartiene l'estratto. Moony apre la sua importazione."
+  },
+  "emptyPreview": {
+    "title": "Qui ci saranno i tuoi conti",
+    "description": "Per ogni conto vedrai il saldo, la variazione degli ultimi 30 giorni e l'ultimo movimento. Sopra c'è un esempio di come appare.",
+    "addAndImport": "Aggiungi un conto e importa un estratto conto",
+    "sample": {
+      "current": "Conto corrente",
+      "savings": "Conto di risparmio",
+      "travel": "Conto viaggi"
+    }
   }
 }

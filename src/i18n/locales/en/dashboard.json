@@ -18,8 +18,7 @@
   "insight": {
     "up": "Value is rising. Largest share of the change: {{class}}.",
     "down": "Value is falling. Largest share of the change: {{class}}.",
-    "flat": "Value is holding. Largest movement: {{class}}.",
-    "noHistory": "The trend appears after the first few daily snapshots."
+    "flat": "Value is holding. Largest movement: {{class}}."
   },
   "stats": {
     "netWorth": "Net worth",
@@ -158,5 +157,9 @@
       "stocks": "How the stocks are doing",
       "projection": "What twenty years bring"
     }
+  },
+  "noHistory": {
+    "title": "The chart starts today",
+    "text": "Fill in the past by importing a statement with a balance column, or by recording an earlier balance on an account."
   }
 }

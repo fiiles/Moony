@@ -45,12 +45,13 @@ export function MenuVisibilityCard() {
             id={`menu-${item.id}`}
             checked={checked}
             disabled={locked}
+            aria-describedby={locked ? 'menu-last-area' : undefined}
             onCheckedChange={(on) => handleToggle(item.prefKey, on)}
           />
         </SettingsRow>
       ))}
       {rows.some((row) => row.locked) && (
-        <p className="m-0 px-[21px] pb-3 text-micro font-500 text-ink-4">
+        <p id="menu-last-area" className="m-0 px-[21px] pb-3 text-micro font-500 text-ink-4">
           {t('menuVisibility.lastArea')}
         </p>
       )}

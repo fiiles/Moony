@@ -36,6 +36,7 @@ export default function TrackingSection() {
   const busy = !user || updateMenuPreferences.isPending;
   // The last area that is on cannot be switched off
   const lastOn = (key: keyof TrackedAreas) => areas[key] && !canSwitchArea(areas, key, false);
+  const atLastArea = (Object.keys(areas) as (keyof TrackedAreas)[]).some(lastOn);
 
   return (
     <SectionPage title={t('settings.rows.tracking')} lead={t('settings.tracking.lead')}>
@@ -73,15 +74,12 @@ export default function TrackingSection() {
           onCheckedChange={(on) => setArea('liabilities', on)}
         />
       </div>
-      <p className="mx-1 mb-4 mt-0 text-m-sub text-ink-3">
+      <p className={`mx-1 mt-0 text-m-sub text-ink-3 ${atLastArea ? 'mb-1' : 'mb-4'}`}>
         {t('settings.tracking.hideOnly')}
-        {lastOn('accounts') ||
-        lastOn('investments') ||
-        lastOn('realEstate') ||
-        lastOn('liabilities')
-          ? ` ${ts('menuVisibility.lastArea')}`
-          : ''}
       </p>
+      {atLastArea && (
+        <p className="mx-1 mb-4 mt-0 text-m-sub text-ink-3">{ts('menuVisibility.lastArea')}</p>
+      )}
 
       <div className={CARD}>
         <SwitchRow

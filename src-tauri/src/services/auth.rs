@@ -517,8 +517,7 @@ pub fn get_user_profile(db: &Database) -> Result<Option<UserProfile>> {
 
         let result = stmt.query_row([], |row| {
             let menu_prefs_json: String = row.get("menu_preferences")?;
-            let menu_prefs: MenuPreferences =
-                serde_json::from_str(&menu_prefs_json).unwrap_or_default();
+            let menu_prefs = MenuPreferences::from_stored(&menu_prefs_json);
             let country: Option<String> = row.get("country")?;
             let stored_notice: Option<i64> = row.get("insurance_notice_days")?;
             let theme: String = row.get("theme")?;

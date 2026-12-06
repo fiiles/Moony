@@ -108,4 +108,18 @@ describe('the last area stays on', () => {
     expect(canHidePreference(prefs, 'otherAssets')).toBe(true);
     expect(canHidePreference(allTrue, 'bankAccounts')).toBe(true);
   });
+  it('treats a missing bankAccounts flag as on and handles missing preferences', () => {
+    const older: MenuPreferences = {
+      loans: false,
+      insurance: false,
+      investments: false,
+      bonds: false,
+      crypto: false,
+      realEstate: false,
+    };
+    expect(canHidePreference(older, 'bankAccounts')).toBe(false);
+    expect(canHidePreference(older, 'otherAssets')).toBe(true);
+    expect(canHidePreference(null, 'bankAccounts')).toBe(true);
+    expect(canHidePreference(undefined, 'investments')).toBe(true);
+  });
 });

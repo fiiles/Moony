@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent,
-} from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, XAxis, YAxis } from 'recharts';
 import { useChartTokens } from '@/theme/ThemeProvider';
 import { cn } from '@/lib/utils';
@@ -104,7 +96,6 @@ export function ScrubChart<E extends ChartEvent>({
   className,
 }: ScrubChartProps<E>) {
   const tk = useChartTokens();
-  const gradientId = useId().replace(/:/g, '');
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
@@ -257,12 +248,6 @@ export function ScrubChart<E extends ChartEvent>({
     const last = [...rows].reverse().find((row) => row.actual !== undefined);
     return (
       <ComposedChart width={width} height={height} data={rows} margin={MARGIN}>
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={tk.area} stopOpacity={0.8} />
-            <stop offset="1" stopColor={tk.areaEnd} stopOpacity={0} />
-          </linearGradient>
-        </defs>
         <CartesianGrid vertical={false} stroke={tk.grid} strokeDasharray="0" />
         <XAxis dataKey="t" type="number" domain={[t0, t1]} hide allowDataOverflow scale="linear" />
         <YAxis
@@ -281,7 +266,7 @@ export function ScrubChart<E extends ChartEvent>({
           type={step ? 'stepAfter' : 'linear'}
           dataKey="actual"
           stroke="none"
-          fill={`url(#${gradientId})`}
+          fill={tk.fill}
           isAnimationActive={false}
           activeDot={false}
           baseValue={domain[0]}
@@ -344,7 +329,6 @@ export function ScrubChart<E extends ChartEvent>({
     hasProjected,
     step,
     cost,
-    gradientId,
     tk,
     t0,
     t1,

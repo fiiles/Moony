@@ -50,6 +50,7 @@ export default {
         chart: {
           line: "var(--chart-line)",
           area: "var(--chart-area)",
+          fill: "var(--chart-fill)",
           grid: "var(--chart-grid)",
           cost: "var(--chart-cost)",
           axis: "var(--chart-axis)",

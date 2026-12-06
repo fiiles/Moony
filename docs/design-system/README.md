@@ -42,7 +42,7 @@ Source of truth: `tokens.css`. Summary of the families (names map 1:1 to the fil
 - **Ink** `ink` … `ink-5`, `ink-inverse`, `ink-inverse-2`, `ink-hover`
 - **Contrast material** `dark`, `dark-hi`, `dark-lo`, `dark-hover-hi`, `dark-hover-lo` and the two gradients
 - **Semantic** `gain`, `gain-soft`, `loss`, `loss-soft`, `loss-line`, `loss-hover`, `loss-ring`
-- **Series** `s1` … `s4`, `s-other`, `chart-line`, `chart-area`, `chart-grid`, `chart-cost`, `chart-axis`
+- **Series** `s1` … `s4`, `s-other`, `chart-line`, `chart-area`, `chart-fill`, `chart-grid`, `chart-cost`, `chart-axis`
 - **Focus** `focus-border`, `focus-ring`
 - **Radius** `r-1` 6 · `r-2` 8 · `r-3` 13 · `r-4` 15 · `r-5` 17
 - **Elevation** `sh-sidebar`, `sh-1` (stat), `sh-2` (card), `sh-3` (table), `sh-pop`, `sh-modal`, `sh-dark`, `sh-btn`, `sh-btn-hover`, `sh-seg`, `sh-destructive`, `scrim`
@@ -117,7 +117,8 @@ and follow the dark block, which also sets `color-scheme: dark`. Both value sets
 | `--s4` | `#a6a9c8` | `#4f508e` | series 4 (2.0:1 — legend mandatory) |
 | `--s-other` | `#ebe9e3` | `#3a3935` | "Ostatní" bucket, always labeled |
 | `--chart-line` | `#3c3f67` | `#b5b9eb` | value line |
-| `--chart-area` | `#e1e1ee` | `#393b52` | area fill start (fades to `paper-2` at 0) |
+| `--chart-area` | `#e1e1ee` | `#393b52` | drawdown area of the stock analysis (75 %) |
+| `--chart-fill` | `rgba(60, 63, 103, .08)` | `rgba(181, 185, 235, .12)` | even fill under a value line |
 | `--chart-grid` | `#efeeea` | `#302f2c` | grid |
 | `--chart-cost` | `#a8a49b` | `#78756d` | dashed "Vloženo" |
 | `--chart-axis` | `#8a8882` | `#73716a` | axis ticks |
@@ -327,14 +328,15 @@ implementations.
 ## 8. Charts
 
 Both themes use the same token names; the dark values are re-stepped (s1 lightest) and validated in §2.
-The end-point ring and event marks are `paper` (never `#fff`), the area fade ends in `paper-2`.
+The end-point ring and event marks are `paper` (never `#fff`).
 
 Charts use Recharts with these rules (`charts.js` draws the same shapes by hand for the style guide):
 
 - One y-axis, never two. Grid in `chart-grid`, value ticks right-aligned in `chart-axis` 10 px, time axis
   below with five labels, the last being "Dnes". Ticks are nice numbers (20 / 25 / 50 steps).
 - Time axes of value charts put their labels at real calendar dates, not at evenly spread points: month starts, the 1st and 15th for short spans, quarters and years for long ones, with the year written on January.
-- Value line 2.25 px `chart-line`, area gradient `chart-area` → transparent, last point a ring in `paper`.
+- Value line 2.25 px `chart-line`, the area under it one even `chart-fill` (no gradient; owner decision of 6 December), last point a ring in `paper`.
+  Projection's scenario band (`s4` at 38 %) and the analysis drawdown area (`chart-area`) are not value fills and keep their own colours.
   "Vloženo" (cost basis) is a dashed step line in `chart-cost`; the gap between lines is the return.
 - Bars: income `s1`, expense `s3`, 3 px rounded ends, 2 px gap, no borders, zero baseline.
 - Allocation ring: `s1`–`s4` + `s-other`, legend with amounts and percentages, never color alone.

@@ -31,7 +31,7 @@ export function chartTokens() {
   return {
     line: token('chart-line'),
     area: token('chart-area'),
-    areaEnd: token('paper-2'),
+    fill: token('chart-fill'),
     grid: token('chart-grid'),
     cost: token('chart-cost'),
     axis: token('chart-axis'),

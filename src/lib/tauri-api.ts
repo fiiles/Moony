@@ -115,6 +115,8 @@ import type {
   StatementInspection,
   StatementImportOptionsInput,
   InsertBalanceRecord,
+  InsertStatementBalances,
+  StatementBalancesOutcome,
   BankBalanceRecord,
   // Stock tags types
   StockTag,
@@ -1453,6 +1455,9 @@ export const bankAccountsApi = {
     tauriInvoke<BankAccount>('record_bank_account_balance', { accountId, data }),
   deleteBalanceRecord: (recordId: string) =>
     tauriInvoke<BankAccount>('delete_balance_record', { recordId }),
+  /** Balance records from an imported statement: the closing balance and, asked, every day with rows. */
+  recordStatementBalances: (accountId: string, data: InsertStatementBalances) =>
+    tauriInvoke<StatementBalancesOutcome>('record_statement_balances', { accountId, data }),
   // Bank accounts
   getAll: () => tauriInvoke<BankAccountWithInstitution[]>('get_all_bank_accounts'),
   get: (id: string) => tauriInvoke<BankAccountWithInstitution | null>('get_bank_account', { id }),

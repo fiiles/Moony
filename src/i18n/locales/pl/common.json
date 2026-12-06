@@ -270,6 +270,7 @@
     "balanceCurrencyMismatch": "Waluta salda z wyciągu różni się od waluty konta.",
     "balanceAnchorUnknown": "Istniejąca data salda jest nieznana. Najpierw potwierdź zastąpienie tego salda.",
     "balanceBatchMismatch": "Ten import wyciągu nie należy do tego konta.",
+    "statementHistoryNeedsClosing": "Historię sald z wyciągu można zapisać tylko razem z saldem z wyciągu.",
     "currencyLockedByRecords": "Waluty nie można zmienić, dopóki konto ma zapisy salda.",
     "learningIdentity": "Podaj wiarygodny identyfikator konta lub odbiorcę.",
     "paginationInvalid": "Wybierz prawidłową stronę historii.",

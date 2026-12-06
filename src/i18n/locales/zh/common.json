@@ -270,6 +270,7 @@
     "balanceCurrencyMismatch": "账单余额的货币与账户货币不同。",
     "balanceAnchorUnknown": "现有余额日期未知。请先确认替换此余额。",
     "balanceBatchMismatch": "此账单导入不属于该账户。",
+    "statementHistoryNeedsClosing": "对账单的余额历史只能与对账单余额一起记录。",
     "currencyLockedByRecords": "账户有余额记录时，无法更改货币。",
     "learningIdentity": "请提供可靠的账户标识或收款方。",
     "paginationInvalid": "请选择有效的历史记录页。",

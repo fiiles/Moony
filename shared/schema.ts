@@ -2188,6 +2188,11 @@ export interface CsvImportResult {
   suggestedRulePack: string | null;
   promotedCount: number;
   statementBalance: StatementBalance | null;
+  /**
+   * Days of the statement whose written rows carry their balance (a CSV balance column); 0 = the
+   * balance history is not offered (ADR 0038).
+   */
+  rowBalanceDays: number;
 }
 
 export interface CsvPreviewResult {
@@ -3771,4 +3776,38 @@ export interface InsertBalanceRecord {
   /** Needed only while the account has no dated record and an undated nonzero balance. */
   confirmUnknownAsOf?: boolean;
   sourceBatchId?: string | null;
+}
+
+/** The statement's closing balance in `InsertStatementBalances` ("Zapsat zůstatek z výpisu"). */
+export interface StatementClosingBalance {
+  amount: string;
+  currency: string;
+  asOf: number;
+  confirmUnknownAsOf?: boolean;
+}
+
+/**
+ * Input of `record_statement_balances` (spec 2026-12-06 C4, ADR 0038): the closing balance (first
+ * checkbox) and whether to draw every day with rows (second; needs the first).
+ */
+export interface InsertStatementBalances {
+  batchId: string;
+  closing?: StatementClosingBalance | null;
+  history?: boolean;
+}
+
+/** What `record_statement_balances` wrote. */
+export interface StatementBalancesOutcome {
+  /** The account with its balance mirrored from the newest record. */
+  account: BankAccount;
+  /** Records written or replaced (earlier statements' ones). */
+  written: number;
+  /** Days a hand-entered record kept (the closing day included). */
+  keptManual: number;
+  /** The closing balance itself was not written: a hand-entered record holds its day. */
+  closingKept: boolean;
+  /** History days left out because the next stored line does not chain to the day's closing balance. */
+  skippedUnproven: number;
+  /** The earliest day written (UTC day start); null when nothing was. */
+  firstDay: number | null;
 }

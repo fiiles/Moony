@@ -196,6 +196,7 @@ describe('importFacts', () => {
     suggestedRulePack: null,
     promotedCount: 0,
     statementBalance: null,
+    rowBalanceDays: 0,
     ...patch,
   });
   const skipped = (line: number) => ({ line, key: 'csvImport.duplicate', detail: null });

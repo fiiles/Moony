@@ -1373,6 +1373,13 @@ export type InsertScopedLearning = { bankAccountId: string; isCredit: boolean; p
 export type InsertSpendingPlan = { name: string; year: number; amount: string; currency: string; icon: string; color: string; note: string | null }
 
 /**
+ * Input of `record_statement_balances` (spec 2026-12-06 C4, ADR 0038): what the last step of an
+ * import writes. `closing` is the first checkbox, `history` the second; the history needs the
+ * closing balance, so the account's current balance only ever changes through the first one.
+ */
+export type InsertStatementBalances = { batchId: string; closing?: StatementClosingBalance | null; history?: boolean }
+
+/**
  * A dividend to enter by hand, or the new values of one (the position comes from the command).
  */
 export type InsertStockDividend = { 
@@ -2637,6 +2644,46 @@ yearsWithPlans: number[] }
  * Balance after a particular statement row, in that row's native currency.
  */
 export type StatementBalance = { amount: string; currency: string; asOf: number; line: number; batchId: string }
+
+/**
+ * What `record_statement_balances` wrote.
+ */
+export type StatementBalancesOutcome = { 
+/**
+ * The account with its balance mirrored from the newest record.
+ */
+account: BankAccount; 
+/**
+ * Records written or replaced (earlier statements' ones).
+ */
+written: number; 
+/**
+ * Days a hand-entered record kept (the closing day included).
+ */
+keptManual: number; 
+/**
+ * The closing balance itself was not written: a hand-entered record holds its day.
+ */
+closingKept: boolean; 
+/**
+ * History days left out because the next stored line does not chain to the day's last
+ * balance (a line of that stretch was skipped, errored or filtered out).
+ */
+skippedUnproven: number; 
+/**
+ * The earliest day written; `None` when nothing was.
+ */
+firstDay: number | null }
+
+/**
+ * The statement's closing balance in `InsertStatementBalances` ("Zapsat zůstatek z výpisu").
+ */
+export type StatementClosingBalance = { amount: string; currency: string; asOf: number; 
+/**
+ * As in `InsertBalanceRecord`: needed only while the account has no dated record and an
+ * undated nonzero balance.
+ */
+confirmUnknownAsOf?: boolean }
 
 /**
  * The statement formats Moony reads (wire value in the lowercase rename).

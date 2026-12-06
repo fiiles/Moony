@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import type { BankBalanceRecord, InsertBalanceRecord } from '@shared/schema';
+import type {
+  BankBalanceRecord,
+  InsertBalanceRecord,
+  InsertStatementBalances,
+} from '@shared/schema';
 import { bankAccountsApi } from '@/lib/tauri-api';
 import { refreshMoneyFlows } from '@/lib/money-flow-refresh';
 import { translateApiError } from '@/lib/translate-api-error';
@@ -105,5 +109,23 @@ export function useRecordBalances() {
     onError: (error: Error) => {
       toast.error(t('messages.error'), { description: translateApiError(error, tc) });
     },
+  });
+}
+
+/**
+ * Balance records from an imported statement (spec 2026-12-06 C4): one call writes the closing
+ * balance and, when asked, the balance of every day with rows. Rule 7 through
+ * `refreshAccountThenTheRest`: the account's own queries are fresh when it resolves; the snapshot,
+ * the history and every other money-flow query follow without holding the import's last step.
+ * No toast of its own: the caller says what was kept.
+ */
+export function useRecordStatementBalances(accountId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: InsertStatementBalances) => {
+      if (!accountId) throw new Error('validation.accountRequired');
+      return bankAccountsApi.recordStatementBalances(accountId, data);
+    },
+    onSuccess: () => refreshAccountThenTheRest(queryClient),
   });
 }

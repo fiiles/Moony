@@ -642,6 +642,7 @@ async fn run_app() {
             commands::bank_accounts::delete_import_batch,
             commands::bank_accounts::get_balance_records,
             commands::bank_accounts::record_bank_account_balance,
+            commands::bank_accounts::record_statement_balances,
             commands::bank_accounts::delete_balance_record,
             // Statement import commands (services::statement_import)
             commands::statement_import::inspect_statement_file,

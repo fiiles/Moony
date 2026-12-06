@@ -270,6 +270,7 @@
     "balanceCurrencyMismatch": "La moneda del saldo del extracto es distinta de la de la cuenta.",
     "balanceAnchorUnknown": "Se desconoce la fecha del saldo actual. Confirma antes la sustitución de este saldo.",
     "balanceBatchMismatch": "Esta importación de extracto no pertenece a esta cuenta.",
+    "statementHistoryNeedsClosing": "El historial de saldos de un extracto solo se puede registrar junto con el saldo del extracto.",
     "currencyLockedByRecords": "No se puede cambiar la moneda mientras la cuenta tenga registros de saldo.",
     "learningIdentity": "Indica un identificador de cuenta fiable o un beneficiario.",
     "paginationInvalid": "Selecciona una página del historial válida.",

@@ -270,6 +270,7 @@
     "balanceCurrencyMismatch": "Die Währung des Kontoauszugssaldos weicht von der Kontowährung ab.",
     "balanceAnchorUnknown": "Das bisherige Saldodatum ist unbekannt. Bestätigen Sie zuerst das Ersetzen dieses Saldos.",
     "balanceBatchMismatch": "Dieser Kontoauszugsimport gehört nicht zu diesem Konto.",
+    "statementHistoryNeedsClosing": "Der Saldenverlauf aus einem Kontoauszug kann nur zusammen mit dem Auszugssaldo erfasst werden.",
     "currencyLockedByRecords": "Die Währung kann nicht geändert werden, solange das Konto Saldoeinträge hat.",
     "learningIdentity": "Geben Sie eine verlässliche Kontokennung oder einen Empfänger an.",
     "paginationInvalid": "Wählen Sie eine gültige Verlaufsseite.",

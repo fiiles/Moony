@@ -270,6 +270,7 @@
     "balanceCurrencyMismatch": "Kontoutdragets saldovaluta skiljer sig från kontots valuta.",
     "balanceAnchorUnknown": "Det befintliga saldodatumet är okänt. Bekräfta först att saldot ska ersättas.",
     "balanceBatchMismatch": "Den här kontoutdragsimporten tillhör inte det här kontot.",
+    "statementHistoryNeedsClosing": "Saldohistoriken från ett kontoutdrag kan bara registreras tillsammans med utdragets saldo.",
     "currencyLockedByRecords": "Valutan kan inte ändras så länge kontot har saldoposter.",
     "learningIdentity": "Ange en tillförlitlig kontoidentifierare eller en mottagare.",
     "paginationInvalid": "Välj en giltig historiksida.",

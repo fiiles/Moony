@@ -559,6 +559,7 @@ describe('next steps', () => {
   const result = (overrides: Partial<CsvImportResult> = {}): CsvImportResult => ({
     importedCount: 10,
     promotedCount: 0,
+    rowBalanceDays: 0,
     statementBalance: {
       amount: '30196.12',
       currency: 'CZK',

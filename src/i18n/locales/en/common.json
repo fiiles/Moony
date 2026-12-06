@@ -270,6 +270,7 @@
     "balanceCurrencyMismatch": "The statement balance currency differs from the account currency.",
     "balanceAnchorUnknown": "The existing balance date is unknown. Confirm replacing this balance first.",
     "balanceBatchMismatch": "This statement import does not belong to this account.",
+    "statementHistoryNeedsClosing": "The balance history from a statement can only be recorded together with the statement balance.",
     "currencyLockedByRecords": "The currency cannot change while the account has balance records.",
     "learningIdentity": "Provide a reliable account identifier or a payee.",
     "paginationInvalid": "Select a valid history page.",

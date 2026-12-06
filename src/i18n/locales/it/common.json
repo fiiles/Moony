@@ -270,6 +270,7 @@
     "balanceCurrencyMismatch": "La valuta del saldo dell'estratto conto è diversa dalla valuta del conto.",
     "balanceAnchorUnknown": "La data del saldo esistente è sconosciuta. Conferma prima la sostituzione di questo saldo.",
     "balanceBatchMismatch": "Questo import di estratto conto non appartiene a questo conto.",
+    "statementHistoryNeedsClosing": "Lo storico dei saldi di un estratto conto può essere registrato solo insieme al saldo dell'estratto.",
     "currencyLockedByRecords": "La valuta non può essere cambiata finché il conto ha registrazioni del saldo.",
     "learningIdentity": "Indica un identificativo di conto affidabile o un beneficiario.",
     "paginationInvalid": "Seleziona una pagina di cronologia valida.",

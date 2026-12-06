@@ -207,6 +207,10 @@
     "emptyNoAccounts": {
       "title": "Zatím žádné úvěry ani pojistky",
       "description": "Přidejte je tlačítkem plus nahoře."
+    },
+    "emptyNothing": {
+      "title": "Tady teď nic není",
+      "description": "Účty, úvěry ani pojištění nesledujete. Investice a nemovitosti najdete na Přehledu a v Majetku."
     }
   },
   "queue": {

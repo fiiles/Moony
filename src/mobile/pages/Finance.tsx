@@ -69,6 +69,7 @@ import {
   accountSub,
   accountTrail,
   cashChange,
+  financeEmptyKind,
   sortAccounts,
   type AccountSort,
 } from '@/mobile/lib/finance-rows';
@@ -164,7 +165,7 @@ export default function Finance() {
   // `?add=account` (the empty Přehled's first action) opens the account form at once; the query
   // is dropped so that coming back to the tab does not open it again
   const [addKind, setAddKind] = useState<AddKind | null>(() =>
-    opensAddAccount(search) ? 'account' : null
+    showAccounts && opensAddAccount(search) ? 'account' : null
   );
   // `&then=import` (Začínáme with no account yet): the import opens over the new account
   const [thenImport, setThenImport] = useState(() => readChecklistQuery(search).thenImport);
@@ -255,7 +256,12 @@ export default function Finance() {
     (!showAccounts || accounts.length === 0) &&
     (!showLoans || loans.rows.length === 0) &&
     (!showInsurance || insurance.rows.length === 0);
-  const canAdd = showAccounts || showLoans || showInsurance;
+  const emptyKind = financeEmptyKind({
+    accounts: showAccounts,
+    loans: showLoans,
+    insurance: showInsurance,
+  });
+  const canAdd = emptyKind !== 'nothingToAdd';
   const close = () => {
     setAddKind(null);
     setThenImport(false);
@@ -373,20 +379,30 @@ export default function Finance() {
       }
     >
       {isLoading ? (
-        <FinanceSkeleton />
+        <FinanceSkeleton accounts={showAccounts} />
       ) : blocked ? (
         // A failed load is not "no accounts yet" with an add button (audit C6)
         <LoadError message={t('loadError.finance')} />
       ) : isEmpty ? (
         <ScaledEmptyState
           icon={<Landmark />}
-          title={showAccounts ? tb('empty.title') : t('finance.emptyNoAccounts.title')}
+          title={
+            emptyKind === 'normal'
+              ? tb('empty.title')
+              : emptyKind === 'areaOff'
+                ? t('finance.emptyNoAccounts.title')
+                : t('finance.emptyNothing.title')
+          }
           description={
-            showAccounts ? tb('empty.description') : t('finance.emptyNoAccounts.description')
+            emptyKind === 'normal'
+              ? tb('empty.description')
+              : emptyKind === 'areaOff'
+                ? t('finance.emptyNoAccounts.description')
+                : t('finance.emptyNothing.description')
           }
           className="px-5 py-10"
           action={
-            showAccounts ? (
+            emptyKind === 'normal' ? (
               <Button
                 className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
                 onClick={() => setAddKind('account')}
@@ -833,7 +849,9 @@ function PoliciesSection({
 }
 
 /** While the numbers settle: the compact hero and three rows in outline. */
-function FinanceSkeleton() {
+function FinanceSkeleton({ accounts }: { accounts: boolean }) {
+  // Without "Účty a cashflow" there is no hero and no account rows to wait for
+  if (!accounts) return null;
   return (
     <div aria-hidden>
       <div className="mb-3.5 rounded-r4 border border-line bg-paper px-4 pb-3.5 pt-4 shadow-e1">

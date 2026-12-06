@@ -127,3 +127,19 @@ export function sortAccounts<
   };
   return [...accounts].sort(compare);
 }
+
+/**
+ * Which empty Finance to show: the usual invitation to add an account; with "Účty a cashflow" off
+ * but loans or insurance tracked, a note pointing at the plus; with nothing left to add, a note
+ * saying where the tracked things are.
+ */
+export type FinanceEmptyKind = 'normal' | 'areaOff' | 'nothingToAdd';
+
+export function financeEmptyKind(shown: {
+  accounts: boolean;
+  loans: boolean;
+  insurance: boolean;
+}): FinanceEmptyKind {
+  if (shown.accounts) return 'normal';
+  return shown.loans || shown.insurance ? 'areaOff' : 'nothingToAdd';
+}

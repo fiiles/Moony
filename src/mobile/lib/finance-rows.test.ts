@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { accountSub, accountTrail, cashChange, sortAccounts, STALE_DAYS } from './finance-rows';
+import {
+  accountSub,
+  accountTrail,
+  cashChange,
+  financeEmptyKind,
+  sortAccounts,
+  STALE_DAYS,
+} from './finance-rows';
 const DAY = 86_400;
 const TODAY = Date.UTC(2026, 9, 16) / 1000;
 
@@ -161,6 +168,17 @@ describe('sortAccounts', () => {
     const noRate = (amount: number, currency: string) => (currency === 'EUR' ? null : amount);
     expect(sortAccounts([b, a], 'balance', { convert: noRate, activity }).map((x) => x.id)).toEqual(
       ['a', 'b']
+    );
+  });
+});
+
+describe('financeEmptyKind', () => {
+  it('names the empty state: normal, area off with a plus, area off with nothing to add', () => {
+    expect(financeEmptyKind({ accounts: true, loans: false, insurance: false })).toBe('normal');
+    expect(financeEmptyKind({ accounts: false, loans: true, insurance: false })).toBe('areaOff');
+    expect(financeEmptyKind({ accounts: false, loans: false, insurance: true })).toBe('areaOff');
+    expect(financeEmptyKind({ accounts: false, loans: false, insurance: false })).toBe(
+      'nothingToAdd'
     );
   });
 });

@@ -223,6 +223,10 @@
     "emptyNoAccounts": {
       "title": "Jeszcze nie ma kredytów ani polis",
       "description": "Dodaj je przyciskiem plus u góry."
+    },
+    "emptyNothing": {
+      "title": "Na razie nic tu nie ma",
+      "description": "Nie śledzisz kont, kredytów ani ubezpieczeń. Inwestycje i nieruchomości znajdziesz w Przeglądzie i w Majątku."
     }
   },
   "queue": {

@@ -191,6 +191,10 @@
     "emptyNoAccounts": {
       "title": "No loans or policies yet",
       "description": "Add one with the plus button at the top."
+    },
+    "emptyNothing": {
+      "title": "Nothing here right now",
+      "description": "You are not tracking accounts, loans or insurance. Your investments and properties are on Overview and in Wealth."
     }
   },
   "queue": {

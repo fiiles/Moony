@@ -175,6 +175,10 @@
     "emptyNoAccounts": {
       "title": "还没有贷款或保单",
       "description": "请用顶部的加号按钮添加。"
+    },
+    "emptyNothing": {
+      "title": "这里暂时没有内容",
+      "description": "您没有跟踪账户、贷款或保险。您的投资和房产在“概览”和“资产”中。"
     }
   },
   "queue": {

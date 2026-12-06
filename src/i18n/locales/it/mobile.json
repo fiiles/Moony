@@ -207,6 +207,10 @@
     "emptyNoAccounts": {
       "title": "Ancora nessun prestito o polizza",
       "description": "Aggiungili con il pulsante più in alto."
+    },
+    "emptyNothing": {
+      "title": "Qui per ora non c'è nulla",
+      "description": "Non segui conti, prestiti né assicurazioni. Investimenti e immobili sono in Panoramica e in Patrimonio."
     }
   },
   "queue": {

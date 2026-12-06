@@ -191,6 +191,10 @@
     "emptyNoAccounts": {
       "title": "Inga lån eller försäkringar ännu",
       "description": "Lägg till dem med plusknappen högst upp."
+    },
+    "emptyNothing": {
+      "title": "Inget här just nu",
+      "description": "Du följer inga konton, lån eller försäkringar. Dina investeringar och fastigheter finns under Översikt och Förmögenhet."
     }
   },
   "queue": {

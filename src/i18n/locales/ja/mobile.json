@@ -175,6 +175,10 @@
     "emptyNoAccounts": {
       "title": "ローンも保険もまだありません",
       "description": "上部のプラスボタンから追加してください。"
+    },
+    "emptyNothing": {
+      "title": "今は何もありません",
+      "description": "口座、ローン、保険は追跡していません。投資と不動産は「概要」と「資産」にあります。"
     }
   },
   "queue": {

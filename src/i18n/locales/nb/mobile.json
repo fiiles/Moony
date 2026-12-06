@@ -191,6 +191,10 @@
     "emptyNoAccounts": {
       "title": "Ingen lån eller forsikringer ennå",
       "description": "Legg dem til med plussknappen øverst."
+    },
+    "emptyNothing": {
+      "title": "Ingenting her akkurat nå",
+      "description": "Du følger ikke kontoer, lån eller forsikringer. Investeringene og eiendommene dine finner du under Oversikt og Formue."
     }
   },
   "queue": {

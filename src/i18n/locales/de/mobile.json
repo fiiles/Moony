@@ -191,6 +191,10 @@
     "emptyNoAccounts": {
       "title": "Noch keine Kredite oder Policen",
       "description": "Fügen Sie sie mit der Plus-Taste oben hinzu."
+    },
+    "emptyNothing": {
+      "title": "Hier ist gerade nichts",
+      "description": "Sie verfolgen weder Konten noch Kredite oder Versicherungen. Ihre Geldanlagen und Immobilien finden Sie unter Übersicht und Vermögen."
     }
   },
   "queue": {

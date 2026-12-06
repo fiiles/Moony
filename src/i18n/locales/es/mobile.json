@@ -207,6 +207,10 @@
     "emptyNoAccounts": {
       "title": "Aún no hay préstamos ni pólizas",
       "description": "Añádelos con el botón más de arriba."
+    },
+    "emptyNothing": {
+      "title": "Aquí no hay nada por ahora",
+      "description": "No sigues cuentas, préstamos ni seguros. Tus inversiones e inmuebles están en Resumen y en Patrimonio."
     }
   },
   "queue": {

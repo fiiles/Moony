@@ -19,7 +19,6 @@ import { useNetWorthJumpTip } from '@/hooks/use-net-worth-jump-tip';
 import { useRecentMoves } from '@/hooks/use-recent-moves';
 import type { JumpEvent } from '@/utils/net-worth-jumps';
 import { syncIsOn } from '@/utils/safe-copy';
-import { areasFromPreferences } from '@/utils/tracked-areas';
 import {
   ADD_ACCOUNT_THEN_IMPORT_HREF,
   SET_LIMIT_HREF,
@@ -58,7 +57,7 @@ export default function Dashboard() {
   const fmt = useFormat();
   const { accounts } = useBankAccounts();
   // "Účty a cashflow" switched off: no "Volné prostředky" tile, the other two share the row
-  const showFreeCash = areasFromPreferences(user?.menuPreferences).accounts;
+  const showFreeCash = tracksMoney(user?.menuPreferences);
   const [selectedPeriod, setSelectedPeriod] = useChartRange('overview');
 
   const greeting = useGreeting();

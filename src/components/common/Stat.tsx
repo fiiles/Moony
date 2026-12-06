@@ -64,8 +64,9 @@ export function Stat({
 }
 
 /**
- * Three or four stats in a row (`.stats`, `.stats--3`), never more. `columns={2}` sets four stats
- * 2 × 2 in a narrow column (calculator results beside the input form, `.stats--2x2`).
+ * Two, three or four stats in a row (`.stats`, `.stats--3`), never more. `columns={2}` sets two
+ * stats side by side (the Overview without "Volné prostředky") or four 2 × 2 in a narrow column
+ * (calculator results beside the input form, `.stats--2x2`).
  */
 export function Stats({
   columns = 4,

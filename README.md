@@ -43,7 +43,7 @@ devices in step and needs a sync server you run, see [PRIVACY.md](./PRIVACY.md#d
   fixed-rate ends, maturities, larger payments and watchlist targets that were reached.
 - **Bank accounts** with statement import (CSV with 16 bank presets and column detection for other
   files, and CAMT.053, MT940, OFX/QFX and QIF statements; a preview, duplicate skipping, one-click
-  undo) and an account page built around dated balance records. Categorization uses your own
+  undo; the statement's balance can be recorded for its last day and, from a CSV with a balance column, for every day it proves, never over a balance you entered) and an account page built around dated balance records. Categorization uses your own
   rules, rules learned from your choices and rule packs for many countries.
 - **Stocks** with prices from Yahoo Finance (or set by hand), a yearly dividend estimate, the
   dividends each position received (from Yahoo Finance, or entered by hand where Yahoo has none),

@@ -6,8 +6,14 @@ All notable changes to Moony are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Balance history from a statement.** The import's last step can record the statement's balance and, for a CSV with a balance column, the balance of every day the statement proves, so the Overview can start at the statement's first day. A day is written only when all its transactions came from this import and the statement's next line confirms the day's closing balance, so there can be gaps but no wrong points. Balances you entered by hand are never replaced; the result says how many days were written, whether your own balance of the closing day stayed and how many days were left out. On the phone the statement's part of an account's balance line is dashed.
+- **Unknown CSV files** open on a short summary of the recognised columns when Moony is sure of them; **the import ends** on one line and "See where the money went"; the file step says where to get a statement.
+
 ### Changed
 
+- Undoing an import now also removes the balance records it wrote.
 - **Menu.** Projection sits right under Overview; stocks have their own group "Stocks & ETFs" with short labels; Cashflow planning moved to Money; the calculators have their own collapsed group.
 - **Charts open on a year** and remember the last range you picked on each screen of this device (desktop Overview; phone Overview, Assets, Finance, Stocks, Crypto, Other assets).
 - **Cashflow's running month** shows its figures "so far" with the days elapsed and no savings rate until it ends; the desktop links to the last full month. On the phone the sub-tab is now "Overview".

@@ -45,7 +45,7 @@ and what it costs. ADRs are dated point-in-time records — facts in them
 | [0035](0035-device-sync-released-for-own-servers.md) | Device sync released, own servers only | 2026-11-22 | Accepted; turns on the flag of 0025, setup path of 0029 |
 | [0036](0036-stock-report-fifo-lots.md) | Stock transactions report: oldest-first lots derived on read | 2026-11-23 | Accepted; beside `cost_basis.rs`, conversion by 0012 |
 | [0037](0037-demo-profile-in-its-own-folder.md) | Demo profile: its own folder, a fixed key and gates in Rust | 2026-11-23 | Accepted |
-| [0038](0038-balance-history-from-statement-balances.md) | Balance history from a statement's own balances | 2026-12-06 | Accepted; adds a record source to 0016 |
+| [0038](0038-balance-history-from-statement-balances.md) | Balance history from a statement's own balances | 2026-12-06 | Accepted; adds a write path and a precedence rule to 0016 |
 
 ## Rules
 

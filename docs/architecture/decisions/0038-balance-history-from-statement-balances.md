@@ -28,7 +28,8 @@ QIF (not covered yet, see below), and a new per-day table (records already carry
    statement itself states on a row, one per day with rows: the balance after the day's last line
    in the statement's order (`statement_balances::newest_first`, the rule the import's closing
    balance uses), in the account's currency, `source = 'statement'`, `source_batch_id` = the
-   batch. Nothing is computed from movements and nothing is interpolated.
+   batch. Nothing is computed from movements and nothing is interpolated. Days after the closing
+   day or after today are never written.
 2. **Who wins.** A hand-entered record is never replaced, neither by the history nor by the
    closing balance. A record from an earlier statement for the same day is replaced. Editing a
    record by hand makes it `manual`.
@@ -63,6 +64,12 @@ QIF (not covered yet, see below), and a new per-day table (records already carry
   (for example -100 at the end of a day and +100 on the next, both unstored); that day is then
   written wrong by that amount. Closing this would need the import to record the unstored
   movements per day, which this decision does not do.
+- A file whose days run newest-first while the lines within a day run oldest-first makes the
+  "closing line" the day's earliest, and the check then passes only by the same zero-sum
+  coincidence, stored lines included.
+- An older statement imported after a newer one may replace the newer import's record for the
+  older statement's last day with the older statement's closing balance (allowed by rule 2; wrong
+  only if the older statement was exported mid-day).
 - Correct days can be skipped before a fee line, a promoted pending line or a same-date
   duplicate that the import did not store. These are gaps, never wrong points.
 

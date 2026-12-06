@@ -235,7 +235,8 @@ export default function Dashboard() {
         aside={
           heroState !== 'none' && (
             <p className="m-0 mt-0.5 max-w-[220px] text-right text-caption leading-[1.5] text-ink-4">
-              {heroState === 'loading' ? t('insight.noHistory') : insight}
+              {/* While loading the slot keeps its line, empty, so nothing jumps when the insight arrives */}
+              {heroState === 'loading' ? '\u00a0' : insight}
             </p>
           )
         }

@@ -282,13 +282,10 @@
     "next": {
       "title": "Next steps",
       "show": "Show imported transactions",
-      "review": "Review {{count}} uncategorized",
-      "reviewHint": "Transactions the rules could not categorize yet.",
       "rulePack": "Enable the {{country}} rule pack",
       "rulePackHint": "Recognises local merchants and categorizes your transactions automatically.",
       "rulePackEnabled": "{{country}} rule pack enabled",
       "setBalance": "Set account balance to {{balance}}",
-      "setBalanceHint": "Importing never changes the account balance; this applies the closing balance from the statement.",
       "done": "Done"
     },
     "steps": {
@@ -352,20 +349,12 @@
       "summary_other": "{{count}} transactions from {{from}} to {{to}}.",
       "nothing": "Nothing was imported.",
       "statementBalance": "Statement balance as of {{date}}: <b>{{balance}}</b>.",
-      "imported": "Imported",
-      "duplicates": "Duplicates",
-      "errors": "Errors",
       "categorization": "{{rules}} categorized by the rules, {{manual}} by you in the preview, {{open}} still without a category.",
-      "learnedNote": "Your new manual picks became learned rules.",
-      "whatNext": "What next"
+      "learnedNote": "Your new manual picks became learned rules."
     },
     "nextRows": {
       "showHint": "{{count}} rows tagged with the batch \"{{file}}\"",
-      "showAction": "Show",
-      "reviewAction": "Categorize",
-      "rulePackAction": "Turn on",
-      "setBalanceHint": "From the last statement row · today {{current}}",
-      "setBalanceAction": "Set"
+      "rulePackAction": "Turn on"
     },
     "columnNone": "— not used —",
     "pendingPromoted": "Pending transaction will be booked",
@@ -404,6 +393,38 @@
       "periodText": "As long as you can, a whole year is fine",
       "tipLabel": "Tip",
       "tipText": "Banking apps on phones often have no export; try your bank's website"
+    },
+    "ending": {
+      "imported_one": "Imported {{count}} transaction",
+      "imported_other": "Imported {{count}} transactions",
+      "period": "Period {{from}} – {{to}}",
+      "categorized_one": "{{count}} categorized",
+      "categorized_other": "{{count}} categorized",
+      "promoted_one": "{{count}} pending payment booked",
+      "promoted_other": "{{count}} pending payments booked",
+      "clean": "no duplicates or errors",
+      "duplicates_one": "{{count}} duplicate skipped",
+      "duplicates_other": "{{count}} duplicates skipped",
+      "errors_one": "{{count}} error",
+      "errors_other": "{{count}} errors",
+      "cashflow": "See where the money went",
+      "review_one": "Categorize {{count}} uncategorized",
+      "review_other": "Categorize {{count}} uncategorized"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Balance recorded for {{count}} day.",
+        "written_other": "Balance recorded for {{count}} days.",
+        "closingKept": "The statement balance was not recorded: the balance you entered by hand for that day stayed.",
+        "leftOut_one": "{{count}} day left out (a balance you entered by hand, or an incomplete day).",
+        "leftOut_other": "{{count}} days left out (a balance you entered by hand, or an incomplete day)."
+      },
+      "title": "Account balance",
+      "closing": "Record the statement balance: {{balance}} as of {{date}}",
+      "closingCurrent": "It becomes the account's current balance.",
+      "closingHistory": "It goes into the account's history. The current balance of {{balance}} as of {{date}} stays.",
+      "history": "Also draw the balance for the whole statement period ({{from}} – {{to}})",
+      "historyHint": "The statement gives the balance after every payment: Moony records it for each day with payments. Nothing is estimated, and balances you enter by hand always win."
     }
   },
   "statementImport": {
@@ -683,7 +704,6 @@
     "foreignConverted": "Movements in {{currencies}} are converted to {{currency}} at the rate of their day in the totals and chart.",
     "foreignMissing": "Movements in {{currencies}} are left out of the totals and chart: no exchange rate for their day.",
     "promotions": "{{count}} pending entries will be booked",
-    "promoted": "Booked updates",
     "oneTimeChoices": "Preview choices apply to these rows only.",
     "amountMode": "Amount layout",
     "signedAmount": "One signed amount",
@@ -714,7 +734,6 @@
     "booked": "Booked",
     "retry": "Retry",
     "specificLearningScope": "This account · {{direction}} · {{identity}}. Reliable accounts match across payee names; otherwise only this payee.",
-    "resultCategorized": "{{count}} newly imported transactions have a category; {{open}} remain uncategorized.",
     "flowLoading": "Financial meaning is loading…",
     "flowUnavailable": "Financial meaning is unavailable.",
     "flowUnresolved": "Financial meaning has not been resolved.",

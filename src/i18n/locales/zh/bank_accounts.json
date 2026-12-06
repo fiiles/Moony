@@ -276,13 +276,10 @@
     "next": {
       "title": "下一步",
       "show": "查看导入的交易",
-      "review": "核对 {{count}} 笔未分类交易",
-      "reviewHint": "规则暂时无法分类的交易。",
       "rulePack": "启用{{country}}规则包",
       "rulePackHint": "可识别本地商户，并自动为您的交易分类。",
       "rulePackEnabled": "已启用{{country}}规则包",
       "setBalance": "将账户余额设为 {{balance}}",
-      "setBalanceHint": "导入不会更改账户余额；此操作会采用账单中的期末余额。",
       "done": "完成"
     },
     "steps": {
@@ -341,20 +338,12 @@
       "summary_other": "{{from}} 至 {{to}} 的 {{count}} 笔交易。",
       "nothing": "没有导入任何内容。",
       "statementBalance": "截至 {{date}} 的账单余额：<b>{{balance}}</b>。",
-      "imported": "已导入",
-      "duplicates": "重复",
-      "errors": "错误",
       "categorization": "规则分类 {{rules}} 笔，您在预览中手动分类 {{manual}} 笔，仍有 {{open}} 笔无类别。",
-      "learnedNote": "您新手动选择的类别已成为已学习的规则。",
-      "whatNext": "下一步"
+      "learnedNote": "您新手动选择的类别已成为已学习的规则。"
     },
     "nextRows": {
       "showHint": "{{count}} 行标记了批次“{{file}}”",
-      "showAction": "查看",
-      "reviewAction": "分类",
-      "rulePackAction": "开启",
-      "setBalanceHint": "来自账单最后一行 · 今日为 {{current}}",
-      "setBalanceAction": "设置"
+      "rulePackAction": "开启"
     },
     "columnNone": "— 不使用 —",
     "pendingPromoted": "待处理的交易将被入账",
@@ -393,6 +382,30 @@
       "periodText": "尽可能长，整年也可以",
       "tipLabel": "提示",
       "tipText": "手机银行应用通常没有导出功能；请试试银行的网站"
+    },
+    "ending": {
+      "imported_other": "已导入 {{count}} 笔交易",
+      "period": "期间 {{from}} – {{to}}",
+      "categorized_other": "{{count}} 笔已分类",
+      "promoted_other": "{{count}} 笔待处理付款已入账",
+      "clean": "无重复或错误",
+      "duplicates_other": "已跳过 {{count}} 条重复",
+      "errors_other": "{{count}} 个错误",
+      "cashflow": "看看钱花到哪儿了",
+      "review_other": "为 {{count}} 笔未分类交易分类"
+    },
+    "balance": {
+      "result": {
+        "written_other": "已记录 {{count}} 天的余额。",
+        "closingKept": "未记录账单余额：该日手动输入的余额保持不变。",
+        "leftOut_other": "已跳过 {{count}} 天（手动余额或不完整的日期）。"
+      },
+      "title": "账户余额",
+      "closing": "记录账单余额：截至 {{date}} 为 {{balance}}",
+      "closingCurrent": "将成为账户的当前余额。",
+      "closingHistory": "将存入账户历史。当前余额（截至 {{date}} 为 {{balance}}）保持不变。",
+      "history": "同时补全账单整个期间（{{from}} – {{to}}）的余额",
+      "historyHint": "账单给出每笔付款后的余额：Moony 会为有付款的每一天记录余额。不做任何估算，手动输入的余额始终优先。"
     }
   },
   "statementImport": {
@@ -661,7 +674,6 @@
     "foreignConverted": "{{currencies}}的流水在合计和图表中按其当日汇率折算为 {{currency}}。",
     "foreignMissing": "{{currencies}}的流水未计入合计和图表：缺少当日汇率。",
     "promotions": "{{count}} 笔待处理的条目将被入账",
-    "promoted": "已入账的更新",
     "oneTimeChoices": "预览中的选择仅适用于这些行。",
     "amountMode": "金额布局",
     "signedAmount": "单一带符号金额",
@@ -692,7 +704,6 @@
     "booked": "已入账",
     "retry": "重试",
     "specificLearningScope": "此账户 · {{direction}} · {{identity}}。可靠的账号可跨收款方名称匹配；否则仅匹配该收款方。",
-    "resultCategorized": "{{count}} 笔新导入的交易已有类别；{{open}} 笔仍未分类。",
     "flowLoading": "正在加载财务含义…",
     "flowUnavailable": "财务含义不可用。",
     "flowUnresolved": "财务含义尚未确定。",

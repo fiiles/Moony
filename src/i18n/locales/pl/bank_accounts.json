@@ -294,13 +294,10 @@
     "next": {
       "title": "Następne kroki",
       "show": "Pokaż zaimportowane transakcje",
-      "review": "Przejrzyj bez kategorii: {{count}}",
-      "reviewHint": "Transakcje, których reguły nie zdołały jeszcze zakategoryzować.",
       "rulePack": "Włącz pakiet reguł: {{country}}",
       "rulePackHint": "Rozpoznaje lokalnych sprzedawców i automatycznie kategoryzuje twoje transakcje.",
       "rulePackEnabled": "Pakiet reguł {{country}} włączony",
       "setBalance": "Ustaw saldo konta na {{balance}}",
-      "setBalanceHint": "Import nigdy nie zmienia salda konta; ta opcja stosuje saldo końcowe z wyciągu.",
       "done": "Gotowe"
     },
     "steps": {
@@ -374,20 +371,12 @@
       "summary_other": "{{count}} transakcji od {{from}} do {{to}}.",
       "nothing": "Nic nie zostało zaimportowane.",
       "statementBalance": "Saldo z wyciągu na dzień {{date}}: <b>{{balance}}</b>.",
-      "imported": "Zaimportowano",
-      "duplicates": "Duplikaty",
-      "errors": "Błędy",
       "categorization": "{{rules}} zakategoryzowano regułami, {{manual}} ręcznie w podglądzie, {{open}} nadal bez kategorii.",
-      "learnedNote": "Twoje nowe ręczne wybory stały się regułami wyuczonymi.",
-      "whatNext": "Co dalej"
+      "learnedNote": "Twoje nowe ręczne wybory stały się regułami wyuczonymi."
     },
     "nextRows": {
       "showHint": "Wiersze oznaczone zestawem „{{file}}”: {{count}}",
-      "showAction": "Pokaż",
-      "reviewAction": "Kategoryzuj",
-      "rulePackAction": "Włącz",
-      "setBalanceHint": "Z ostatniego wiersza wyciągu · dziś {{current}}",
-      "setBalanceAction": "Ustaw"
+      "rulePackAction": "Włącz"
     },
     "columnNone": "— nieużywana —",
     "pendingPromoted": "Oczekująca transakcja zostanie zaksięgowana",
@@ -426,6 +415,54 @@
       "periodText": "Jak najdłuższy, może być cały rok",
       "tipLabel": "Wskazówka",
       "tipText": "Aplikacje bankowe na telefonie często nie mają eksportu; spróbuj strony internetowej banku"
+    },
+    "ending": {
+      "imported_one": "Zaimportowano {{count}} transakcję",
+      "imported_few": "Zaimportowano {{count}} transakcje",
+      "imported_many": "Zaimportowano {{count}} transakcji",
+      "imported_other": "Zaimportowano {{count}} transakcji",
+      "period": "Okres {{from}} – {{to}}",
+      "categorized_one": "{{count}} z kategorią",
+      "categorized_few": "{{count}} z kategorią",
+      "categorized_many": "{{count}} z kategorią",
+      "categorized_other": "{{count}} z kategorią",
+      "promoted_one": "{{count}} oczekująca płatność zaksięgowana",
+      "promoted_few": "{{count}} oczekujące płatności zaksięgowane",
+      "promoted_many": "{{count}} oczekujących płatności zaksięgowanych",
+      "promoted_other": "{{count}} oczekujących płatności zaksięgowanych",
+      "clean": "bez duplikatów i błędów",
+      "duplicates_one": "{{count}} duplikat pominięty",
+      "duplicates_few": "{{count}} duplikaty pominięte",
+      "duplicates_many": "{{count}} duplikatów pominiętych",
+      "duplicates_other": "{{count}} duplikatów pominiętych",
+      "errors_one": "{{count}} błąd",
+      "errors_few": "{{count}} błędy",
+      "errors_many": "{{count}} błędów",
+      "errors_other": "{{count}} błędu",
+      "cashflow": "Zobacz, gdzie poszły pieniądze",
+      "review_one": "Zaklasyfikuj {{count}} niezaklasyfikowaną",
+      "review_few": "Zaklasyfikuj {{count}} niezaklasyfikowane",
+      "review_many": "Zaklasyfikuj {{count}} niezaklasyfikowanych",
+      "review_other": "Zaklasyfikuj {{count}} niezaklasyfikowanych"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Saldo zapisano za {{count}} dzień.",
+        "written_few": "Saldo zapisano za {{count}} dni.",
+        "written_many": "Saldo zapisano za {{count}} dni.",
+        "written_other": "Saldo zapisano za {{count}} dnia.",
+        "closingKept": "Nie zapisano salda z wyciągu: pozostało saldo wpisane ręcznie na ten dzień.",
+        "leftOut_one": "{{count}} dzień pominięty (saldo wpisane ręcznie lub niepełny dzień).",
+        "leftOut_few": "{{count}} dni pominięte (saldo wpisane ręcznie lub niepełny dzień).",
+        "leftOut_many": "{{count}} dni pominiętych (saldo wpisane ręcznie lub niepełny dzień).",
+        "leftOut_other": "{{count}} dnia pominiętego (saldo wpisane ręcznie lub niepełny dzień)."
+      },
+      "title": "Saldo konta",
+      "closing": "Zapisz saldo z wyciągu: {{balance}} na dzień {{date}}",
+      "closingCurrent": "Stanie się bieżącym saldem konta.",
+      "closingHistory": "Trafi do historii konta. Bieżące saldo {{balance}} na dzień {{date}} pozostaje.",
+      "history": "Dorysuj też saldo za cały okres wyciągu ({{from}} – {{to}})",
+      "historyHint": "Wyciąg podaje saldo po każdej płatności: Moony zapisuje je dla każdego dnia z płatnościami. Nic nie jest szacowane, a salda wpisane ręcznie zawsze mają pierwszeństwo."
     }
   },
   "statementImport": {
@@ -727,7 +764,6 @@
     "foreignConverted": "Ruchy w {{currencies}} są w sumach i na wykresie przeliczane na {{currency}} po kursie z ich dnia.",
     "foreignMissing": "Ruchy w {{currencies}} są pomijane w sumach i na wykresie: brak kursu wymiany z ich dnia.",
     "promotions": "Oczekujących wpisów do zaksięgowania: {{count}}",
-    "promoted": "Zaksięgowane aktualizacje",
     "oneTimeChoices": "Wybory w podglądzie dotyczą tylko tych wierszy.",
     "amountMode": "Układ kwot",
     "signedAmount": "Jedna kwota ze znakiem",
@@ -758,7 +794,6 @@
     "booked": "Zaksięgowana",
     "retry": "Spróbuj ponownie",
     "specificLearningScope": "To konto · {{direction}} · {{identity}}. Wiarygodne konta pasują niezależnie od nazw odbiorców; w przeciwnym razie tylko ten odbiorca.",
-    "resultCategorized": "Nowo zaimportowane transakcje z kategorią: {{count}}; bez kategorii pozostaje {{open}}.",
     "flowLoading": "Wczytywanie znaczenia finansowego…",
     "flowUnavailable": "Znaczenie finansowe jest niedostępne.",
     "flowUnresolved": "Znaczenie finansowe nie zostało ustalone.",

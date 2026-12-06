@@ -276,13 +276,10 @@
     "next": {
       "title": "次のステップ",
       "show": "インポートした取引を表示",
-      "review": "未分類の{{count}}件を確認",
-      "reviewHint": "ルールでまだ分類できなかった取引です。",
       "rulePack": "{{country}}のルールパックを有効にする",
       "rulePackHint": "地元の店舗を認識し、取引を自動で分類します。",
       "rulePackEnabled": "{{country}}のルールパックを有効にしました",
       "setBalance": "口座残高を{{balance}}に設定",
-      "setBalanceHint": "インポートで口座残高が変わることはありません。ここでは明細の期末残高を適用します。",
       "done": "完了"
     },
     "steps": {
@@ -341,20 +338,12 @@
       "summary_other": "{{from}}から{{to}}までの{{count}}件の取引。",
       "nothing": "何もインポートされませんでした。",
       "statementBalance": "{{date}}時点の明細の残高：<b>{{balance}}</b>。",
-      "imported": "インポート済み",
-      "duplicates": "重複",
-      "errors": "エラー",
       "categorization": "ルールで{{rules}}件、プレビューであなたが{{manual}}件を分類しました。{{open}}件はまだカテゴリがありません。",
-      "learnedNote": "新しく手動で選んだカテゴリは、学習済みルールになりました。",
-      "whatNext": "次にやること"
+      "learnedNote": "新しく手動で選んだカテゴリは、学習済みルールになりました。"
     },
     "nextRows": {
       "showHint": "バッチ「{{file}}」のタグが付いた{{count}}行",
-      "showAction": "表示",
-      "reviewAction": "分類",
-      "rulePackAction": "オンにする",
-      "setBalanceHint": "最後の明細行より · 現在 {{current}}",
-      "setBalanceAction": "設定"
+      "rulePackAction": "オンにする"
     },
     "columnNone": "— 使用しない —",
     "pendingPromoted": "保留中の取引が計上されます",
@@ -393,6 +382,30 @@
       "periodText": "できるだけ長く、1年分でも構いません",
       "tipLabel": "ヒント",
       "tipText": "スマホの銀行アプリにはエクスポートがないことが多いので、銀行のウェブサイトをお試しください"
+    },
+    "ending": {
+      "imported_other": "{{count}}件の取引をインポートしました",
+      "period": "期間 {{from}} – {{to}}",
+      "categorized_other": "{{count}}件を分類済み",
+      "promoted_other": "保留中の支払い{{count}}件を計上",
+      "clean": "重複・エラーなし",
+      "duplicates_other": "重複{{count}}件をスキップ",
+      "errors_other": "エラー{{count}}件",
+      "cashflow": "お金の行き先を見る",
+      "review_other": "未分類の{{count}}件を分類する"
+    },
+    "balance": {
+      "result": {
+        "written_other": "{{count}}日分の残高を記録しました。",
+        "closingKept": "明細の残高は記録されませんでした。その日に手入力した残高がそのまま残っています。",
+        "leftOut_other": "{{count}}日分を除外しました（手入力の残高、または不完全な日）。"
+      },
+      "title": "口座残高",
+      "closing": "明細の残高を記録：{{date}}時点で{{balance}}",
+      "closingCurrent": "口座の現在の残高になります。",
+      "closingHistory": "口座の履歴に保存されます。{{date}}時点の現在の残高{{balance}}はそのままです。",
+      "history": "明細の全期間（{{from}} – {{to}}）の残高も描く",
+      "historyHint": "明細には各支払い後の残高があります。Moonyは支払いのあった日ごとに残高を記録します。推定はせず、手入力した残高が常に優先されます。"
     }
   },
   "statementImport": {
@@ -661,7 +674,6 @@
     "foreignConverted": "{{currencies}}建ての入出金は、合計とグラフでは、その日のレートで{{currency}}に換算されます。",
     "foreignMissing": "{{currencies}}建ての入出金は、その日の為替レートがないため、合計とグラフから除外されます。",
     "promotions": "保留中の{{count}}件の項目が計上されます",
-    "promoted": "計上された更新",
     "oneTimeChoices": "プレビューでの選択は、これらの行にのみ適用されます。",
     "amountMode": "金額のレイアウト",
     "signedAmount": "符号付きの金額1列",
@@ -692,7 +704,6 @@
     "booked": "計上済み",
     "retry": "再試行",
     "specificLearningScope": "この口座 · {{direction}} · {{identity}}。信頼できる口座は支払先名が違っても一致し、そうでない場合はこの支払先のみに一致します。",
-    "resultCategorized": "新しくインポートした{{count}}件の取引にカテゴリが付きました。{{open}}件は未分類のままです。",
     "flowLoading": "お金の性質を読み込んでいます…",
     "flowUnavailable": "お金の性質を取得できません。",
     "flowUnresolved": "お金の性質が判定されていません。",

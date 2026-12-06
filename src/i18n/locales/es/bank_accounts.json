@@ -288,13 +288,10 @@
     "next": {
       "title": "Siguientes pasos",
       "show": "Ver movimientos importados",
-      "review": "Revisar {{count}} sin categoría",
-      "reviewHint": "Movimientos que las reglas aún no han podido categorizar.",
       "rulePack": "Activar el paquete de reglas de {{country}}",
       "rulePackHint": "Reconoce comercios locales y categoriza tus movimientos automáticamente.",
       "rulePackEnabled": "Paquete de reglas de {{country}} activado",
       "setBalance": "Fijar el saldo de la cuenta en {{balance}}",
-      "setBalanceHint": "Importar nunca cambia el saldo de la cuenta; esto aplica el saldo final del extracto.",
       "done": "Hecho"
     },
     "steps": {
@@ -363,20 +360,12 @@
       "summary_other": "{{count}} movimientos del {{from}} al {{to}}.",
       "nothing": "No se ha importado nada.",
       "statementBalance": "Saldo del extracto a {{date}}: <b>{{balance}}</b>.",
-      "imported": "Importados",
-      "duplicates": "Duplicados",
-      "errors": "Errores",
       "categorization": "{{rules}} categorizados por las reglas, {{manual}} por ti en la vista previa y {{open}} todavía sin categoría.",
-      "learnedNote": "Tus elecciones manuales nuevas se han convertido en reglas aprendidas.",
-      "whatNext": "Siguientes pasos"
+      "learnedNote": "Tus elecciones manuales nuevas se han convertido en reglas aprendidas."
     },
     "nextRows": {
       "showHint": "{{count}} filas etiquetadas con el lote «{{file}}»",
-      "showAction": "Ver",
-      "reviewAction": "Categorizar",
-      "rulePackAction": "Activar",
-      "setBalanceHint": "De la última fila del extracto · hoy {{current}}",
-      "setBalanceAction": "Fijar"
+      "rulePackAction": "Activar"
     },
     "columnNone": "— sin usar —",
     "pendingPromoted": "El movimiento pendiente se contabilizará",
@@ -415,6 +404,46 @@
       "periodText": "Lo más largo posible, un año entero está bien",
       "tipLabel": "Consejo",
       "tipText": "Las apps bancarias del móvil suelen no tener exportación; prueba la web del banco"
+    },
+    "ending": {
+      "imported_one": "{{count}} transacción importada",
+      "imported_many": "{{count}} de transacciones importadas",
+      "imported_other": "{{count}} transacciones importadas",
+      "period": "Periodo {{from}} – {{to}}",
+      "categorized_one": "{{count}} categorizada",
+      "categorized_many": "{{count}} categorizadas",
+      "categorized_other": "{{count}} categorizadas",
+      "promoted_one": "{{count}} pago pendiente contabilizado",
+      "promoted_many": "{{count}} de pagos pendientes contabilizados",
+      "promoted_other": "{{count}} pagos pendientes contabilizados",
+      "clean": "sin duplicados ni errores",
+      "duplicates_one": "{{count}} duplicado omitido",
+      "duplicates_many": "{{count}} de duplicados omitidos",
+      "duplicates_other": "{{count}} duplicados omitidos",
+      "errors_one": "{{count}} error",
+      "errors_many": "{{count}} de errores",
+      "errors_other": "{{count}} errores",
+      "cashflow": "Ver adónde fue el dinero",
+      "review_one": "Categorizar {{count}} sin categoría",
+      "review_many": "Categorizar {{count}} sin categoría",
+      "review_other": "Categorizar {{count}} sin categoría"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Saldo registrado para {{count}} día.",
+        "written_many": "Saldo registrado para {{count}} de días.",
+        "written_other": "Saldo registrado para {{count}} días.",
+        "closingKept": "No se registró el saldo del extracto: se mantuvo el saldo que introdujiste a mano para ese día.",
+        "leftOut_one": "{{count}} día omitido (saldo introducido a mano o día incompleto).",
+        "leftOut_many": "{{count}} de días omitidos (saldo introducido a mano o día incompleto).",
+        "leftOut_other": "{{count}} días omitidos (saldo introducido a mano o día incompleto)."
+      },
+      "title": "Saldo de la cuenta",
+      "closing": "Registrar el saldo del extracto: {{balance}} a {{date}}",
+      "closingCurrent": "Pasa a ser el saldo actual de la cuenta.",
+      "closingHistory": "Se guarda en el historial de la cuenta. El saldo actual de {{balance}} a {{date}} se mantiene.",
+      "history": "Completar también el saldo de todo el periodo del extracto ({{from}} – {{to}})",
+      "historyHint": "El extracto indica el saldo tras cada pago: Moony lo registra para cada día con pagos. No se estima nada y los saldos que introduzcas a mano siempre prevalecen."
     }
   },
   "statementImport": {
@@ -705,7 +734,6 @@
     "foreignConverted": "Los movimientos en {{currencies}} se convierten a {{currency}} al tipo de su día en los totales y el gráfico.",
     "foreignMissing": "Los movimientos en {{currencies}} se dejan fuera de los totales y el gráfico: no hay tipo de cambio para su día.",
     "promotions": "Se contabilizarán {{count}} apuntes pendientes",
-    "promoted": "Actualizaciones contabilizadas",
     "oneTimeChoices": "Las elecciones de la vista previa se aplican solo a estas filas.",
     "amountMode": "Formato del importe",
     "signedAmount": "Un único importe con signo",
@@ -736,7 +764,6 @@
     "booked": "Contabilizado",
     "retry": "Reintentar",
     "specificLearningScope": "Esta cuenta · {{direction}} · {{identity}}. Las cuentas fiables coinciden con independencia del nombre del beneficiario; si no, solo este beneficiario.",
-    "resultCategorized": "{{count}} movimientos recién importados tienen categoría; {{open}} siguen sin categoría.",
     "flowLoading": "Cargando el significado financiero…",
     "flowUnavailable": "El significado financiero no está disponible.",
     "flowUnresolved": "El significado financiero no se ha determinado.",

@@ -292,13 +292,10 @@
     "next": {
       "title": "Další kroky",
       "show": "Zobrazit importované transakce",
-      "review": "Zkontrolovat nezařazené ({{count}})",
-      "reviewHint": "Transakce, které pravidla zatím nedokázala zařadit.",
       "rulePack": "Zapnout balíček pravidel: {{country}}",
       "rulePackHint": "Pozná tamní obchodníky a transakce zařadí automaticky.",
       "rulePackEnabled": "Balíček pravidel zapnut: {{country}}",
       "setBalance": "Nastavit zůstatek účtu na {{balance}}",
-      "setBalanceHint": "Import zůstatek účtu nemění; tímto použijete konečný zůstatek z výpisu.",
       "done": "Hotovo"
     },
     "steps": {
@@ -367,20 +364,12 @@
       "summary_other": "{{count}} transakcí od {{from}} do {{to}}.",
       "nothing": "Nic nebylo importováno.",
       "statementBalance": "Zůstatek z výpisu k {{date}}: <b>{{balance}}</b>.",
-      "imported": "Importováno",
-      "duplicates": "Duplicity",
-      "errors": "Chyby",
       "categorization": "{{rules}} zařadila pravidla, {{manual}} jste zařadili ručně v náhledu, {{open}} zůstává bez kategorie.",
-      "learnedNote": "Nová ruční zařazení se stala naučenými pravidly.",
-      "whatNext": "Co dál"
+      "learnedNote": "Nová ruční zařazení se stala naučenými pravidly."
     },
     "nextRows": {
       "showHint": "{{count}} řádků označených dávkou „{{file}}“",
-      "showAction": "Zobrazit",
-      "reviewAction": "Zařadit",
-      "rulePackAction": "Zapnout",
-      "setBalanceHint": "Podle posledního řádku výpisu · dnes {{current}}",
-      "setBalanceAction": "Nastavit"
+      "rulePackAction": "Zapnout"
     },
     "columnNone": "— nepoužít —",
     "pendingPromoted": "Čekající transakce bude zaúčtována",
@@ -419,6 +408,46 @@
       "periodText": "Co nejdelší, klidně celý rok",
       "tipLabel": "Tip",
       "tipText": "Mobilní aplikace bank export často nemají; zkuste web banky"
+    },
+    "ending": {
+      "imported_one": "Naimportována {{count}} transakce",
+      "imported_few": "Naimportovány {{count}} transakce",
+      "imported_other": "Naimportováno {{count}} transakcí",
+      "period": "Období {{from}} – {{to}}",
+      "categorized_one": "{{count}} zařazena do kategorie",
+      "categorized_few": "{{count}} zařazeny do kategorií",
+      "categorized_other": "{{count}} zařazeno do kategorií",
+      "promoted_one": "{{count}} čekající platba zaúčtována",
+      "promoted_few": "{{count}} čekající platby zaúčtovány",
+      "promoted_other": "{{count}} čekajících plateb zaúčtováno",
+      "clean": "bez duplicit a chyb",
+      "duplicates_one": "{{count}} duplicita přeskočena",
+      "duplicates_few": "{{count}} duplicity přeskočeny",
+      "duplicates_other": "{{count}} duplicit přeskočeno",
+      "errors_one": "{{count}} chyba",
+      "errors_few": "{{count}} chyby",
+      "errors_other": "{{count}} chyb",
+      "cashflow": "Podívat se, kam šly peníze",
+      "review_one": "Zařadit {{count}} nezařazenou",
+      "review_few": "Zařadit {{count}} nezařazené",
+      "review_other": "Zařadit {{count}} nezařazených"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Zůstatek zapsán za {{count}} den.",
+        "written_few": "Zůstatek zapsán za {{count}} dny.",
+        "written_other": "Zůstatek zapsán za {{count}} dní.",
+        "closingKept": "Zůstatek z výpisu se nezapsal: ruční zůstatek k tomuto dni zůstal.",
+        "leftOut_one": "{{count}} den vynechán (ruční zůstatek nebo neúplný den).",
+        "leftOut_few": "{{count}} dny vynechány (ruční zůstatek nebo neúplný den).",
+        "leftOut_other": "{{count}} dní vynecháno (ruční zůstatek nebo neúplný den)."
+      },
+      "title": "Zůstatek účtu",
+      "closing": "Zapsat zůstatek z výpisu: {{balance}} k {{date}}",
+      "closingCurrent": "Stane se aktuálním zůstatkem účtu.",
+      "closingHistory": "Uloží se do historie účtu. Aktuální zůstatek {{balance}} k {{date}} zůstává.",
+      "history": "Dokreslit i zůstatek za celé období výpisu ({{from}} – {{to}})",
+      "historyHint": "Výpis má zůstatek u každé platby: Moony z něj zapíše zůstatek ke každému dni s platbami. Nic se neodhaduje a zůstatky zadané ručně mají vždy přednost."
     }
   },
   "statementImport": {
@@ -714,7 +743,6 @@
     "foreignConverted": "Pohyby v {{currencies}} jsou v součtech a grafu převedeny na {{currency}} kurzem dne pohybu.",
     "foreignMissing": "Pohyby v {{currencies}} nejsou v součtech ani grafu: chybí kurz jejich dne.",
     "promotions": "{{count}} čekajících pohybů bude zaúčtováno",
-    "promoted": "Aktualizované pohyby",
     "oneTimeChoices": "Volby v náhledu platí pouze pro tyto řádky.",
     "amountMode": "Sloupce částek",
     "signedAmount": "Jedna částka se znaménkem",
@@ -745,7 +773,6 @@
     "booked": "Zaúčtováno",
     "retry": "Zkusit znovu",
     "specificLearningScope": "Tento účet · {{direction}} · {{identity}}. Spolehlivé účty platí pro různé názvy protistrany; jinak pouze tento příjemce.",
-    "resultCategorized": "Nově importované transakce s kategorií: {{count}}. Bez kategorie: {{open}}.",
     "flowLoading": "Načítá se finanční význam…",
     "flowUnavailable": "Finanční význam není k dispozici.",
     "flowUnresolved": "Finanční význam nebyl určen.",

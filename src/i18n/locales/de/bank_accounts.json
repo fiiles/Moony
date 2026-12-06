@@ -282,13 +282,10 @@
     "next": {
       "title": "Nächste Schritte",
       "show": "Importierte Transaktionen anzeigen",
-      "review": "{{count}} nicht kategorisierte prüfen",
-      "reviewHint": "Transaktionen, die die Regeln noch nicht kategorisieren konnten.",
       "rulePack": "Regelpaket {{country}} aktivieren",
       "rulePackHint": "Erkennt lokale Händler und kategorisiert Ihre Transaktionen automatisch.",
       "rulePackEnabled": "Regelpaket {{country}} aktiviert",
       "setBalance": "Kontostand auf {{balance}} setzen",
-      "setBalanceHint": "Ein Import ändert den Kontostand nie; dies übernimmt den Schlusssaldo aus dem Kontoauszug.",
       "done": "Fertig"
     },
     "steps": {
@@ -352,20 +349,12 @@
       "summary_other": "{{count}} Transaktionen vom {{from}} bis {{to}}.",
       "nothing": "Es wurde nichts importiert.",
       "statementBalance": "Kontoauszugssaldo zum {{date}}: <b>{{balance}}</b>.",
-      "imported": "Importiert",
-      "duplicates": "Duplikate",
-      "errors": "Fehler",
       "categorization": "{{rules}} durch die Regeln kategorisiert, {{manual}} von Ihnen in der Vorschau, {{open}} noch ohne Kategorie.",
-      "learnedNote": "Ihre neuen manuellen Auswahlen sind zu gelernten Regeln geworden.",
-      "whatNext": "Wie es weitergeht"
+      "learnedNote": "Ihre neuen manuellen Auswahlen sind zu gelernten Regeln geworden."
     },
     "nextRows": {
       "showHint": "{{count}} Zeilen mit dem Stapel „{{file}}“ markiert",
-      "showAction": "Anzeigen",
-      "reviewAction": "Kategorisieren",
-      "rulePackAction": "Aktivieren",
-      "setBalanceHint": "Aus der letzten Kontoauszugszeile · heute {{current}}",
-      "setBalanceAction": "Festlegen"
+      "rulePackAction": "Aktivieren"
     },
     "columnNone": "— nicht verwendet —",
     "pendingPromoted": "Vorgemerkte Transaktion wird gebucht",
@@ -404,6 +393,38 @@
       "periodText": "So lang wie möglich, ein ganzes Jahr ist gut",
       "tipLabel": "Tipp",
       "tipText": "Banking-Apps auf dem Handy haben oft keinen Export; probieren Sie die Website Ihrer Bank"
+    },
+    "ending": {
+      "imported_one": "{{count}} Transaktion importiert",
+      "imported_other": "{{count}} Transaktionen importiert",
+      "period": "Zeitraum {{from}} – {{to}}",
+      "categorized_one": "{{count}} kategorisiert",
+      "categorized_other": "{{count}} kategorisiert",
+      "promoted_one": "{{count}} ausstehende Zahlung verbucht",
+      "promoted_other": "{{count}} ausstehende Zahlungen verbucht",
+      "clean": "keine Duplikate oder Fehler",
+      "duplicates_one": "{{count}} Duplikat übersprungen",
+      "duplicates_other": "{{count}} Duplikate übersprungen",
+      "errors_one": "{{count}} Fehler",
+      "errors_other": "{{count}} Fehler",
+      "cashflow": "Ansehen, wohin das Geld ging",
+      "review_one": "{{count}} Unkategorisierte zuordnen",
+      "review_other": "{{count}} Unkategorisierte zuordnen"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Saldo für {{count}} Tag erfasst.",
+        "written_other": "Saldo für {{count}} Tage erfasst.",
+        "closingKept": "Der Auszugssaldo wurde nicht erfasst: der von Hand eingegebene Saldo dieses Tages blieb bestehen.",
+        "leftOut_one": "{{count}} Tag ausgelassen (von Hand eingegebener Saldo oder unvollständiger Tag).",
+        "leftOut_other": "{{count}} Tage ausgelassen (von Hand eingegebener Saldo oder unvollständiger Tag)."
+      },
+      "title": "Kontostand",
+      "closing": "Kontoauszugssaldo erfassen: {{balance}} zum {{date}}",
+      "closingCurrent": "Er wird zum aktuellen Kontostand.",
+      "closingHistory": "Er kommt in den Verlauf des Kontos. Der aktuelle Kontostand von {{balance}} zum {{date}} bleibt.",
+      "history": "Auch den Saldo für den gesamten Zeitraum des Auszugs nachzeichnen ({{from}} – {{to}})",
+      "historyHint": "Der Auszug nennt den Saldo nach jeder Zahlung: Moony erfasst ihn für jeden Tag mit Zahlungen. Nichts wird geschätzt, und von Hand eingegebene Salden haben immer Vorrang."
     }
   },
   "statementImport": {
@@ -683,7 +704,6 @@
     "foreignConverted": "Bewegungen in {{currencies}} werden in den Summen und im Diagramm zum Kurs ihres Tages in {{currency}} umgerechnet.",
     "foreignMissing": "Bewegungen in {{currencies}} bleiben in den Summen und im Diagramm unberücksichtigt: kein Wechselkurs für ihren Tag.",
     "promotions": "{{count}} vorgemerkte Einträge werden gebucht",
-    "promoted": "Gebuchte Aktualisierungen",
     "oneTimeChoices": "Auswahlen in der Vorschau gelten nur für diese Zeilen.",
     "amountMode": "Betragsaufbau",
     "signedAmount": "Ein Betrag mit Vorzeichen",
@@ -714,7 +734,6 @@
     "booked": "Gebucht",
     "retry": "Erneut versuchen",
     "specificLearningScope": "Dieses Konto · {{direction}} · {{identity}}. Verlässliche Konten greifen über Empfängernamen hinweg; sonst nur dieser Empfänger.",
-    "resultCategorized": "{{count}} neu importierte Transaktionen haben eine Kategorie; {{open}} bleiben nicht kategorisiert.",
     "flowLoading": "Finanzielle Bedeutung wird geladen…",
     "flowUnavailable": "Finanzielle Bedeutung ist nicht verfügbar.",
     "flowUnresolved": "Finanzielle Bedeutung wurde nicht aufgelöst.",

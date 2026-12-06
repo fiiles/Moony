@@ -282,13 +282,10 @@
     "next": {
       "title": "Nästa steg",
       "show": "Visa importerade transaktioner",
-      "review": "Granska {{count}} okategoriserade",
-      "reviewHint": "Transaktioner som reglerna inte kunde kategorisera ännu.",
       "rulePack": "Aktivera regelpaketet för {{country}}",
       "rulePackHint": "Känner igen lokala handlare och kategoriserar dina transaktioner automatiskt.",
       "rulePackEnabled": "Regelpaketet för {{country}} är aktiverat",
       "setBalance": "Sätt kontosaldot till {{balance}}",
-      "setBalanceHint": "Importen ändrar aldrig kontosaldot; det här tillämpar utgående saldo från kontoutdraget.",
       "done": "Klart"
     },
     "steps": {
@@ -352,20 +349,12 @@
       "summary_other": "{{count}} transaktioner från {{from}} till {{to}}.",
       "nothing": "Ingenting importerades.",
       "statementBalance": "Saldo enligt kontoutdraget per {{date}}: <b>{{balance}}</b>.",
-      "imported": "Importerade",
-      "duplicates": "Dubbletter",
-      "errors": "Fel",
       "categorization": "{{rules}} kategoriserade av reglerna, {{manual}} av dig i förhandsgranskningen, {{open}} fortfarande utan kategori.",
-      "learnedNote": "Dina nya manuella val blev inlärda regler.",
-      "whatNext": "Vad nu"
+      "learnedNote": "Dina nya manuella val blev inlärda regler."
     },
     "nextRows": {
       "showHint": "{{count}} rader märkta med satsen ”{{file}}”",
-      "showAction": "Visa",
-      "reviewAction": "Kategorisera",
-      "rulePackAction": "Slå på",
-      "setBalanceHint": "Från kontoutdragets sista rad · i dag {{current}}",
-      "setBalanceAction": "Sätt"
+      "rulePackAction": "Slå på"
     },
     "columnNone": "— används inte —",
     "pendingPromoted": "Den väntande transaktionen kommer att bokföras",
@@ -404,6 +393,38 @@
       "periodText": "Så lång som möjligt, ett helt år går bra",
       "tipLabel": "Tips",
       "tipText": "Bankappar i mobilen saknar ofta export; prova bankens webbplats"
+    },
+    "ending": {
+      "imported_one": "{{count}} transaktion importerad",
+      "imported_other": "{{count}} transaktioner importerade",
+      "period": "Period {{from}} – {{to}}",
+      "categorized_one": "{{count}} kategoriserad",
+      "categorized_other": "{{count}} kategoriserade",
+      "promoted_one": "{{count}} väntande betalning bokförd",
+      "promoted_other": "{{count}} väntande betalningar bokförda",
+      "clean": "inga dubbletter eller fel",
+      "duplicates_one": "{{count}} dubblett hoppades över",
+      "duplicates_other": "{{count}} dubbletter hoppades över",
+      "errors_one": "{{count}} fel",
+      "errors_other": "{{count}} fel",
+      "cashflow": "Se vart pengarna tog vägen",
+      "review_one": "Kategorisera {{count}} okategoriserad",
+      "review_other": "Kategorisera {{count}} okategoriserade"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Saldo registrerat för {{count}} dag.",
+        "written_other": "Saldo registrerat för {{count}} dagar.",
+        "closingKept": "Saldot från kontoutdraget registrerades inte: saldot du skrivit in själv för den dagen låg kvar.",
+        "leftOut_one": "{{count}} dag utelämnad (för hand inskrivet saldo eller ofullständig dag).",
+        "leftOut_other": "{{count}} dagar utelämnade (för hand inskrivet saldo eller ofullständig dag)."
+      },
+      "title": "Kontosaldo",
+      "closing": "Registrera saldot från kontoutdraget: {{balance}} per {{date}}",
+      "closingCurrent": "Det blir kontots aktuella saldo.",
+      "closingHistory": "Det sparas i kontots historik. Det aktuella saldot {{balance}} per {{date}} ligger kvar.",
+      "history": "Rita även upp saldot för hela kontoutdragets period ({{from}} – {{to}})",
+      "historyHint": "Kontoutdraget anger saldot efter varje betalning: Moony registrerar det för varje dag med betalningar. Inget uppskattas, och saldon du skrivit in själv går alltid före."
     }
   },
   "statementImport": {
@@ -683,7 +704,6 @@
     "foreignConverted": "Rörelser i {{currencies}} räknas om till {{currency}} med kursen för deras dag i summorna och diagrammet.",
     "foreignMissing": "Rörelser i {{currencies}} utelämnas från summorna och diagrammet: ingen växelkurs för deras dag.",
     "promotions": "{{count}} väntande poster kommer att bokföras",
-    "promoted": "Bokförda uppdateringar",
     "oneTimeChoices": "Valen i förhandsgranskningen gäller bara de här raderna.",
     "amountMode": "Beloppslayout",
     "signedAmount": "Ett belopp med tecken",
@@ -714,7 +734,6 @@
     "booked": "Bokförd",
     "retry": "Försök igen",
     "specificLearningScope": "Det här kontot · {{direction}} · {{identity}}. Tillförlitliga konton matchar oavsett mottagarnamn; annars bara den här mottagaren.",
-    "resultCategorized": "{{count}} nyligen importerade transaktioner har en kategori; {{open}} är fortfarande okategoriserade.",
     "flowLoading": "Den ekonomiska innebörden läses in…",
     "flowUnavailable": "Den ekonomiska innebörden är inte tillgänglig.",
     "flowUnresolved": "Den ekonomiska innebörden har inte fastställts.",

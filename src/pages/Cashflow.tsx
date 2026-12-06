@@ -25,6 +25,7 @@ import {
 import { monthOffsetOf, type PeriodTimeframe } from '@/utils/period';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
+import { monthFromSearch } from '@/utils/cashflow-link';
 import { readChecklistQuery } from '@/utils/getting-started';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
@@ -124,6 +125,16 @@ export default function Cashflow() {
   useEffect(() => {
     if (readChecklistQuery(search).topLimit) setLocation('/reports/cashflow', { replace: true });
   }, [search, setLocation]);
+  // `?month=YYYY-MM` (the import's "kam šly peníze") only picks the opening month: read once,
+  // then dropped on its own (the checklist query above is left alone).
+  const requestedMonth = monthFromSearch(search);
+  useEffect(() => {
+    if (requestedMonth === null) return;
+    const rest = new URLSearchParams(search);
+    rest.delete('month');
+    const query = rest.toString();
+    setLocation(`/reports/cashflow${query ? `?${query}` : ''}`, { replace: true });
+  }, [requestedMonth, search, setLocation]);
   const [manageOpen, setManageOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const fmt = useFormat();
@@ -143,7 +154,10 @@ export default function Cashflow() {
     queryFn: () => budgetingApi.getLatestTransactionDate(),
   });
   const [startPicked, setStartPicked] = useState(false);
-  if (!latestPending && !latestFetching && !startPicked) {
+  if (!startPicked && requestedMonth !== null) {
+    setStartPicked(true);
+    setOffset(() => monthOffsetOf(requestedMonth));
+  } else if (!latestPending && !latestFetching && !startPicked) {
     setStartPicked(true);
     if (latestDay != null) setOffset(() => monthOffsetOf(latestDay));
   }

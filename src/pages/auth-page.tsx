@@ -258,9 +258,6 @@ export default function AuthPage() {
       wizardEntry,
     });
     const fromDemo = wizardEntry?.from === 'demo';
-    const meta = version
-      ? t(syncFeature ? 'lock.metaSync' : 'lock.meta', { version })
-      : t(syncFeature ? 'lock.metaNoVersionSync' : 'lock.metaNoVersion');
     return (
       <div className="onboarding-shell relative min-h-screen bg-canvas">
         <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-16 items-center justify-end px-6">
@@ -296,7 +293,7 @@ export default function AuthPage() {
             }}
           />
         ) : screen === 'choice' ? (
-          <FirstRunChoice language={selectedLanguage} meta={meta} />
+          <FirstRunChoice language={selectedLanguage} version={version} />
         ) : (
           <OnboardingWelcome onContinue={finishIntro} />
         )}

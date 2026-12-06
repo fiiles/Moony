@@ -1,8 +1,9 @@
 /**
  * The logic of the budget limit sheet (spec §8.7, the phone counterpart of the desktop's
  * `BudgetGoalDialog`): what the form's text means, which errors it has, what the primary button
- * says, the average spending the hint quotes and the defaults a sheet opens with. The version
- * arithmetic (what a save replaces, what is unchanged) stays in `@/utils/budget-goal-versions`.
+ * says and the defaults a sheet opens with. The average spending the hint quotes is in
+ * `@/utils/limit-prefill`; the version arithmetic (what a save replaces, what is unchanged) stays
+ * in `@/utils/budget-goal-versions`.
  */
 import type { BudgetGoal } from '@shared/schema';
 import {

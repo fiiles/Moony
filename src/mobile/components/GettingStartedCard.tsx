@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import { Check, Download, RefreshCw, Smartphone, X } from 'lucide-react';
@@ -8,26 +8,22 @@ import { AddInvestmentModal } from '@/components/stocks/AddInvestmentModal';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
-import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
 import { onboardingApi } from '@/lib/tauri-api';
 import { cn } from '@/lib/utils';
 import { ButtonPair, PAIR_BUTTON } from '@/mobile/components/ButtonPair';
 import { EntityRow, EntityRows } from '@/mobile/components/EntityRow';
 import { InlineAlert } from '@/mobile/components/InlineAlert';
 import { useBackup } from '@/mobile/hooks/use-backup';
+import { PROGRESS_KEY, usePhoneChecklist } from '@/mobile/hooks/use-checklist';
 import { useBudgetLimitSheet } from '@/mobile/hooks/use-budget-limit-sheet';
 import { useImportSheet } from '@/mobile/hooks/use-import-sheet';
 import { exportsOnThisDevice } from '@/mobile/lib/export-file';
-import { phoneGettingStartedItems, addAccountThenImportPath } from '@/mobile/lib/getting-started';
+import { addAccountThenImportPath } from '@/mobile/lib/getting-started';
 import { phoneCopyKey } from '@/mobile/lib/platform-copy';
 import { settingsPath } from '@/mobile/shell/routes';
 import { BudgetLimitSheet } from '@/mobile/sheets/BudgetLimitSheet';
-import { importTarget, investmentPage } from '@/utils/getting-started';
+import { importTarget, investmentPage, type GettingStartedKey } from '@/utils/getting-started';
 import { topSpendCategory } from '@/utils/limit-prefill';
-import { syncIsOn } from '@/utils/safe-copy';
-
-/** The progress the desktop card, Nastavení and the backup read: one cache entry. */
-const PROGRESS_KEY = ['onboarding-progress'] as const;
 
 /**
  * Začínáme (spec §8.3 item 7, the desktop's `GettingStartedCard`): the checklist of the first
@@ -44,13 +40,7 @@ export function GettingStartedCard() {
   const { t: tSync } = useTranslation('deviceSync');
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const featureOn = useDeviceSyncFeature();
-  const { data: syncStatus } = useDeviceSyncStatus();
-  const { data: progress } = useQuery({
-    queryKey: PROGRESS_KEY,
-    queryFn: () => onboardingApi.getProgress(),
-    staleTime: 60_000,
-  });
+  const { progress, items } = usePhoneChecklist();
   const [, setLocation] = useLocation();
   const { openImport } = useImportSheet();
   const { accounts, isLoading: accountsLoading } = useBankAccounts();
@@ -79,11 +69,8 @@ export function GettingStartedCard() {
       ),
     });
 
-  if (!progress || progress.checklistDismissed) return null;
-  const sync = { featureOn, syncOn: syncIsOn(featureOn, syncStatus) };
+  if (!items) return null;
   const canBackup = exportsOnThisDevice(import.meta.env.TAURI_ENV_PLATFORM ?? '');
-  const items = phoneGettingStartedItems(progress, user?.menuPreferences, canBackup, sync);
-  if (items.every((item) => item.done)) return null;
   const doneCount = items.filter((item) => item.done).length;
 
   const dismiss = async () => {
@@ -97,7 +84,7 @@ export function GettingStartedCard() {
   // "Ochránit data" while open is a block under the rows, not a row
   const protectItem = items.find((item) => item.key === 'protectData');
   const openSync = () => setLocation(settingsPath('sync'));
-  const actionOf = (key: string): { onClick?: () => void; disabled?: boolean } => {
+  const actionOf = (key: GettingStartedKey): { onClick?: () => void; disabled?: boolean } => {
     switch (key) {
       case 'importStatement':
         return accountsLoading ? { disabled: true } : { onClick: startImport };
@@ -106,7 +93,7 @@ export function GettingStartedCard() {
       case 'setBudget':
         return { onClick: startLimit };
       case 'makeBackup':
-        return { onClick: () => void createBackup() };
+        return backupBusy !== null ? { disabled: true } : { onClick: () => void createBackup() };
       default:
         return {};
     }
@@ -143,6 +130,7 @@ export function GettingStartedCard() {
               title={
                 <span className={cn(item.done && 'text-ink-3 line-through')}>
                   {t(`gettingStarted.${item.key}`)}
+                  {item.done && <span className="sr-only"> · {t('gettingStarted.done')}</span>}
                 </span>
               }
               sub={[

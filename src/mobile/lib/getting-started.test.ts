@@ -3,6 +3,7 @@ import { investmentPage, readChecklistQuery } from '@/utils/getting-started';
 import {
   addAccountPath,
   addAccountThenImportPath,
+  checklistPlacement,
   opensAddAccount,
   phoneGettingStartedItems,
 } from './getting-started';
@@ -99,5 +100,32 @@ describe('addAccountThenImportPath', () => {
     expect(addAccountThenImportPath.startsWith('/finance?')).toBe(true);
     expect(opensAddAccount(search)).toBe(true);
     expect(readChecklistQuery(search).thenImport).toBe(true);
+  });
+});
+
+describe('checklistPlacement', () => {
+  const item = (key: 'importStatement' | 'setBudget' | 'makeBackup', done: boolean) => ({
+    key,
+    done,
+    optional: key === 'setBudget',
+  });
+
+  it('is the first block while a core step is open', () => {
+    expect(checklistPlacement([item('importStatement', false), item('setBudget', false)])).toBe(
+      'top'
+    );
+    expect(checklistPlacement([item('importStatement', true), item('makeBackup', false)])).toBe(
+      'top'
+    );
+  });
+
+  it('goes back to the last block when only the optional budget step is left', () => {
+    expect(checklistPlacement([item('importStatement', true), item('setBudget', false)])).toBe(
+      'bottom'
+    );
+  });
+
+  it('has no say for an empty list', () => {
+    expect(checklistPlacement([])).toBe('bottom');
   });
 });

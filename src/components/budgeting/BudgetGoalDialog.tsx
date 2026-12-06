@@ -171,6 +171,14 @@ export function BudgetGoalDialog({
   }, [open]);
 
   const [periodShown, setPeriodShown] = useState(false);
+  // The fold button replaces itself with the fields: focus moves to the first one after a click
+  const periodFieldsRef = useRef<HTMLDivElement>(null);
+  const focusPeriod = useRef(false);
+  useEffect(() => {
+    if (!periodShown || !focusPeriod.current) return;
+    focusPeriod.current = false;
+    periodFieldsRef.current?.querySelector('input')?.focus();
+  }, [periodShown]);
   const prefilledRef = useRef(false);
 
   // Reset for each opening: the limit in effect in the edited month (its
@@ -430,7 +438,7 @@ export function BudgetGoalDialog({
             form.formState.errors.effectiveMonth ||
             form.formState.errors.effectiveUntil ? (
               <>
-                <div className="grid grid-cols-2 gap-3">
+                <div ref={periodFieldsRef} className="grid grid-cols-2 gap-3">
                   <FormField
                     control={form.control}
                     name="effectiveMonth"
@@ -476,7 +484,10 @@ export function BudgetGoalDialog({
             ) : (
               <button
                 type="button"
-                onClick={() => setPeriodShown(true)}
+                onClick={() => {
+                  focusPeriod.current = true;
+                  setPeriodShown(true);
+                }}
                 className="text-micro font-650 text-ink-2 underline-offset-[3px] hover:text-ink hover:underline focus-visible:outline-none focus-visible:underline"
               >
                 {t('dialog.refinePeriod')}

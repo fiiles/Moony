@@ -249,7 +249,7 @@ export default function BankAccounts() {
                   {accounts.map((a) => (
                     <DropdownMenuItem
                       key={a.id}
-                      onSelect={() => setLocation(`/bank-accounts/${a.id}?import=1`)}
+                      onSelect={() => setLocation(accountImportHref(a.id))}
                     >
                       <Landmark />
                       {a.name}
@@ -541,9 +541,7 @@ export default function BankAccounts() {
                                   {t('actions.recordBalance')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
-                                  onSelect={() =>
-                                    setLocation(`/bank-accounts/${account.id}?import=1`)
-                                  }
+                                  onSelect={() => setLocation(accountImportHref(account.id))}
                                 >
                                   <Upload />
                                   {t('statementImport.button')}

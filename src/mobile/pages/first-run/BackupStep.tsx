@@ -17,9 +17,10 @@ import { phoneCopyKey } from '@/mobile/lib/platform-copy';
  *
  * With sync built in it is "Ochraňte svá data" and sync comes first (owner, 2026-11-17): the
  * primary "Nastavit synchronizaci" ends the run and opens Nastavení → Synchronizace. Sync needs a
- * server most people do not have yet, so the backup follows as the alternative (where this phone
- * can make one) and a quiet "Teď ne" ends the run in one tap; the Přehled's getting-started card
- * asks again later.
+ * server most people do not have yet, so "Uložit zálohu" follows as a button beside it (where this
+ * phone can make one; a saved backup ends the run) and a quiet "Teď ne" ends the run in one tap;
+ * the Přehled's getting-started card asks again later. While a backup exports every way out is
+ * disabled, so the run cannot finish twice.
  */
 export function BackupStep({ flow }: { flow: FirstRunFlow }) {
   const { t } = useTranslation('mobile');
@@ -56,7 +57,7 @@ export function BackupStep({ flow }: { flow: FirstRunFlow }) {
       <Button
         className={primaryButton}
         loading={finishing}
-        disabled={finishing}
+        disabled={finishing || busy !== null}
         onClick={() => void flow.finish('sync')}
         data-testid="first-run-set-up-sync"
       >
@@ -78,7 +79,7 @@ export function BackupStep({ flow }: { flow: FirstRunFlow }) {
       <button
         type="button"
         className={cn(textLink, 'mt-3')}
-        disabled={finishing}
+        disabled={finishing || busy !== null}
         onClick={() => void flow.finish()}
         data-testid="first-run-not-now"
       >

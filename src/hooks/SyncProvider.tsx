@@ -191,6 +191,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       }
       // Not a useMutation, so the MutationCache refresh does not cover MCP writes.
       queryClient.invalidateQueries({ queryKey: ['milestones'] });
+      queryClient.invalidateQueries({ queryKey: ['onboarding-progress'] });
 
       // Financial bookkeeping is durable backend work. Events only refresh views,
       // including when no renderer was mounted at the moment of the import.

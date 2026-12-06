@@ -37,3 +37,12 @@ export function phoneGettingStartedItems(
     (item) => canBackup || item.key !== 'makeBackup'
   );
 }
+
+/**
+ * Where the Začínáme card sits on Přehled (controller's ruling on spec open point 6): the first
+ * block while a core step is open; when only the optional budget step is left it goes back to the
+ * last block, where it was before the first-day work.
+ */
+export function checklistPlacement(items: GettingStartedItem[]): 'top' | 'bottom' {
+  return items.some((item) => !item.done && !item.optional) ? 'top' : 'bottom';
+}

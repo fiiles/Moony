@@ -119,6 +119,7 @@ export function GettingStartedCard({ className }: { className?: string }) {
                   >
                     {t(`gettingStarted.${item.key}`)}
                   </span>
+                  {item.done && <span className="sr-only">{t('gettingStarted.done')}</span>}
                   {item.optional && !item.done && (
                     <Badge variant="outline">{t('gettingStarted.optional')}</Badge>
                   )}

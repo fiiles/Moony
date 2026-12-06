@@ -46,7 +46,8 @@ import { InstrumentChip } from '@/mobile/components/wealth/InstrumentChip';
 import { exactMoneyOptions, SIGNED_WHOLE, WHOLE } from '@/mobile/lib/money-rule';
 import { movePath } from '@/mobile/lib/move-path';
 import { LockButton } from '@/mobile/shell/LockButton';
-import { addAccountPath } from '@/mobile/lib/getting-started';
+import { addAccountThenImportPath, checklistPlacement } from '@/mobile/lib/getting-started';
+import { usePhoneChecklist } from '@/mobile/hooks/use-checklist';
 import { routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
 import { isCompactAmount, statMoneyOptions } from '@/mobile/lib/stat-money';
@@ -79,6 +80,8 @@ export default function Overview() {
   });
   const overview = useNetWorthOverview(period);
   const { reportCurrency, display, unknown, hasHistory, shortHistoryBase } = overview;
+  const { items: checklist } = usePhoneChecklist();
+  const checklistAtTop = checklist !== null && checklistPlacement(checklist) === 'top';
   const jumpTip = useNetWorthJumpTip(reportCurrency, moneyText);
   // The hero has loaded and the profile holds something: the sections under Údržba show
   const showContent =
@@ -170,8 +173,9 @@ export default function Overview() {
       }
     >
       {isDemo && <DemoCard />}
-      {/* Začínáme is the first block (spec 2026-12-06 B1); it hides itself when done or hidden */}
-      {!isDemo && <GettingStartedCard />}
+      {/* Začínáme is the first block while a core step is open (spec 2026-12-06 B1, open point 6);
+          with only the optional budget step left it goes back to the last block, below */}
+      {!isDemo && checklistAtTop && <GettingStartedCard />}
       {overview.isCheckingPortfolio ? (
         <OverviewSkeleton />
       ) : overview.metricsError ? (
@@ -255,6 +259,9 @@ export default function Overview() {
         </>
       )}
       {(showContent || overview.isCheckingPortfolio) && <RecentMovesSection />}
+      {!isDemo && !checklistAtTop && !overview.isCheckingPortfolio && !overview.metricsError && (
+        <GettingStartedCard />
+      )}
     </Screen>
   );
 }
@@ -433,7 +440,7 @@ function EmptyOverview() {
         action={
           <Button
             className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
-            onClick={() => setLocation(addAccountPath)}
+            onClick={() => setLocation(addAccountThenImportPath)}
           >
             <Landmark aria-hidden />
             {t('empty.addAccount')}

@@ -122,6 +122,9 @@ function LimitSheet({
   // Until the person types, a new limit follows the chosen category's suggested amount
   const [amountTyped, setAmountTyped] = useState(false);
   // The period starts folded under "Upřesnit období" when it says nothing the person must read
+  // The fold button replaces itself with the fields: focus moves to the first one after a click
+  const periodFieldsRef = useRef<HTMLDivElement>(null);
+  const focusPeriod = useRef(false);
   const [periodShown, setPeriodShown] = useState(() => {
     const defaults = limitDefaults(goal, mode.effectiveMonth, nowMonth, locale);
     return !foldedPeriod(defaults, nowMonth);
@@ -199,6 +202,12 @@ function LimitSheet({
   useEffect(() => {
     if (showCollisions) alertRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [showCollisions]);
+
+  useEffect(() => {
+    if (!periodShown || !focusPeriod.current) return;
+    focusPeriod.current = false;
+    periodFieldsRef.current?.querySelector<HTMLElement>('button, input')?.focus();
+  }, [periodShown]);
 
   // Moving from the list to the form starts at the top of the sheet's body (the form is shorter).
   // `Sheet` wraps its children in the scrolling body `div` (Sheet.tsx), so that is `bodyRef`'s parent.
@@ -373,7 +382,7 @@ function LimitSheet({
             />
             {periodShown || form.errors.from || form.errors.until ? (
               <>
-                <div className="mb-2 grid grid-cols-2 gap-3">
+                <div ref={periodFieldsRef} className="mb-2 grid grid-cols-2 gap-3">
                   <MonthField
                     label={tb('readiness.effectiveMonth')}
                     value={input.from}
@@ -405,7 +414,10 @@ function LimitSheet({
             ) : (
               <button
                 type="button"
-                onClick={() => setPeriodShown(true)}
+                onClick={() => {
+                  focusPeriod.current = true;
+                  setPeriodShown(true);
+                }}
                 className="mb-3 inline-flex min-h-11 items-center px-0.5 text-m-sub font-semibold text-ink-2 active:text-ink"
               >
                 {tb('dialog.refinePeriod')}

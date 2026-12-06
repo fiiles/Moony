@@ -17,6 +17,7 @@ import {
   upcomingDeadlines,
   upkeepShort,
   visibleMilestoneGroups,
+  withoutBalanceUpkeep,
 } from './milestones';
 
 const DAY = 86_400;
@@ -302,5 +303,13 @@ describe('the sync stall reminder', () => {
     expect(visibleMilestoneGroups(false)).toEqual(
       MILESTONE_GROUP_IDS.filter((group) => group !== 'sync')
     );
+  });
+});
+
+describe('withoutBalanceUpkeep', () => {
+  const list = [m({ kind: 'balances_stale' }), m({ kind: 'backup_stale' })];
+  it('drops the stale-balance reminder without "Účty a cashflow", keeps the rest', () => {
+    expect(withoutBalanceUpkeep(list, true)).toEqual(list);
+    expect(withoutBalanceUpkeep(list, false).map((x) => x.kind)).toEqual(['backup_stale']);
   });
 });

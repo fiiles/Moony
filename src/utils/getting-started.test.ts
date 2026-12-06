@@ -191,8 +191,17 @@ describe('readChecklistQuery', () => {
 });
 
 describe('tracksMoney', () => {
-  it('is on for every profile until the bankAccounts preference exists (package D)', () => {
+  it('follows the bankAccounts preference, on when it is missing', () => {
     expect(tracksMoney(undefined)).toBe(true);
     expect(tracksMoney(prefs())).toBe(true);
+    expect(tracksMoney({ ...prefs(), bankAccounts: false })).toBe(false);
+  });
+  it('leaves out the import and the budget without "Účty a cashflow"', () => {
+    const keys = gettingStartedItems(nothingDone, { ...prefs(), bankAccounts: false }).map(
+      (i) => i.key
+    );
+    expect(keys).not.toContain('importStatement');
+    expect(keys).not.toContain('setBudget');
+    expect(keys).toContain('addInvestment');
   });
 });

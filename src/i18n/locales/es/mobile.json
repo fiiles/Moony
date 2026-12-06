@@ -21,7 +21,9 @@
     },
     "emptyDescription": "Añade una cuenta o una inversión y Moony construirá a partir de ella tu resumen, gráficos y tendencias. Todo se queda en este teléfono.",
     "emptyDescriptionSync": "Añade una cuenta o una inversión y Moony construirá a partir de ella tu resumen, gráficos y tendencias.",
-    "ringCenter": "Activos"
+    "ringCenter": "Activos",
+    "emptyDescriptionNoAccounts": "Añade una inversión u otro activo y Moony construirá a partir de ello tu resumen, gráficos y tendencias. Todo se queda en este teléfono.",
+    "emptyDescriptionNoAccountsSync": "Añade una inversión u otro activo y Moony construirá a partir de ello tu resumen, gráficos y tendencias."
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -69,7 +71,12 @@
       "title_other": "Últimos {{count}} meses",
       "max": "máximo {{amount}}"
     },
-    "incomeNote": "Los cobros sin categoría cuentan como ingresos"
+    "incomeNote": "Los cobros sin categoría cuentan como ingresos",
+    "areaOff": {
+      "title": "Cuentas y flujo de caja está desactivado",
+      "description": "Actívalo para ver adónde va el dinero de tus cuentas.",
+      "turnOn": "Activar cuentas y flujo de caja"
+    }
   },
   "upkeep": {
     "title": "Mantenimiento de datos",
@@ -196,7 +203,11 @@
       "showAll_other": "Mostrar todos ({{count}})"
     },
     "cashTrendLabel": "Gráfico del efectivo",
-    "loanPayment": "Cuota del préstamo"
+    "loanPayment": "Cuota del préstamo",
+    "emptyNoAccounts": {
+      "title": "Aún no hay préstamos ni pólizas",
+      "description": "Añádelos con el botón más de arriba."
+    }
   },
   "queue": {
     "source": {
@@ -810,7 +821,7 @@
       "lead": "Elige qué quieres seguir en Moony.",
       "hideOnly": "Las áreas ocultas solo se dejan de mostrar; los datos se conservan.",
       "all": "Todo",
-      "accounts": "Cuentas",
+      "accounts": "Cuentas y flujo de caja",
       "investments": "Inversiones",
       "realEstate": "Inmuebles",
       "liabilities": "Pasivos",

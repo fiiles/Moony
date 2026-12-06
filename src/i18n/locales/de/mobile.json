@@ -21,7 +21,9 @@
     },
     "emptyDescription": "Fügen Sie ein Konto oder eine Geldanlage hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends. Alles bleibt auf diesem Telefon.",
     "emptyDescriptionSync": "Fügen Sie ein Konto oder eine Geldanlage hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends.",
-    "ringCenter": "Aktiva"
+    "ringCenter": "Aktiva",
+    "emptyDescriptionNoAccounts": "Fügen Sie eine Geldanlage oder einen anderen Vermögenswert hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends. Alles bleibt auf diesem Telefon.",
+    "emptyDescriptionNoAccountsSync": "Fügen Sie eine Geldanlage oder einen anderen Vermögenswert hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends."
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -66,7 +68,12 @@
       "title_other": "Letzte {{count}} Monate",
       "max": "höchstens {{amount}}"
     },
-    "incomeNote": "Nicht zugeordnete Zahlungseingänge zählen als Einnahmen"
+    "incomeNote": "Nicht zugeordnete Zahlungseingänge zählen als Einnahmen",
+    "areaOff": {
+      "title": "Konten & Cashflow ist ausgeschaltet",
+      "description": "Schalten Sie es ein, um zu sehen, wohin das Geld auf Ihren Konten fließt.",
+      "turnOn": "Konten & Cashflow einschalten"
+    }
   },
   "upkeep": {
     "title": "Datenpflege",
@@ -180,7 +187,11 @@
       "showAll_other": "Alle {{count}} anzeigen"
     },
     "cashTrendLabel": "Diagramm zum Bargeldverlauf",
-    "loanPayment": "Kreditrate"
+    "loanPayment": "Kreditrate",
+    "emptyNoAccounts": {
+      "title": "Noch keine Kredite oder Policen",
+      "description": "Fügen Sie sie mit der Plus-Taste oben hinzu."
+    }
   },
   "queue": {
     "source": {
@@ -771,7 +782,7 @@
       "lead": "Wählen Sie, was Sie in Moony verfolgen möchten.",
       "hideOnly": "Ausgeblendete Bereiche werden nur nicht angezeigt, die Daten bleiben erhalten.",
       "all": "Alles",
-      "accounts": "Konten",
+      "accounts": "Konten & Cashflow",
       "investments": "Anlagen",
       "realEstate": "Immobilien",
       "liabilities": "Verbindlichkeiten",

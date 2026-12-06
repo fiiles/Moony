@@ -21,7 +21,9 @@
     },
     "emptyDescription": "添加账户或投资后，Moony 会据此生成您的概览、图表和趋势。所有内容都保存在这部手机上。",
     "emptyDescriptionSync": "添加账户或投资后，Moony 会据此生成您的概览、图表和趋势。",
-    "ringCenter": "总资产"
+    "ringCenter": "总资产",
+    "emptyDescriptionNoAccounts": "添加投资或其他资产后，Moony 会据此生成您的概览、图表和趋势。所有内容都保存在这部手机上。",
+    "emptyDescriptionNoAccountsSync": "添加投资或其他资产后，Moony 会据此生成您的概览、图表和趋势。"
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -63,7 +65,12 @@
       "title_other": "过去 {{count}} 个月",
       "max": "最高 {{amount}}"
     },
-    "incomeNote": "未分类的入账计为收入"
+    "incomeNote": "未分类的入账计为收入",
+    "areaOff": {
+      "title": "账户与现金流已关闭",
+      "description": "开启后即可查看账户里的钱用在了哪里。",
+      "turnOn": "开启账户与现金流"
+    }
   },
   "upkeep": {
     "title": "数据维护",
@@ -164,7 +171,11 @@
       "showAll_other": "显示全部 {{count}} 笔"
     },
     "cashTrendLabel": "现金走势图",
-    "loanPayment": "贷款还款"
+    "loanPayment": "贷款还款",
+    "emptyNoAccounts": {
+      "title": "还没有贷款或保单",
+      "description": "请用顶部的加号按钮添加。"
+    }
   },
   "queue": {
     "source": {
@@ -732,7 +743,7 @@
       "lead": "选择要在 Moony 中跟踪的内容。",
       "hideOnly": "隐藏的领域只是不再显示,数据仍会保留。",
       "all": "全部",
-      "accounts": "账户",
+      "accounts": "账户与现金流",
       "investments": "投资",
       "realEstate": "房产",
       "liabilities": "负债",

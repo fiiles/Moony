@@ -80,7 +80,9 @@
     "descriptionSync": "Přidejte účet nebo investici a Moony z nich sestaví přehled, grafy a vývoj.",
     "addAccount": "Přidat bankovní účet a naimportovat výpis",
     "addInvestment": "Přidat investici",
-    "setBudget": "Nastavit rozpočet"
+    "setBudget": "Nastavit rozpočet",
+    "descriptionNoAccounts": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj. Všechna data zůstávají v tomto počítači.",
+    "descriptionNoAccountsSync": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj."
   },
   "gettingStarted": {
     "title": "Začínáme",

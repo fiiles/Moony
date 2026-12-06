@@ -80,7 +80,9 @@
     "descriptionSync": "Lägg till ett konto eller en investering så bygger Moony din översikt, dina diagram och trender utifrån det.",
     "addAccount": "Lägg till ett bankkonto och importera ett kontoutdrag",
     "addInvestment": "Lägg till en investering",
-    "setBudget": "Sätt en budget"
+    "setBudget": "Sätt en budget",
+    "descriptionNoAccounts": "Lägg till en investering eller en annan tillgång så bygger Moony din översikt, dina diagram och trender utifrån det. Allt stannar på den här datorn.",
+    "descriptionNoAccountsSync": "Lägg till en investering eller en annan tillgång så bygger Moony din översikt, dina diagram och trender utifrån det."
   },
   "gettingStarted": {
     "title": "Kom igång",

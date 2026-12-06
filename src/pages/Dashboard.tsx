@@ -19,6 +19,7 @@ import { useNetWorthJumpTip } from '@/hooks/use-net-worth-jump-tip';
 import { useRecentMoves } from '@/hooks/use-recent-moves';
 import type { JumpEvent } from '@/utils/net-worth-jumps';
 import { syncIsOn } from '@/utils/safe-copy';
+import { areasFromPreferences } from '@/utils/tracked-areas';
 import {
   ADD_ACCOUNT_THEN_IMPORT_HREF,
   SET_LIMIT_HREF,
@@ -56,6 +57,8 @@ export default function Dashboard() {
   const { user } = useAuth();
   const fmt = useFormat();
   const { accounts } = useBankAccounts();
+  // "Účty a cashflow" switched off: no "Volné prostředky" tile, the other two share the row
+  const showFreeCash = areasFromPreferences(user?.menuPreferences).accounts;
   const [selectedPeriod, setSelectedPeriod] = useChartRange('overview');
 
   const greeting = useGreeting();
@@ -175,10 +178,10 @@ export default function Dashboard() {
           <div className="skeleton mt-3 h-3 w-48" />
           <div className="skeleton mt-6 h-[220px] w-full" />
         </Card>
-        <Stats columns={3} className="mt-[15px]">
+        <Stats columns={showFreeCash ? 3 : 2} className="mt-[15px]">
           <StatSkeleton />
           <StatSkeleton />
-          <StatSkeleton />
+          {showFreeCash && <StatSkeleton />}
         </Stats>
       </>
     );
@@ -195,7 +198,15 @@ export default function Dashboard() {
         <EmptyState
           icon={<Wallet />}
           title={t('empty.title')}
-          description={syncOn ? t('empty.descriptionSync') : t('empty.description')}
+          description={
+            money
+              ? syncOn
+                ? t('empty.descriptionSync')
+                : t('empty.description')
+              : syncOn
+                ? t('empty.descriptionNoAccountsSync')
+                : t('empty.descriptionNoAccounts')
+          }
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               {money && (
@@ -293,7 +304,7 @@ export default function Dashboard() {
         />
       </HeroCard>
 
-      <Stats columns={3} className="mt-[15px]">
+      <Stats columns={showFreeCash ? 3 : 2} className="mt-[15px]">
         <Stat
           label={t('stats.totalAssets')}
           aside={<SeriesDot className="bg-s1" />}
@@ -320,12 +331,14 @@ export default function Dashboard() {
                   : `${signedMoney(liabilitiesDelta)} ${changeLabel}`
           }
         />
-        <Stat
-          label={t('stats.freeCash')}
-          aside={<SeriesDot className="bg-s4" />}
-          value={money(display.savings)}
-          note={t('stats.freeCashNote')}
-        />
+        {showFreeCash && (
+          <Stat
+            label={t('stats.freeCash')}
+            aside={<SeriesDot className="bg-s4" />}
+            value={money(display.savings)}
+            note={t('stats.freeCashNote')}
+          />
+        )}
       </Stats>
 
       <UpcomingCard />

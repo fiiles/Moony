@@ -21,7 +21,9 @@
     },
     "emptyDescription": "Lägg till ett konto eller en investering så bygger Moony din översikt, dina diagram och trender utifrån det. Allt stannar på den här telefonen.",
     "emptyDescriptionSync": "Lägg till ett konto eller en investering så bygger Moony din översikt, dina diagram och trender utifrån det.",
-    "ringCenter": "Tillgångar"
+    "ringCenter": "Tillgångar",
+    "emptyDescriptionNoAccounts": "Lägg till en investering eller en annan tillgång så bygger Moony din översikt, dina diagram och trender utifrån det. Allt stannar på den här telefonen.",
+    "emptyDescriptionNoAccountsSync": "Lägg till en investering eller en annan tillgång så bygger Moony din översikt, dina diagram och trender utifrån det."
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -66,7 +68,12 @@
       "title_other": "Senaste {{count}} månaderna",
       "max": "högst {{amount}}"
     },
-    "incomeNote": "Inbetalningar utan kategori räknas som inkomst"
+    "incomeNote": "Inbetalningar utan kategori räknas som inkomst",
+    "areaOff": {
+      "title": "Konton och kassaflöde är avstängt",
+      "description": "Slå på det för att se vart pengarna på dina konton går.",
+      "turnOn": "Slå på konton och kassaflöde"
+    }
   },
   "upkeep": {
     "title": "Dataunderhåll",
@@ -180,7 +187,11 @@
       "showAll_other": "Visa alla {{count}}"
     },
     "cashTrendLabel": "Diagram över kontanter",
-    "loanPayment": "Låneavbetalning"
+    "loanPayment": "Låneavbetalning",
+    "emptyNoAccounts": {
+      "title": "Inga lån eller försäkringar ännu",
+      "description": "Lägg till dem med plusknappen högst upp."
+    }
   },
   "queue": {
     "source": {
@@ -771,7 +782,7 @@
       "lead": "Välj vad du vill följa i Moony.",
       "hideOnly": "Dolda områden visas bara inte; data finns kvar.",
       "all": "Allt",
-      "accounts": "Konton",
+      "accounts": "Konton och kassaflöde",
       "investments": "Investeringar",
       "realEstate": "Fastigheter",
       "liabilities": "Skulder",

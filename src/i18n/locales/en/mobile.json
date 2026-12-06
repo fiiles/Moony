@@ -21,7 +21,9 @@
     },
     "emptyDescription": "Add an account or an investment and Moony builds your overview, charts and trends from it. Everything stays on this phone.",
     "emptyDescriptionSync": "Add an account or an investment and Moony builds your overview, charts and trends from it.",
-    "ringCenter": "Assets"
+    "ringCenter": "Assets",
+    "emptyDescriptionNoAccounts": "Add an investment or another asset and Moony builds your overview, charts and trends from it. Everything stays on this phone.",
+    "emptyDescriptionNoAccountsSync": "Add an investment or another asset and Moony builds your overview, charts and trends from it."
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -66,7 +68,12 @@
       "title_other": "Last {{count}} months",
       "max": "highest {{amount}}"
     },
-    "incomeNote": "Uncategorized incoming payments count as income"
+    "incomeNote": "Uncategorized incoming payments count as income",
+    "areaOff": {
+      "title": "Accounts & cashflow is off",
+      "description": "Turn it on to see where the money in your accounts goes.",
+      "turnOn": "Turn on accounts & cashflow"
+    }
   },
   "upkeep": {
     "title": "Data upkeep",
@@ -180,7 +187,11 @@
       "showAll_other": "Show all {{count}}"
     },
     "cashTrendLabel": "Cash trend chart",
-    "loanPayment": "Loan payment"
+    "loanPayment": "Loan payment",
+    "emptyNoAccounts": {
+      "title": "No loans or policies yet",
+      "description": "Add one with the plus button at the top."
+    }
   },
   "queue": {
     "source": {
@@ -771,7 +782,7 @@
       "lead": "Choose what you want to track in Moony.",
       "hideOnly": "Hidden areas are only not shown; the data stays.",
       "all": "All",
-      "accounts": "Accounts",
+      "accounts": "Accounts & cashflow",
       "investments": "Investments",
       "realEstate": "Real estate",
       "liabilities": "Liabilities",

@@ -21,7 +21,9 @@
     },
     "emptyDescription": "口座または投資を追加すると、Moony が概要、グラフ、推移を作成します。すべてのデータはこのスマートフォン内に保存されます。",
     "emptyDescriptionSync": "口座または投資を追加すると、Moony が概要、グラフ、推移を作成します。",
-    "ringCenter": "総資産"
+    "ringCenter": "総資産",
+    "emptyDescriptionNoAccounts": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。すべてのデータはこのスマートフォン内に保存されます。",
+    "emptyDescriptionNoAccountsSync": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。"
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -63,7 +65,12 @@
       "title_other": "過去{{count}}か月",
       "max": "最大 {{amount}}"
     },
-    "incomeNote": "未分類の入金は収入として数えます"
+    "incomeNote": "未分類の入金は収入として数えます",
+    "areaOff": {
+      "title": "口座とキャッシュフローはオフです",
+      "description": "オンにすると、口座のお金がどこへ使われているかが分かります。",
+      "turnOn": "口座とキャッシュフローをオンにする"
+    }
   },
   "upkeep": {
     "title": "データの更新",
@@ -164,7 +171,11 @@
       "showAll_other": "{{count}}件をすべて表示"
     },
     "cashTrendLabel": "現金の推移グラフ",
-    "loanPayment": "ローン返済"
+    "loanPayment": "ローン返済",
+    "emptyNoAccounts": {
+      "title": "ローンも保険もまだありません",
+      "description": "上部のプラスボタンから追加してください。"
+    }
   },
   "queue": {
     "source": {
@@ -732,7 +743,7 @@
       "lead": "Moonyで追跡したい項目を選びます。",
       "hideOnly": "非表示にした項目は表示されないだけで、データは残ります。",
       "all": "すべて",
-      "accounts": "口座",
+      "accounts": "口座とキャッシュフロー",
       "investments": "投資",
       "realEstate": "不動産",
       "liabilities": "負債",

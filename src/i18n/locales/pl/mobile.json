@@ -21,7 +21,9 @@
     },
     "emptyDescription": "Dodaj konto lub inwestycję, a Moony zbuduje z nich twój przegląd, wykresy i trendy. Wszystko zostaje na tym telefonie.",
     "emptyDescriptionSync": "Dodaj konto lub inwestycję, a Moony zbuduje z nich twój przegląd, wykresy i trendy.",
-    "ringCenter": "Aktywa"
+    "ringCenter": "Aktywa",
+    "emptyDescriptionNoAccounts": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy. Wszystko zostaje na tym telefonie.",
+    "emptyDescriptionNoAccountsSync": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy."
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -72,7 +74,12 @@
       "title_other": "Ostatnie {{count}} miesiąca",
       "max": "najwięcej {{amount}}"
     },
-    "incomeNote": "Wpływy bez kategorii liczą się jako przychód"
+    "incomeNote": "Wpływy bez kategorii liczą się jako przychód",
+    "areaOff": {
+      "title": "Konta i przepływy pieniężne są wyłączone",
+      "description": "Włącz je, aby zobaczyć, dokąd trafiają pieniądze z twoich kont.",
+      "turnOn": "Włącz konta i przepływy pieniężne"
+    }
   },
   "upkeep": {
     "title": "Aktualizacja danych",
@@ -212,7 +219,11 @@
       "showAll_other": "Pokaż wszystkie {{count}}"
     },
     "cashTrendLabel": "Wykres gotówki",
-    "loanPayment": "Rata kredytu"
+    "loanPayment": "Rata kredytu",
+    "emptyNoAccounts": {
+      "title": "Jeszcze nie ma kredytów ani polis",
+      "description": "Dodaj je przyciskiem plus u góry."
+    }
   },
   "queue": {
     "source": {
@@ -849,7 +860,7 @@
       "lead": "Wybierz, co chcesz śledzić w Moony.",
       "hideOnly": "Ukryte obszary są tylko niewyświetlane; dane zostają.",
       "all": "Wszystko",
-      "accounts": "Konta",
+      "accounts": "Konta i przepływy pieniężne",
       "investments": "Inwestycje",
       "realEstate": "Nieruchomości",
       "liabilities": "Zobowiązania",

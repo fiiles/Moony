@@ -91,6 +91,11 @@ export interface UpkeepInput {
    * backup (owner, 2026-11-17). `syncOn` wins. Default false.
    */
   offerSync?: boolean;
+  /**
+   * "Účty a cashflow" is on (`tracksMoney`). Off, there is no row about accounts: no stale
+   * balances, uncategorized payments or statements. Default true.
+   */
+  tracksMoney?: boolean;
 }
 
 /** A closed account no longer asks for anything (as in the backend's milestones). */
@@ -120,7 +125,8 @@ function balanceDay(account: UpkeepAccount): number {
  */
 export function buildUpkeepRows(input: UpkeepInput): UpkeepRow[] {
   const { todayDay, milestones, accounts, lastImportByAccount, syncOn = false } = input;
-  const open = accounts.filter((account) => !isClosed(account, todayDay));
+  // Without "Účty a cashflow" nothing is asked of the accounts (their data stays untouched)
+  const open = input.tracksMoney === false ? [] : accounts.filter((a) => !isClosed(a, todayDay));
   const rows: UpkeepRow[] = [];
 
   const balances = milestones.find((m) => m.kind === 'balances_stale');
@@ -143,7 +149,7 @@ export function buildUpkeepRows(input: UpkeepInput): UpkeepRow[] {
     }
   }
 
-  if (input.uncategorized > 0) {
+  if (input.uncategorized > 0 && input.tracksMoney !== false) {
     rows.push({
       id: 'uncategorized',
       kind: 'uncategorized',

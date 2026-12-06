@@ -21,7 +21,9 @@
     },
     "emptyDescription": "Aggiungi un conto o un investimento e Moony costruisce da lì panoramica, grafici e andamenti. Tutto resta su questo telefono.",
     "emptyDescriptionSync": "Aggiungi un conto o un investimento e Moony costruisce da lì panoramica, grafici e andamenti.",
-    "ringCenter": "Attività"
+    "ringCenter": "Attività",
+    "emptyDescriptionNoAccounts": "Aggiungi un investimento o un altro bene e Moony costruisce da lì panoramica, grafici e andamenti. Tutto resta su questo telefono.",
+    "emptyDescriptionNoAccountsSync": "Aggiungi un investimento o un altro bene e Moony costruisce da lì panoramica, grafici e andamenti."
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -69,7 +71,12 @@
       "title_other": "Ultimi {{count}} mesi",
       "max": "massimo {{amount}}"
     },
-    "incomeNote": "Gli accrediti senza categoria contano come entrate"
+    "incomeNote": "Gli accrediti senza categoria contano come entrate",
+    "areaOff": {
+      "title": "Conti e flusso di cassa è disattivato",
+      "description": "Attivalo per vedere dove va il denaro dei tuoi conti.",
+      "turnOn": "Attiva conti e flusso di cassa"
+    }
   },
   "upkeep": {
     "title": "Aggiornamento dati",
@@ -196,7 +203,11 @@
       "showAll_other": "Mostra tutti ({{count}})"
     },
     "cashTrendLabel": "Grafico della liquidità",
-    "loanPayment": "Rata del prestito"
+    "loanPayment": "Rata del prestito",
+    "emptyNoAccounts": {
+      "title": "Ancora nessun prestito o polizza",
+      "description": "Aggiungili con il pulsante più in alto."
+    }
   },
   "queue": {
     "source": {
@@ -810,7 +821,7 @@
       "lead": "Scegli cosa vuoi seguire in Moony.",
       "hideOnly": "Le aree nascoste vengono solo nascoste, i dati restano.",
       "all": "Tutto",
-      "accounts": "Conti",
+      "accounts": "Conti e flusso di cassa",
       "investments": "Investimenti",
       "realEstate": "Immobili",
       "liabilities": "Passività",

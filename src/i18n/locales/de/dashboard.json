@@ -80,7 +80,9 @@
     "descriptionSync": "Fügen Sie ein Konto oder eine Geldanlage hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends.",
     "addAccount": "Bankkonto hinzufügen und Kontoauszug importieren",
     "addInvestment": "Geldanlage hinzufügen",
-    "setBudget": "Budget festlegen"
+    "setBudget": "Budget festlegen",
+    "descriptionNoAccounts": "Fügen Sie eine Geldanlage oder einen anderen Vermögenswert hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends. Alles bleibt auf diesem Computer.",
+    "descriptionNoAccountsSync": "Fügen Sie eine Geldanlage oder einen anderen Vermögenswert hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends."
   },
   "gettingStarted": {
     "title": "Erste Schritte",

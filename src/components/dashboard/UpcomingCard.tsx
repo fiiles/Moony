@@ -4,9 +4,11 @@ import { Wrench } from 'lucide-react';
 import { SectionHead } from '@/components/shell/PageHead';
 import { Card, CardContent } from '@/components/ui/card';
 import { AgendaRow, UpkeepRow } from '@/components/milestones/MilestoneRows';
+import { useAuth } from '@/hooks/use-auth';
 import { useMilestones } from '@/hooks/use-milestones';
+import { tracksMoney } from '@/utils/getting-started';
 import { utcDayFloor } from '@/utils/chart-axis';
-import { columns, splitMilestones, upkeepShort } from '@/utils/milestones';
+import { columns, splitMilestones, upkeepShort, withoutBalanceUpkeep } from '@/utils/milestones';
 
 /** Agenda rows shown before "Zobrazit vše" (three per column). */
 const COLLAPSED_ROWS = 6;
@@ -17,7 +19,9 @@ const COLLAPSED_ROWS = 6;
  */
 export function UpcomingCard() {
   const { t } = useTranslation('milestones');
-  const { data: milestones = [] } = useMilestones();
+  const { user } = useAuth();
+  const { data: all = [] } = useMilestones();
+  const milestones = withoutBalanceUpkeep(all, tracksMoney(user?.menuPreferences));
   const [expanded, setExpanded] = useState(false);
   const [upkeepOpen, setUpkeepOpen] = useState(false);
 

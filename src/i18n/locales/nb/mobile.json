@@ -21,7 +21,9 @@
     },
     "emptyDescription": "Legg til en konto eller en investering, så bygger Moony oversikten, diagrammene og utviklingen din ut fra dem. Alt blir på denne telefonen.",
     "emptyDescriptionSync": "Legg til en konto eller en investering, så bygger Moony oversikten, diagrammene og utviklingen din ut fra dem.",
-    "ringCenter": "Eiendeler"
+    "ringCenter": "Eiendeler",
+    "emptyDescriptionNoAccounts": "Legg til en investering eller en annen eiendel, så bygger Moony oversikten, diagrammene og utviklingen din ut fra den. Alt blir på denne telefonen.",
+    "emptyDescriptionNoAccountsSync": "Legg til en investering eller en annen eiendel, så bygger Moony oversikten, diagrammene og utviklingen din ut fra den."
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -66,7 +68,12 @@
       "title_other": "Siste {{count}} måneder",
       "max": "høyest {{amount}}"
     },
-    "incomeNote": "Innbetalinger uten kategori regnes som inntekt"
+    "incomeNote": "Innbetalinger uten kategori regnes som inntekt",
+    "areaOff": {
+      "title": "Kontoer og kontantstrøm er slått av",
+      "description": "Slå det på for å se hvor pengene på kontoene dine går.",
+      "turnOn": "Slå på kontoer og kontantstrøm"
+    }
   },
   "upkeep": {
     "title": "Datavedlikehold",
@@ -180,7 +187,11 @@
       "showAll_other": "Vis alle {{count}}"
     },
     "cashTrendLabel": "Diagram over kontanter",
-    "loanPayment": "Låneavdrag"
+    "loanPayment": "Låneavdrag",
+    "emptyNoAccounts": {
+      "title": "Ingen lån eller forsikringer ennå",
+      "description": "Legg dem til med plussknappen øverst."
+    }
   },
   "queue": {
     "source": {
@@ -771,7 +782,7 @@
       "lead": "Velg hva du vil følge i Moony.",
       "hideOnly": "Skjulte områder vises bare ikke; dataene blir værende.",
       "all": "Alt",
-      "accounts": "Kontoer",
+      "accounts": "Kontoer og kontantstrøm",
       "investments": "Investeringer",
       "realEstate": "Eiendom",
       "liabilities": "Forpliktelser",

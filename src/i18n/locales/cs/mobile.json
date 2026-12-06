@@ -21,7 +21,9 @@
     },
     "emptyDescription": "Přidejte účet nebo investici a Moony z nich sestaví přehled, grafy a vývoj. Všechna data zůstávají v tomto telefonu.",
     "emptyDescriptionSync": "Přidejte účet nebo investici a Moony z nich sestaví přehled, grafy a vývoj.",
-    "ringCenter": "Aktiva"
+    "ringCenter": "Aktiva",
+    "emptyDescriptionNoAccounts": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj. Všechna data zůstávají v tomto telefonu.",
+    "emptyDescriptionNoAccountsSync": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj."
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -69,7 +71,12 @@
       "title_other": "Posledních {{count}} měsíců",
       "max": "nejvíc {{amount}}"
     },
-    "incomeNote": "Nezařazené příchozí platby se počítají jako příjem"
+    "incomeNote": "Nezařazené příchozí platby se počítají jako příjem",
+    "areaOff": {
+      "title": "Účty a cashflow jsou vypnuté",
+      "description": "Zapněte je a uvidíte, kam jdou peníze z vašich účtů.",
+      "turnOn": "Zapnout účty a cashflow"
+    }
   },
   "upkeep": {
     "title": "Údržba",
@@ -196,7 +203,11 @@
       "showAll_other": "Zobrazit všech {{count}}"
     },
     "cashTrendLabel": "Graf vývoje hotovosti",
-    "loanPayment": "Splátka úvěru"
+    "loanPayment": "Splátka úvěru",
+    "emptyNoAccounts": {
+      "title": "Zatím žádné úvěry ani pojistky",
+      "description": "Přidejte je tlačítkem plus nahoře."
+    }
   },
   "queue": {
     "source": {
@@ -811,7 +822,7 @@
       "lead": "Vyberte, co chcete v Moony sledovat.",
       "hideOnly": "Skryté oblasti se jen nezobrazují, data zůstávají.",
       "all": "Vše",
-      "accounts": "Účty",
+      "accounts": "Účty a cashflow",
       "investments": "Investice",
       "realEstate": "Nemovitosti",
       "liabilities": "Závazky",

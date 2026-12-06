@@ -77,6 +77,7 @@ import { shortDayOptions } from '@/mobile/lib/format-day';
 import { opensAddAccount } from '@/mobile/lib/getting-started';
 import { readChecklistQuery } from '@/utils/getting-started';
 import { effectiveType, policyTypes } from '@/mobile/lib/upcoming-premiums';
+import { areasFromPreferences } from '@/utils/tracked-areas';
 import { NavIconButton } from '@/mobile/shell/NavBar';
 import { accountPath, loanPath, policyPath, routes } from '@/mobile/shell/routes';
 import { LockButton } from '@/mobile/shell/LockButton';
@@ -135,16 +136,20 @@ export default function Finance() {
   const { user } = useAuth();
   const showLoans = user?.menuPreferences?.loans ?? true;
   const showInsurance = user?.menuPreferences?.insurance ?? true;
+  // "Účty a cashflow" switched off: no accounts, their hero or their payments here (the data stays)
+  const showAccounts = areasFromPreferences(user?.menuPreferences).accounts;
   const { accounts, totals, loans, insurance, mainCurrency, fxReady, isLoading } = finance;
   // Nothing to show is a failed load, not an empty Finance: every section shown failed to load
   // (audit C6). A part that failed beside what could be read is said above it.
   const { failed } = finance;
   const blocked =
-    failed.accounts && (!showLoans || failed.loans) && (!showInsurance || failed.insurance);
+    (!showAccounts || failed.accounts) &&
+    (!showLoans || failed.loans) &&
+    (!showInsurance || failed.insurance);
   // A shown part that failed beside what could be read (a hidden section does not count)
   const partError =
     !blocked &&
-    (failed.accounts ||
+    ((showAccounts && failed.accounts) ||
       (showLoans && failed.loans) ||
       (showInsurance && failed.insurance) ||
       failed.queue);
@@ -215,15 +220,15 @@ export default function Finance() {
   // Currencies the totals, the section heads or the history leave out for want of a rate
   const missing = [
     ...new Set([
-      ...totals.missing,
+      ...(showAccounts ? totals.missing : []),
       ...(showLoans ? loans.metrics.missing : []),
       ...(showInsurance ? insurance.metrics.missing : []),
-      ...trend.missing,
+      ...(showAccounts ? trend.missing : []),
     ]),
   ];
 
   const subtitle = [
-    accounts.length > 0 && t('finance.accounts', { count: accounts.length }),
+    showAccounts && accounts.length > 0 && t('finance.accounts', { count: accounts.length }),
     loanRows.length > 0 && t('finance.loans', { count: loanRows.length }),
     policyRows.length > 0 && t('finance.policies', { count: policyRows.length }),
   ]
@@ -247,9 +252,10 @@ export default function Finance() {
     !isLoading &&
     !blocked &&
     !partError &&
-    accounts.length === 0 &&
+    (!showAccounts || accounts.length === 0) &&
     (!showLoans || loans.rows.length === 0) &&
     (!showInsurance || insurance.rows.length === 0);
+  const canAdd = showAccounts || showLoans || showInsurance;
   const close = () => {
     setAddKind(null);
     setThenImport(false);
@@ -264,28 +270,32 @@ export default function Finance() {
       subtitle={subtitle}
       trailing={
         <>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <NavIconButton aria-label={t('finance.add.title')}>
-                <Plus strokeWidth={1.75} aria-hidden />
-              </NavIconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-[200px]">
-              <RowMenuItem onSelect={() => setAddKind('account')}>
-                {t('finance.add.account')}
-              </RowMenuItem>
-              {showLoans && (
-                <RowMenuItem onSelect={() => setAddKind('loan')}>
-                  {t('finance.add.loan')}
-                </RowMenuItem>
-              )}
-              {showInsurance && (
-                <RowMenuItem onSelect={() => setAddKind('policy')}>
-                  {t('finance.add.policy')}
-                </RowMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {canAdd && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <NavIconButton aria-label={t('finance.add.title')}>
+                  <Plus strokeWidth={1.75} aria-hidden />
+                </NavIconButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[200px]">
+                {showAccounts && (
+                  <RowMenuItem onSelect={() => setAddKind('account')}>
+                    {t('finance.add.account')}
+                  </RowMenuItem>
+                )}
+                {showLoans && (
+                  <RowMenuItem onSelect={() => setAddKind('loan')}>
+                    {t('finance.add.loan')}
+                  </RowMenuItem>
+                )}
+                {showInsurance && (
+                  <RowMenuItem onSelect={() => setAddKind('policy')}>
+                    {t('finance.add.policy')}
+                  </RowMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <NavIconButton aria-label={tc('labels.actions')}>
@@ -293,18 +303,22 @@ export default function Finance() {
               </NavIconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[220px]">
-              <DropdownMenuLabel>{t('finance.menu.sort')}</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={sort}
-                onValueChange={(next) => setSort(next as AccountSort)}
-              >
-                {(Object.keys(SORT_LABELS) as AccountSort[]).map((key) => (
-                  <RowMenuRadioItem key={key} value={key}>
-                    {t(SORT_LABELS[key])}
-                  </RowMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-              <DropdownMenuSeparator />
+              {showAccounts && (
+                <>
+                  <DropdownMenuLabel>{t('finance.menu.sort')}</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={sort}
+                    onValueChange={(next) => setSort(next as AccountSort)}
+                  >
+                    {(Object.keys(SORT_LABELS) as AccountSort[]).map((key) => (
+                      <RowMenuRadioItem key={key} value={key}>
+                        {t(SORT_LABELS[key])}
+                      </RowMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               {/* Filters the policy rows and "Nejbližší platby", never the head's yearly total */}
               {types.length > 1 && (
                 <>
@@ -366,17 +380,21 @@ export default function Finance() {
       ) : isEmpty ? (
         <ScaledEmptyState
           icon={<Landmark />}
-          title={tb('empty.title')}
-          description={tb('empty.description')}
+          title={showAccounts ? tb('empty.title') : t('finance.emptyNoAccounts.title')}
+          description={
+            showAccounts ? tb('empty.description') : t('finance.emptyNoAccounts.description')
+          }
           className="px-5 py-10"
           action={
-            <Button
-              className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
-              onClick={() => setAddKind('account')}
-            >
-              <Plus aria-hidden />
-              {t('finance.add.account')}
-            </Button>
+            showAccounts ? (
+              <Button
+                className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
+                onClick={() => setAddKind('account')}
+              >
+                <Plus aria-hidden />
+                {t('finance.add.account')}
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -388,7 +406,7 @@ export default function Finance() {
             currency={mainCurrency}
             className="mx-0.5 mb-3.5"
           />
-          {accounts.length > 0 && (
+          {showAccounts && accounts.length > 0 && (
             <>
               {charted ? (
                 <Hero

@@ -55,6 +55,8 @@
   --s2: #454a73;
   --s3: #7176a0;
   --s4: #a6a9c8;
+  --s2-tint: #8f95e0;       /* Majetek only: Krypto (a tint of s2) */
+  --s4-tint: #d2d3e4;       /* Majetek only: Dluhopisy (a tint of s4) */
   --s-other: #ebe9e3;       /* the folded slice, named by its classes, always labeled */
   --chart-line: #3c3f67;    /* primary value line */
   --chart-area: #e1e1ee;    /* drawdown area of the stock analysis */
@@ -183,6 +185,8 @@
   --s2: #a2a7ec;
   --s3: #7b7ea5;
   --s4: #4f508e;
+  --s2-tint: #5c62c8;
+  --s4-tint: #3b3c58;
   --s-other: #3a3935;
   --chart-line: #b5b9eb;
   --chart-area: #393b52;

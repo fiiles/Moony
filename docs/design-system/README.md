@@ -59,7 +59,7 @@ Validation that was run (dataviz palette validator, OKLab):
 
 | Check | Result | Consequence in the system |
 |---|---|---|
-| Series s1–s4 adjacent ΔE | ≥ 15.4 (normal and CVD) | Max 4 series of the indigo family, 5th+ folds into one slice named by its classes (§2 `s-other`). |
+| Series s1–s4 adjacent ΔE | ≥ 15.4 (normal and CVD) | Max 4 series of the indigo family, 5th+ folds into one slice named by its classes (§2 `s-other`). Exception: the phone's Majetek bar gives each of its six classes a fixed colour (s1–s4 and the two tints) and does not fold; its legend writes every share. |
 | Light series vs paper contrast | s3 4.4:1, s4 2.3:1 | Every series always has a legend with values or a direct label. |
 | `gain` vs `loss` CVD ΔE | 9.5 (protan, worst case) | Distinguishable, but a sign glyph or arrow is still mandatory next to every signed value. Color never carries direction alone. |
 | `gain` / `loss` text contrast | 5.3:1 / 5.2:1 on paper, 4.7:1 / 4.6:1 on their soft tints | Both work as 10 px badge text. |
@@ -115,6 +115,8 @@ and follow the dark block, which also sets `color-scheme: dark`. Both value sets
 | `--s2` | `#454a73` | `#a2a7ec` | series 2 |
 | `--s3` | `#7176a0` | `#7b7ea5` | series 3 (expense bars) |
 | `--s4` | `#a6a9c8` | `#4f508e` | series 4 (2.0:1 — legend mandatory) |
+| `--s2-tint` | `#8f95e0` | `#5c62c8` | Majetek's sixth-class colours: Krypto |
+| `--s4-tint` | `#d2d3e4` | `#3b3c58` | … Dluhopisy |
 | `--s-other` | `#ebe9e3` | `#3a3935` | the folded remainder, named by what it holds ("Krypto a dluhopisy", joined by `Intl.ListFormat` so the language picks the word, "Cripto e inmuebles"; the locale only decides whether the second name is lower-cased; three or more "Další třídy"), always labeled |
 | `--chart-line` | `#3c3f67` | `#b5b9eb` | value line |
 | `--chart-area` | `#e1e1ee` | `#393b52` | drawdown area of the stock analysis (75 %) |
@@ -141,7 +143,7 @@ Validation that was run (dark theme, surface `#292826`):
 
 | Check | Result | Consequence |
 |---|---|---|
-| Series s1–s4 adjacent ΔE (normal vision) | 16.1 · 15.1 · 15.0 (floor 15) | Max 4 series, 5th+ folds into one slice named by its classes (§2 `s-other`). |
+| Series s1–s4 adjacent ΔE (normal vision) | 16.1 · 15.1 · 15.0 (floor 15) | Max 4 series, 5th+ folds into one slice named by its classes (§2 `s-other`). Exception: the phone's Majetek bar gives each of its six classes a fixed colour (s1–s4 and the two tints) and does not fold; its legend writes every share. |
 | Series adjacent ΔE (protan/deutan, Machado 1.0) | ≥ 14.7 (target 8) | Passes without secondary encoding; legend stays. |
 | Series vs paper contrast | s1 10.7, s2 6.5, s3 3.8, s4 2.0:1 | s4 below 3:1 (light: 2.3:1): every series always has a legend with values or a direct label. |
 | Ordinal-ramp check (one hue, monotone L, ΔL ≥ 0.06, light end ≥ 2:1) | pass | The family reads as one ramp. |

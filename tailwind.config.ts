@@ -46,6 +46,8 @@ export default {
         s2: "var(--s2)",
         s3: "var(--s3)",
         s4: "var(--s4)",
+        "s2-tint": "var(--s2-tint)",
+        "s4-tint": "var(--s4-tint)",
         "s-other": "var(--s-other)",
         chart: {
           line: "var(--chart-line)",

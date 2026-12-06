@@ -30,7 +30,7 @@ interface AllocationRingProps {
 
 /**
  * Rozložení majetku on the phone (spec §8.3 item 5, prototype frame 02, audit D5): a 110 pt ring of
- * stroked circles in `s1`–`s4` + `s-other` (at most four classes and Ostatní, as on the desktop
+ * stroked circles in `s1`–`s4` + `s-other` (at most four classes and the folded slice, as on the desktop
  * ring) with the total in its centre under the label, on the left; the legend on the right — name
  * and share, the amount under the name — never colour alone. The total wraps inside the hole
  * rather than being cut.

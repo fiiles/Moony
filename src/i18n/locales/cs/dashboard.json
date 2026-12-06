@@ -38,7 +38,7 @@
     "crypto": "Krypto",
     "realEstate": "Nemovitosti",
     "otherAssets": "Ostatní aktiva",
-    "foldPair": "{{first}} a {{second, lower}}",
+    "foldSecond": "{{second, lower}}",
     "foldMany": "Další třídy",
     "ofTotal": "{{percent}} z celku"
   },

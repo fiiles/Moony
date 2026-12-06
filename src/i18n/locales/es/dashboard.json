@@ -38,7 +38,7 @@
     "crypto": "Cripto",
     "realEstate": "Inmuebles",
     "otherAssets": "Otros activos",
-    "foldPair": "{{first}} y {{second, lower}}",
+    "foldSecond": "{{second, lower}}",
     "foldMany": "Otras clases",
     "ofTotal": "{{percent}} del total"
   },

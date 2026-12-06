@@ -23,7 +23,7 @@ interface AllocationBarProps {
 
 /**
  * The thin 100 % allocation bar and its legend (README §13, `.m-abar` and `.m-legend`; spec §8.8):
- * the four largest classes in `s1`–`s4`, the rest folded into "Ostatní" in `s-other`, one span per
+ * the four largest classes in `s1`–`s4`, the rest folded into one slice named by its classes in `s-other`, one span per
  * share in a rounded 8 pt track, and under it a wrapping legend of swatch, name and share — the
  * share is always written, never colour alone. It sits in the hero (`Hero.children`) and counts
  * the hero's total, so it takes every class and not only the rows the menu preference leaves

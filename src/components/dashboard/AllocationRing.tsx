@@ -57,7 +57,7 @@ const SIZES = {
 } as const;
 
 /**
- * Allocation ring (design system §8): a conic ring in s1…s4 plus "Ostatní",
+ * Allocation ring (design system §8): a conic ring in s1…s4 plus the folded slice named by its classes,
  * legend with amounts and percentages — never color alone. Segments sort by
  * size; the fifth and later fold into the other bucket.
  */

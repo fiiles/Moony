@@ -49,10 +49,15 @@ export interface AllocationSlice extends AllocationSegment {
 
 /** How the folded slice is named (spec A5): by what it holds, not "Ostatní" beside "Ostatní aktiva". */
 export interface FoldNaming {
-  /** Two folded names joined: "Krypto a dluhopisy" (the locale decides case and conjunction). */
+  /** Two folded names joined: "Krypto a dluhopisy" (`conjoin`; the locale decides the second name's case). */
   pair: (first: string, second: string) => string;
   /** Three or more: "Další třídy". */
   many: string;
+}
+
+/** Two names joined by the language's own rule ("Cripto e inmuebles", "Krypto a dluhopisy"). */
+export function conjoin(lng: string, first: string, second: string): string {
+  return new Intl.ListFormat(lng, { style: 'long', type: 'conjunction' }).format([first, second]);
 }
 
 /** One name keeps itself, two are joined, more get the general label. */

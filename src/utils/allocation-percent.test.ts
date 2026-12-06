@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocationPercents, allocationSlices, foldedLabel } from './allocation-percent';
+import { allocationPercents, allocationSlices, conjoin, foldedLabel } from './allocation-percent';
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const fold = { pair: (a: string, b: string) => a + ' & ' + b, many: 'More classes' };
@@ -139,5 +139,15 @@ describe('foldedLabel', () => {
     expect(foldedLabel(['Krypto'], fold)).toBe('Krypto');
     expect(foldedLabel(['Krypto', 'Dluhopisy'], fold)).toBe('Krypto & Dluhopisy');
     expect(foldedLabel(['A', 'B', 'C'], fold)).toBe('More classes');
+  });
+});
+
+describe('conjoin', () => {
+  it("joins two names by the language's own rule", () => {
+    expect(conjoin('es', 'Cripto', 'inmuebles')).toBe('Cripto e inmuebles');
+    expect(conjoin('es', 'Inmuebles', 'cripto')).toBe('Inmuebles y cripto');
+    expect(conjoin('cs', 'Krypto', 'dluhopisy')).toBe('Krypto a\u00a0dluhopisy'); // Czech keeps the conjunction with the next word
+    expect(conjoin('de', 'Krypto', 'Anleihen')).toBe('Krypto und Anleihen');
+    expect(conjoin('en', 'Crypto', 'bonds')).toBe('Crypto and bonds');
   });
 });

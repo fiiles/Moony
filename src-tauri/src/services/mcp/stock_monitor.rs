@@ -80,6 +80,7 @@ pub fn watchlist_list(conn: &Connection) -> Result<Value> {
                 "notesBytes": r.notes.len(),
                 "exchange": r.exchange,
                 "priceFetchedAt": r.price_fetched_at,
+                "priceDate": r.price_date,
                 "isHeld": r.is_held,
             }))
             .collect::<Vec<_>>(),
@@ -459,6 +460,7 @@ mod tests {
         assert_eq!(row["name"], "Apple Inc.");
         assert_eq!(row["currentPrice"], "230.10");
         assert_eq!(row["previousClose"], "228.50");
+        assert_eq!(row["priceDate"], 100);
         assert_eq!(row["isHeld"], true);
     }
     #[test]

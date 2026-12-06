@@ -70,6 +70,9 @@
     "hintPickCategory": "Välj en kategori först.",
     "averageHint": "Genomsnitt de senaste 6 månaderna: {{amount}}.",
     "noAverage": "Inga utgifter de senaste 6 månaderna.",
+    "prefilled_one": "Förslag utifrån ditt genomsnitt på {{amount}} över {{count}} hel månad.",
+    "prefilled_other": "Förslag utifrån ditt genomsnitt på {{amount}} över {{count}} hela månader.",
+    "refinePeriod": "Ange perioden",
     "saveLimit": "Spara gräns",
     "added": "Budgeten har lagts till",
     "updated": "Gränsen har sparats"

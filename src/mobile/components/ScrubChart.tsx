@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent,
-} from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, XAxis, YAxis } from 'recharts';
 import { useChartTokens } from '@/theme/ThemeProvider';
 import { cn } from '@/lib/utils';
@@ -26,7 +18,15 @@ import type { LinePoint, LineTip } from '@/components/charts/MoonyLineChart';
 import { selectionTick } from '@/mobile/lib/haptics';
 import { PULL_START_EVENT } from '@/mobile/lib/pull-refresh';
 import type { CostPoint } from '@/mobile/lib/position-series';
-import { nearestPoint, splitProjected, stepValueAt, toPlotX, toPlotY } from '@/mobile/lib/scrub';
+import {
+  nearestPoint,
+  hasDashedSegment,
+  splitDerived,
+  splitProjected,
+  stepValueAt,
+  toPlotX,
+  toPlotY,
+} from '@/mobile/lib/scrub';
 
 /** Plot margins, shared by the Recharts layer and the scrub overlay that must sit on its line. */
 const MARGIN = { top: 14, right: 0, bottom: 6, left: 0 };
@@ -104,7 +104,6 @@ export function ScrubChart<E extends ChartEvent>({
   className,
 }: ScrubChartProps<E>) {
   const tk = useChartTokens();
-  const gradientId = useId().replace(/:/g, '');
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
@@ -138,7 +137,15 @@ export function ScrubChart<E extends ChartEvent>({
   const plotWidth = Math.max(0, width - axisWidth);
   // The line as drawn: the solid part up to `projectedFrom`, the dashed plan from it (the scrub and
   // the marks keep to `points`, whose values are the same)
-  const rows = useMemo(() => splitProjected(points, projectedFrom), [points, projectedFrom]);
+  const rows = useMemo(
+    () =>
+      points.some((p) => p.fromStatement)
+        ? splitDerived(points)
+        : splitProjected(points, projectedFrom),
+    [points, projectedFrom]
+  );
+  // Segments a bank statement wrote are dashed (`CostPoint.fromStatement`); a break in them is a gap
+  const hasDerived = hasDashedSegment(rows);
   const hasProjected = rows.some((row) => row.projected !== undefined);
   // A refetch can shorten the series under a finger; a new period remounts the chart (`key`).
   const point = active === null ? null : (points[active] ?? null);
@@ -254,15 +261,11 @@ export function ScrubChart<E extends ChartEvent>({
     if (width <= 0 || points.length < 2) return null;
     // The end ring sits on the last reading of the solid line ("today" when the rest is a plan);
     // a line that is all plan (a loan that has not started) has none
-    const last = [...rows].reverse().find((row) => row.actual !== undefined);
+    const last = [...rows]
+      .reverse()
+      .find((row) => row.actual !== undefined || row.derived !== undefined);
     return (
       <ComposedChart width={width} height={height} data={rows} margin={MARGIN}>
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={tk.area} stopOpacity={0.8} />
-            <stop offset="1" stopColor={tk.areaEnd} stopOpacity={0} />
-          </linearGradient>
-        </defs>
         <CartesianGrid vertical={false} stroke={tk.grid} strokeDasharray="0" />
         <XAxis dataKey="t" type="number" domain={[t0, t1]} hide allowDataOverflow scale="linear" />
         <YAxis
@@ -279,9 +282,10 @@ export function ScrubChart<E extends ChartEvent>({
         />
         <Area
           type={step ? 'stepAfter' : 'linear'}
-          dataKey="actual"
+          dataKey={hasDerived ? 'value' : 'actual'}
           stroke="none"
-          fill={`url(#${gradientId})`}
+          fill={tk.fill}
+          fillOpacity={1}
           isAnimationActive={false}
           activeDot={false}
           baseValue={domain[0]}
@@ -297,6 +301,18 @@ export function ScrubChart<E extends ChartEvent>({
             activeDot={false}
             isAnimationActive={false}
             connectNulls
+          />
+        )}
+        {hasDerived && (
+          <Line
+            type={step ? 'stepAfter' : 'linear'}
+            dataKey="derived"
+            stroke={tk.line}
+            strokeWidth={1.5}
+            strokeDasharray="4 4"
+            dot={false}
+            activeDot={false}
+            isAnimationActive={false}
           />
         )}
         {hasProjected && (
@@ -341,10 +357,10 @@ export function ScrubChart<E extends ChartEvent>({
     height,
     points,
     rows,
+    hasDerived,
     hasProjected,
     step,
     cost,
-    gradientId,
     tk,
     t0,
     t1,

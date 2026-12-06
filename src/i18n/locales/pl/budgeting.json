@@ -84,6 +84,11 @@
     "hintPickCategory": "Najpierw wybierz kategorię.",
     "averageHint": "Średnia z ostatnich 6 miesięcy: {{amount}}.",
     "noAverage": "Brak wydatków w ostatnich 6 miesiącach.",
+    "prefilled_one": "Sugestia na podstawie Twojej średniej {{amount}} z {{count}} pełnego miesiąca.",
+    "prefilled_few": "Sugestia na podstawie Twojej średniej {{amount}} z {{count}} pełnych miesięcy.",
+    "prefilled_many": "Sugestia na podstawie Twojej średniej {{amount}} z {{count}} pełnych miesięcy.",
+    "prefilled_other": "Sugestia na podstawie Twojej średniej {{amount}} z {{count}} pełnych miesięcy.",
+    "refinePeriod": "Ustaw okres",
     "saveLimit": "Zapisz limit",
     "added": "Budżet dodany",
     "updated": "Limit zapisany"

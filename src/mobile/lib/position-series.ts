@@ -9,6 +9,8 @@ import { ROWS_FOLD } from './position-rows';
 /** A day of the position's line: its value and, when known, the cost basis ("Vloženo") of that day. */
 export interface CostPoint extends LinePoint {
   cost?: number;
+  /** On the balance line: the record holding this reading was written from a statement (drawn dashed). */
+  fromStatement?: boolean;
 }
 
 /**

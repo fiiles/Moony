@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type {
   CsvImportPreview,
-  CsvImportResult,
   CsvPreset,
   CsvPreviewResult,
   CsvPreviewRow,
@@ -13,7 +12,6 @@ import {
   EMPTY_MAPPING,
   ENCODING_CHOICES,
   SAMPLE_CSV,
-  balanceDiffers,
   buildImportConfig,
   dateFormatChoices,
   dateFormatLabel,
@@ -28,7 +26,6 @@ import {
   isSupportedCsvPath,
   isSupportedImportPath,
   mappingFromInspection,
-  nextStepsFor,
   pickDroppedFile,
   presetIdForInstitution,
   presetLabel,
@@ -42,7 +39,6 @@ import {
   summarizePreview,
   usesDebitCredit,
   type MappingState,
-  type NextStepContext,
 } from './import-config';
 
 const inspection = (overrides: Partial<CsvPreviewResult> = {}): CsvPreviewResult => ({
@@ -552,121 +548,6 @@ describe('presets', () => {
     expect(presetIdForInstitution(presets, 'inst_other')).toBeNull();
     expect(presetIdForInstitution(presets, null)).toBeNull();
     expect(presetIdForInstitution(presets, undefined)).toBeNull();
-  });
-});
-
-describe('next steps', () => {
-  const result = (overrides: Partial<CsvImportResult> = {}): CsvImportResult => ({
-    importedCount: 10,
-    promotedCount: 0,
-    statementBalance: {
-      amount: '30196.12',
-      currency: 'CZK',
-      asOf: 1759000000,
-      line: 4,
-      batchId: 'b',
-    },
-    duplicateCount: 0,
-    errorCount: 0,
-    errors: [],
-    duplicates: [],
-    skippedDuplicates: [],
-    skippedZero: 0,
-    skippedFiltered: 0,
-    dateRange: { from: 1_757_000_000, to: 1_759_000_000 },
-    uncategorizedCount: 7,
-    lastBalance: '30196.12',
-    suggestedRulePack: 'de',
-    ...overrides,
-  });
-  const context = (overrides: Partial<NextStepContext> = {}): NextStepContext => ({
-    canShowImported: true,
-    canReviewUncategorized: true,
-    accountBalance: '1000',
-    accountBalanceAsOf: 1759000000,
-    ...overrides,
-  });
-
-  it('offers everything that applies, in the documented order', () => {
-    expect(nextStepsFor(result(), context())).toEqual(['show', 'review', 'rulePack', 'balance']);
-  });
-
-  it('offers nothing when nothing applies', () => {
-    expect(
-      nextStepsFor(
-        result({
-          uncategorizedCount: 0,
-          suggestedRulePack: null,
-          lastBalance: null,
-          statementBalance: null,
-        }),
-        context({ canShowImported: false })
-      )
-    ).toEqual([]);
-  });
-
-  it('does not offer to show transactions when none were imported', () => {
-    expect(nextStepsFor(result({ importedCount: 0 }), context())).not.toContain('show');
-  });
-
-  it('needs a caller that can act on "show" and "review"', () => {
-    const steps = nextStepsFor(
-      result(),
-      context({ canShowImported: false, canReviewUncategorized: false })
-    );
-    expect(steps).toEqual(['rulePack', 'balance']);
-  });
-
-  const statement = (amount: string, asOf = 1759000000): Partial<CsvImportResult> => ({
-    statementBalance: { amount, currency: 'CZK', asOf, line: 4, batchId: 'b' },
-  });
-
-  it('offers nothing new only for the same day and the same amount as the current balance', () => {
-    expect(nextStepsFor(result(statement('1000')), context())).not.toContain('balance');
-    expect(nextStepsFor(result(statement('1000.00')), context())).not.toContain('balance');
-    // Same day, another amount: a correction of that day's record
-    expect(nextStepsFor(result(statement('1000.01')), context())).toContain('balance');
-  });
-
-  it('offers an older statement day with a different amount as history', () => {
-    const older = 1759000000 - 30 * 86400;
-    expect(nextStepsFor(result(statement('900', older)), context())).toContain('balance');
-    // Even the same amount on another day is a record of its own
-    expect(nextStepsFor(result(statement('1000', older)), context())).toContain('balance');
-  });
-
-  it('compares the statement day, not the second', () => {
-    const dayStart = 20359 * 86400;
-    expect(
-      nextStepsFor(
-        result(statement('1000', dayStart + 3600)),
-        context({ accountBalanceAsOf: dayStart })
-      )
-    ).not.toContain('balance');
-  });
-
-  it('offers the first dated record on an undated balance', () => {
-    expect(
-      nextStepsFor(result(statement('1000')), context({ accountBalanceAsOf: null }))
-    ).toContain('balance');
-  });
-
-  it('waits for the account balance before comparing', () => {
-    expect(nextStepsFor(result(), context({ accountBalance: null }))).not.toContain('balance');
-  });
-});
-
-describe('balanceDiffers', () => {
-  it('compares numerically, to the cent', () => {
-    expect(balanceDiffers('30196.12', '30196.1200')).toBe(false);
-    expect(balanceDiffers('-5', '5')).toBe(true);
-    expect(balanceDiffers('0', '0.001')).toBe(false);
-  });
-
-  it('is false for a missing or unreadable value', () => {
-    expect(balanceDiffers(null, '1')).toBe(false);
-    expect(balanceDiffers('1', null)).toBe(false);
-    expect(balanceDiffers('abc', '1')).toBe(false);
   });
 });
 

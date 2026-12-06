@@ -13,6 +13,7 @@ import {
   averageMonthlyChange,
   balanceSeries,
   changeThisYear,
+  markedRecords,
   newestRecord,
   previousRecord,
 } from '@/utils/balance-records';
@@ -55,12 +56,10 @@ export function BalanceSection({
   const points = useMemo(() => series.map((p) => ({ t: p.t, value: p.value })), [series]);
   const events = useMemo<RecordEvent[]>(
     () =>
-      series
-        .filter((p) => p.record)
-        .flatMap((p) => {
-          const record = records.find((r) => r.asOf === p.t);
-          return record ? [{ id: record.id, t: p.t, type: 'mark' as const, record }] : [];
-        }),
+      // A drawn statement marks only each import's newest record, not every day it wrote
+      markedRecords(records)
+        .filter((r) => series.some((p) => p.record && p.t === r.asOf))
+        .map((record) => ({ id: record.id, t: record.asOf, type: 'mark' as const, record })),
     [series, records]
   );
 

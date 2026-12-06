@@ -883,5 +883,10 @@
     "appliedLine_one": "Split {{ratio}} den {{date}} · {{count}} transaktion omräknad",
     "appliedLine_other": "Split {{ratio}} den {{date}} · {{count}} transaktioner omräknade",
     "hint": "Den {{date}} gjordes en split {{ratio}}; ange antal och kurs i dagens enheter."
+  },
+  "emptyPreview": {
+    "title": "Här kommer dina aktier och ETF:er att finnas",
+    "description": "För varje position ser du dagens värde, vinsten sedan köpet och utdelningarna. Kurserna uppdateras av sig själva. Ovan syns ett exempel på hur det ser ut.",
+    "importBroker": "Importera från mäklare"
   }
 }

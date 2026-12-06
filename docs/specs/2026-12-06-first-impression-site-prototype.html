@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moony · Web: první dojem</title>
+<!-- Static Czech design prototype of the restructured moonyfinance.com landing page (2026-12-06).
+     Source: docs/audits/2026-12-06-first-impression-ux-audit.md (W1–W9) and the owner's approved items (21, 22, 23, 25).
+     Fictional data only (sample persona Alex Meyer, EUR). No network requests, no API calls.
+     Looks: the live site's own styles (Moony-site/public/styles/site.css), copied in below and trimmed;
+     tokens come from ../design-system/tokens.css, which the site syncs verbatim. Font: Inter if installed, else the system font.
+     The app "crops" are drawn in HTML/SVG from the same tokens; production replaces them with real re-shot screenshots per language.
+     Responsive rules use container queries so the "Telefon" width switch can show the 390 px layout; the site keeps media queries
+     with the same breakpoints.
+     The dark bar on top and the notes drawer are prototype chrome, not part of the site.
+     Production needs all ten locales (en, cs, de, es, it, nb, pl, sv, ja, zh). -->
+<link rel="stylesheet" href="../design-system/tokens.css">
+<style>
+  :root { --pbar: 44px; --cycle: 6s; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--pbar) + 72px); }
+  body { margin: 0; min-height: 100vh; background: var(--canvas-glow); color: var(--ink); font: 450 15px/1.55 var(--font); -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+  body.is-phone { background: var(--well-3); }
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: none; border-color: var(--focus-border); box-shadow: var(--focus-ring); }
+  a:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  .sprite { position: absolute; width: 0; height: 0; }
+
+  /* ---- Prototype chrome (not part of the site) ---- */
+  .pbar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 4px; min-height: 44px; padding: 8px 12px; background: #1b1a17; color: #d9d6cf; font: 600 11px/1.2 var(--font); }
+  .pbar__label { margin: 0 4px 0 6px; color: #8f8c84; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .pbar__label:first-child { margin-left: 0; }
+  .pbar button, .pbar a { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; white-space: nowrap; }
+  .pbar button:hover, .pbar a:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .pbar .is-active, .pbar .is-active:hover { background: #f1efe9; color: #1b1a17; }
+  .pbar__sep { width: 1px; height: 16px; margin: 0 6px; background: rgba(255,255,255,.16); }
+  .pbar__sp { flex: 1; }
+  .notes { position: fixed; top: var(--pbar); right: 0; bottom: 0; z-index: 29; width: min(390px, 100vw); padding: 20px 20px 32px; overflow-y: auto; border-left: 1px solid var(--line); background: var(--paper); box-shadow: var(--sh-modal); transform: translateX(105%); transition: transform var(--t-base) var(--ease); font-size: 12px; }
+  .notes.is-open { transform: none; }
+  .notes h2 { margin: 0 0 6px; font-size: 16px; font-weight: 650; letter-spacing: -0.04em; }
+  .notes h3 { margin: 22px 0 8px; color: var(--ink-4); font-size: var(--fs-eyebrow); font-weight: var(--fw-eyebrow); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; }
+  .notes h3 a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .notes p, .notes li { margin: 0; color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+  .notes ul, .notes ol { margin: 0; padding-left: 17px; display: grid; gap: 7px; }
+  .notes b { color: var(--ink); font-weight: 650; }
+  .pin { display: none; align-items: center; gap: 6px; width: fit-content; margin-bottom: 12px; padding: 3px 8px; border-radius: 6px; background: #1b1a17; color: #f1efe9; font-size: 10px; font-weight: 650; letter-spacing: .04em; }
+  body.notes-on .pin { display: flex; }
+  .ptoast { position: fixed; left: 50%; bottom: 20px; z-index: 40; max-width: calc(100vw - 32px); padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: var(--sh-pop); color: var(--ink); font-size: 12px; font-weight: 600; transform: translate(-50%, 8px); opacity: 0; pointer-events: none; transition: transform var(--t-base) var(--ease), opacity var(--t-base); }
+  .ptoast.is-on { transform: translate(-50%, 0); opacity: 1; }
+
+  /* ---- The page frame: full width, or a 390 px phone column ---- */
+  .vp { container: site / inline-size; }
+  body.is-phone .vp { max-width: 390px; margin: 24px auto 56px; overflow: clip; border: 1px solid var(--line-strong); border-radius: 26px; box-shadow: 0 24px 60px rgba(30, 28, 22, .22); }
+  .site { --site-max: 1120px; --site-pad: 24px; background: var(--canvas-glow); }
+
+  /* ====================================================================
+     Site styles, copied from Moony-site/public/styles/site.css (trimmed).
+     ==================================================================== */
+  .ic { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wrap { max-width: var(--site-max); margin: 0 auto; padding: 0 var(--site-pad); }
+  .moon { position: relative; flex: none; width: 31px; height: 31px; border-radius: 50%; background: var(--dark); box-shadow: inset 0 1px rgba(255,255,255,.2), 0 2px 5px rgba(33,30,24,.15); }
+  .moon::after { content: ""; position: absolute; left: 8px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--canvas-glow); box-shadow: 4px 1px 0 var(--dark); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--control-h); padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--paper); color: var(--ink); font-size: var(--fs-table); font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; box-shadow: var(--sh-btn); transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-fast); }
+  .btn:hover { background: var(--well); }
+  .btn:active { transform: translateY(1px); }
+  .btn--primary { border-color: transparent; background: var(--dark-grad); color: #fff; box-shadow: var(--sh-dark); }
+  .btn--primary:hover { background: var(--dark-grad-hover); color: #fff; }
+  .btn--ghost { border-color: transparent; background: transparent; box-shadow: none; color: var(--ink-2); }
+  .btn--ghost:hover { background: rgba(41,40,34,.06); color: var(--ink); }
+  .btn--lg { height: 44px; padding: 0 18px; font-size: 14px; }
+  .eyebrow { color: var(--ink-4); font-size: var(--fs-eyebrow); font-weight: var(--fw-eyebrow); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; }
+  .logo { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--s1); box-shadow: inset 0 1px rgba(255,255,255,.13); color: #fff; font-size: var(--fs-micro); font-weight: 750; }
+  .logo--soft { background: var(--well-2); color: var(--ink-2); box-shadow: none; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 6px; background: var(--well-2); color: var(--ink-2); font-size: var(--fs-micro); font-weight: 650; white-space: nowrap; }
+  .badge--outline { background: none; border: 1px dashed var(--line-strong); color: var(--ink-3); }
+  .link { border: 0; background: none; padding: 0; color: var(--ink-2); font-size: inherit; font-weight: 650; }
+  .link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  h2.title { margin: 0; font-size: 30px; font-weight: 570; letter-spacing: -0.05em; line-height: 1.1; }
+  h3 { margin: 0; font-size: var(--fs-h3); font-weight: var(--fw-h3); letter-spacing: var(--ls-h3); }
+  p { margin: 0; }
+  .lead { color: var(--ink-2); font-size: 18px; line-height: 1.5; }
+
+  .site-nav { position: sticky; top: var(--pbar); z-index: 5; background: var(--canvas-glow); border-bottom: 1px solid var(--line-sidebar); }
+  .site-nav .wrap { display: flex; align-items: center; gap: 22px; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: 8px; }
+  .brand b { font-size: 18px; font-weight: 650; letter-spacing: -0.06em; }
+  .nav-links { display: flex; gap: 2px; margin-left: 6px; }
+  .nav-links a { padding: 8px 10px; border-radius: var(--r-2); color: var(--ink-2); font-size: 13px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  .nav-links a:hover { background: rgba(41,40,34,.06); color: var(--ink); }
+  .nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .lang-menu { position: relative; }
+  .lang-menu summary { display: inline-flex; align-items: center; gap: 6px; height: var(--control-h-sm); padding: 0 9px; border-radius: var(--r-2); background: var(--well-2); color: var(--ink-2); font-size: var(--fs-micro); font-weight: 600; cursor: pointer; list-style: none; white-space: nowrap; }
+  .lang-menu summary::-webkit-details-marker { display: none; }
+  .lang-menu__code { display: none; }
+  .lang-menu__chevron { width: 12px; height: 12px; }
+  .lang-menu ul { position: absolute; top: calc(100% + 6px); right: 0; z-index: 6; min-width: 160px; max-width: calc(100vw - 32px); margin: 0; padding: 4px; list-style: none; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper); box-shadow: var(--sh-pop); }
+  .lang-menu li a { display: block; padding: 8px 12px; border-radius: var(--r-2); color: var(--ink-2); font-size: var(--fs-table); font-weight: 600; white-space: nowrap; }
+  .lang-menu li a:hover { background: var(--well); color: var(--ink); }
+  .lang-menu li a[aria-current="true"] { background: var(--well-2); color: var(--ink); }
+
+  section.block { padding: 72px 0; }
+  section.block + section.block { border-top: 1px solid var(--line-sidebar); }
+  .block-head { max-width: 640px; margin-bottom: 30px; }
+  .block-head .eyebrow { margin-bottom: 10px; }
+  .block-head p { margin: 12px 0 0; color: var(--ink-3); font-size: 16px; line-height: 1.5; }
+
+  .frame { position: relative; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-2); overflow: hidden; }
+  .frame-caption { margin: 0; color: var(--ink-4); font-size: 12px; font-weight: 500; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 26px; }
+  .cta-note { margin-top: 12px; color: var(--ink-4); font-size: 12px; font-weight: 500; }
+  .cta-note b { color: var(--ink-3); font-weight: 600; }
+  .ticks { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+  .ticks li { display: flex; gap: 9px; align-items: flex-start; color: var(--ink-2); font-size: 14px; }
+  .ticks .ic { width: 14px; height: 14px; margin-top: 3px; color: var(--ink-3); }
+
+  .feature { padding: 64px 0; }
+  .feature + .feature { border-top: 1px solid var(--line-sidebar); }
+  .feature__grid { display: grid; grid-template-columns: minmax(0, 350px) minmax(0, 1fr); gap: 52px; align-items: center; }
+  .feature--flip .feature__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 350px); }
+  .feature--flip .feature__copy { order: 2; }
+  .feature__grid > *, .hero-grid > *, .foot-grid > * { min-width: 0; }
+  .feature__copy .eyebrow { margin-bottom: 12px; }
+  .feature__body { margin-top: 14px; }
+  .feature__body > p { color: var(--ink-3); font-size: 16px; line-height: 1.5; }
+  .feature__small { margin-top: 16px; color: var(--ink-4); font-size: 13px; line-height: 1.5; }
+  .feature__more { display: inline-block; margin-top: 18px; font-size: 14px; }
+
+  .faq { display: grid; border-top: 1px solid var(--line); }
+  .faq details { border-bottom: 1px solid var(--line-soft); }
+  .faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 2px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; color: var(--ink-4); font-weight: 500; font-size: 18px; }
+  .faq details[open] summary::after { content: "–"; }
+  .faq .answer { padding: 0 2px 18px; max-width: 720px; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+  .faq .is-new summary .badge { margin-left: 8px; }
+
+  footer { padding: 44px 0 40px; border-top: 1px solid var(--line-sidebar); color: var(--ink-3); font-size: 13px; }
+  .foot-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 24px; }
+  .foot-blurb { margin-top: 10px; max-width: 300px; }
+  .foot-grid h3 { margin: 0 0 10px; font-size: var(--fs-eyebrow); font-weight: var(--fw-eyebrow); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--ink-4); }
+  .foot-grid ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+  .foot-grid a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .foot-note { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; color: var(--ink-4); font-size: 12px; }
+
+  .getting-started { background: var(--sidebar); }
+  .start-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 0; padding: 0; list-style: none; counter-reset: start -1; }
+  .start-steps li { counter-increment: start; position: relative; padding-top: 42px; }
+  .start-steps li::before { content: counter(start); position: absolute; top: 0; inset-inline-start: 0; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--ink-2); font-size: 13px; }
+  .start-steps li.is-zero::before { border-style: dashed; color: var(--ink); }
+  .start-steps h3 { font-size: 17px; letter-spacing: -0.02em; }
+  .start-steps p { margin-top: 8px; max-width: 290px; color: var(--ink-2); font-size: 14px; }
+  .download-invite { background: var(--sidebar); }
+  .download-invite__inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 22px 48px; align-items: center; }
+  .download-invite__intro { margin-top: 14px; color: var(--ink-2); font-size: 16px; }
+  .download-invite__meta { margin-top: 14px; color: var(--ink-3); font-size: 12px; }
+  .download-invite__action { display: grid; justify-items: center; gap: 12px; }
+  .download-invite__action > .link { font-size: 13px; }
+
+  /* ====================================================================
+     New in this prototype
+     ==================================================================== */
+
+  /* Hero */
+  .hero-section { padding: 56px 0 56px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 44px; align-items: center; }
+  .hero-copy h1 { margin: 14px 0 18px; font-size: 52px; font-weight: 570; letter-spacing: -0.055em; line-height: 1.04; text-wrap: balance; }
+  .hero-copy h1.is-long { font-size: 44px; }
+  .hero-copy .lead { max-width: 420px; }
+  .hero-phone-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+  /* Item 21: the sample-profile note sits directly under the download button. */
+  .sample-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; max-width: 390px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+  .sample-note .badge { flex: none; margin-top: 0; }
+  .sample-note b { color: var(--ink); font-weight: 650; }
+
+  .stage { display: grid; }
+  .stage__slide { grid-area: 1 / 1; display: flex; min-width: 0; opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s linear .9s; }
+  .stage__slide.is-on { opacity: 1; visibility: visible; transition: opacity .9s ease; }
+  .stage__slide > .crop { flex: 1; min-width: 0; }
+  .stage-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; margin-top: 12px; }
+  .sdots { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sdot { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink-3); font-size: 11.5px; font-weight: 600; }
+  .sdot:hover { color: var(--ink); }
+  .sdot.is-on { border-color: var(--line-strong); color: var(--ink); }
+  .sdot i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+  .sdot.is-on i { background: var(--chart-line); }
+  .sdot__bar { position: absolute; left: 0; bottom: 0; width: 0; height: 2px; background: var(--chart-line); }
+  .stage-wrap.is-playing .sdot.is-on .sdot__bar { animation: sfill var(--cycle) linear forwards; }
+  .stage-wrap.is-paused .sdot.is-on .sdot__bar { animation-play-state: paused; }
+  @keyframes sfill { to { width: 100%; } }
+
+  /* App crops: a zoomed-in piece of the app canvas, drawn from the app's tokens */
+  .crop { container-type: inline-size; display: block; padding: 16px; background: radial-gradient(ellipse at 74% -10%, var(--canvas-glow) 0, transparent 43%), var(--canvas); color: var(--ink); font-size: 13px; line-height: 1.45; text-align: left; }
+  .crop[data-zoom] { cursor: zoom-in; }
+  .shot { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-2); }
+  .c-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 2px 12px; color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+  .c-top > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .c-top b { color: var(--ink-2); font-weight: 650; }
+  .c-top i { margin: 0 6px; color: var(--ink-5); font-style: normal; }
+  .c-card { border: 1px solid var(--line); border-radius: var(--r-4); background: linear-gradient(145deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-2); }
+  .c-hero { position: relative; overflow: hidden; padding: 20px 20px 12px; }
+  .c-hero::after { content: ""; position: absolute; width: 340px; height: 180px; right: -100px; top: -120px; border-radius: 50%; background: var(--hero-orb); pointer-events: none; }
+  .c-hero > * { position: relative; z-index: 1; }
+  .c-hero__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .c-label { color: var(--ink-3); font-size: 12px; font-weight: 600; }
+  .c-value { display: block; margin: 7px 0 8px; font-size: 44px; font-weight: 580; letter-spacing: -0.075em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .c-delta { font-size: 12.5px; font-weight: 650; }
+  .c-delta span { margin-left: 5px; color: var(--ink-4); font-weight: 450; }
+  .c-sub { margin-top: 4px; color: var(--ink-4); font-size: 11.5px; font-weight: 500; }
+  .c-seg { display: inline-flex; flex: none; gap: 1px; padding: 3px; border-radius: var(--r-2); background: var(--well-2); }
+  .c-seg span { padding: 0 10px; height: 26px; line-height: 26px; border-radius: var(--r-1); color: var(--ink-3); font-size: 10.5px; font-weight: 600; }
+  .c-seg .on { background: var(--paper); color: var(--ink); box-shadow: var(--sh-seg); }
+  .c-chart { margin: 14px -2px 0; }
+  .c-chart svg { display: block; width: 100%; }
+  .c-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--chart-axis); font-size: 10px; font-weight: 500; }
+  .c-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .c-stats--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .c-stat { min-width: 0; padding: 14px 15px; border: 1px solid var(--line); border-radius: var(--r-3); background: linear-gradient(150deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+  .c-stat small { display: block; color: var(--ink-3); font-size: 11px; font-weight: 600; }
+  .c-stat b { display: block; margin-top: 8px; font-size: 21px; font-weight: 580; letter-spacing: -0.06em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .c-stat i { display: block; margin-top: 6px; color: var(--ink-4); font-size: 10.5px; font-style: normal; font-weight: 500; }
+  .c-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--ink-3); font-size: 10.5px; font-weight: 600; }
+  .c-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 2px; border-radius: 1px; background: var(--chart-line); }
+  .sw--dash { background: repeating-linear-gradient(90deg, var(--chart-cost) 0 3px, transparent 3px 5px); }
+  .sw--band { width: 10px; height: 10px; border-radius: 2px; background: var(--s4); opacity: .6; }
+  .sw--a { width: 8px; height: 8px; border-radius: 2px; background: var(--s1); }
+  .sw--b { width: 8px; height: 8px; border-radius: 2px; background: var(--s3); }
+
+  .c-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 16px 16px 12px; }
+  .c-title { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.045em; }
+  .c-head small { display: block; margin-top: 3px; color: var(--ink-4); font-size: 10.5px; font-weight: 500; }
+  .c-thead, .c-row { display: grid; grid-template-columns: minmax(0, 1fr) 104px 140px; align-items: center; gap: 10px; padding: 0 16px; }
+  .c-thead { height: 34px; border-block: 1px solid var(--line); background: var(--well); color: var(--ink-3); font-size: 9.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+  .c-row { min-height: 52px; border-bottom: 1px solid var(--line-soft); color: var(--ink-2); font-size: 12.5px; }
+  .c-row:last-child { border-bottom: 0; }
+  .c-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .c-entity { display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .c-entity div { min-width: 0; }
+  .c-entity b { display: block; overflow: hidden; color: var(--ink); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+  .c-entity small { display: block; margin-top: 2px; color: var(--ink-4); font-size: 10.5px; font-weight: 500; }
+  .c-logo { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-size: 9.5px; font-weight: 750; letter-spacing: -.02em; box-shadow: inset 0 1px rgba(255,255,255,.13); }
+  .c-gain b { font-weight: 650; }
+  .c-gain small { margin-left: 6px; font-size: 11px; font-weight: 650; }
+  .c-value-cell { color: var(--ink); font-weight: 600; }
+  .gain { color: var(--gain); } .loss { color: var(--loss); }
+  .c-tablecard { overflow: hidden; background: var(--paper); }
+
+  .c-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  .c-pad { padding: 16px; }
+  .c-cats { display: grid; margin-top: 4px; }
+  .c-cat { padding: 7px 0 8px; border-bottom: 1px solid var(--line-soft); }
+  .c-cat:last-child { border-bottom: 0; }
+  .c-cat__top { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-2); font-size: 12px; }
+  .c-cat__top b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .c-cat__top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-cat__bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; color: var(--ink-4); font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .c-cat__bar span { flex: 1; height: 6px; overflow: hidden; border-radius: 3px; background: var(--well-3); }
+  .c-cat__bar span i { display: block; height: 100%; border-radius: 3px; background: var(--s2); }
+
+  .c-control { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper); }
+  .c-control label { color: var(--ink-2); font-size: 12px; font-weight: 650; white-space: nowrap; }
+  .c-control output { min-width: 84px; color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: -0.03em; text-align: right; font-variant-numeric: tabular-nums; }
+  .c-control input[type=range] { width: 100%; min-width: 0; margin: 0; accent-color: var(--dark); }
+  .c-control small { grid-column: 1 / -1; margin-top: -6px; color: var(--ink-4); font-size: 10.5px; font-weight: 500; }
+
+  /* Everything else you can track */
+  .more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .more { display: flex; flex-direction: column; min-width: 0; padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-1); }
+  .more .logo { width: 34px; height: 34px; margin-bottom: 12px; }
+  .more .logo .ic { width: 17px; height: 17px; }
+  .more h3 { font-size: 16px; }
+  .more p { margin: 4px 0 14px; color: var(--ink-3); font-size: 13.5px; line-height: 1.45; }
+  .more__datum { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 9px 11px; border-radius: var(--r-2); background: var(--well); color: var(--ink-2); font-size: 12.5px; font-weight: 550; font-variant-numeric: tabular-nums; }
+  .more__datum b { color: var(--ink); font-weight: 650; }
+  .more__datum .ic { width: 14px; height: 14px; color: var(--ink-4); }
+  .more-foot { margin-top: 18px; color: var(--ink-3); font-size: 13px; }
+
+  /* Phone */
+  .phone__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 40px; align-items: center; }
+  .phone__copy { max-width: 600px; }
+  .phone__text { margin-top: 14px; color: var(--ink-2); font-size: 16px; }
+  .phone__transfer { margin-top: 18px; color: var(--ink-3); font-size: 14px; line-height: 1.5; }
+  .phone__android { margin-top: 10px; color: var(--ink-4); font-size: 13px; }
+  .pm { width: 250px; margin: 0 auto; padding: 9px; border-radius: 40px; background: #1d1c19; box-shadow: var(--sh-2); cursor: zoom-in; }
+  .pm__screen { display: flex; flex-direction: column; min-height: 480px; overflow: hidden; border-radius: 32px; background: var(--canvas); }
+  .pm__status { display: flex; justify-content: space-between; padding: 12px 22px 0; color: var(--ink); font-size: 11px; font-weight: 650; }
+  .pm__status i { width: 64px; height: 18px; border-radius: 10px; background: #1d1c19; }
+  .pm__body { flex: 1; padding: 14px 14px 0; }
+  .pm__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .pm__head b { font-size: 21px; font-weight: 650; letter-spacing: -0.05em; }
+  .pm__card { padding: 13px 13px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+  .pm__val { display: block; margin: 4px 0 4px; font-size: 26px; font-weight: 580; letter-spacing: -0.07em; font-variant-numeric: tabular-nums; }
+  .pm__row { display: flex; gap: 9px; align-items: center; margin-top: 8px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); font-size: 10.5px; color: var(--ink-3); }
+  .pm__row b { display: block; color: var(--ink); font-size: 11px; font-weight: 650; }
+  .pm__row .ic { width: 14px; height: 14px; color: var(--ink-3); }
+  .pm__tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: 9px 6px 16px; border-top: 1px solid var(--line); background: var(--paper); color: var(--ink-4); font-size: 9px; font-weight: 600; text-align: center; }
+  .pm__tabs .on { color: var(--ink); }
+
+  /* Open and yours */
+  .open-band { background: var(--sidebar); }
+  .open-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 28px; margin: 0; padding: 0; list-style: none; }
+  .open-item { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+  .open-item .logo { width: 34px; height: 34px; }
+  .open-item .logo .ic { width: 17px; height: 17px; }
+  .open-item b { display: block; font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+  .open-item small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 13px; line-height: 1.4; }
+  .open-foot { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; }
+
+  /* Yours */
+  .trust3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 28px; margin: 0; padding: 0; list-style: none; }
+  .trust3 li { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+  .trust3 b { display: block; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+  .trust3 span { display: block; margin-top: 2px; color: var(--ink-3); font-size: 14px; line-height: 1.45; }
+  .trust__link { margin-top: 20px; font-size: 14px; }
+  .side-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 34px; }
+  .side-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-1); }
+  .side-card h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 16px; }
+  .side-card p { color: var(--ink-3); font-size: 14px; line-height: 1.5; }
+  .side-card .link { margin-top: 2px; font-size: 14px; }
+
+  /* ---- Responsive (container queries in the prototype, media queries on the site) ---- */
+  @container site (max-width: 1000px) {
+    .nav-links { display: none; }
+    .nav-right .btn--ghost { display: none; }
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+    .hero-copy h1, .hero-copy h1.is-long { font-size: 46px; }
+    .hero-copy .lead, .sample-note { max-width: 560px; }
+    .feature__grid, .feature--flip .feature__grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .feature--flip .feature__copy { order: 0; }
+    .feature__copy { max-width: 600px; }
+    .foot-grid { grid-template-columns: 1fr 1fr; }
+    .open-list, .start-steps, .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container site (max-width: 820px) {
+    .trust3, .side-cards, .phone__grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container site (max-width: 760px) {
+    .site { --site-pad: 16px; }
+    .hero-section { padding: 36px 0 44px; }
+    .hero-copy h1, .hero-copy h1.is-long { font-size: 38px; letter-spacing: -0.05em; }
+    section.block { padding: 52px 0; }
+    .feature { padding: 44px 0; }
+    h2.title { font-size: 26px; }
+    .lead { font-size: 17px; }
+    .foot-grid { grid-template-columns: minmax(0, 1fr); }
+    .download-invite__inner { grid-template-columns: minmax(0, 1fr); }
+    .download-invite__action { justify-items: start; }
+    .start-steps { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .start-steps li { padding: 0 0 0 44px; }
+    .start-steps p { max-width: none; }
+  }
+  @container site (max-width: 560px) {
+    .open-list, .more-grid { grid-template-columns: minmax(0, 1fr); }
+    .lang-menu__name { display: none; }
+    .lang-menu__code { display: inline; }
+    .hero-copy h1, .hero-copy h1.is-long { font-size: 34px; }
+    .stage-foot { flex-direction: column; align-items: flex-start; }
+  }
+  @container site (max-width: 400px) {
+    .site-nav .wrap { gap: 8px; }
+    .brand { gap: 7px; margin-right: 0; }
+    .nav-right { gap: 6px; }
+    .nav-right .btn { padding-inline: 10px; }
+    .lang-menu summary { padding-inline: 7px; gap: 4px; }
+    .hero-copy h1.is-long { font-size: 31px; }
+  }
+  /* Crops adapt to their own width, wherever they sit. */
+  @container (max-width: 520px) {
+    .crop { padding: 12px; }
+    .c-hero { padding: 16px 14px 10px; }
+    .c-hero__head { flex-direction: column; gap: 10px; }
+    .c-value { font-size: 34px; }
+    .c-stats { gap: 8px; }
+    .c-stat { padding: 10px 10px; }
+    .c-stat b { font-size: 15px; margin-top: 5px; }
+    .c-stat i { display: none; }
+    .c-two { grid-template-columns: minmax(0, 1fr); }
+    .c-thead { display: none; }
+    .c-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n v" "n g"; row-gap: 1px; padding: 9px 12px; }
+    .c-row > :nth-child(1) { grid-area: n; }
+    .c-row > :nth-child(2) { grid-area: v; }
+    .c-row > :nth-child(3) { grid-area: g; }
+    .c-gain b { display: none; }
+    .c-gain small { margin-left: 0; }
+    .c-head { padding: 14px 12px 10px; }
+    .c-control { grid-template-columns: minmax(0, 1fr) auto; }
+    .c-control input[type=range] { grid-column: 1 / -1; grid-row: 2; }
+    .c-control small { grid-row: 3; margin-top: -4px; }
+    .c-top em { display: none; }
+  }
+  #headline { text-wrap: balance; }
+  .hero-video video { display: block; width: 100%; height: auto; aspect-ratio: 1284 / 1050; background: var(--paper); }
+  .hero-video[hidden], .stage[hidden], .sdots[hidden] { display: none; }
+</style>
+</head>
+<body>
+
+<svg class="sprite" width="0" height="0" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17M16 7h6v6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M14.5 9.5A2.5 2.5 0 0 0 12 8h-1a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-1a2.5 2.5 0 0 1-2.5-1.5M12 6v2M12 16v2"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+</svg>
+
+<!-- ================= Prototype chrome ================= -->
+<div class="pbar" id="pbar">
+  <span class="pbar__label">Prototyp</span>
+  <a href="2026-12-06-first-impression-desktop-prototype.html">Desktop</a>
+  <a href="2026-12-06-first-impression-mobile-prototype.html">Telefon</a>
+  <a href="2026-12-06-first-impression-site-prototype.html" class="is-active" aria-current="page">Web</a>
+  <span class="pbar__sep"></span>
+  <span class="pbar__label">Nadpis</span>
+  <button type="button" data-h="a">A</button>
+  <button type="button" data-h="b" class="is-active">B</button>
+  <button type="button" data-h="c">C</button>
+  <button type="button" data-h="today">Dnes</button>
+  <span class="pbar__sep"></span>
+  <span class="pbar__label">Úvod</span>
+  <button type="button" data-hero="video" class="is-active">Video</button>
+  <button type="button" data-hero="stills">Snímky</button>
+  <select id="vlang" aria-label="Jazyk videa" style="height:28px;margin-left:4px;padding:0 6px;border:1px solid #3a3833;border-radius:6px;background:#1b1a17;color:inherit;font:inherit"><option value="cs">čeština</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">español</option><option value="it">italiano</option><option value="nb">norsk</option><option value="pl">polski</option><option value="sv">svenska</option><option value="ja">日本語</option><option value="zh">中文</option></select>
+  <span class="pbar__sep"></span>
+  <span class="pbar__label">Šířka</span>
+  <button type="button" data-w="desktop" class="is-active">Desktop</button>
+  <button type="button" data-w="phone">Telefon</button>
+  <span class="pbar__sp"></span>
+  <button type="button" id="notes-btn">Poznámky</button>
+</div>
+
+<aside class="notes" id="notes" aria-label="Poznámky k prototypu"></aside>
+<div class="ptoast" id="ptoast" role="status"></div>
+
+<!-- ================= The site ================= -->
+<div class="vp" id="vp">
+<div class="site">
+
+<header class="site-nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Moony, úvodní stránka"><span class="moon"></span><b>Moony</b></a>
+    <nav class="nav-links" aria-label="Hlavní">
+      <a href="#kam-mizi-penize">Funkce</a>
+      <a href="#start">Jak začít</a>
+      <a href="#privacy">Soukromí</a>
+      <a href="#faq">Časté otázky</a>
+    </nav>
+    <div class="nav-right">
+      <details class="lang-menu">
+        <summary title="Jazyk" aria-label="Jazyk: Čeština"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-menu__name">Čeština</span><span class="lang-menu__code">CS</span><svg class="ic lang-menu__chevron" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+        <ul>
+          <li><a href="#" data-toast="Přepne jazyk webu">English</a></li>
+          <li><a href="#" aria-current="true">Čeština</a></li>
+          <li><a href="#" data-toast="Přepne jazyk webu">Deutsch</a></li>
+          <li><a href="#" data-toast="Přepne jazyk webu">Español</a></li>
+          <li><a href="#" data-toast="Přepne jazyk webu">Italiano</a></li>
+          <li><a href="#" data-toast="Přepne jazyk webu">Norsk bokmål</a></li>
+          <li><a href="#" data-toast="Přepne jazyk webu">Polski</a></li>
+          <li><a href="#" data-toast="Přepne jazyk webu">Svenska</a></li>
+          <li><a href="#" data-toast="Přepne jazyk webu">日本語</a></li>
+          <li><a href="#" data-toast="Přepne jazyk webu">简体中文</a></li>
+        </ul>
+      </details>
+      <a class="btn btn--ghost" href="#" data-toast="Vede na GitHub (beze změny)"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+      <a class="btn btn--primary" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Stáhnout</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- 1. Hero: items 21, 22, 23, 25 -->
+<section class="hero-section" id="hero">
+  <div class="wrap">
+    <div class="pin">21 · 22 · 23 · 25</div>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">Osobní finance pro váš počítač a iPhone</div>
+        <h1 id="headline">Celé vaše čisté jmění. Jen na vašich zařízeních.</h1>
+        <p class="lead">Moony ukládá vaše finanční data šifrovaně a jen u vás. Bez registrace a bez sledování.</p>
+        <div class="cta">
+          <a class="btn btn--primary btn--lg" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Stáhnout pro macOS</span></a>
+          <a class="hero-phone-link link" href="#iphone">Také pro iPhone</a>
+        </div>
+        <p class="sample-note"><span class="badge badge--outline">Ukázka</span><span><b>Otevře se s ukázkovým profilem.</b> Bez registrace a bez hesla, se čtyřmi roky historie. Vlastní profil si založíte, až budete chtít.</span></p>
+        <p class="cta-note"><b>Zdarma a open source</b> · Verze 1.5.0 · macOS, Windows, Linux</p>
+      </div>
+
+      <figure class="hero-visual stage-wrap" id="stage-wrap" style="margin:0">
+        <!-- The real recording (2026-12-06): the sample profile in the running app, headless Chrome through the dev bridge. -->
+        <div class="frame hero-video" id="hero-video"><video src="2026-12-06-hero-loop/hero-loop-cs.mp4" poster="2026-12-06-hero-loop/hero-loop-cs-poster.jpg" muted loop playsinline preload="metadata" aria-label="Záznam z aplikace: Přehled, Akcie a Projekce v ukázkovém profilu"></video></div>
+        <div class="frame stage" id="stage" hidden aria-roledescription="prezentace" aria-label="Ukázky z aplikace">
+          <div class="stage__slide is-on" data-crop="overview" aria-label="Přehled, rozsah Vše"></div>
+          <div class="stage__slide" data-crop="stocks-compact" aria-label="Seznam akcií"></div>
+          <div class="stage__slide" data-crop="projection-hero" aria-label="Projekce čistého jmění"></div>
+        </div>
+        <div class="stage-foot">
+          <div class="sdots" id="sdots" hidden>
+            <button type="button" class="sdot is-on" data-slide="0" aria-pressed="true"><i></i>Přehled · Vše<span class="sdot__bar"></span></button>
+            <button type="button" class="sdot" data-slide="1" aria-pressed="false"><i></i>Akcie<span class="sdot__bar"></span></button>
+            <button type="button" class="sdot" data-slide="2" aria-pressed="false"><i></i>Projekce<span class="sdot__bar"></span></button>
+          </div>
+          <figcaption class="frame-caption">Skutečná aplikace, ukázková data</figcaption>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Where does the money go -->
+<section class="feature" id="kam-mizi-penize">
+  <div class="wrap">
+    <div class="pin">W5 · W9 · 23</div>
+    <div class="feature__grid">
+      <div class="feature__copy">
+        <div class="eyebrow">Cashflow</div>
+        <h2 class="title">Kam mizí peníze</h2>
+        <div class="feature__body">
+          <p>Přetáhněte do Moony výpisy za celý rok a za pár sekund uvidíte, kam peníze odešly: po měsících i po kategoriích.</p>
+          <ul class="ticks">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Import z exportu vaší banky: CSV, CAMT.053, MT940, OFX/QFX a QIF</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Platby se řadí do kategorií podle pravidel, která si upravíte</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Duplicitní platby se přeskočí, nepovedený import vrátíte</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Limity a výdajové plány na dovolenou nebo dárky</li>
+          </ul>
+          <p class="feature__small">Přímé napojení na banku Moony nemá: importujete soubor, který si z banky stáhnete.</p>
+        </div>
+      </div>
+      <figure class="shot" data-crop="cashflow"></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 3. How are my investments doing -->
+<section class="feature feature--flip" id="jak-si-vedou-akcie">
+  <div class="wrap">
+    <div class="pin">W5 · 23</div>
+    <div class="feature__grid">
+      <div class="feature__copy">
+        <div class="eyebrow">Akcie</div>
+        <h2 class="title">Jak si vedou akcie</h2>
+        <div class="feature__body">
+          <p>Každá pozice s aktuální cenou, hodnotou a výnosem. Akcie, ETF i krypto, vlastní vklady oddělené od výnosu.</p>
+          <ul class="ticks">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Aktuální ceny akcií a kryptoměn</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Přijaté dividendy a výsledek každého prodeje</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Import z XTB, Trading 212, Degiro a IBKR</li>
+          </ul>
+          <p class="feature__small">Hlubší rozbor je o klik dál: časově vážený výnos, dividendy, propad od maxima.</p>
+        </div>
+      </div>
+      <figure class="shot" data-crop="stocks"></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Where will I be in twenty years -->
+<section class="feature" id="co-bude-za-dvacet-let">
+  <div class="wrap">
+    <div class="pin">W5 · 23</div>
+    <div class="feature__grid">
+      <div class="feature__copy">
+        <div class="eyebrow">Projekce</div>
+        <h2 class="title">Co bude za dvacet let</h2>
+        <div class="feature__body">
+          <p>Moony vezme to, co dnes vlastníte a dlužíte, a ukáže, kam to může dojít: s výnosy, které zvolíte, a s tím, co měsíčně odložíte.</p>
+          <ul class="ticks">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Rozpětí horšího a lepšího scénáře</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Kolik přinesou vklady a kolik složené úročení</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Kdy splatíte úvěry</li>
+          </ul>
+          <p class="feature__small">Posuňte měsíční vklad v obrázku a sledujte, jak se číslo mění. Není to předpověď, je to model.</p>
+        </div>
+      </div>
+      <figure class="shot" data-crop="projection-main"></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Everything else you can track -->
+<section class="block" id="dalsi">
+  <div class="wrap">
+    <div class="pin">W9 bod 5 · W5</div>
+    <div class="block-head">
+      <h2 class="title">Co dalšího můžete sledovat</h2>
+      <p>Všechno, co patří k vašemu majetku, v jednom přehledu.</p>
+    </div>
+    <ul class="more-grid">
+      <li class="more"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-home"/></svg></span><h3>Nemovitosti</h3><p>Ocenění, nájem a náklady.</p><div class="more__datum">Byt, 62 m² · <b>334&nbsp;000&nbsp;€</b></div></li>
+      <li class="more"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-card"/></svg></span><h3>Úvěry a hypotéky</h3><p>Splátkový kalendář, mimořádné splátky, zbývající dluh.</p><div class="more__datum">Hypotéka · zbývá <b>141&nbsp;800&nbsp;€</b> do 2044</div></li>
+      <li class="more"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-shield"/></svg></span><h3>Pojištění</h3><p>Platby, termíny a dokumenty ke smlouvám.</p><div class="more__datum">Domácnost · <b>214&nbsp;€</b> ročně</div></li>
+      <li class="more"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span><h3>Krypto</h3><p>Držby a jejich historie.</p><div class="more__datum">BTC, ETH · <b>11&nbsp;380&nbsp;€</b></div></li>
+      <li class="more"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-doc"/></svg></span><h3>Dluhopisy a další aktiva</h3><p>Kupóny a splatnosti.</p><div class="more__datum">Spořicí dluhopis · splatnost <b>2029</b></div></li>
+      <li class="more"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span><h3>Co vás čeká</h3><p>Termíny, které by se snadno přehlédly, na jednom místě.</p><div class="more__datum"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span>Pojištění auta: výpovědní lhůta končí <b>za 18 dní</b></span></div></li>
+    </ul>
+    <p class="more-foot">A k tomu bankovní účty, výdajové plány a sledované akcie.</p>
+  </div>
+</section>
+
+<!-- 6. On your phone -->
+<section class="block phone" id="iphone">
+  <div class="wrap">
+    <div class="pin">W6</div>
+    <div class="phone__grid">
+      <div class="phone__copy">
+        <h2 class="title">Moony na vašem iPhonu.</h2>
+        <p class="phone__text">Samostatná aplikace s vlastními šifrovanými daty. Zkontrolujte čisté jmění, importujte výpis z nabídky Sdílet a vyfoťte smlouvu, kdekoli jste.</p>
+        <ul class="ticks">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Čisté jmění, cashflow a rozpočty</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Import výpisů z nabídky Sdílet</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Odemykání pomocí Face ID</li>
+        </ul>
+        <div class="cta"><a class="btn btn--primary btn--lg" href="#" data-toast="Vede do App Store (beze změny)"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Stáhnout z App Store</span></a></div>
+        <p class="cta-note">Zdarma. Pro iPhone s iOS 15 nebo novějším.</p>
+        <p class="phone__transfer">Už používáte Moony v počítači? Obnovte zálohu v telefonu, nebo obě zařízení udržujte ve shodě pomocí synchronizace.</p>
+        <p class="phone__android">Verzi pro Android připravujeme.</p>
+      </div>
+      <div data-crop="phone"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Open and yours (W7) -->
+<section class="block open-band" id="otevrene">
+  <div class="wrap">
+    <div class="pin">W7</div>
+    <div class="block-head">
+      <h2 class="title">Otevřené a vaše.</h2>
+      <p>Pro ty, kdo chtějí vědět, jak věci fungují, a mít je ve svých rukou.</p>
+    </div>
+    <ul class="open-list">
+      <li class="open-item"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-code"/></svg></span><div><b>Open source</b><small>Celý kód na GitHubu pod licencí AGPL-3.0.</small></div></li>
+      <li class="open-item"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-folder"/></svg></span><div><b>Data v jedné složce</b><small>Šifrovaná databáze ve vašem počítači, záloha v jednom souboru.</small></div></li>
+      <li class="open-item"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-grid"/></svg></span><div><b>Mluví s vaším AI agentem</b><small>Přes MCP s Claudem nebo jiným klientem, když ho zapnete.</small></div></li>
+      <li class="open-item"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-server"/></svg></span><div><b>Synchronizace přes váš server</b><small>Open-source server doma, na NAS nebo pronajatém stroji.</small></div></li>
+      <li class="open-item"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-download"/></svg></span><div><b>Import z banky a brokera</b><small>CSV, CAMT.053, MT940, OFX/QFX, QIF · XTB, Trading 212, Degiro, IBKR.</small></div></li>
+      <li class="open-item"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-upload"/></svg></span><div><b>Export</b><small>Data si kdykoli vyexportujete do souboru.</small></div></li>
+      <li class="open-item"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-globe"/></svg></span><div><b>10 jazyků</b><small>Světlý i tmavý režim.</small></div></li>
+      <li class="open-item"><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span><div><b>45 měn</b><small>Součty a grafy v hlavní měně, kterou si zvolíte.</small></div></li>
+    </ul>
+    <div class="open-foot">
+      <a class="link" href="#" data-toast="Vede na GitHub (beze změny)">Kód na GitHubu →</a>
+      <a class="link" href="#" data-toast="Vede do diskuzí na GitHubu (beze změny)">Napsat zpětnou vazbu →</a>
+    </div>
+  </div>
+</section>
+
+<!-- 8. Yours (W6) -->
+<section class="block" id="privacy">
+  <div class="wrap">
+    <div class="pin">W6</div>
+    <div class="block-head"><h2 class="title">Vaše finance zůstávají vaše.</h2></div>
+    <ul class="trust3">
+      <li><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-info"/></svg></span><div><b>Bez sledování</b><span>Žádná analytika ani statistiky používání.</span></div></li>
+      <li><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span><div><b>Šifrovaná data</b><span>Záznamy i přílohy jsou na vašem zařízení šifrované.</span></div></li>
+      <li><span class="logo logo--soft" aria-hidden="true"><svg class="ic"><use href="#i-shield"/></svg></span><div><b>Zálohy pod kontrolou</b><span>Zálohu uložíte do souboru, obnovovací klíč pomůže při ztrátě hesla.</span></div></li>
+    </ul>
+    <p class="trust__link"><a class="link" href="#" data-toast="Vede na stránku Soukromí (EN), beze změny">Podrobnosti o soukromí →</a></p>
+    <div class="side-cards">
+      <div class="side-card" id="sync">
+        <h3>Synchronizace mezi zařízeními <span class="badge">Experimentální</span></h3>
+        <p>Šifrovaná synchronizace počítačů a iPhonu přes server, který provozujete vy nebo někdo, komu důvěřujete. Hostovaný Moony Cloud připravujeme.</p>
+        <a class="link" href="#" data-toast="Vede do nápovědy, část Synchronizace (beze změny)">Jak synchronizace funguje →</a>
+      </div>
+      <div class="side-card" id="assistant">
+        <h3>AI asistent přes MCP <span class="badge">Ve výchozím stavu vypnuto</span></h3>
+        <p>Propojte Moony s Claudem nebo jiným AI agentem a proberte s ním své finance. Klient data zpracovává, obvykle v cloudu svého poskytovatele.</p>
+        <a class="link" href="#" data-toast="Vede na stránku AI propojení (beze změny)">AI propojení →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Download, getting started, FAQ (W1, W6) -->
+<section class="block download-invite" id="download">
+  <div class="wrap">
+    <div class="pin">W6 · 21</div>
+    <div class="download-invite__inner">
+      <div>
+        <h2 class="title">Stáhněte si Moony zdarma.</h2>
+        <p class="download-invite__intro">Zdarma pro macOS, Windows, Linux a iPhone. Bez registrace a zkušební doby.</p>
+        <p class="download-invite__meta">Verze 1.5.0 · vydáno 24. listopadu 2026 · <a class="link" href="#" data-toast="Vede na seznam změn (beze změny)">Co se změnilo →</a></p>
+      </div>
+      <div class="download-invite__action">
+        <a class="btn btn--primary btn--lg" href="#" data-toast="Stáhne instalátor (beze změny)"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Stáhnout pro macOS</span></a>
+        <a class="link" href="#" data-toast="Vede na stránku Stáhnout, kde zůstává i postup pro Windows">Vybrat jiný systém →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block getting-started" id="start">
+  <div class="wrap">
+    <div class="pin">21 · W1</div>
+    <div class="block-head"><h2 class="title">Můžete začít s jedním účtem.</h2><p>Nemusíte zadávat všechno najednou. Další účty a investice přidáte, až budete chtít.</p></div>
+    <ol class="start-steps">
+      <li class="is-zero"><h3>Nejdřív se rozhlédněte</h3><p>Ukázkový profil se čtyřmi roky historie je součástí aplikace.</p></li>
+      <li><h3>Vytvořte si profil</h3><p>Zvolte měnu a heslo. Uložte si obnovovací klíč.</p></li>
+      <li><h3>Přidejte první účet</h3><p>Zadejte zůstatek nebo importujte výpis z banky.</p></li>
+      <li><h3>Přizpůsobte si Moony</h3><p>Postupně přidejte to, co chcete sledovat.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="block" id="faq">
+  <div class="wrap">
+    <div class="pin">W1</div>
+    <div class="block-head"><div class="eyebrow">Před prvním spuštěním</div><h2 class="title">Časté otázky</h2></div>
+    <div class="faq">
+      <details class="is-new" open><summary><span>Můžu si Moony vyzkoušet bez zadávání svých dat?<span class="badge badge--outline">Nové</span></span></summary><div class="answer">Ano. Při prvním spuštění můžete otevřít ukázkový profil smyšlené osoby se čtyřmi roky historie: účty, akcie, krypto, byt s hypotékou a pojištění. Bez hesla a bez nastavování. Cokoli v něm můžete měnit, přidávat i mazat. Až budete chtít začít se svými daty, založíte si vlastní profil; z ukázky se do něj nic nepřenese.</div></details>
+      <details><summary>Je to opravdu zdarma?</summary><div class="answer">Ano: Moony je open source pod licencí AGPL-3.0, bez zkušební doby a bez účtu.</div></details>
+      <details><summary>Sbírá Moony o mně nějaká data?</summary><div class="answer">Ne: aplikace nemá žádnou analytiku, hlášení pádů ani statistiky používání. Připojuje se jen kvůli cenám, směnným kurzům a logům firem, v počítači kvůli kontrole aktualizací a, pokud nastavíte synchronizaci, k vašemu vlastnímu synchronizačnímu serveru. Úplný seznam je na stránce Soukromí.</div></details>
+      <details><summary>Co když zapomenu heslo?</summary><div class="answer">Použijte 24znakový obnovovací klíč, který vám Moony ukázal při nastavení; je to jediný způsob, jak heslo obnovit. Pokud ztratíte obojí, data nikdo neotevře, proto si je zálohujte (Nastavení → Data a zálohy).</div></details>
+      <details><summary>Funguje Moony i na telefonu nebo více počítačích?</summary><div class="answer">Ano. Moony běží na macOS, Windows, Linuxu a iPhonu a každé zařízení funguje samostatně. Chcete-li mít všude stejná data, nastavte synchronizaci, která je experimentální, nebo data přeneste záložním souborem. Aplikace pro Android se připravuje.</div></details>
+      <details><summary>Jak funguje synchronizace a kdo může číst moje data?</summary><div class="answer">Synchronizace je volitelná a experimentální. Vaše zařízení vše před odesláním zašifrují a pošlou na synchronizační server, který provozujete vy nebo někdo, komu důvěřujete; server nemá klíč a ukládá jen šifrovaná data. Ten, kdo ho provozuje, vidí, kdy a kolik synchronizujete. Zálohujte dál.</div></details>
+      <details><summary>Co je Moony Cloud?</summary><div class="answer">Hostovaný synchronizační server provozovaný projektem pro ty, kdo nechtějí provozovat vlastní. Zatím není k dispozici. Dnes synchronizace funguje se serverem, který provozujete vy nebo někdo, komu důvěřujete.</div></details>
+      <details><summary>Připojí se k mé bance?</summary><div class="answer">Přímo ne: importujete výpisy, které si z banky exportujete, ve formátu CSV, CAMT.053, MT940, OFX/QFX nebo QIF.</div></details>
+      <details><summary>Proč mě Windows při spuštění varují?</summary><div class="answer">Instalátor pro Windows zatím certifikát nemá, proto Windows může při prvním spuštění zobrazit bezpečnostní upozornění; postup je na stránce ke stažení. Aplikace pro Mac je podepsaná a notarizovaná společností Apple a otevře se bez upozornění. Aktualizace se ověřují podpisovým klíčem projektu.</div></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><div class="brand"><span class="moon"></span><b>Moony</b></div><p class="foot-blurb">Přehled o financích. Na vašich zařízeních.</p></div>
+      <div><h3>Produkt</h3><ul><li><a href="#download">Stáhnout</a></li><li><a href="#" data-toast="Nápověda (beze změny)">Nápověda</a></li><li><a href="#" data-toast="Podpora (beze změny)">Podpora</a></li><li><a href="#" data-toast="Seznam změn (beze změny)">Seznam změn</a></li><li><a href="#" data-toast="AI propojení (beze změny)">AI propojení</a></li></ul></div>
+      <div><h3>Důvěra</h3><ul><li><a href="#" data-toast="Soukromí (beze změny)">Soukromí</a></li><li><a href="#" data-toast="Zabezpečení (beze změny)">Zabezpečení a hlášení zranitelností</a></li><li><a href="#" data-toast="Licence (beze změny)">Licence</a></li><li><a href="#" data-toast="Soukromí webu (beze změny)">Tento web</a></li></ul></div>
+      <div><h3>Komunita</h3><ul><li><a href="#" data-toast="GitHub (beze změny)">GitHub</a></li><li><a href="#" data-toast="Diskuze (beze změny)">Diskuze</a></li><li><a href="#" data-toast="Překlady (beze změny)">Přeložit Moony</a></li></ul></div>
+    </div>
+    <div class="foot-note"><span>Moony není finanční, daňové ani investiční poradenství. Čísla závisí na datech třetích stran a mohou být nepřesná.</span><span>© 2026 Filip Král · Tento web neukládá cookies a nepoužívá analytiku.</span></div>
+  </div>
+</footer>
+
+</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var NB = " ";
+
+  /* ---------- formatting (Czech, EUR) ---------- */
+  function grp(n) { return String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, NB); }
+  function eur(n) { return (n < 0 ? "−" + NB : "") + grp(n) + NB + "€"; }
+  function signed(n) { return (n >= 0 ? "+" : "−") + NB + grp(n) + NB + "€"; }
+  function pct(p, dec) { dec = dec == null ? 1 : dec; return (p >= 0 ? "+" : "−") + NB + Math.abs(p).toFixed(dec).replace(".", ",") + NB + "%"; }
+  function compactEur(v) { return v >= 1e6 ? (v / 1e6).toFixed(2).replace(".", ",") + NB + "mil." + NB + "€" : Math.round(v / 1000) + NB + "tis." + NB + "€"; }
+  function axisK(v) { return v >= 1e6 ? (Math.round(v / 1e5) / 10).toString().replace(".", ",") + " mil." : Math.round(v / 1000) + " tis."; }
+
+  /* ---------- fictional sample data (Alex Meyer, EUR) ---------- */
+  var seed = 7;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  var NW = 318400, NW_START = 139400;
+  var OVERVIEW = (function () {
+    var anchors = [[0, 139400], [30, 152000], [52, 171000], [70, 166000], [96, 198000], [118, 214000], [132, 207000], [150, 236000], [170, 262000], [184, 276000], [196, 301000], [208, 318400]];
+    var out = [];
+    for (var w = 0; w <= 208; w++) {
+      var k = 1; while (anchors[k][0] < w) k++;
+      var a = anchors[k - 1], b = anchors[k], f = (w - a[0]) / (b[0] - a[0] || 1), v = a[1] + (b[1] - a[1]) * f;
+      out.push(w === 0 || w === 208 ? v : v * (1 + (rnd() - 0.5) * 0.014));
+    }
+    return out;
+  })();
+  var GROWTH = (NW - NW_START) / NW_START * 100;
+
+  var STOCKS = [
+    ["VWCE", "Vanguard FTSE All-World", "ETF · Xetra", 31420, 38.2, "var(--s1)"],
+    ["AAPL", "Apple", "Nasdaq", 12860, 61.5, "var(--s2)"],
+    ["MSFT", "Microsoft", "Nasdaq", 11240, 72.8, "var(--s3)"],
+    ["NVDA", "Nvidia", "Nasdaq", 10650, 212.4, "var(--s1)"],
+    ["ASML", "ASML Holding", "Euronext Amsterdam", 9870, -6.4, "var(--s2)"],
+    ["SAP", "SAP", "Xetra", 8170, 54.3, "var(--s3)"]
+  ];
+  var MONTHS = ["pro", "led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis"];
+  var INCOME = [5780, 3850, 3850, 3910, 3850, 3850, 5120, 3850, 3850, 3850, 3960, 3850];
+  var SPEND = [4120, 2980, 2760, 3050, 2890, 3140, 3360, 4680, 3020, 2940, 3110, 2870];
+  var CATS = [["Bydlení", 13280], ["Potraviny", 6540], ["Doprava", 3820], ["Dovolená", 3650], ["Restaurace a kavárny", 3160], ["Volný čas", 2610], ["Ostatní (6 kategorií)", 5860]];
+
+  /* Projection: one weighted return, scenarios ± 2 p. b., deposits at month end (same idea as the app's Projekce). */
+  var RATE = 0.0575, YEARS = 20;
+  function monthly(r) { return Math.pow(1 + r, 1 / 12) - 1; }
+  function fv(p, d, rm, m) { var g = Math.pow(1 + rm, m); return p * g + (rm ? d * (g - 1) / rm : d * m); }
+  function project(d) {
+    var mid = monthly(RATE), lo = monthly(RATE - 0.02), hi = monthly(RATE + 0.02), out = [];
+    for (var m = 0; m <= YEARS * 12; m += 6) out.push({ v: fv(NW, d, mid, m), lo: fv(NW, d, lo, m), hi: fv(NW, d, hi, m), base: NW + d * m });
+    return out;
+  }
+
+  /* ---------- SVG charts (follow the design system's chart rules: recessive grid, right-hand ticks, 2 px line) ---------- */
+  var gid = 0;
+  function niceStep(span, n) {
+    var raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), c = [1, 2, 2.5, 5, 10];
+    for (var i = 0; i < c.length; i++) if (c[i] * mag >= raw) return c[i] * mag;
+    return 10 * mag;
+  }
+  function ticks(W, padR, lo, hi, y) {
+    var grid = "", labs = "", st = niceStep(hi - lo, 4);
+    for (var g = Math.ceil(lo / st) * st; g <= hi; g += st) {
+      var gy = y(g).toFixed(1);
+      grid += "M0 " + gy + "H" + (W - padR + 6);
+      labs += '<text x="' + (W - padR + 10) + '" y="' + (+gy + 3) + '" fill="var(--chart-axis)" font-size="10" font-weight="500">' + axisK(g) + "</text>";
+    }
+    return '<path d="' + grid + '" stroke="var(--chart-grid)" fill="none"/>' + labs;
+  }
+  function svgOpen(W, H) { return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true">'; }
+  function lineSvg(W, H, vals, padR) {
+    var padT = 10, padB = 5, n = vals.length, lo = Infinity, hi = -Infinity;
+    vals.forEach(function (v) { lo = Math.min(lo, v); hi = Math.max(hi, v); });
+    var span = hi - lo || 1; lo = Math.max(0, lo - span * 0.12); hi = hi + span * 0.08;
+    var x = function (i) { return i / (n - 1) * (W - padR); };
+    var y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
+    var d = "";
+    for (var i = 0; i < n; i++) d += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(vals[i]).toFixed(1);
+    var id = "lg" + (++gid);
+    return svgOpen(W, H) +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--chart-area)" stop-opacity=".9"/><stop offset="1" stop-color="var(--chart-area)" stop-opacity="0"/></linearGradient></defs>' +
+      (padR > 20 ? ticks(W, padR, lo, hi, y) : "") +
+      '<path d="' + d + "V" + (H - padB) + 'H0Z" fill="url(#' + id + ')"/>' +
+      '<path d="' + d + '" fill="none" stroke="var(--chart-line)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="' + x(n - 1).toFixed(1) + '" cy="' + y(vals[n - 1]).toFixed(1) + '" r="4.5" fill="var(--paper)" stroke="var(--chart-line)" stroke-width="2"/></svg>';
+  }
+  function bandSvg(W, H, pts, padR) {
+    var padT = 12, padB = 5, n = pts.length, hi = 0;
+    pts.forEach(function (p) { hi = Math.max(hi, p.hi); }); hi *= 1.06;
+    var x = function (i) { return i / (n - 1) * (W - padR); };
+    var y = function (v) { return padT + (1 - v / hi) * (H - padT - padB); };
+    var mid = "", top = "", back = "", base = "";
+    pts.forEach(function (p, i) {
+      var px = x(i).toFixed(1);
+      mid += (i ? "L" : "M") + px + " " + y(p.v).toFixed(1);
+      top += (i ? "L" : "M") + px + " " + y(p.hi).toFixed(1);
+      base += (i ? "L" : "M") + px + " " + y(p.base).toFixed(1);
+    });
+    for (var i = n - 1; i >= 0; i--) back += "L" + x(i).toFixed(1) + " " + y(pts[i].lo).toFixed(1);
+    return svgOpen(W, H) + ticks(W, padR, 0, hi, y) +
+      '<path d="' + top + back + 'Z" fill="var(--s4)" fill-opacity=".38"/>' +
+      '<path d="' + base + '" fill="none" stroke="var(--chart-cost)" stroke-width="1.5" stroke-dasharray="3 4"/>' +
+      '<path d="' + mid + '" fill="none" stroke="var(--chart-line)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="' + x(n - 1).toFixed(1) + '" cy="' + y(pts[n - 1].v).toFixed(1) + '" r="4.5" fill="var(--paper)" stroke="var(--chart-line)" stroke-width="2"/></svg>';
+  }
+  function barsSvg(W, H) {
+    var padR = 46, padT = 10, padB = 20, n = MONTHS.length, hi = 0;
+    for (var k = 0; k < n; k++) hi = Math.max(hi, INCOME[k], SPEND[k]);
+    hi *= 1.1;
+    var y = function (v) { return padT + (1 - v / hi) * (H - padT - padB); };
+    var slot = (W - padR) / n, bw = Math.max(3, Math.min(12, slot * 0.3)), gap = 2, base = y(0), out = "";
+    for (var i = 0; i < n; i++) {
+      var cx = slot * i + slot / 2, ya = y(INCOME[i]), yb = y(SPEND[i]);
+      out += '<rect x="' + (cx - bw - gap / 2).toFixed(1) + '" y="' + ya.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (base - ya).toFixed(1) + '" rx="2.5" fill="var(--s1)"/>' +
+        '<rect x="' + (cx + gap / 2).toFixed(1) + '" y="' + yb.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (base - yb).toFixed(1) + '" rx="2.5" fill="var(--s3)"/>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle" fill="var(--chart-axis)" font-size="10" font-weight="500">' + MONTHS[i] + "</text>";
+    }
+    return svgOpen(W, H) + ticks(W, padR, 0, hi, y) + '<path d="M0 ' + base.toFixed(1) + "H" + (W - padR + 6) + '" stroke="var(--line)"/>' + out + "</svg>";
+  }
+  function setAxis(el, labels, padR) {
+    var ax = el.nextElementSibling;
+    if (!ax || !ax.classList.contains("c-axis")) return;
+    ax.style.paddingRight = padR + "px";
+    ax.innerHTML = labels.map(function (l) { return "<span>" + l + "</span>"; }).join("");
+  }
+  var DRAW = {
+    overview: function (el, W) { el.innerHTML = lineSvg(W, W < 420 ? 150 : 210, OVERVIEW, 46); setAxis(el, ["pro 22", "2023", "2024", "2025", "Dnes"], 46); },
+    cashflow: function (el, W) { el.innerHTML = barsSvg(W, W < 360 ? 150 : 176); },
+    proj: function (el, W) { var root = el.closest(".crop"); el.innerHTML = bandSvg(W, W < 420 ? 170 : 210, root._pts, 54); setAxis(el, ["Dnes", "2031", "2036", "2041", "2046"], 54); },
+    phone: function (el, W) { var v = OVERVIEW.filter(function (_, i) { return i % 4 === 0 || i === 208; }); el.innerHTML = lineSvg(W, 64, v, 6); }
+  };
+  function draw(el) { var W = Math.floor(el.clientWidth); if (W > 0) { el._w = W; DRAW[el.dataset.chart](el, W); } }
+
+  /* ---------- crop markup ---------- */
+  function top(screen, sub, extra) {
+    return '<div class="c-top"><span><b>' + screen + "</b><i>/</i><em style=\"font-style:normal\">" + sub + "</em></span>" + (extra || '<span class="badge badge--outline">Ukázková data</span>') + "</div>";
+  }
+  function stat(label, value, note, cls) { return '<div class="c-stat"><small>' + label + '</small><b class="' + (cls || "") + '">' + value + "</b><i>" + note + "</i></div>"; }
+  function seg(items, on) { return '<div class="c-seg" aria-hidden="true">' + items.map(function (s, i) { return '<span class="' + (i === on ? "on" : "") + '">' + s + "</span>"; }).join("") + "</div>"; }
+
+  function overviewCrop() {
+    return '<div class="crop" data-zoom>' + top("Přehled", "celkový obraz") +
+      '<div class="c-card c-hero"><div class="c-hero__head"><div><div class="c-label">Čisté jmění</div><span class="c-value">' + eur(NW) + "</span>" +
+      '<div class="c-delta gain">↗ ' + pct(GROWTH) + "<span>" + signed(NW - NW_START) + " za 4 roky</span></div></div>" + seg(["1M", "3M", "1R", "Vše"], 3) + "</div>" +
+      '<div class="c-chart" data-chart="overview"></div><div class="c-axis"></div></div>' +
+      '<div class="c-stats">' + stat("Na účtech", eur(24610), "3 účty") + stat("Investice", eur(101590), "akcie, krypto, dluhopisy") + stat("Nemovitosti", eur(334000), "byt 62 m² s hypotékou") + "</div></div>";
+  }
+  function stocksCrop(compact) {
+    var cost = 0, value = 0;
+    var rows = STOCKS.map(function (s) {
+      var c = s[3] / (1 + s[4] / 100), g = s[3] - c, cls = g >= 0 ? "gain" : "loss";
+      cost += c; value += s[3];
+      return '<div class="c-row"><div class="c-entity"><span class="c-logo" style="background:' + s[5] + '">' + s[0] + "</span><div><b>" + s[1] + "</b><small>" + s[0] + " · " + s[2] + "</small></div></div>" +
+        '<span class="c-r c-value-cell">' + eur(s[3]) + '</span><span class="c-r c-gain ' + cls + '"><b>' + signed(g) + "</b><small>" + pct(s[4]) + "</small></span></div>";
+    }).join("");
+    var gain = value - cost;
+    return '<div class="crop" data-zoom>' + top("Akcie a ETF", "6 pozic") +
+      (compact ? "" : '<div class="c-stats c-stats--2" style="margin:0 0 12px">' + stat("Hodnota portfolia", eur(value), "6 pozic ve 2 měnách") + stat("Nerealizovaný zisk/ztráta", signed(gain), pct(gain / cost * 100) + " · bez dividend", "gain") + "</div>") +
+      '<div class="c-card c-tablecard"><div class="c-head"><div><h3 class="c-title">Pozice</h3><small>' + (compact ? "Hodnota " + eur(value) + " · " + pct(gain / cost * 100) : "Seřazeno podle hodnoty") + "</small></div>" + seg(["Pozice", "Sledované"], 0) + "</div>" +
+      '<div class="c-thead"><span>Investice</span><span class="c-r">Hodnota</span><span class="c-r">Nerealizovaný zisk</span></div>' + rows + "</div></div>";
+  }
+  function cashflowCrop() {
+    var inc = INCOME.reduce(function (a, b) { return a + b; }, 0), sp = SPEND.reduce(function (a, b) { return a + b; }, 0), max = CATS[0][1];
+    var cats = CATS.map(function (c) {
+      return '<div class="c-cat"><div class="c-cat__top"><span>' + c[0] + "</span><b>" + eur(c[1]) + '</b></div><div class="c-cat__bar"><span><i style="width:' + (c[1] / max * 100).toFixed(1) + '%"></i></span>' + Math.round(c[1] / sp * 100) + NB + "%</div></div>";
+    }).join("");
+    return '<div class="crop" data-zoom>' + top("Cashflow", "prosinec 2025 – listopad 2026", seg(["Měsíc", "Rok", "12 měsíců"], 2)) +
+      '<div class="c-stats">' + stat("Příjmy", eur(inc), "12 měsíců") + stat("Výdaje", eur(sp), "ø " + eur(sp / 12) + " měsíčně") + stat("Ušetřeno", eur(inc - sp), "míra úspor " + Math.round((inc - sp) / inc * 1000) / 10 + NB + "%") + "</div>" +
+      '<div class="c-two"><div class="c-card c-pad"><h3 class="c-title">Po měsících</h3><div class="c-chart" data-chart="cashflow"></div>' +
+      '<div class="c-legend"><span><i class="sw sw--a"></i>Příjmy</span><span><i class="sw sw--b"></i>Výdaje</span></div></div>' +
+      '<div class="c-card c-pad"><h3 class="c-title">Výdaje podle kategorií</h3><div class="c-cats">' + cats + "</div></div></div></div>";
+  }
+  function projectionCrop(withControl) {
+    return '<div class="crop"' + (withControl ? "" : " data-zoom") + ">" + top("Projekce", "výhled na 20 let") +
+      '<div class="c-card c-hero"><div class="c-hero__head"><div><div class="c-label">Čisté jmění za 20 let</div><span class="c-value" data-role="value"></span>' +
+      '<div class="c-delta gain" data-role="delta"></div><div class="c-sub">vážený očekávaný výnos ' + (RATE * 100).toFixed(1).replace(".", ",") + NB + "% ročně</div></div>" + seg(["10 let", "20 let", "30 let"], 1) + "</div>" +
+      '<div class="c-chart" data-chart="proj"></div><div class="c-axis"></div>' +
+      '<div class="c-legend"><span><i class="sw"></i>Očekávaný vývoj</span><span><i class="sw sw--band"></i>Rozpětí scénářů ± 2 p. b.</span><span><i class="sw sw--dash"></i>Dnešní jmění + vklady bez růstu</span></div></div>' +
+      (withControl ? '<div class="c-control"><label for="deposit">Měsíční vklad</label><input type="range" id="deposit" min="0" max="2000" step="50" value="300"><output for="deposit" data-role="out"></output><small>Výpočet: složené úročení s měsíčními vklady. V aplikaci se mění v parametrech projekce.</small></div>' : "") +
+      '<div class="c-stats c-stats--2">' + '<div class="c-stat"><small>Vklady za 20 let</small><b data-role="contrib"></b><i data-role="contribNote"></i></div>' +
+      '<div class="c-stat"><small>Růst z výnosů</small><b data-role="growth"></b><i>složené úročení</i></div></div></div>';
+  }
+  function updateProjection(root, d) {
+    var pts = project(d), end = pts[pts.length - 1], contrib = d * YEARS * 12;
+    root._pts = pts;
+    var q = function (r) { return root.querySelector('[data-role="' + r + '"]'); };
+    q("value").textContent = eur(end.v);
+    q("delta").innerHTML = "↗ " + signed(end.v - NW) + "<span>oproti dnešku · scénáře " + compactEur(end.lo) + " až " + compactEur(end.hi) + "</span>";
+    q("contrib").textContent = eur(contrib);
+    q("contribNote").textContent = eur(d) + " měsíčně";
+    q("growth").textContent = signed(end.v - NW - contrib);
+    if (q("out")) q("out").textContent = eur(d);
+    var ch = root.querySelector('[data-chart="proj"]'); if (ch && ch._w) draw(ch);
+  }
+  function phoneMock() {
+    return '<div class="pm" data-zoom aria-label="Moony na iPhonu, ukázkový profil"><div class="pm__screen"><div class="pm__status"><span>9:41</span><i></i><span>100 %</span></div><div class="pm__body">' +
+      '<div class="pm__head"><b>Přehled</b><span class="badge badge--outline">Ukázka</span></div>' +
+      '<div class="pm__card"><div class="c-label">Čisté jmění</div><span class="pm__val">' + eur(NW) + '</span><div class="c-delta gain" style="font-size:11px">↗ ' + pct(GROWTH) + '<span>za 4 roky</span></div><div class="c-chart" data-chart="phone" style="margin:8px -2px 0"></div></div>' +
+      '<div class="pm__row"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><div><b>Pojištění auta</b>výpovědní lhůta končí za 18 dní</div></div>' +
+      '<div class="pm__row"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg><div><b>Akcie a ETF</b>' + eur(84210) + " · " + pct(49.2) + "</div></div>" +
+      '</div><div class="pm__tabs"><span class="on">Přehled</span><span>Finance</span><span>Majetek</span><span>Cashflow</span></div></div></div>';
+  }
+
+  var CROPS = {
+    overview: overviewCrop, "stocks-compact": function () { return stocksCrop(true); }, stocks: function () { return stocksCrop(false); },
+    cashflow: cashflowCrop, "projection-hero": function () { return projectionCrop(false); }, "projection-main": function () { return projectionCrop(true); }, phone: phoneMock
+  };
+  all("[data-crop]").forEach(function (host) {
+    host.innerHTML = CROPS[host.dataset.crop]();
+    var p = host.querySelector(".crop");
+    if (p && host.dataset.crop.indexOf("projection") === 0) updateProjection(p, 300);
+  });
+  var dep = $("deposit");
+  if (dep) dep.addEventListener("input", function () { updateProjection(dep.closest(".crop"), +dep.value); });
+
+  /* Charts redraw whenever their own width changes (window resize or the width switch). */
+  var charts = all("[data-chart]");
+  charts.forEach(draw);
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function (entries) { entries.forEach(function (e) { var el = e.target; if (Math.floor(el.clientWidth) !== el._w) draw(el); }); });
+    charts.forEach(function (el) { ro.observe(el); });
+  } else {
+    window.addEventListener("resize", function () { charts.forEach(draw); });
+  }
+
+  /* ---------- hero: three crops cross-fade (stand-in for the silent screen recording, item 25) ---------- */
+  var wrap = $("stage-wrap"), slides = all(".stage__slide"), dots = all(".sdot");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var CYCLE = 6000, cur = 0, timer = null;
+  function show(i) {
+    cur = (i + slides.length) % slides.length;
+    slides.forEach(function (s, k) { s.classList.toggle("is-on", k === cur); s.setAttribute("aria-hidden", k === cur ? "false" : "true"); });
+    dots.forEach(function (d, k) { d.classList.toggle("is-on", k === cur); d.setAttribute("aria-pressed", k === cur ? "true" : "false"); });
+    if (wrap.classList.contains("is-playing")) { wrap.classList.remove("is-playing"); void wrap.offsetWidth; wrap.classList.add("is-playing"); }
+  }
+  function stop() { if (timer) clearInterval(timer); timer = null; wrap.classList.remove("is-playing"); }
+  function play() {
+    if (reduce) return;
+    stop(); wrap.classList.remove("is-paused"); void wrap.offsetWidth; wrap.classList.add("is-playing");
+    timer = setInterval(function () { show(cur + 1); }, CYCLE);
+  }
+  dots.forEach(function (d) { d.addEventListener("click", function () { show(+d.dataset.slide); if (!reduce) play(); }); });
+  var stageEl = $("stage");
+  stageEl.addEventListener("mouseenter", function () { if (timer) { clearInterval(timer); timer = null; wrap.classList.add("is-paused"); } });
+  stageEl.addEventListener("mouseleave", function () { if (!reduce) { show(cur); play(); } });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else if (!reduce) { show(cur); play(); } });
+  show(0); play();
+
+  /* ---------- prototype chrome ---------- */
+  var HEADLINES = {
+    a: "Mějte na očích vše, co vlastníte i dlužíte. Ve vlastním počítači.",
+    b: "Celé vaše čisté jmění. Jen na vašich zařízeních.",
+    c: "Účty, investice, nemovitosti i úvěry v jednom přehledu. Uložené jen u vás.",
+    today: "Vaše finance na jednom místě."
+  };
+  function setHeadline(k) {
+    var h = $("headline"); h.textContent = HEADLINES[k]; h.classList.toggle("is-long", HEADLINES[k].length > 55);
+    all(".pbar [data-h]").forEach(function (b) { b.classList.toggle("is-active", b.dataset.h === k); });
+  }
+  all(".pbar [data-h]").forEach(function (b) { b.title = HEADLINES[b.dataset.h]; });
+  setHeadline("b");
+
+  function setWidth(w) {
+    document.body.classList.toggle("is-phone", w === "phone");
+    all(".pbar [data-w]").forEach(function (b) { b.classList.toggle("is-active", b.dataset.w === w); });
+  }
+  function measure() { document.documentElement.style.setProperty("--pbar", $("pbar").offsetHeight + "px"); }
+  measure(); window.addEventListener("resize", measure);
+
+  var toastTimer;
+  /* Hero: the real recording, or the three drawn stills it replaced. */
+  function setHero(k) {
+    var video = k === "video", v = $("hero-video").querySelector("video");
+    $("hero-video").hidden = !video; $("stage").hidden = video; $("sdots").hidden = video;
+    all(".pbar [data-hero]").forEach(function (b) { b.classList.toggle("is-active", b.dataset.hero === k); });
+    if (video && !reduce) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.controls = true; }); } else { v.pause(); if (video) v.controls = true; }
+  }
+  setHero("video");
+  /* The recording exists in all ten languages; the page itself stays Czech in this prototype. */
+  $("vlang").addEventListener("change", function () {
+    var v = $("hero-video").querySelector("video"), l = this.value;
+    v.poster = "2026-12-06-hero-loop/hero-loop-" + l + "-poster.jpg"; v.src = "2026-12-06-hero-loop/hero-loop-" + l + ".mp4";
+    setHero("video");
+  });
+  function toast(msg) { var t = $("ptoast"); t.textContent = msg; t.classList.add("is-on"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("is-on"); }, 2600); }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-h]"); if (t) { setHeadline(t.dataset.h); return; }
+    t = e.target.closest("[data-hero]"); if (t) { setHero(t.dataset.hero); return; }
+    t = e.target.closest("[data-w]"); if (t) { setWidth(t.dataset.w); return; }
+    if (e.target.closest("#notes-btn")) { var open = $("notes").classList.toggle("is-open"); $("notes-btn").classList.toggle("is-active", open); document.body.classList.toggle("notes-on", open); return; }
+    t = e.target.closest("[data-toast]"); if (t) { e.preventDefault(); toast(t.dataset.toast); return; }
+    if (e.target.closest("input, label, output, .c-control")) return;
+    if (e.target.closest("[data-zoom], .shot .crop")) toast("V produkci: skutečný snímek obrazovky; kliknutí otevře celé okno aplikace ve větším náhledu.");
+  });
+
+  /* ---------- notes ---------- */
+  var NOTES = [
+    ["hero", "1 · Úvod", "položky 21, 22, 23, 25", [
+      "<b>Nadpis říká výsledek, ne kategorii.</b> Přepínač Nadpis nahoře ukazuje tři kandidáty (A, B, C) a dnešní „Vaše finance na jednom místě.“ (položka 22)",
+      "<b>Přímo pod tlačítkem: aplikace se otevře s ukázkovým profilem, bez registrace a bez hesla.</b> Čárkovaný štítek „Ukázka“ je stejný motiv jako v aplikaci. (položka 21)",
+      "Místo zmenšeného celého okna <b>velký výřez Přehledu</b>: číslo, čtyřletý graf v rozsahu Vše, tři dlaždice. (položka 23)",
+      "Výřezy se každých 6 s prolnou: Přehled (Vše) → Akcie → Projekce. Zastupují budoucí tichou smyčku; najetí myší je zastaví. Při omezeném pohybu se nestřídají, jen tečky. (položka 25)",
+      "Ubyly tři odrážky (Bez registrace, Data u vás, Funguje offline). Nese je jedna věta pod nadpisem a poznámka o ukázce."
+    ]],
+    ["kam-mizi-penize", "2 · Kam mizí peníze", "audit W5, W9", [
+      "První ze tří otázek z uvítací karty ukázky, <b>stejnými slovy</b>. Nadtitulek nese název obrazovky jako čip v aplikaci.",
+      "Text slibuje konkrétní výsledek: rok výpisů a za pár sekund vidíte, kam peníze šly. Formáty jsou v odrážce, ne ve sbalené části „Podporované formáty“.",
+      "Obrázek: 12 měsíců příjmů a výdajů a kategorie místo detailu účtu „Current account 4“. (položka 23)"
+    ]],
+    ["jak-si-vedou-akcie", "3 · Jak si vedou akcie", "audit W5", [
+      "<b>Seznam akcií místo Analýzy akcií.</b> Analýza je o klik dál, jednou větou.",
+      "Loga jsou v prototypu kolečka se zkratkou; skutečný snímek má loga firem.",
+      "Jedna pozice je ve ztrátě, aby obrázek nepůsobil přikrášleně."
+    ]],
+    ["co-bude-za-dvacet-let", "4 · Co bude za dvacet let", "audit W5", [
+      "Projekce na webu dnes <b>chybí úplně</b>. Tady má vlastní sekci.",
+      "<b>Posuvník měsíčního vkladu počítá skutečné složené úročení</b> (5,75 % ročně, scénáře ± 2 p. b., jako v aplikaci). Ukazuje, co znamená „hrát si“. V aplikaci se vklad dnes mění v dialogu Parametry projekce (audit D5).",
+      "Věta „Není to předpověď, je to model.“ je z aplikace."
+    ]],
+    ["dalsi", "5 · Co dalšího můžete sledovat", "audit W9 bod 5", [
+      "Dnešní sbalené „Co dalšího lze sledovat?“ je <b>rozbalená mřížka</b>, každá karta s jedním konkrétním údajem.",
+      "Nová karta <b>Co vás čeká</b>: termíny jako výpovědní lhůta. Audit ji řadí k tomu, co si zaslouží ukázat.",
+      "Obrázek úvěrů (na české stránce anglický) mizí."
+    ]],
+    ["iphone", "6 · V telefonu", "audit W6", [
+      "Kratší: text, tři odrážky, App Store. Android je <b>jedna tichá věta</b> místo štítku „Připravujeme“.",
+      "Nakreslený telefon nahradí skutečný český snímek (dnešní obrázek telefonu je anglický)."
+    ]],
+    ["otevrene", "7 · Otevřené a vaše", "audit W7", [
+      "Nový pás, podaný jako <b>schopnost, ne výhrada</b>: open source, data v jedné složce, MCP, vlastní server, import, export, 10 jazyků, 45 měn.",
+      "Každý bod je převzatý z dnešních textů webu (patička, časté otázky, nápověda, sekce AI a synchronizace). Nic nového se netvrdí.",
+      "Pás nahrazuje řádek „10 jazyků · 45 měn“ i blok „Nezávislý open source projekt“; jeho odkaz na zpětnou vazbu je tady."
+    ]],
+    ["privacy", "8 · Vaše data", "audit W6", [
+      "Tři dlouhé odstavce soukromí jsou <b>tři věty</b> a odkaz. Plné texty zůstávají na stránce Soukromí.",
+      "Synchronizace a AI jsou <b>dvě malé karty</b> s jednou větou a odkazem. Upozornění (zálohujte dál, co vidí provozovatel serveru, kde AI klient data zpracovává) žijí na jejich stránkách.",
+      "Zůstává pravdivé: synchronizace dnes potřebuje vlastní server, Moony Cloud se připravuje, AI je ve výchozím stavu vypnuté."
+    ]],
+    ["download", "9 · Stažení, Jak začít, Časté otázky", "položka 21, audit W1, W6", [
+      "<b>Upozornění na nepodepsaný instalátor pro Windows v pozvánce ke stažení není.</b> Zůstává na stránce Stáhnout u souborů pro Windows a v časté otázce.",
+      "Jak začít má <b>krok 0</b>: nejdřív se rozhlédněte v ukázce. Kroužek je čárkovaný, stejný motiv „ukázka“.",
+      "Nová častá otázka <b>na prvním místě</b>: Můžu si Moony vyzkoušet bez zadávání svých dat? Otázka o Windows se posunula na konec."
+    ]]
+  ];
+  var OPEN = [
+    "<b>Nadpis (rozhodnuto 6. 12.):</b> varianta B se slovem „zařízení“ místo „počítač“: „Celé vaše čisté jmění. Jen na vašich zařízeních.“ Věta pod nadpisem proto říká „jen u vás“, aby se „zařízení“ neopakovalo. Sedí formulace?",
+        "<b>„Za pár sekund“</b> u importu vychází z jednoho měření v auditu. Ponechat bez čísla, jak je tady?",
+    "<b>Rozhodnuto (necháno na mně):</b> štítek „Experimentální“ u synchronizace zůstává, dokud není Moony Cloud; otázka o Windows zůstává na konci častých otázek; blok „Nezávislý open source projekt“ mizí, jeho odkaz je v pásu „Otevřené a vaše“.",
+    "<b>Posuvník:</b> výchozí vklad 300 € (tady), nebo 0 € jako v ukázkovém profilu?",
+    "<b>Video v úvodu (položka 25):</b> skutečný záznam z ukázkového profilu, asi 20 s, bez zvuku, tři scény s prolnutím: Přehled (30 dní → Vše), Akcie (graf → pozice), Projekce (20 → 30 let). Je oříznutý na obsah bez postranního menu, aby byl v téhle šířce čitelný. <b>Natočený je ve všech deseti jazycích</b> (výběr vedle přepínače Úvod; stránka sama zůstává v prototypu česky), pokaždé z ukázky založené v tom jazyce. Soubory jsou ve složce 2026-12-06-hero-loop, skript record.mjs a encode.py tamtéž. Záznam ukazuje dnešní aplikaci: po změně výplně grafů (bod 26) nebo výchozího rozsahu se natočí znovu stejným skriptem."
+  ];
+  $("notes").innerHTML = "<h2>Web: první dojem</h2><p>Úvodní stránka přeskládaná podle auditu z 6. 12. (W9). Stejné písmo, barvy, hlavička i patička jako dnes. Čísla položek jsou vaše; kde číslo nemám, odkazuji na oddíl auditu.</p>" +
+    "<h3>Jak číst prototyp</h3><ul>" +
+    "<li>Statický český prototyp, <b>data smyšlená</b>: Alex Meyer, EUR, čisté jmění 318 400 €, + 128 % za čtyři roky.</li>" +
+    "<li><b>Výřezy aplikace jsou nakreslené</b> v HTML z tokenů design systému. Produkce je nahradí skutečnými novými snímky v každém jazyce; kliknutí na výřez otevře celé okno. (položka 23)</li>" +
+    "<li>Přepínač <b>Telefon</b> zúží stránku na 390 px. Prototyp proto používá container queries; web zůstane u media queries se stejnými hranicemi.</li>" +
+    "<li>Tlačítko Poznámky zobrazí u každé sekce štítek s čísly.</li></ul>" +
+    NOTES.map(function (n) { return '<h3><a href="#' + n[0] + '">' + n[1] + "</a> · " + n[2] + "</h3><ul>" + n[3].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }).join("") +
+    "<h3>K rozhodnutí</h3><ol>" + OPEN.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>" +
+    "<h3>Jak to vznikne</h3><p>V Astru: Hero dostane poznámku o ukázce a nové výřezy, tři sekce otázek nahradí Feature bloky, Tracks se rozbalí do mřížky, nový pás Otevřené a vaše, kratší Trust, Sync a AI jako karty. Texty ve všech deseti jazycích, snímky přefocené z ukázkového profilu v každém jazyce.</p>";
+})();
+</script>
+</body>
+</html>

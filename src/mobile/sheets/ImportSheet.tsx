@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import type { CsvPreviewRow, InsertBankAccount } from '@shared/schema';
 import { BankAccountFormDialog } from '@/components/bank-accounts/BankAccountFormDialog';
+import { doneSummary, importEnding } from '@/components/bank-accounts/csv-import/import-ending';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
+import { useStatementBalanceChoice } from '@/components/bank-accounts/csv-import/use-statement-balance-choice';
 import { useBankAccountMutations } from '@/hooks/use-bank-account-mutations';
 import { useCategories } from '@/hooks/use-categories';
 import { useFormat } from '@/lib/use-format';
@@ -28,8 +30,9 @@ import { leaveAfterSheet } from '@/mobile/hooks/use-leave-after-sheet';
 import { backState } from '@/mobile/lib/back-label';
 import { useRetained } from '@/mobile/hooks/use-retained';
 import { queuePath } from '@/mobile/lib/categorize-queue';
+import { monthCashflowSearch } from '@/mobile/lib/cashflow-period';
 import type { ImportRequest } from '@/mobile/lib/import-flow';
-import { accountPath } from '@/mobile/shell/routes';
+import { accountPath, routes } from '@/mobile/shell/routes';
 import { CategoryChoiceSheet } from '@/mobile/sheets/CategoryChoiceSheet';
 
 interface ImportSheetProps {
@@ -64,11 +67,22 @@ export function ImportSheet({ request, open, onOpenChange }: ImportSheetProps) {
   const choosing = useRetained(pickLine);
 
   const { stage } = flow;
+  const balance = useStatementBalanceChoice({
+    result: stage === 'done' ? flow.result : null,
+    accountId: flow.importedId ?? undefined,
+  });
   const close = () => {
     // The write is running: closing now would hide what it did
     if (stage === 'importing') return;
     flow.finish();
     onOpenChange(false);
+  };
+  // Every exit of the done step writes the chosen balances first; a failed write keeps it open
+  const leave = async (go?: () => void) => {
+    if (stage === 'importing' || balance.isCommitting) return;
+    if (stage === 'done' && !(await balance.commit())) return;
+    if (go) leaveAfterSheet(close, go);
+    else close();
   };
 
   // Before the account is chosen the recognition only knows the one the entry point named
@@ -118,16 +132,19 @@ export function ImportSheet({ request, open, onOpenChange }: ImportSheetProps) {
     case 'importing':
       description = t('import.importing');
       break;
-    case 'done':
+    case 'done': {
       title = tb('csvImport.done.title');
-      description = result?.dateRange
+      // The note below says what was (or was not) imported; this line only adds the period
+      const summary = result ? doneSummary(result) : null;
+      description = summary
         ? tb('csvImport.done.summary', {
-            count: result.importedCount,
-            from: fmt.day(result.dateRange.from),
-            to: fmt.day(result.dateRange.to),
+            count: summary.count,
+            from: fmt.day(summary.from),
+            to: fmt.day(summary.to),
           })
-        : tb('csvImport.done.nothing');
+        : undefined;
       break;
+    }
     case 'unreadable':
       title = t('import.unreadable.title');
       description = undefined;
@@ -194,7 +211,7 @@ export function ImportSheet({ request, open, onOpenChange }: ImportSheetProps) {
       break;
     case 'done':
       footer = (
-        <Button variant="ghost" className={FOOTER_GHOST_WIDE} onClick={close}>
+        <Button variant="ghost" className={FOOTER_GHOST_WIDE} onClick={() => void leave()}>
           {tb('csvImport.next.done')}
         </Button>
       );
@@ -255,15 +272,17 @@ export function ImportSheet({ request, open, onOpenChange }: ImportSheetProps) {
   // The screen under the sheet names itself on the target's back button (`ImportRequest.from`)
   const state = backState(request.from);
   const toQueue = (accountId: string) =>
-    leaveAfterSheet(close, () => setLocation(queuePath([accountId]), { state }));
+    void leave(() => setLocation(queuePath([accountId]), { state }));
   const toAccount = (accountId: string) =>
-    leaveAfterSheet(close, () => setLocation(accountPath(accountId), { state }));
+    void leave(() => setLocation(accountPath(accountId), { state }));
+  const toCashflow = (day: number) =>
+    void leave(() => setLocation(routes.cashflow + monthCashflowSearch(day)));
 
   return (
     <>
       <Sheet
         open={open}
-        onOpenChange={(next) => !next && close()}
+        onOpenChange={(next) => !next && void leave()}
         title={title}
         description={description}
         footer={footer}
@@ -315,6 +334,11 @@ export function ImportSheet({ request, open, onOpenChange }: ImportSheetProps) {
             accountId={flow.importedId}
             fileName={flow.fileName}
             remembered={flow.remembered !== null}
+            balance={balance}
+            onCashflow={() => {
+              const day = importEnding(result).cashflowDay;
+              if (day !== null) toCashflow(day);
+            }}
             onQueue={() => toQueue(flow.importedId as string)}
             onShow={() => toAccount(flow.importedId as string)}
           />

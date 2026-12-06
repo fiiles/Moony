@@ -1,7 +1,8 @@
 /**
- * What a screen remembers of how it was left — a sort, a toggle, a chart period — for as long as
+ * What a screen remembers of how it was left — a sort, a toggle — for as long as
  * the app runs. A route remounts on every visit, so leaving Finance for an account and coming back
  * would otherwise reset it. In memory only: a relaunch starts fresh (nothing is written to storage).
+ * Chart ranges are kept per device in `src/utils/chart-range-memory.ts`.
  */
 export interface ViewMemory {
   /** What was last set under `key`, or `initial` while nothing was. */

@@ -276,13 +276,9 @@
     "next": {
       "title": "下一步",
       "show": "查看导入的交易",
-      "review": "核对 {{count}} 笔未分类交易",
-      "reviewHint": "规则暂时无法分类的交易。",
       "rulePack": "启用{{country}}规则包",
       "rulePackHint": "可识别本地商户，并自动为您的交易分类。",
       "rulePackEnabled": "已启用{{country}}规则包",
-      "setBalance": "将账户余额设为 {{balance}}",
-      "setBalanceHint": "导入不会更改账户余额；此操作会采用账单中的期末余额。",
       "done": "完成"
     },
     "steps": {
@@ -339,29 +335,79 @@
     "done": {
       "title": "账单已导入",
       "summary_other": "{{from}} 至 {{to}} 的 {{count}} 笔交易。",
-      "nothing": "没有导入任何内容。",
+      "nothing": "没有导入任何内容",
       "statementBalance": "截至 {{date}} 的账单余额：<b>{{balance}}</b>。",
-      "imported": "已导入",
-      "duplicates": "重复",
-      "errors": "错误",
       "categorization": "规则分类 {{rules}} 笔，您在预览中手动分类 {{manual}} 笔，仍有 {{open}} 笔无类别。",
-      "learnedNote": "您新手动选择的类别已成为已学习的规则。",
-      "whatNext": "下一步"
+      "learnedNote": "您新手动选择的类别已成为已学习的规则。"
     },
     "nextRows": {
       "showHint": "{{count}} 行标记了批次“{{file}}”",
-      "showAction": "查看",
-      "reviewAction": "分类",
-      "rulePackAction": "开启",
-      "setBalanceHint": "来自账单最后一行 · 今日为 {{current}}",
-      "setBalanceAction": "设置"
+      "rulePackAction": "开启"
     },
     "columnNone": "— 不使用 —",
     "pendingPromoted": "待处理的交易将被入账",
     "editColumns": "编辑列",
     "encoding": "文本编码",
     "encodingAuto": "自动识别（{{encoding}}）",
-    "encodingHint": "如果预览中重音字母或非拉丁字符显示不正确，请更改此项。"
+    "encodingHint": "如果预览中重音字母或非拉丁字符显示不正确，请更改此项。",
+    "guess": {
+      "title": "我们识别了这些列",
+      "lead": "Moony 不认识这家银行,但根据表头和文件内容,看起来是这样。请检查下面的几行。",
+      "fields": {
+        "date": "日期",
+        "amount": "金额",
+        "debit": "支出",
+        "credit": "收入",
+        "counterparty": "交易对方",
+        "counterpartyIban": "对方账户",
+        "description": "附言",
+        "balance": "余额",
+        "currency": "币种",
+        "transactionId": "交易ID"
+      },
+      "column": "“{{column}}”",
+      "rows": "前几行",
+      "looksRight": "看起来没问题"
+    },
+    "where": {
+      "summary": "在哪里获取文件？",
+      "whereLabel": "位置",
+      "whereText": "在网上银行中，打开账户的交易记录",
+      "lookLabel": "查找什么",
+      "lookText": "名为“导出”“下载”或“对账单”的按钮",
+      "formatLabel": "格式",
+      "formatText": "CSV，否则为 CAMT.053、MT940、OFX 或 QIF",
+      "periodLabel": "时间段",
+      "periodText": "尽可能长，整年也可以",
+      "tipLabel": "提示",
+      "tipText": "手机银行应用通常没有导出功能；请试试银行的网站"
+    },
+    "ending": {
+      "imported_other": "已导入 {{count}} 笔交易",
+      "period": "期间 {{from}} – {{to}}",
+      "categorized_other": "{{count}} 笔已分类",
+      "promoted_other": "{{count}} 笔待处理付款已入账",
+      "clean": "无重复或错误",
+      "duplicates_other": "已跳过 {{count}} 条重复",
+      "errors_other": "{{count}} 个错误",
+      "cashflow": "看看钱花到哪儿了",
+      "review_other": "为 {{count}} 笔未分类交易分类"
+    },
+    "balance": {
+      "result": {
+        "written_other": "已记录 {{count}} 天的余额。",
+        "closingKept": "未记录账单余额：该日手动输入的余额保持不变。",
+        "leftOut_other": "已跳过 {{count}} 天（手动余额或不完整的日期）。"
+      },
+      "title": "账户余额",
+      "closing": "记录账单余额：截至 {{date}} 为 {{balance}}",
+      "closingCurrent": "将成为账户的当前余额。",
+      "closingHistory": "将存入账户历史。当前余额（截至 {{date}} 为 {{balance}}）保持不变。",
+      "closingKeptHint": "{{date}} 的余额是您手动输入的，将保持不变。",
+      "closingReplacesUndated": "将替换没有日期的余额 {{balance}}。",
+      "history": "同时补全账单整个期间（{{from}} – {{to}}）的余额",
+      "historyHint": "账单给出每笔付款后的余额：Moony 会为有付款的每一天记录余额。不做任何估算，手动输入的余额始终优先。"
+    }
   },
   "statementImport": {
     "button": "导入账单",
@@ -629,7 +675,6 @@
     "foreignConverted": "{{currencies}}的流水在合计和图表中按其当日汇率折算为 {{currency}}。",
     "foreignMissing": "{{currencies}}的流水未计入合计和图表：缺少当日汇率。",
     "promotions": "{{count}} 笔待处理的条目将被入账",
-    "promoted": "已入账的更新",
     "oneTimeChoices": "预览中的选择仅适用于这些行。",
     "amountMode": "金额布局",
     "signedAmount": "单一带符号金额",
@@ -638,10 +683,6 @@
     "provenanceMappingHelp": "导入后，我们会提供账单的期末余额，作为账户的新余额。银行交易 ID 可可靠地识别重复项。货币表示金额所用的货币；未提供时采用账户货币。交易对方账号、银行代码和国家为可选项；缺失的银行代码不会被猜测。",
     "confirmDateFormat": "确认所选日期格式",
     "balanceBlocked": "此账单余额使用的货币不同，无法使用。",
-    "statementAsOf": "截至 {{date}} 的账单余额",
-    "confirmBalance": "设置带日期的余额",
-    "balanceConfirmDescription": "将 {{date}} 的余额设为 {{amount}}？当前余额日期：{{currentDate}}。当前日期未知时，需要您明确确认。该余额与导入的交易相互独立。",
-    "balanceOlderDescription": "将截至 {{date}} 的 {{amount}} 记入余额历史？它早于当前余额（{{currentDate}}），当前余额保持不变。",
     "detail": {
       "bookingDate": "记账日期",
       "valueDate": "起息日",
@@ -660,7 +701,6 @@
     "booked": "已入账",
     "retry": "重试",
     "specificLearningScope": "此账户 · {{direction}} · {{identity}}。可靠的账号可跨收款方名称匹配；否则仅匹配该收款方。",
-    "resultCategorized": "{{count}} 笔新导入的交易已有类别；{{open}} 笔仍未分类。",
     "flowLoading": "正在加载财务含义…",
     "flowUnavailable": "财务含义不可用。",
     "flowUnresolved": "财务含义尚未确定。",
@@ -679,7 +719,8 @@
     "bankCodeHint": "境内账号的银行代码，例如 0800。用于识别您自己账户之间的转账；缺失的代码不会被猜测。",
     "countryColumn": "交易对方国家",
     "countryHint": "交易对方账户所在国家，例如 CZ。有助于正确读取境内账号。",
-    "deleteBatchPromoted_other": "之前导入中、被此次导入入账的 {{count}} 笔待处理条目，仍保留为按此次导入数据入账的状态。"
+    "deleteBatchPromoted_other": "之前导入中、被此次导入入账的 {{count}} 笔待处理条目，仍保留为按此次导入数据入账的状态。",
+    "deleteBatchBalances_other": "从此对账单记录的余额（{{count}} 天）也会一并删除。"
   },
   "recordDialog": {
     "title": "记录余额",
@@ -734,7 +775,8 @@
     "since": "自 {{date}} 起",
     "firstRecord": "首条记录",
     "record": "余额记录",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "来自对账单的余额"
   },
   "balanceStats": {
     "changeThisYear": "今年变动",
@@ -749,5 +791,19 @@
     "effectiveZoned": "实际 {{rate}} · 分档计息",
     "simpleRate": "年化 {{rate}}",
     "noInterest": "无利息"
+  },
+  "importPicker": {
+    "title": "账单属于哪个账户？",
+    "description": "请选择账单所属的账户，Moony 会打开该账户的导入。"
+  },
+  "emptyPreview": {
+    "title": "你的账户将显示在这里",
+    "description": "每个账户都会显示余额、近30天的变化和最近一笔变动。上方是显示效果的示例。",
+    "addAndImport": "添加账户并导入对账单",
+    "sample": {
+      "current": "活期账户",
+      "savings": "储蓄账户",
+      "travel": "旅行账户"
+    }
   }
 }

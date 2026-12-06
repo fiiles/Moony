@@ -72,11 +72,6 @@ export function selectMonth(
   return { timeframe: 'monthly', offset: monthOffsetOf(monthStart, now) };
 }
 
-/** The period is not over yet: its last second (`periodEnd`, inclusive) is still ahead of `nowSeconds`. */
-export function isPartialPeriod(periodEnd: number, nowSeconds: number): boolean {
-  return periodEnd > nowSeconds;
-}
-
 /**
  * True when the search names a period (a timeframe or an offset): the person picked it, or the
  * tab was opened on the month of the newest transaction already. A plain tab (or one with only
@@ -104,4 +99,12 @@ export function openingState(
   if (latest === undefined) return null;
   const offset = latest === null ? 0 : monthOffsetOf(latest, now);
   return offset === state.offset ? state : { ...state, offset };
+}
+
+/**
+ * The Cashflow tab on the month of `day` (the import's "Podívat se, kam šly peníze"): a chosen
+ * monthly period, so the tab's own opening rule does not move it.
+ */
+export function monthCashflowSearch(day: number, now?: Date): string {
+  return cashflowSearch({ ...DEFAULT_CASHFLOW_STATE, ...selectMonth(day, now) }, { chosen: true });
 }

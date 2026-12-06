@@ -1,6 +1,6 @@
 import { completeAccountIdentifier } from '@/utils/iban-utils';
-import { useMemo, useState } from 'react';
-import { useLocation } from 'wouter';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useSearch } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,6 +21,7 @@ import { useBankAccountMutations } from '@/hooks/use-bank-account-mutations';
 import { useBankAccountActivity } from '@/hooks/use-bank-account-activity';
 import { useCurrency } from '@/lib/currency';
 import { useMainConvert } from '@/hooks/use-fx';
+import { accountImportHref, readChecklistQuery } from '@/utils/getting-started';
 import { accountTotals } from '@/utils/bank-account-summary';
 import { compareConverted } from '@/utils/fx-totals';
 import { ConversionQualityNote } from '@/components/reports/ReportQualityNote';
@@ -33,7 +34,8 @@ import { PageHead } from '@/components/shell/PageHead';
 import { Stat, StatSkeleton, Stats } from '@/components/common/Stat';
 import { SortableTableHead } from '@/components/common/SortableTableHead';
 import PortfolioTrendCard from '@/components/common/PortfolioTrendCard';
-import { EmptyState } from '@/components/common/EmptyState';
+import { PreviewEmptyState } from '@/components/common/PreviewEmptyState';
+import { AccountsEmptyPreview } from '@/components/bank-accounts/AccountsEmptyPreview';
 import { McpTip } from '@/components/common/McpTip';
 import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
 import { Button } from '@/components/ui/button';
@@ -55,6 +57,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ImportAccountPickerDialog } from '@/components/bank-accounts/ImportAccountPickerDialog';
 import { BankAccountFormDialog } from '@/components/bank-accounts/BankAccountFormDialog';
 import { BalanceRecordDialog } from '@/components/bank-accounts/BalanceRecordDialog';
 import { useBalanceRecords } from '@/hooks/use-balance-records';
@@ -86,6 +89,7 @@ export default function BankAccounts() {
   const { t } = useTranslation('bank_accounts');
   const { t: tc } = useTranslation('common');
   const [, setLocation] = useLocation();
+  const locationSearch = useSearch();
   const { accounts, isLoading } = useBankAccounts();
   const { createAccount, updateAccount, deleteAccount } = useBankAccountMutations();
   const { currencyCode, fxReady, fxRevision } = useCurrency();
@@ -109,7 +113,17 @@ export default function BankAccounts() {
   const uncategorized = uncategorizedRows?.length ?? 0;
   const [reviewOpen, setReviewOpen] = useState(false);
 
-  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  // A checklist link (`?add=account&then=import`) opens the add dialog once; the query is dropped
+  const [checklist] = useState(() => readChecklistQuery(locationSearch));
+  const [addDialogOpen, setAddDialogOpen] = useState(checklist.add === 'account');
+  const [thenImport, setThenImport] = useState(checklist.thenImport);
+  const [pickOpen, setPickOpen] = useState(checklist.importPick);
+  useEffect(() => {
+    const params = new URLSearchParams(locationSearch);
+    if (params.has('add') || params.has('import')) {
+      setLocation('/bank-accounts', { replace: true });
+    }
+  }, [locationSearch, setLocation]);
   const [editing, setEditing] = useState<BankAccountWithInstitution | null>(null);
   const [recording, setRecording] = useState<BankAccountWithInstitution | null>(null);
   const { records: recordingRecords } = useBalanceRecords(recording?.id);
@@ -235,7 +249,7 @@ export default function BankAccounts() {
                   {accounts.map((a) => (
                     <DropdownMenuItem
                       key={a.id}
-                      onSelect={() => setLocation(`/bank-accounts/${a.id}?import=1`)}
+                      onSelect={() => setLocation(accountImportHref(a.id))}
                     >
                       <Landmark />
                       {a.name}
@@ -259,19 +273,29 @@ export default function BankAccounts() {
           <StatSkeleton />
         </Stats>
       ) : isEmpty ? (
-        <EmptyState
-          icon={<Landmark />}
-          title={t('empty.title')}
-          description={t('empty.description')}
-          action={
-            <div className="flex flex-col items-center gap-4">
+        <PreviewEmptyState
+          preview={<AccountsEmptyPreview />}
+          title={t('emptyPreview.title')}
+          description={t('emptyPreview.description')}
+          actions={
+            <>
               <Button onClick={() => setAddDialogOpen(true)}>
                 <Plus />
                 {t('addAccount')}
               </Button>
-              <McpTip domain="bankAccounts" />
-            </div>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setThenImport(true);
+                  setAddDialogOpen(true);
+                }}
+              >
+                <Upload />
+                {t('emptyPreview.addAndImport')}
+              </Button>
+            </>
           }
+          footer={<McpTip domain="bankAccounts" />}
         />
       ) : (
         <>
@@ -517,9 +541,7 @@ export default function BankAccounts() {
                                   {t('actions.recordBalance')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
-                                  onSelect={() =>
-                                    setLocation(`/bank-accounts/${account.id}?import=1`)
-                                  }
+                                  onSelect={() => setLocation(accountImportHref(account.id))}
                                 >
                                   <Upload />
                                   {t('statementImport.button')}
@@ -571,16 +593,32 @@ export default function BankAccounts() {
         </>
       )}
 
+      <ImportAccountPickerDialog
+        open={pickOpen}
+        onOpenChange={setPickOpen}
+        accounts={accounts}
+        onPick={(account) => {
+          setPickOpen(false);
+          setLocation(accountImportHref(account.id));
+        }}
+      />
       <BankAccountFormDialog
         open={addDialogOpen}
-        onOpenChange={setAddDialogOpen}
+        onOpenChange={(next) => {
+          setAddDialogOpen(next);
+          if (!next) setThenImport(false);
+        }}
         onSubmit={(data, zones) => {
           createAccount.mutate(
             { data: data as InsertBankAccount, zones },
             {
-              onSuccess: () => {
+              onSuccess: (account) => {
                 setAddDialogOpen(false);
                 queryClient.invalidateQueries({ queryKey: ['portfolio-metrics'] });
+                if (thenImport) {
+                  setThenImport(false);
+                  setLocation(accountImportHref(account.id));
+                }
               },
             }
           );

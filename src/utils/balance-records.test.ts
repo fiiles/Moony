@@ -3,9 +3,12 @@ import {
   averageMonthlyChange,
   balanceSeries,
   changeThisYear,
+  markedRecords,
   newestRecord,
   previousRecord,
+  statementSpan,
   valueAt,
+  balancesRemovedByUndo,
 } from './balance-records';
 
 const DAY = 86400;
@@ -107,5 +110,82 @@ describe('averageMonthlyChange', () => {
       baseDay: day('2025-11-01'),
     });
     expect(averageMonthlyChange([r('2026-10-03', 1)])).toBeNull();
+  });
+});
+
+describe('markedRecords', () => {
+  const sr = (asOf: number, source: string, sourceBatchId: string | null = null) => ({
+    id: `${asOf}`,
+    asOf,
+    amount: '1',
+    source,
+    sourceBatchId,
+  });
+  it('marks every hand-entered record and the newest record of each import', () => {
+    const records = [
+      sr(1, 'statement', 'a'),
+      sr(2, 'statement', 'a'),
+      sr(3, 'manual'),
+      sr(4, 'statement', 'b'),
+      sr(5, 'statement', null),
+    ];
+    expect(markedRecords(records).map((x) => x.asOf)).toEqual([2, 3, 4, 5]);
+  });
+});
+
+describe('statementSpan', () => {
+  const s = (asOf: number, sourceBatchId: string | null = 'b1', source = 'statement') => ({
+    asOf,
+    source,
+    sourceBatchId,
+  });
+  it('spans the records of every batch that drew more than one day', () => {
+    expect(
+      statementSpan(
+        [
+          [s(10), s(30), s(40, null, 'manual')],
+          [s(20, 'b2'), s(25, 'b2')],
+        ],
+        null
+      )
+    ).toEqual({ from: 10, to: 30 });
+  });
+  it('leaves out lone closing records, however far apart', () => {
+    expect(statementSpan([[s(10, 'b1'), s(300, 'b2')]], null)).toBeNull();
+    expect(statementSpan([[s(10, 'b1'), s(20, 'b1'), s(300, 'b2')]], null)).toEqual({
+      from: 10,
+      to: 20,
+    });
+    // A record no longer tied to an import is not history either
+    expect(statementSpan([[s(10, null), s(300, null)]], null)).toBeNull();
+  });
+  it('is null without a drawn statement or when it ends before the chart', () => {
+    expect(statementSpan([[s(40, null, 'manual')]], null)).toBeNull();
+    expect(statementSpan([[s(10)]], null)).toBeNull();
+    expect(statementSpan([[s(10), s(30)]], 31)).toBeNull();
+  });
+});
+
+describe('balancesRemovedByUndo', () => {
+  const rec = (asOf: number, source: string, sourceBatchId: string | null) => ({
+    asOf,
+    source,
+    sourceBatchId,
+  });
+  it('counts the statement records tied to the import', () => {
+    const records = [
+      rec(1, 'manual', null),
+      rec(2, 'statement', 'b1'),
+      rec(3, 'statement', 'b1'),
+      rec(4, 'statement', 'b2'),
+      rec(5, 'manual', 'b1'),
+    ];
+    expect(balancesRemovedByUndo(records, 'b1')).toBe(2);
+    expect(balancesRemovedByUndo(records, 'b3')).toBe(0);
+  });
+  it('leaves out the newest one when the import wrote all the account has', () => {
+    const records = [rec(2, 'statement', 'b1'), rec(3, 'statement', 'b1')];
+    expect(balancesRemovedByUndo(records, 'b1')).toBe(1);
+    expect(balancesRemovedByUndo([rec(3, 'statement', 'b1')], 'b1')).toBe(0);
   });
 });

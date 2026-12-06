@@ -18,8 +18,7 @@
   "insight": {
     "up": "資産は増加中です。変動への寄与が最も大きいのは{{class}}です。",
     "down": "資産は減少中です。変動への寄与が最も大きいのは{{class}}です。",
-    "flat": "資産は横ばいです。最も動いたのは{{class}}です。",
-    "noHistory": "推移は、数日分のスナップショットが貯まると表示されます。"
+    "flat": "資産は横ばいです。最も動いたのは{{class}}です。"
   },
   "stats": {
     "netWorth": "純資産",
@@ -38,7 +37,8 @@
     "crypto": "暗号資産",
     "realEstate": "不動産",
     "otherAssets": "その他の資産",
-    "other": "その他",
+    "foldSecond": "{{second}}",
+    "foldMany": "その他の資産クラス",
     "ofTotal": "全体の{{percent}}"
   },
   "classes": {
@@ -84,21 +84,23 @@
   },
   "gettingStarted": {
     "title": "はじめに",
-    "subtitle": "Moony を活用するためのいくつかのステップです。任意の項目は省略できます。完了するとカードは消えます。",
-    "importStatement": "銀行明細をインポート",
-    "importStatementHint": "口座を追加して、銀行の明細をインポートします。",
-    "addInvestment": "投資を追加",
-    "addInvestmentHint": "株式、ETF、暗号資産をリアルタイム価格付きで。",
-    "setBudget": "予算を設定",
-    "setBudgetHint": "支出カテゴリごとの月次上限。",
-    "makeBackup": "バックアップを作成",
-    "makeBackupHint": "すべてを1つのファイルに。設定 → データとバックアップから。",
+    "subtitle": "Moony を活用するためのいくつかのステップです。完了するとカードは消えます。",
+    "importStatement": "明細をインポートして、この1年のお金の行き先を確認しましょう",
+    "importStatementHint": "ネットバンキングのファイルです。Moony が支払いをカテゴリに振り分けます。",
+    "addInvestment": "最初の投資を追加して、現在の価格で追いかけましょう",
+    "addInvestmentHint": "株式、ETF、暗号資産。名称と数量だけで十分です。証券会社の明細でも構いません。",
+    "setBudget": "支出カテゴリの1つに上限を設定",
+    "setBudgetHint": "Moony が、そのカテゴリで普段使う金額から上限を提案します。",
+    "makeBackup": "バックアップを保存",
+    "makeBackupHint": "データは今のところ、このコンピューターにだけあります。バックアップは暗号化された1つのファイルで、好きな場所に保存できます。",
     "protectData": "データを守る",
-    "protectDataHint": "設定 → 同期で同期をオンにすると、ほかのデバイスにもコピーが置かれます。",
-    "backupInstead": "またはバックアップを作成",
     "dismiss": "閉じる",
     "done": "完了",
-    "optional": "任意"
+    "optional": "任意",
+    "importStatementAction": "明細をインポート",
+    "addInvestmentAction": "投資を追加",
+    "setBudgetAction": "上限を設定",
+    "saveBackup": "バックアップを保存"
   },
   "welcome": "おかえりなさい、{{name}}さん",
   "overview": "本日の資産概要です。",
@@ -154,5 +156,10 @@
       "stocks": "株式の成績",
       "projection": "20年後の姿"
     }
-  }
+  },
+  "noHistory": {
+    "title": "グラフは今日から始まります",
+    "text": "残高列のある明細を取り込むか、口座に過去の残高を記録すると、過去の分を補えます。"
+  },
+  "statementHistory": "{{from}}から{{to}}までの口座残高は、銀行の取引明細から取得したものです。"
 }

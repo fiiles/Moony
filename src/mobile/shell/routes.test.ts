@@ -55,10 +55,10 @@ describe('tabForPath', () => {
     expect(tabForPath(watchPath('AAPL'))).toBe('wealth');
   });
 
-  it('pushes a property straight on Majetek: there is no Nemovitosti list page', () => {
+  it('pushes a property on Majetek, and the Nemovitosti class page beside it', () => {
     expect(routes.propertyDetail.replace(':id', 'x')).toBe(propertyPath('x'));
-    // A restored link to the old list path is no screen: the shell's catch-all sends it to Přehled
-    expect(Object.values(routes)).not.toContain('/wealth/real-estate');
+    expect(routes.realEstateList).toBe('/wealth/real-estate');
+    expect(tabForPath(routes.realEstateList)).toBe('wealth');
   });
 
   it('builds the watch detail path from the ticker, escaped', () => {

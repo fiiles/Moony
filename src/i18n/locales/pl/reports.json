@@ -643,6 +643,17 @@
       "perMonth": "⌀ {{amount}} / mies.",
       "savingsRate": "stopa oszczędności {{rate}}"
     },
+    "running": {
+      "income": "Przychody dotąd",
+      "expenses": "Wydatki dotąd",
+      "savings": "Oszczędności dotąd",
+      "elapsed_one": "{{count}} dzień z {{days}}",
+      "elapsed_few": "{{count}} dni z {{days}}",
+      "elapsed_many": "{{count}} dni z {{days}}",
+      "elapsed_other": "{{count}} dnia z {{days}}",
+      "note": "Okres jeszcze się nie skończył; liczby uzupełnią się wraz z następnym wyciągiem.",
+      "lastFullMonth": "Ostatni pełny miesiąc"
+    },
     "chart": {
       "title": "Przychody i wydatki wg miesięcy",
       "sub": "Wybrany okres jest wyróżniony. Najedź na słupek, aby zobaczyć saldo miesiąca.",

@@ -162,7 +162,7 @@
   "data": {
     "title": "Datos y copias de seguridad",
     "description": "Dónde están tus datos y cómo guardar una copia.",
-    "syncOffer": "La sincronización es la mejor forma de proteger tus datos: una copia cifrada de extremo a extremo queda en tu servidor de sincronización y en tus otros dispositivos.",
+    "syncOffer": "Por ahora tus datos solo están en este ordenador. La sincronización mantiene una copia también en tus otros dispositivos; de momento necesita un servidor de sincronización propio, y Moony Cloud está en camino.",
     "location": "Carpeta de datos",
     "size": "{{size}} en disco",
     "openFolder": "Abrir carpeta",

@@ -29,9 +29,9 @@
     "inclFx": "z kursami walut"
   },
   "cashflow": {
+    "reportTab": "Przegląd",
     "shareOfExpenses": "{{share}} wydatków",
     "shareOfIncome": "{{share}} przychodów",
-    "partial": "Okres jeszcze się nie skończył; liczby uzupełnią się wraz z następnym wyciągiem.",
     "empty": {
       "title": "Jeszcze brak transakcji",
       "description": "Przepływy są liczone z płatności na twoich kontach. Dodaj konto i zaimportuj wyciąg.",
@@ -494,6 +494,7 @@
     "importing": "Zapisuję płatności…",
     "pick": {
       "lead": "Wybierz plik pobrany z twojego banku.",
+      "share": "Albo otwórz wyciąg w aplikacji bankowej i udostępnij go Moony.",
       "choose": "Wybierz plik",
       "chooseOther": "Wybierz inny plik"
     },
@@ -603,10 +604,6 @@
       "open_many": "{{count}} nadal bez kategorii.",
       "open_other": "{{count}} nadal bez kategorii.",
       "allSorted": "Wszystko ma kategorię.",
-      "promoted_one": "Zaksięgowano {{count}} oczekującą płatność.",
-      "promoted_few": "Zaksięgowano {{count}} oczekujące płatności.",
-      "promoted_many": "Zaksięgowano {{count}} oczekujących płatności.",
-      "promoted_other": "Zaksięgowano {{count}} oczekujących płatności.",
       "queue_one": "Skategoryzuj {{count}} płatność",
       "queue_few": "Skategoryzuj {{count}} płatności",
       "queue_many": "Skategoryzuj {{count}} płatności",
@@ -940,7 +937,6 @@
     "syncLeadNoFiles": "Moony zapisuje kopię zapasową, zanim synchronizacja zastąpi dane na tym telefonie. Tutaj możesz je przywrócić lub usunąć.",
     "syncNoCopy": "Zapisanie kopii poza Moony nie jest jeszcze dostępne na tym telefonie. Kopię zapasową można przywrócić z tej listy. Przepadnie, jeśli dane Moony zostaną usunięte z telefonu.",
     "leadSync": "Synchronizacja utrzymuje urządzenia w zgodzie. Kopia zapasowa to jeden zaszyfrowany plik do jednorazowego przeniesienia lub kopia do schowania: baza danych, klucze oraz dokumenty i zdjęcia na tym telefonie. Otworzy ją tylko twoje hasło.",
-    "leadOffer": "Najlepiej chroni dane synchronizacja: kopia szyfrowana end-to-end zostaje na twoim serwerze synchronizacji i pozostałych urządzeniach.",
     "instead": "Nie chcesz synchronizacji? Zapisz kopię zapasową: jeden zaszyfrowany plik z bazą danych, kluczami i załącznikami. Otworzy go tylko twoje hasło.",
     "restoreLeadSync": "Przywróć kopię zapasową z tego telefonu albo jednorazowo przenieś profil z Moony na komputerze: wybierz plik kopii, a po przywróceniu odblokuj hasłem, które obowiązywało w chwili jej utworzenia. Urządzenia w zgodzie utrzymuje synchronizacja.",
     "osBackupNoteSync": "Profil nie jest zapisywany w kopii zapasowej telefonu (iCloud ani komputer). Poza tym telefonem twoje dane, gdy tylko się zsynchronizują, są na serwerze synchronizacji i na innych urządzeniach, a także w każdej kopii Moony, którą zapiszesz sam.",
@@ -983,9 +979,6 @@
     },
     "backupTitle": "Zrób kopię zapasową danych",
     "protectTitle": "Chroń swoje dane",
-    "protectLead": "Twoje dane są tylko na tym telefonie i nie trafiają do jego własnej kopii zapasowej (iCloud ani komputer). Synchronizacja przechowuje kopię szyfrowaną end-to-end na twoim serwerze synchronizacji i pozostałych urządzeniach.",
-    "protectLeadAndroid": "Twoje dane są tylko na tym telefonie i nie trafiają do jego własnej kopii zapasowej (Google ani komputer). Synchronizacja przechowuje kopię szyfrowaną end-to-end na twoim serwerze synchronizacji i pozostałych urządzeniach.",
-    "backupInstead": "Nie masz serwera synchronizacji albo nie chcesz synchronizacji? Gdy coś dodasz, zapisz zaszyfrowaną kopię zapasową w Ustawienia → Kopia zapasowa i przenoszenie. Przegląd ci o niej przypomni.",
     "backupLead": "Twoje dane są tylko na tym telefonie i nie trafiają do jego własnej kopii zapasowej (iCloud ani komputer). Gdy coś dodasz, zapisz zaszyfrowaną kopię zapasową na iCloud Drive lub w wybranym folderze, w Ustawienia → Kopia zapasowa i przenoszenie. Moony nigdy jej nie widzi, a Przegląd ci o niej przypomni.",
     "backupLeadAndroid": "Twoje dane są tylko na tym telefonie i nie trafiają do jego własnej kopii zapasowej (Google ani komputer). Gdy coś dodasz, zapisz zaszyfrowaną kopię zapasową na Dysku Google lub w wybranym folderze, w Ustawienia → Kopia zapasowa i przenoszenie. Moony nigdy jej nie widzi, a Przegląd ci o niej przypomni.",
     "currencyPick": "Waluta główna",
@@ -1094,8 +1087,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "Jeden zaszyfrowany plik ze wszystkim, w Ustawienia → Kopia zapasowa i przenoszenie.",
-    "protectDataHint": "Włącz synchronizację w Ustawienia → Synchronizacja, a kopia danych będzie też na twoich pozostałych urządzeniach."
+    "makeBackupHint": "Twoje dane są na razie tylko na tym telefonie. Kopia zapasowa to jeden zaszyfrowany plik, który zapisujesz, gdzie chcesz."
   },
   "sheet": {
     "discard": {
@@ -1142,7 +1134,6 @@
   "stat": {
     "assets": "Aktywa razem",
     "liabilities": "Zobowiązania",
-    "freeCash": "Gotówka",
     "freeCashNote": "na kontach",
     "unrealizedGain": "Wynik otwarty",
     "unrealizedLoss": "Wynik otwarty",
@@ -1165,10 +1156,7 @@
     "heldFor": "W portfelu",
     "quantity": "Ilość",
     "avgPrice": "Średnia cena",
-    "yearlyYield": "Dochód / rok",
-    "imported": "Dodano",
-    "duplicates": "Duplikaty",
-    "errors": "Błędy"
+    "yearlyYield": "Dochód / rok"
   },
   "statWide": {
     "interest": "Zapłacone odsetki",
@@ -1192,5 +1180,13 @@
     "notRented": "niewynajęte",
     "returns": "zwrot {{amount}}",
     "average": "⌀ {{price}}"
+  },
+  "protect": {
+    "alone": {
+      "title": "Na razie dane są tylko w tym telefonie",
+      "text": "Nie trafiają do kopii zapasowej iPhone’a (iCloud ani komputer). Jeśli stracisz telefon, stracisz i dane.",
+      "textAndroid": "Nie trafiają do kopii zapasowej telefonu (Google ani komputer). Jeśli stracisz telefon, stracisz i dane."
+    },
+    "sync": "Synchronizacja trzyma zaszyfrowaną kopię na Twoich innych urządzeniach. Na razie potrzebuje własnego serwera synchronizacji; Moony Cloud jest w przygotowaniu."
   }
 }

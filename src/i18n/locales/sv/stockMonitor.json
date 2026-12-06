@@ -25,7 +25,7 @@
       "title": "Inget hittades",
       "description": "Prova ett annat namn eller en annan ticker."
     },
-    "changeToday": "Förändring i dag",
+    "changeToday": "Dagsförändring",
     "range": "52-v-intervall",
     "target": "Mål",
     "setTarget": "Sätt mål",
@@ -76,6 +76,7 @@
     "notHeld": "inte i din portfölj",
     "price": "Kurs",
     "today": "{{change}} i dag · stängning {{close}}",
+    "on": "{{change}} {{day}} · stängning {{close}}",
     "target": "Målkurs",
     "toTarget": "{{pct}} kvar",
     "targetReached": "målet nått",
@@ -102,6 +103,7 @@
     "kv": {
       "previousClose": "Föregående stängning",
       "changeToday": "Förändring i dag",
+      "changeOn": "Förändring {{day}}",
       "low": "Lägsta 52 v",
       "high": "Högsta 52 v",
       "marketCap": "Börsvärde",
@@ -192,7 +194,8 @@
     "toTarget": "{{pct}} till målet",
     "noTargets": "inga målkurser ännu",
     "topToday": "Mest i dag",
+    "topOn": "Mest {{day}}",
     "worstNote": "minst {{name}} {{change}}",
-    "noChanges": "ingen förändring i dag"
+    "noChanges": "ingen dagsförändring"
   }
 }

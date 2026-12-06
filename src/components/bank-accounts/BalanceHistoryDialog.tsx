@@ -11,7 +11,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -102,13 +101,13 @@ export function BalanceHistoryDialog({
                           {delta == null ? '—' : money(delta, true)}
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline">
+                          <span className="text-micro text-ink-3">
                             {t(
                               r.source === 'statement'
                                 ? 'balanceHistory.sourceStatement'
                                 : 'balanceHistory.sourceManual'
                             )}
-                          </Badge>
+                          </span>
                         </TableCell>
                         <TableCell className="text-right">
                           <div data-row-actions>

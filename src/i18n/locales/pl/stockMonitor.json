@@ -25,7 +25,7 @@
       "title": "Nic nie znaleziono",
       "description": "Spróbuj innej nazwy lub tickera."
     },
-    "changeToday": "Zmiana dziś",
+    "changeToday": "Zmiana dzienna",
     "range": "Zakres 52 tyg.",
     "target": "Cel",
     "setTarget": "Ustaw cel",
@@ -78,6 +78,7 @@
     "notHeld": "poza twoim portfelem",
     "price": "Cena",
     "today": "{{change}} dziś · zamknięcie {{close}}",
+    "on": "{{change}} {{day}} · zamknięcie {{close}}",
     "target": "Cena docelowa",
     "toTarget": "{{pct}} do celu",
     "targetReached": "cel osiągnięty",
@@ -104,6 +105,7 @@
     "kv": {
       "previousClose": "Poprzednie zamknięcie",
       "changeToday": "Zmiana dziś",
+      "changeOn": "Zmiana {{day}}",
       "low": "Min. 52 tyg.",
       "high": "Maks. 52 tyg.",
       "marketCap": "Kapitalizacja rynkowa",
@@ -202,7 +204,8 @@
     "toTarget": "{{pct}} do celu",
     "noTargets": "brak cen docelowych",
     "topToday": "Najwięcej dziś",
+    "topOn": "Najwięcej {{day}}",
     "worstNote": "najmniej {{name}} {{change}}",
-    "noChanges": "brak zmian dziś"
+    "noChanges": "brak zmian dziennych"
   }
 }

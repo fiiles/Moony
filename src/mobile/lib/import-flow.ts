@@ -3,12 +3,7 @@
  * done step counts, and the small decisions the flow's stages hang on. The sheet itself
  * (`ImportSheet`, `useImportFlow`) only wires these to the desktop's parsers and commands.
  */
-import type {
-  AccountMatch,
-  CsvImportResult,
-  CsvPreviewResult,
-  CsvPreviewRow,
-} from '@shared/schema';
+import type { AccountMatch, CsvPreviewResult, CsvPreviewRow } from '@shared/schema';
 import {
   isMappingComplete,
   mappingFromInspection,
@@ -33,8 +28,11 @@ export type ImportStage =
   | 'done'
   | 'unreadable';
 
-/** Where an import was asked for: an account's button, the Údržba card, Nastavení, a shared file. */
-export type ImportSource = 'account' | 'upkeep' | 'settings' | 'shared';
+/**
+ * Where an import was asked for: an account's button, the Údržba card, Nastavení, a shared file;
+ * `checklist`: Začínáme on Přehled.
+ */
+export type ImportSource = 'account' | 'upkeep' | 'settings' | 'shared' | 'checklist';
 
 export interface ImportRequest {
   /** The account the file goes to, when the entry point knows it. */
@@ -126,28 +124,6 @@ export function chooseAccount(input: {
 
   if (open.length === 1) return { accountId: open[0].id, reason: 'only' };
   return { accountId: null, reason: 'ask' };
-}
-
-export interface ImportFacts {
-  imported: number;
-  /** Duplicates that were skipped (the phone never imports one anyway). */
-  duplicates: number;
-  errors: number;
-  /** Imported payments the rules left without a category. */
-  uncategorized: number;
-  /** Imported payments the rules gave a category. */
-  categorized: number;
-}
-
-/** The three stats and the categorization sentence of the done step. */
-export function importFacts(result: CsvImportResult): ImportFacts {
-  return {
-    imported: result.importedCount,
-    duplicates: result.skippedDuplicates.length,
-    errors: result.errorCount,
-    uncategorized: result.uncategorizedCount,
-    categorized: Math.max(0, result.importedCount - result.uncategorizedCount),
-  };
 }
 
 /**

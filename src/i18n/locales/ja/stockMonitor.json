@@ -25,7 +25,7 @@
       "title": "見つかりません",
       "description": "別の名前またはティッカーをお試しください。"
     },
-    "changeToday": "本日の変動",
+    "changeToday": "日次の変動",
     "range": "52週レンジ",
     "target": "目標",
     "setTarget": "目標を設定",
@@ -75,6 +75,7 @@
     "notHeld": "ポートフォリオに未保有",
     "price": "価格",
     "today": "本日 {{change}} · 終値 {{close}}",
+    "on": "{{day}} {{change}} · 終値 {{close}}",
     "target": "目標価格",
     "toTarget": "あと{{pct}}",
     "targetReached": "目標に到達",
@@ -101,6 +102,7 @@
     "kv": {
       "previousClose": "前日終値",
       "changeToday": "本日の変動",
+      "changeOn": "{{day}}の変動",
       "low": "52週安値",
       "high": "52週高値",
       "marketCap": "時価総額",
@@ -187,7 +189,8 @@
     "toTarget": "目標まで{{pct}}",
     "noTargets": "目標価格はまだありません",
     "topToday": "本日の最高",
+    "topOn": "{{day}}の最高",
     "worstNote": "最低 {{name}} {{change}}",
-    "noChanges": "本日の変動なし"
+    "noChanges": "日次の変動なし"
   }
 }

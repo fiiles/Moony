@@ -16,7 +16,7 @@ export const ANDROID_COPY_KEYS: ReadonlySet<string> = new Set([
   'firstRun.recoveryLead',
   'firstRun.saveToFiles',
   'firstRun.backupLead',
-  'firstRun.protectLead',
+  'protect.alone.text',
   // deviceSync namespace
   'replace.saved.filesHint',
   'replace.saved.saveCopy',

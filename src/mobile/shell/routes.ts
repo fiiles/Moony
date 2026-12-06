@@ -30,7 +30,7 @@ export const routes = {
   wealth: '/wealth',
   /**
    * Pushed on Majetek: the class pages (Akcie, Krypto, Dluhopisy, Ostatní aktiva) and their
-   * details; a property is pushed straight from Majetek's list (no class page of its own).
+   * details; a single property is pushed straight from Majetek's card.
    */
   stocks: '/wealth/stocks',
   positionDetail: '/wealth/stocks/:id',
@@ -43,6 +43,8 @@ export const routes = {
   otherAssetDetail: '/wealth/other-assets/:id',
   /** A watched ticker of Akcie, followed or not (`:ticker` is the Yahoo symbol, escaped by `watchPath`). */
   watchDetail: '/wealth/watch/:ticker',
+  /** Nemovitosti, pushed on Majetek: the class page of the properties. */
+  realEstateList: '/wealth/real-estate',
   propertyDetail: '/wealth/real-estate/:id',
   settings: '/settings',
   /** A section page pushed on Nastavení (`:section` is one of `SETTINGS_SECTIONS`). */

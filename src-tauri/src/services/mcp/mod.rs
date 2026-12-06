@@ -851,7 +851,7 @@ impl MoonyMcp {
     }
 
     #[tool(
-        description = "List the stocks the user follows in Stock Monitor (their watchlist), with the cached price, previous close, 52-week range, their own target price, the size of their notes in bytes (notesBytes), and whether the stock is also held in the portfolio. Note bodies are deliberately omitted so this stays cheap however long they grow — read one with watchlist_notes_get. Following is independent of ownership: a followed stock is not part of net worth."
+        description = "List the stocks the user follows in Stock Monitor (their watchlist), with the cached price, previous close, priceDate (unix seconds when the market set that price; the day change is that session's move, so on a weekend or holiday it is the last trading day's, not today's), 52-week range, their own target price, the size of their notes in bytes (notesBytes), and whether the stock is also held in the portfolio. Note bodies are deliberately omitted so this stays cheap however long they grow — read one with watchlist_notes_get. Following is independent of ownership: a followed stock is not part of net worth."
     )]
     fn watchlist_list(&self) -> Result<CallToolResult, McpError> {
         to_result(self.db.with_conn(stock_monitor::watchlist_list))

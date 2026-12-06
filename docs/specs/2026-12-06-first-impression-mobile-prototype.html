@@ -1,0 +1,1303 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moony · První dojem na telefonu</title>
+<!-- Static Czech design prototype (2026-12-06): the first-impression improvements for the iPhone app that the
+     owner approved from docs/audits/2026-12-06-first-impression-ux-audit.md (P1–P5, O2, O4, O5, O10, D3, D4;
+     owner items 2, 3, 4, 6, 7, 11, 16, 18, 19, 20). Fictional data (Alex Meyer in EUR; a new own profile in CZK),
+     no API calls, vanilla JS. Eight scenes switch from the dark bar; "Dnes / Návrh" above the phone compares with
+     today's screens, drawn from src/mobile and the cs locale. The dark bar, the controls above the phone and the
+     notes drawer are prototype chrome, not part of the app.
+     Design contract: ../design-system/{tokens,mobile}.css, icons.js (Lucide, ISC) and charts.js, linked, not inlined.
+     Revised the same day after the owner's decisions (tab names, Cashflow opening month, per-class projection
+     what-if, balance history only from a balance column); the notes drawer lists them under "Rozhodnuto 6. 12.".
+     Production needs all ten locales. -->
+<link rel="stylesheet" href="../design-system/tokens.css">
+<link rel="stylesheet" href="../design-system/mobile.css">
+<script>
+  document.documentElement.setAttribute("data-theme", new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light");
+</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: var(--fw-body) var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+  button { cursor: pointer; }
+  :root { --pbar: 44px; }
+
+  /* ---- Prototype chrome (not part of the app) ---- */
+  .pbar { position: sticky; top: 0; z-index: 70; display: flex; align-items: center; gap: 4px; height: var(--pbar); padding: 0 12px; overflow-x: auto; background: #1b1a17; color: #d9d6cf; font-size: 11px; font-weight: 600; scrollbar-width: none; }
+  .pbar::-webkit-scrollbar { display: none; }
+  .pbar__label { flex: none; margin: 0 4px 0 2px; color: #8f8c84; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .pbar button, .pbar a { flex: none; height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 11px; font-weight: 600; line-height: 28px; text-decoration: none; white-space: nowrap; }
+  .pbar button:hover, .pbar a:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .pbar .is-active { background: #f1efe9; color: #1b1a17; }
+  .pbar .is-active:hover { background: #f1efe9; color: #1b1a17; }
+  .pbar__sp { flex: 1 0 12px; }
+  .pbar__sep { flex: none; width: 1px; height: 16px; margin: 0 6px; background: #3a3833; }
+  .notes { position: fixed; top: var(--pbar); right: 0; bottom: 0; z-index: 69; width: 360px; max-width: 100%; padding: 20px 20px 32px; overflow-y: auto; border-left: 1px solid var(--line); background: var(--paper); box-shadow: var(--sh-modal); transform: translateX(105%); transition: transform var(--t-base) var(--ease); }
+  .notes.is-open { transform: none; }
+  .notes h2 { margin: 0 0 2px; font-size: 16px; font-weight: 650; letter-spacing: -0.04em; }
+  .notes h3 { margin: 20px 0 8px; color: var(--ink-4); font-size: var(--fs-eyebrow); font-weight: var(--fw-eyebrow); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; }
+  .notes p, .notes li { margin: 0; color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+  .notes ul, .notes ol { margin: 0; padding-left: 17px; display: grid; gap: 7px; }
+  .notes b { color: var(--ink); font-weight: 650; }
+  .notes__items { color: var(--ink-4) !important; font-weight: 600; }
+  .notes__chrome { margin-top: 24px !important; color: var(--ink-4) !important; }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px 16px 64px; }
+  @media (min-width: 1100px) { body.notes-open .stage { padding-right: 380px; } }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; max-width: 760px; }
+  .ctl__hint { width: 100%; margin: 0; color: var(--ink-4); font-size: 12px; text-align: center; line-height: 1.45; }
+  .tog { display: inline-flex; gap: 1px; padding: 3px; border-radius: 9px; background: var(--well-2); }
+  .tog button { min-height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: none; color: var(--ink-3); font: inherit; font-size: 12px; font-weight: 600; }
+  .tog button.is-active { background: var(--paper); box-shadow: var(--sh-seg); color: var(--ink); }
+  .ctl__btn { min-height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--paper); box-shadow: var(--sh-btn); color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 600; }
+  .phones { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 22px; }
+  .phone { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; transform: translateZ(0); box-shadow: 0 0 0 1px var(--line-strong), var(--sh-3); --safe-top: 47px; --safe-bottom: 34px; }
+  .phone::after { content: ""; position: absolute; top: 11px; left: 50%; z-index: 60; width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; background: #000; pointer-events: none; }
+  .phone .m-screen__body { scrollbar-width: none; }
+  .phone .m-screen__body::-webkit-scrollbar { display: none; }
+  .mini { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .mini__box { width: calc(390px * .62); height: calc(844px * .62); }
+  .mini__box .phone { transform: scale(.62); transform-origin: 0 0; }
+  .mini__cap { color: var(--ink-3); font-size: 12px; font-weight: 600; }
+  .x-toast { position: fixed; left: 50%; bottom: 24px; z-index: 80; max-width: min(520px, calc(100% - 32px)); padding: 10px 16px; border-radius: 12px; background: var(--dark-grad); box-shadow: var(--sh-dark); color: var(--ink-inverse); font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity var(--t-base), transform var(--t-base); }
+  .x-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+  .x-still { animation: none !important; }
+
+  /* ---- Static chart pictures (the app draws them with ScrubChart / Recharts) ---- */
+  .demo-chart .x-area { fill: var(--chart-area); }
+  .demo-chart .x-line { fill: none; stroke: var(--chart-line); stroke-width: 2.25; vector-effect: non-scaling-stroke; }
+  .demo-chart .x-line.is-derived { stroke-dasharray: 3 3; }
+  .demo-chart .x-base { fill: none; stroke: var(--chart-cost); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+  .x-chart-wrap { position: relative; }
+  .x-chart-dot { position: absolute; right: -3px; width: 10px; height: 10px; margin-top: -5px; border: 2px solid var(--chart-line); border-radius: 50%; background: var(--paper); }
+  .x-onedot { position: relative; height: 160px; border-bottom: 1px solid var(--chart-grid); }
+  .x-onedot i { position: absolute; top: 50%; right: 4px; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%; background: var(--chart-line); }
+  .demo-bars { position: absolute; top: 10px; right: 54px; bottom: 0; left: 0; display: flex; align-items: flex-end; background: repeating-linear-gradient(to top, var(--chart-grid) 0 1px, transparent 1px 50%); }
+  .demo-bars > button { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 100%; padding: 0; border: 0; background: none; }
+  .demo-bars i { display: block; width: 28%; max-width: 14px; border-radius: 3px 3px 0 0; background: var(--s1); }
+  .demo-bars i + i { background: var(--s3); }
+  .demo-bars .is-muted i { opacity: .35; }
+  .demo-ticks { position: absolute; top: 4px; right: 0; bottom: 0; width: 54px; display: flex; flex-direction: column; justify-content: space-between; padding-left: 10px; color: var(--chart-axis); font-size: 10px; font-weight: 500; line-height: 1; }
+  .demo-axis { display: flex; margin-top: 6px; padding-right: 54px; color: var(--chart-axis); font-size: 10px; font-weight: 500; }
+  .demo-axis span { flex: 1; text-align: center; }
+  .demo-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--ink-3); font-size: 10px; font-weight: 600; }
+  .demo-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .demo-legend i { display: block; width: 8px; height: 8px; border-radius: 2px; }
+  .demo-legend .demo-legend__line { width: 14px; height: 2px; border-radius: 1px; background: var(--chart-line); }
+  .demo-legend .demo-legend__dash { width: 14px; height: 2px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--chart-cost) 0 3px, transparent 3px 5px); }
+  .demo-legend .demo-legend__derived { width: 14px; height: 2px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--chart-line) 0 3px, transparent 3px 5px); }
+  .demo-legend .demo-legend__ring { width: 9px; height: 9px; border: 2px solid var(--chart-line); border-radius: 50%; background: var(--paper); }
+  .x-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--chart-axis); font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* ---- The sample motif: a 1 px dashed line-hover outline, no new colour (spec 2026-12-04) ---- */
+  .x-demo-pill { display: inline-flex; align-items: center; gap: 5px; height: 30px; margin: 7px 4px; padding: 0 11px; border: 1px dashed var(--line-hover); border-radius: 999px; background: transparent; color: var(--ink-2); font: inherit; font-size: var(--m-fs-sub); font-weight: 600; white-space: nowrap; }
+  .x-demo-pill svg { color: var(--ink-4); }
+  .x-demo-card { margin-bottom: 14px; padding: 14px 16px 6px; border: 1px dashed var(--line-hover); border-radius: var(--r-4); }
+  .x-demo-card--today { padding-bottom: 14px; }
+  .x-demo-card__head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .x-demo-badge { display: inline-flex; align-items: center; min-height: 20px; padding: 2px 7px; border: 1px dashed var(--line-hover); border-radius: var(--r-1); color: var(--ink-2); font-size: var(--m-fs-sub); font-weight: 600; line-height: 1; }
+  .x-demo-card__t { color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; }
+  .x-demo-card__s { margin: 6px 0 10px; color: var(--ink-3); font-size: var(--m-fs-sub); line-height: 1.45; }
+  .x-q { margin: 0 -4px; border-top: 1px solid var(--line-soft); }
+  .x-q__row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 16px; gap: 12px; align-items: center; width: 100%; min-height: 56px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: inherit; font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
+  .x-q__row:active { background: var(--well); }
+  .x-q__ic { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: var(--well-2); color: var(--ink-2); }
+  .x-q__main b { display: block; color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; letter-spacing: var(--m-ls-row); line-height: 1.3; }
+  .x-q__main small { display: block; color: var(--ink-4); font-size: var(--m-fs-sub); font-weight: 500; line-height: 1.3; }
+  .x-q__row > svg:last-child { color: var(--ink-5); }
+  .x-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--m-fs-sub); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-hover); text-underline-offset: 3px; }
+  .x-sheet-actions { display: grid; gap: 10px; margin-top: 6px; }
+  .x-sheet-facts { margin: 4px 0 14px; padding: 0 0 0 18px; color: var(--ink-3); font-size: var(--m-fs-sub); line-height: 1.5; }
+
+  /* ---- First run ---- */
+  .x-first { padding: calc(var(--safe-top) + 8px) 20px calc(var(--safe-bottom) + 16px); }
+  .x-first__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .x-brand { display: flex; align-items: center; gap: 11px; }
+  .x-brand b { display: block; color: var(--ink); font-size: var(--m-fs-title); font-weight: 650; letter-spacing: -.08em; line-height: 1.1; }
+  .x-brand small { display: block; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; }
+  .x-moon { position: relative; flex: none; width: 31px; height: 31px; border-radius: 50%; background: var(--dark); box-shadow: inset 0 1px rgba(255,255,255,.2), 0 2px 5px rgba(33,30,24,.15); }
+  .x-moon::after { content: ""; position: absolute; left: 8px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--canvas-glow); box-shadow: 4px 1px 0 var(--dark); }
+  .x-lang { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--paper); box-shadow: var(--sh-btn); color: var(--ink-2); font: inherit; font-size: var(--m-fs-sub); font-weight: 600; }
+  .x-lang svg { color: var(--ink-4); }
+  .x-lang--float { position: absolute; top: calc(var(--safe-top) + 4px); right: 14px; z-index: 5; }
+  .x-first .m-title-lg { margin-top: 0; }
+  .x-choice { margin-bottom: 12px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-1); }
+  .x-choice--demo { border: 1px dashed var(--line-hover); background: transparent; box-shadow: none; }
+  .x-choice h2 { margin: 0 0 4px; color: var(--ink); font-size: var(--m-fs-section); font-weight: var(--m-fw-section); letter-spacing: var(--m-ls-section); line-height: 1.25; }
+  .x-choice > p { margin: 0 0 12px; color: var(--ink-3); font-size: var(--m-fs-lead); line-height: 1.4; }
+  .x-choice .m-btn { width: 100%; }
+  .x-peek { margin: 2px 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-3); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+  .x-peek__l { color: var(--ink-4); font-size: var(--m-fs-note); font-weight: 600; }
+  .x-peek__v { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -.05em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .x-peek__v .m-badge { min-height: 16px; padding: 1px 5px; font-size: var(--m-fs-note); letter-spacing: 0; }
+  .x-peek svg { display: block; width: 100%; height: 44px; margin: 4px 0 6px; }
+  .x-peek__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .x-peek__tiles span { padding: 4px 6px; border-radius: 7px; background: var(--well); color: var(--ink-4); font-size: var(--m-fs-note); font-weight: 500; line-height: 1.25; }
+  .x-peek__tiles b { display: block; color: var(--ink); font-weight: 600; }
+  .x-trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 2px; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 500; text-align: center; }
+  .x-trust svg { flex: none; color: var(--ink-4); }
+  .x-other { margin: 4px 0 0; color: var(--ink-4); font-size: var(--m-fs-sub); line-height: 1.4; text-align: center; }
+  .x-other .x-link { min-height: 32px; }
+  .x-points { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; color: var(--ink-2); font-size: var(--m-fs-sub); font-weight: 500; }
+  .x-points li { display: flex; align-items: flex-start; gap: 8px; }
+  .x-points svg { flex: none; margin-top: 1px; color: var(--ink-4); }
+  .x-peekrow { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 11px 12px; border-radius: var(--r-3); background: var(--well); }
+  .x-peekrow b { display: block; color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; }
+  .x-peekrow small { display: block; margin-top: 2px; color: var(--ink-4); font-size: var(--m-fs-caption); }
+  .x-avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px dashed var(--ink-5); border-radius: 50%; color: var(--ink-2); font-size: var(--m-fs-caption); font-weight: 700; }
+  .x-center { text-align: center; }
+  .x-first__other { margin: 20px 0 0; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 500; text-align: center; }
+  .x-first__links { display: flex; flex-direction: column; align-items: center; }
+
+  /* ---- Začínáme ---- */
+  .x-gs-head { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 8px; }
+  .x-gs-head > div { flex: 1; min-width: 0; padding-left: 2px; }
+  .x-gs-t { margin: 0; color: var(--ink); font-size: var(--m-fs-section); font-weight: var(--m-fw-section); letter-spacing: var(--m-ls-section); }
+  .x-gs-t span { color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 600; letter-spacing: 0; }
+  .x-gs-s { margin: 2px 0 0; color: var(--ink-3); font-size: var(--m-fs-sub); line-height: 1.35; }
+  .x-gs-x { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px -6px 0 0; border: 0; border-radius: 12px; background: none; color: var(--ink-3); }
+  .x-nochip { background: none; }
+  .x-check { display: block; width: 36px; height: 36px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--paper); }
+  .x-wrap .m-row__t, .x-wrap .m-row__s { overflow: visible; white-space: normal; }
+  .m-row--noicon.m-row--chev { grid-template-columns: minmax(0, 1fr) 16px; }
+  .x-step { position: relative; padding: 12px 14px 0; }
+  .x-step::before { content: ""; position: absolute; top: 0; left: 62px; right: 0; border-top: 1px solid var(--line-soft); }
+  .x-step__head { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 10px; }
+  .x-step__t { color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; letter-spacing: var(--m-ls-row); }
+  .x-step__p { margin: 0 2px 12px; color: var(--ink-3); font-size: var(--m-fs-sub); line-height: 1.45; }
+  .x-step .m-alert { border-color: var(--line-strong); }
+  .x-step .m-alert svg { color: var(--ink); }
+
+  /* ---- Smaller pieces ---- */
+  .x-logo { border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+  .x-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; padding: 9px 0; border: 1px solid var(--line); border-radius: var(--r-3); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+  .x-mini > div { min-width: 0; padding: 0 12px; }
+  .x-mini > div + div { border-left: 1px solid var(--line-soft); }
+  .x-mini__l { overflow: hidden; color: var(--ink-3); font-size: var(--m-fs-caption); font-weight: 500; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+  .x-mini__v { overflow: hidden; color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; letter-spacing: var(--m-ls-row); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .x-mini__v.is-gain { color: var(--gain); }
+  .x-utabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .x-utabs button { margin-bottom: -1px; min-height: 44px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-3); font: inherit; font-size: var(--m-fs-row); font-weight: 600; }
+  .x-utabs .is-active { border-bottom-color: var(--ink); color: var(--ink); }
+  .x-scope { display: flex; justify-content: center; margin-top: -4px; }
+  .x-scope .x-link { min-height: 36px; color: var(--ink-3); }
+  .x-partial { margin: 0 2px 12px; color: var(--ink-4); font-size: var(--m-fs-caption); line-height: 1.4; }
+  .x-cap { margin: 0 4px 14px; color: var(--ink-4); font-size: var(--m-fs-caption); line-height: 1.4; }
+  .x-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 20px 30px; color: var(--ink-3); font-size: var(--m-fs-sub); line-height: 1.4; text-align: center; }
+  .x-empty__ic { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 50%; background: var(--well-2); color: var(--ink-3); }
+  .x-empty b { color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; }
+  .x-menu { position: absolute; top: calc(var(--safe-top) + 42px); right: 10px; z-index: 35; min-width: 230px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper); box-shadow: var(--sh-pop); }
+  .x-menu button { display: block; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; font-size: var(--m-fs-body); text-align: left; }
+  .x-menu button:active { background: var(--well); }
+  .x-menu .is-danger { color: var(--loss); }
+  .x-menu .is-hi { background: var(--well); font-weight: 600; }
+  .x-menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--line-soft); }
+  .x-mb14 { margin-bottom: 14px; }
+  .m-sheet__foot > .m-btn--secondary:only-child { flex: 1; }
+  .x-prev { margin: 6px 0 4px; padding: 12px 14px 10px; border-radius: var(--r-3); background: var(--well); }
+  .x-prev .m-t-caption { margin: 0 0 6px; }
+  .x-slider + .x-slider { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+  .x-slider__top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .x-slider__l { color: var(--ink); font-size: var(--m-fs-body); font-weight: 600; }
+  .x-slider__v { color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .x-range { display: block; width: 100%; height: 32px; margin: 2px 0 0; accent-color: var(--dark); }
+  .x-slider__h { margin: 0; color: var(--ink-4); font-size: var(--m-fs-sub); line-height: 1.35; }
+  .demo-chart .x-band { fill: var(--chart-area); }
+  .demo-legend .demo-legend__band { width: 14px; height: 8px; border-radius: 2px; background: var(--chart-area); box-shadow: inset 0 0 0 1px var(--line); }
+  /* Projekce: the headline and the chart stay on top while the classes scroll under them */
+  .x-pj-hero { position: sticky; top: 0; z-index: 3; }
+  .x-hero-note { margin: 4px 0 0; overflow: hidden; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .x-whatif { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; margin: 0 4px 8px; color: var(--ink-4); font-size: var(--m-fs-caption); line-height: 1.4; }
+  .x-whatif .x-link { min-height: 36px; font-size: var(--m-fs-caption); }
+  .x-sum { margin: 0 4px 6px; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .x-sum b { color: var(--ink); font-weight: 600; }
+  .x-cls.is-open { background: var(--well); }
+  .x-cls.is-off .m-row__t, .x-cls.is-off .m-row__v { color: var(--ink-4); }
+  .x-cls-panel { position: relative; padding: 4px 14px 12px 62px; background: var(--well); }
+  .x-cls-panel .x-slider + .x-slider { border-top-color: var(--line); }
+  .x-cls-panel .m-switchrow { margin-top: 6px; padding: 4px 0; border-top: 1px solid var(--line); }
+  .x-cls-panel__note { margin: 6px 0 0; color: var(--ink-4); font-size: var(--m-fs-sub); line-height: 1.35; }
+  /* ---- Scene 6 "Karty": a name, one number, ONE graphic, at most one short caption (owner, 6. 12.) ---- */
+  .x-acards { display: grid; gap: 10px; margin-bottom: 14px; }
+  .x-acard { position: relative; display: block; min-height: 44px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-4); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); color: inherit; text-align: left; cursor: pointer; transition: box-shadow var(--t-base) var(--ease), border-color var(--t-base) var(--ease); -webkit-tap-highlight-color: transparent; }
+  .x-acard:active { background: var(--well); }
+  .x-acard.is-flash { border-color: var(--focus-border); box-shadow: var(--focus-ring), var(--sh-1); }
+  .x-acard__top { display: flex; align-items: center; gap: 12px; min-height: 24px; }
+  .x-acard__l { flex: 1; min-width: 0; }
+  .x-acard__name { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; letter-spacing: var(--m-ls-row); line-height: 1.3; }
+  .x-acard__name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .x-dot { display: block; flex: none; width: 10px; height: 10px; border-radius: 3px; }
+  /* The class icon in the colour of its ring slice: says the kind of asset at a glance and is the ring's legend */
+  .x-acard__ic { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in oklab, var(--c) 22%, var(--paper)); color: color-mix(in oklab, var(--c) 62%, var(--ink)); }
+  .x-acard__ic svg { display: block; width: 18px; height: 18px; }
+  .x-acard__sub { display: block; margin-top: 1px; overflow: hidden; color: var(--ink-4); font-size: var(--m-fs-sub); font-weight: 500; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+  .x-acard__r { display: flex; flex: none; flex-direction: column; align-items: flex-end; text-align: right; }
+  .x-acard__v { color: var(--ink); font-size: var(--m-fs-stat); font-weight: var(--m-fw-stat); letter-spacing: var(--m-ls-stat); line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .x-acard__vs { color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .x-acard__g { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-top: 10px; }
+  .x-acard__cap { flex: none; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 500; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .x-acard__cap--only { flex: 1; white-space: normal; }
+  .x-spark { display: block; flex: 1; min-width: 0; width: 100%; }
+  .x-bar { display: block; flex: 1; min-width: 0; height: 8px; overflow: hidden; border-radius: 4px; background: var(--well-3); }
+  .x-bar i { display: block; height: 100%; border-radius: 4px; background: var(--s1); }
+  .x-mat { position: relative; display: block; flex: 1; min-width: 0; height: 14px; }
+  .x-mat::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; border-top: 2px solid var(--line-strong); }
+  .x-mat i { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--chart-line); box-shadow: 0 0 0 2px var(--paper); }
+  .x-flow { display: grid; flex: 1; gap: 6px; min-width: 0; }
+  .x-flow__row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; color: var(--ink-4); }
+  .x-flow__row b { color: var(--ink); font-size: var(--m-fs-sub); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .x-flow__t { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--well-2); }
+  .x-flow__t i { display: block; height: 100%; border-radius: 3px; }
+  .x-prompt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 150px; padding: 0 22px; border-radius: var(--r-3); background: var(--well); color: var(--ink-3); font-size: var(--m-fs-sub); line-height: 1.4; text-align: center; }
+  .x-prompt svg { margin-bottom: 4px; color: var(--ink-4); }
+  .x-prompt b { color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; }
+</style>
+</head>
+<body class="notes-open">
+
+<!-- ================= Prototype chrome ================= -->
+<div class="pbar" id="pbar">
+  <span class="pbar__label">Prototyp</span>
+  <button type="button" data-act="scene" data-v="first">1 První spuštění</button>
+  <button type="button" data-act="scene" data-v="demo">2 Ukázka</button>
+  <button type="button" data-act="scene" data-v="own">3 Vlastní profil</button>
+  <button type="button" data-act="scene" data-v="account">4 Import</button>
+  <button type="button" data-act="scene" data-v="cashflow">5 Cashflow</button>
+  <button type="button" data-act="scene" data-v="tabs">6 Záložky</button>
+  <button type="button" data-act="scene" data-v="stocks">7 Akcie</button>
+  <button type="button" data-act="scene" data-v="proj">8 Projekce</button>
+  <span class="pbar__sp"></span>
+  <a href="2026-12-06-first-impression-desktop-prototype.html">Desktop</a>
+  <a href="2026-12-06-first-impression-mobile-prototype.html" class="is-active" aria-current="page">Telefon</a>
+  <a href="2026-12-06-first-impression-site-prototype.html">Web</a>
+  <span class="pbar__sep"></span>
+  <button type="button" data-act="theme" id="theme-btn">Tmavý</button>
+  <button type="button" data-act="notes" id="notes-btn" class="is-active">Poznámky</button>
+</div>
+
+<aside class="notes is-open" id="notes"></aside>
+<div class="stage" id="stage"></div>
+<div class="x-toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../design-system/icons.js"></script>
+<script src="../design-system/charts.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* A few Lucide icons (ISC) the style-guide set does not carry. */
+  Object.assign(window.ICONS, {
+    "sparkles": '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
+    "briefcase": '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+    "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+    "globe": '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    "smartphone": '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+    "share": '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
+    "list": '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+    "scale": '<path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/>',
+    "user-plus": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+    "rotate-ccw": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    "log-out": '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
+    "shopping-cart": '<path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/><path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/><circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>',
+    "utensils": '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+    "car": '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+    "gift": '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+    "film": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/>',
+    "heart-pulse": '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+    "banknote": '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>'
+  });
+
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  /* ================= Formatting (cs: thin groups, decimal comma, "−" for minus) ================= */
+  var NB = " ";
+  function grp(s) { return s.replace(/\B(?=(\d{3})+(?!\d))/g, NB); }
+  function num(n, dec) { var a = Math.abs(n).toFixed(dec || 0).split("."); return grp(a[0]) + (a[1] ? "," + a[1] : ""); }
+  function money(n, cur, o) {
+    o = o || {};
+    var s = num(n, o.dec || 0) + NB + (cur || "€");
+    if (o.signed) return (n < 0 ? "−" : "+") + NB + s;
+    return (n < 0 ? "−" + NB : "") + s;
+  }
+  function pct(x, dec) { return num(x * 100, dec === undefined ? 1 : dec) + NB + "%"; }
+  function plTx(n) { return n === 1 ? "transakce" : n < 5 ? "transakce" : "transakcí"; }
+
+  /* ================= Data: Alex Meyer (EUR), today 6. 12. 2026 ================= */
+  var TODAY = new Date(2026, 11, 6);
+  var DAYS = 1460;
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  /* A daily series through log-linear anchors [days before today, value] with mean-reverting noise that is
+     pinned to zero on every anchor day, so the anchored changes (e.g. "+ 0,2 % in 30 days") hold exactly. */
+  function makeSeries(anchors, amp, seed) {
+    var r = rng(seed), i;
+    var A = anchors.map(function (a) { return [new Date(TODAY.getTime() - a[0] * 864e5), Math.log(a[1])]; });
+    var idx = anchors.map(function (a) { return DAYS - a[0]; });
+    var n = 0, ns = [];
+    for (i = 0; i <= DAYS; i++) { n = n * 0.93 + (r() - 0.5) * amp; ns.push(n); }
+    var out = [];
+    for (i = 0; i <= DAYS; i++) {
+      var k = 0;
+      while (k < idx.length - 1 && idx[k + 1] < i) k++;
+      var a = idx[k], b = idx[Math.min(k + 1, idx.length - 1)];
+      var f = b === a ? 0 : Math.max(0, Math.min(1, (i - a) / (b - a)));
+      var corr = ns[a] + (ns[b] - ns[a]) * f;
+      var d = new Date(TODAY.getTime() - (DAYS - i) * 864e5);
+      out.push(Math.exp(window.pathAt(A, d)) * (1 + ns[i] - corr));
+    }
+    return out;
+  }
+  var NW = makeSeries([[1460, 139650], [1095, 171200], [730, 214800], [365, 281400], [339, 284100], [90, 309200], [30, 317760], [0, 318420]], 0.012, 7);
+  var LIAB0 = 176000, LIAB = 152680;
+  var ASSETS = NW.map(function (v, i) { return v + LIAB0 - (LIAB0 - LIAB) * i / DAYS; });
+  var CASH = makeSeries([[1460, 9800], [730, 14200], [365, 17600], [90, 19900], [30, 20200], [0, 21380]], 0.035, 3);
+  var STOCKS = makeSeries([[1460, 38400], [1095, 44100], [730, 58900], [365, 84000], [339, 85700], [90, 99400], [30, 106900], [0, 101880]], 0.02, 11);
+
+  var RANGES = ["30D", "90D", "YTD", "1Y", "All"];
+  var LONG = { "30D": "30 dní", "90D": "3 měsíce", "YTD": "Letos", "1Y": "Rok", "All": "Vše" };
+  var CHG = { "30D": "za posledních 30 dní", "90D": "za posledních 90 dní", "YTD": "od začátku roku", "1Y": "za poslední rok", "All": "od prvního záznamu" };
+  var SPAN = { "30D": 30, "90D": 90, "YTD": 339, "1Y": 365, "All": 1460 };
+
+  /* Cashflow: Dec 2025 … Dec 2026 (index 12 is the running month, six days of data) */
+  var MONTHS = ["Prosinec 2025", "Leden 2026", "Únor 2026", "Březen 2026", "Duben 2026", "Květen 2026", "Červen 2026", "Červenec 2026", "Srpen 2026", "Září 2026", "Říjen 2026", "Listopad 2026", "Prosinec 2026"];
+  var SHORT = ["pro", "led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
+  var INC = [4310, 4180, 4205, 4260, 4190, 4420, 4230, 4180, 4250, 4210, 4300, 4280, 4195];
+  var EXP = [3720, 2980, 2840, 3110, 3060, 3290, 3420, 3910, 2950, 3010, 3180, 3040, 344];
+  var CATS_NOV = [["Bydlení", "house", 1270, 6], ["Potraviny", "shopping-cart", 486, 14], ["Nákupy", "tag", 342, 5], ["Dárky", "gift", 260, 3], ["Restaurace a kavárny", "utensils", 214, 9], ["Doprava", "car", 188, 7], ["Volný čas", "film", 160, 4], ["Zdraví", "heart-pulse", 74, 2], ["Předplatné", "repeat", 46, 3]];
+  var CATS_DEC = [["Potraviny", "shopping-cart", 118, 4], ["Restaurace a kavárny", "utensils", 72, 2], ["Doprava", "car", 64, 2], ["Předplatné", "repeat", 46, 3], ["Volný čas", "film", 44, 1]];
+
+  /* Positions: [ticker, name, value, gain since purchase]; the gains add up to + 47,5 % on 69 070 € invested */
+  var POS = [["VWCE", "Vanguard FTSE All-World", 48210, 11460], ["MSFT", "Microsoft", 18940, 6980], ["NVDA", "NVIDIA", 14870, 10930], ["AAPL", "Apple", 9860, 1950], ["ASML", "ASML Holding", 6420, 480], ["ALV", "Allianz", 3580, 1010]];
+
+  /* ================= State ================= */
+  var S = {
+    scene: "first",
+    mode: { first: "new", demo: "new", own: "new", account: "new", cashflow: "new", tabs: "new", stocks: "new" },
+    tab: "overview",
+    all4: false,
+    range: {},
+    sheet: null,
+    menu: false,
+    imp: "pick",
+    imported: false,
+    bal: false,
+    balHist: false, /* off until the person turns it on; the next import starts as they left it */
+    layout: "cards",
+    balDone: false,
+    cfMonth: null,
+    thin: false
+  };
+  var NEW = true;
+  var PREV_KEYS = {}, CUR_KEYS = {};
+  function isNewMode(scene) { return S.mode[scene] !== "today"; }
+  function rangeOf(key) { return S.range[key] || (NEW ? "1Y" : "30D"); }
+  function slice(ser, key) { return ser.slice(DAYS - SPAN[rangeOf(key)]); }
+
+  /* ================= Building blocks (classes of mobile.css) ================= */
+  function nav(o) {
+    return '<header class="m-nav' + (o.large ? " m-nav--large" : "") + '"><div class="m-nav__side">' + (o.left || "") + '</div><div class="m-nav__title"' + (o.large ? ' aria-hidden="true"' : "") + ">" + o.title + '</div><div class="m-nav__side m-nav__side--end">' + (o.right || "") + "</div></header>";
+  }
+  function navBtn(ic, label, act, extra) { return '<button class="m-nav__btn" type="button" aria-label="' + label + '"' + (act ? ' data-act="' + act + '"' : "") + (extra || "") + ">" + icon(ic, 24) + "</button>"; }
+  function back(label, scene, tab) { return '<button class="m-nav__back" type="button" data-act="go" data-scene="' + scene + '"' + (tab ? ' data-tab="' + tab + '"' : "") + ">" + icon("chevron-left", 22) + "<span>" + label + "</span></button>"; }
+  function demoPill() { return '<button class="x-demo-pill" type="button" data-act="demoSheet">' + icon("sparkles", 14) + "<span>Ukázka</span></button>"; }
+  function lockBtn() { return navBtn("lock", "Zamknout aplikaci", "toast", ' data-t="Zamkne aplikaci"'); }
+  function settingsBtn() { return navBtn("settings", "Nastavení", "toast", ' data-t="Otevře Nastavení"'); }
+  function tabLabel(v) { return { overview: "Přehled", finance: "Finance", cashflow: "Cashflow", wealth: "Majetek" }[v]; }
+  function tabbar(active) {
+    var T = [["overview", "layout-dashboard"], ["finance", "landmark"], ["cashflow", "chart-column"], ["wealth", "briefcase"]];
+    return '<nav class="m-tabbar">' + T.map(function (t) {
+      return '<button type="button" class="m-tab' + (t[0] === active ? " is-active" : "") + '" data-act="tab" data-v="' + t[0] + '" style="border:0;background:none;padding:0;font-family:inherit">' + icon(t[1], 24) + '<span class="m-tab__label">' + tabLabel(t[0]) + "</span></button>";
+    }).join("") + "</nav>";
+  }
+  function screen(o) {
+    return '<div class="m-screen">' + (o.nav || "") + '<main class="m-screen__body' + (o.bodyCls ? " " + o.bodyCls : "") + '">' + o.body + "</main>" + (o.tab ? tabbar(o.tab) : "") + (o.over || "") + "</div>";
+  }
+  function row(o) {
+    var noChip = o.chip === false;
+    var chip = noChip ? "" : '<span class="m-row__chip' + (o.chipCls ? " " + o.chipCls : "") + '">' + (o.ic ? icon(o.ic, 16) : (o.chip || "")) + "</span>";
+    var cls = "m-row" + (noChip ? " m-row--noicon" : "") + (o.v || o.noChev ? "" : " m-row--chev") + (o.s || o.vs ? "" : " m-row--single") + (o.cls ? " " + o.cls : "");
+    var tag = o.act ? "button" : "div";
+    return "<" + tag + (o.act ? ' type="button" data-act="' + o.act + '"' + (o.attrs || "") : "") + ' class="' + cls + '">' + chip +
+      '<span class="m-row__main"><span class="m-row__line"><span class="m-row__t">' + o.t + "</span>" + (o.v ? '<span class="m-row__v' + (o.vCls ? " " + o.vCls : "") + '">' + o.v + "</span>" : "") + "</span>" +
+      (o.s || o.vs ? '<span class="m-row__line"><span class="m-row__s">' + (o.s || "") + "</span>" + (o.vs ? '<span class="m-row__vs">' + o.vs + "</span>" : "") + "</span>" : "") +
+      (o.extra || "") + "</span>" + (o.v || o.noChev ? "" : '<span class="m-row__chev">' + icon("chevron-right", 16) + "</span>") + "</" + tag + ">";
+  }
+  function change(p, amt) {
+    var up = p >= 0;
+    return '<span class="m-change"><span class="m-change__badge m-change__badge--' + (up ? "gain" : "loss") + '">' + (up ? "▲ " : "▼ ") + num(Math.abs(p), 1) + NB + "%</span>" + amt + "</span>";
+  }
+  function stat(l, v, n, cls) { return '<div class="m-stat"><div class="m-stat__l">' + l + '</div><div class="m-stat__v' + (cls ? " " + cls : "") + '">' + v + '</div><div class="m-stat__n">' + n + "</div></div>"; }
+  function sec(t, right) { return '<div class="m-sec"><span class="m-sec__t">' + t + "</span>" + (right || "") + "</div>"; }
+  function secN(t) { return '<span class="m-sec__n">' + t + "</span>"; }
+  function segHtml(key, wrap) {
+    var s = '<div class="m-seg">' + RANGES.map(function (r) {
+      return '<button class="m-seg__btn' + (rangeOf(key) === r ? " is-active" : "") + '" type="button" data-act="range" data-k="' + key + '" data-v="' + r + '">' + LONG[r] + "</button>";
+    }).join("") + "</div>";
+    return wrap ? '<div class="m-hero__seg">' + s + "</div>" : s;
+  }
+  function deltaLine(vals, key, cur) {
+    var a = vals[0], b = vals[vals.length - 1], d = b - a;
+    return '<div class="m-hero__delta"><span class="m-badge m-badge--' + (d >= 0 ? "gain" : "loss") + '">' + (d >= 0 ? "▲ " : "▼ ") + pct(Math.abs(d / a)) + "</span><span>" + money(d, cur, { signed: true }) + " " + CHG[rangeOf(key)] + "</span></div>";
+  }
+  /* A value line with the area under it (the chart rules of the design system, drawn as a static SVG). */
+  function chartSvg(vals, h, o) {
+    o = o || {};
+    var W = 300, pt = 8, pb = 4, every = vals.concat(o.base || []);
+    var lo = Math.min.apply(null, every), hi = Math.max.apply(null, every);
+    if (o.zero) { lo = 0; hi = hi * 1.06; } else { var sp = (hi - lo) || Math.abs(hi) * 0.02 || 1; lo -= sp * 0.15; hi += sp * 0.08; }
+    function path(arr) {
+      var step = Math.max(1, Math.ceil(arr.length / 150)), ids = [], i;
+      for (i = 0; i < arr.length; i += step) ids.push(i);
+      if (ids[ids.length - 1] !== arr.length - 1) ids.push(arr.length - 1);
+      return ids.map(function (j, k) {
+        var x = arr.length > 1 ? j / (arr.length - 1) * W : W, y = pt + (1 - (arr[j] - lo) / (hi - lo)) * (h - pt - pb);
+        return (k ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+      }).join(" ");
+    }
+    var line = path(vals);
+    return '<svg class="' + (o.cls || "m-hero__chart") + ' demo-chart" style="height:' + h + 'px" viewBox="0 0 ' + W + " " + h + '" preserveAspectRatio="none" aria-hidden="true">' +
+      (o.noArea ? "" : '<path class="x-area" d="' + line + " L" + W + " " + h + " L0 " + h + ' Z"/>') +
+      (o.base ? '<path class="x-base" d="' + path(o.base) + '"/>' : "") +
+      '<path class="x-line' + (o.derived ? " is-derived" : "") + '" d="' + line + '"/></svg>';
+  }
+  function hero(o) {
+    var vals = slice(o.ser, o.key);
+    return '<div class="m-card m-card--hero"><div class="m-hero__label">' + o.label + '</div><div class="m-hero__value">' + money(vals[vals.length - 1], o.cur) + "</div>" +
+      deltaLine(vals, o.key, o.cur) + segHtml(o.key, true) + chartSvg(vals, o.h || 160, { zero: rangeOf(o.key) === "All" }) + (o.legend || "") + (o.extra || "") + "</div>";
+  }
+  function ring(segs, center) {
+    var C = 2 * Math.PI * 44, acc = 0;
+    var circles = segs.map(function (s) {
+      var len = C * s[1] / 100;
+      var c = '<circle cx="55" cy="55" r="44" fill="none" stroke="' + s[2] + '" stroke-width="22" stroke-dasharray="' + Math.max(0, len - 1.5).toFixed(2) + " " + C.toFixed(2) + '" stroke-dashoffset="' + (-acc).toFixed(2) + '"/>';
+      acc += len; return c;
+    }).join("");
+    return '<div class="m-ring" role="img" aria-label="' + segs.map(function (s) { return s[0] + " " + s[1] + " %"; }).join(", ") + '"><svg width="110" height="110" viewBox="0 0 110 110">' + circles + '</svg><span class="m-ring__c" aria-hidden="true">' + center + "</span></div>";
+  }
+  function legendList(segs) {
+    return '<ul class="m-leg">' + segs.map(function (s) { return '<li><i' + (s[3] ? ' class="is-other"' : "") + ' style="background:' + s[2] + '"></i><b>' + s[0] + "</b><span>" + s[1] + NB + "%</span></li>"; }).join("") + "</ul>";
+  }
+  /* Item 11: the folded remainder is named by what is in it, not "Ostatní" right under "Ostatní aktiva". */
+  function allocSegs() {
+    return [["Nemovitosti", 67, "var(--s1)"], ["Akcie", 22, "var(--s2)"], ["Hotovost", 5, "var(--s3)"], ["Ostatní aktiva", 3, "var(--s4)"], [NEW ? "Krypto a dluhopisy" : "Ostatní", 3, "var(--s-other)", true]];
+  }
+  function sheet(o) {
+    var still = PREV_KEYS[o.key] ? " x-still" : "";
+    CUR_KEYS[o.key] = 1;
+    return '<div class="m-scrim' + still + '" data-act="' + o.close + '"' + (o.z ? ' style="z-index:' + (o.z - 1) + '"' : "") + "></div>" +
+      '<div class="m-sheet' + (o.full ? " m-sheet--full" : "") + still + '" role="dialog" aria-modal="true" aria-label="' + o.t + '"' + (o.z ? ' style="z-index:' + o.z + '"' : "") + '><div class="m-sheet__handle"></div>' +
+      '<div class="m-sheet__head"><div class="m-sheet__t">' + o.t + "</div>" + (o.s ? '<div class="m-sheet__s">' + o.s + "</div>" : "") + "</div>" +
+      '<div class="m-sheet__body">' + (o.body || "") + "</div>" + (o.foot ? '<div class="m-sheet__foot">' + o.foot + "</div>" : "") + "</div>";
+  }
+  function btn(cls, label, act, extra, ic) { return '<button class="m-btn ' + cls + '" type="button"' + (act ? ' data-act="' + act + '"' : "") + (extra || "") + ">" + (ic ? icon(ic, 16) : "") + "<span>" + label + "</span></button>"; }
+  function toastAttr(t) { return ' data-t="' + t + '"'; }
+
+  /* The demo's sheet behind the "Ukázka" pill (spec 2026-12-04, as shipped). */
+  function demoSheet() {
+    if (S.sheet !== "demo") return "";
+    return sheet({ key: "demo", t: "Ukázková data", s: "Alex Meyer je smyšlený a jeho čísla taky. Ceny akcií a kurzy jsou skutečné.", close: "closeSheet",
+      body: '<ul class="x-sheet-facts"><li>Cokoli tu změníte, zůstane, dokud data neobnovíte.</li><li>Do vlastního profilu se z ukázky nic nepřenese.</li><li>Synchronizace, zálohy a Face ID fungují až ve vlastním profilu.</li></ul>' +
+        '<div class="x-sheet-actions">' + btn("m-btn--primary", "Založit vlastní profil", "toast", toastAttr("Spustí průvodce vlastním profilem")) + btn("m-btn--secondary", "Obnovit původní data", "toast", toastAttr("Zeptá se a vrátí ukázku do původního stavu")) + btn("m-btn--ghost", "Ukončit ukázku", "go", ' data-scene="first"') + "</div>" });
+  }
+
+  /* ================= Scene 1: first run ================= */
+  function peekPicture() {
+    var vals = NW.filter(function (v, i) { return i % 10 === 0; });
+    return '<div class="x-peek" aria-hidden="true"><div class="x-peek__l">Čisté jmění</div><div class="x-peek__v">318' + NB + '420' + NB + '€<span class="m-badge m-badge--gain">▲ 128 %</span></div>' +
+      chartSvg(vals, 44, { zero: true, cls: "x-peek__chart" }) +
+      '<div class="x-peek__tiles"><span>Aktiva<b>471 tis. €</b></span><span>Akcie<b>+ 47,5 %</b></span><span>Cashflow<b>+ 1 240 €</b></span></div></div>';
+  }
+  function firstScreen() {
+    if (NEW) {
+      var b = '<div class="x-first__top"><div class="x-brand"><i class="x-moon"></i><div><b>moony</b><small>První spuštění</small></div></div>' +
+        '<button class="x-lang" type="button" data-act="toast"' + toastAttr("Otevře výběr jazyka") + ">" + icon("globe", 14) + "Čeština" + icon("chevron-down", 12) + "</button></div>" +
+        '<h1 class="m-title-lg">Jak chcete začít?</h1><p class="m-title-sub">Projděte si Moony na smyšlených datech, nebo rovnou založte vlastní profil.</p>' +
+        '<section class="x-choice x-choice--demo"><h2>Vyzkoušet na ukázkových datech</h2><p>Smyšlený Alex Meyer: účty, akcie, byt s hypotékou a čtyři roky historie. Bez hesla.</p>' + peekPicture() +
+        btn("m-btn--primary", "Otevřít ukázku", "openDemo", ' id="open-demo"') + "</section>" +
+        '<section class="x-choice"><h2>Založit vlastní profil</h2><p>Heslo, hlavní měna a první účet. Zabere asi tři minuty.</p>' + btn("m-btn--secondary", "Založit profil", "toast", toastAttr("Spustí průvodce; po něm přijde Přehled jako ve scéně 3")) + "</section>" +
+        '<p class="x-trust">' + icon("lock", 14) + "Data jsou šifrovaná a zůstávají jen v tomto telefonu.</p>" +
+        '<p class="x-other">Už Moony používáte jinde?<br><button class="x-link" type="button" data-act="toast"' + toastAttr("Připojení k synchronizaci, beze změny") + '>Připojit k synchronizaci</button> · <button class="x-link" type="button" data-act="toast"' + toastAttr("Výběr souboru se zálohou, beze změny") + ">Obnovit ze zálohy</button></p>";
+      return screen({ body: b, bodyCls: "x-first" });
+    }
+    /* Today (ChoiceScreen.tsx): own profile first with the primary button, the sample below the fold,
+       the language menu floating over the scrolling page. */
+    var pts = function (items) { return '<ul class="x-points">' + items.map(function (t) { return "<li>" + icon("check", 14) + "<span>" + t + "</span></li>"; }).join("") + "</ul>"; };
+    var t = '<div style="height:44px"></div><div class="x-brand" style="margin-bottom:24px"><i class="x-moon"></i><div><b>moony</b><small>První spuštění</small></div></div>' +
+      '<h1 class="m-title-lg">Jak chcete začít?</h1><p class="m-title-sub" style="margin-bottom:20px">Moony si můžete nejdřív projít na smyšlených datech, nebo si rovnou založit vlastní profil. Z ukázky k vlastnímu profilu přejdete kdykoli.</p>' +
+      '<section class="x-choice"><h2>Založit vlastní profil</h2><p>Šifrovaná databáze v tomto telefonu, kterou otevře jen vaše heslo. Průvodce zabere asi tři minuty.</p>' +
+      pts(["Heslo a klíč pro obnovu", "Hlavní měna a co chcete sledovat", "První účet nebo import výpisu z banky", "Připojit další zařízení můžete později"]) +
+      btn("m-btn--primary", "Založit profil", "toast", toastAttr("Spustí průvodce")) + "</section>" +
+      '<section class="x-choice x-choice--demo"><h2>Vyzkoušet na ukázkových datech</h2><p>Hotový profil smyšlené osoby s několikaletou historií, v eurech a v jazyce, který máte zvolený. Bez hesla a bez nastavování.</p>' +
+      '<div class="x-peekrow"><span class="x-avatar">AM</span><div><b>Alex Meyer</b><small>smyšlená osoba · 4 roky historie · v eurech</small></div></div>' +
+      pts(["Účty, akcie, krypto, byt s hypotékou, pojištění", "Všechno můžete měnit, přidávat i mazat", "Do vašeho profilu se z ukázky nic nepřenese", "Kurzy akcií a měn se stahují z Yahoo Finance a ECB"]) +
+      btn("m-btn--secondary", "Otevřít ukázku", "openDemo", ' id="open-demo"') + "</section>" +
+      '<p class="x-first__other">Už Moony používáte na jiném zařízení?</p><div class="x-first__links"><button class="x-link" type="button" data-act="toast"' + toastAttr("Připojení k synchronizaci") + '>Připojit k synchronizaci</button><button class="x-link" type="button" data-act="toast"' + toastAttr("Výběr souboru se zálohou") + ">Obnovit ze zálohy</button></div>";
+    return '<div class="m-screen"><main class="m-screen__body x-first">' + t + "</main>" +
+      '<button class="x-lang x-lang--float" type="button" data-act="toast"' + toastAttr("Otevře výběr jazyka") + ">" + icon("globe", 14) + "Čeština" + icon("chevron-down", 12) + "</button></div>";
+  }
+
+  /* ================= Scene 2 (and 6): Přehled of the sample ================= */
+  function demoCardNew() {
+    var q = function (scene, ic, t, s) { return '<button class="x-q__row" type="button" data-act="go" data-scene="' + scene + '"><span class="x-q__ic">' + icon(ic, 17) + '</span><span class="x-q__main"><b>' + t + "</b><small>" + s + "</small></span>" + icon("chevron-right", 16) + "</button>"; };
+    return '<section class="x-demo-card"><div class="x-demo-card__head"><span class="x-demo-badge">Ukázka</span><span class="x-demo-card__t">Prohlížíte ukázková data</span></div>' +
+      '<p class="x-demo-card__s">Alex Meyer je smyšlený, ceny akcií a kurzy jsou skutečné. Začněte otázkou:</p><div class="x-q">' +
+      q("cashflow", "chart-column", "Kam mizí peníze", "Cashflow · rok příjmů a výdajů po kategoriích") +
+      q("stocks", "trending-up", "Jak si vedou akcie", "Akcie · 6 pozic, + 47,5 % od nákupu") +
+      q("proj", "chart-line", "Co bude za dvacet let", "Projekce · čisté jmění za 20 let") +
+      '</div><button class="x-link" type="button" data-act="toast"' + toastAttr("Spustí průvodce vlastním profilem") + ">Založit vlastní profil</button></section>";
+  }
+  function demoCardToday() {
+    return '<section class="x-demo-card x-demo-card--today"><div class="x-demo-card__head"><span class="x-demo-badge">Ukázka</span><span class="x-demo-card__t">Prohlížíte ukázková data</span></div>' +
+      '<p class="x-demo-card__s">Alex Meyer je smyšlený. Co tady změníte, zůstane jen v ukázce a do vašeho profilu se nepřenese.</p>' +
+      btn("m-btn--primary m-btn--block", "Založit vlastní profil", "toast", toastAttr("Spustí průvodce vlastním profilem")) + "</section>";
+  }
+  function agenda() {
+    var R = [["24. 12.", "čt", "Pojištění domácnosti", "Výpovědní lhůta · Allianz", "za 18 dní"], ["16. 1.", "so", "Spořicí účet", "Konec akční sazby", "za 41 dní"], ["1. 7.", "čt", "Hypotéka", "Konec fixace · Sparkasse", "za 207 dní"]];
+    return sec("Co vás čeká", '<span class="m-sec__a">Zobrazit vše (4)</span>') + '<div class="m-rows">' + R.map(function (r) {
+      return '<div class="m-row m-row--date"><span class="m-dchip"><b>' + r[0] + "</b><small>" + r[1] + '</small></span><span class="m-row__main"><span class="m-row__line"><span class="m-row__t">' + r[2] + '</span></span><span class="m-row__line"><span class="m-row__s m-row__s--split"><span>' + r[3] + "</span><span>" + NB + "· " + r[4] + "</span></span></span></span></div>";
+    }).join("") + "</div>";
+  }
+  function allocSection() {
+    var s = allocSegs();
+    return sec("Rozložení majetku", '<button class="m-sec__a" type="button" data-act="tab" data-v="wealth">Majetek</button>') + '<div class="m-card"><div class="m-alloc">' + ring(s, "Aktiva") + legendList(s) + "</div></div>";
+  }
+  function moves() {
+    var t = toastAttr("Otevře pohyb");
+    return sec("Poslední pohyby") + '<div class="m-rows">' +
+      row({ ic: "shopping-cart", t: "Lidl", s: "Včera · Běžný účet · Potraviny", v: "−" + NB + "38,40" + NB + "€", act: "toast", attrs: t }) +
+      row({ chip: "VW", chipCls: "x-logo", t: "Vanguard FTSE All-World", s: "3. 12. · Nákup · VWCE", v: "512,00" + NB + "€", act: "toast", attrs: t }) +
+      row({ ic: "banknote", t: "Mzda · Northwind Labs", s: "28. 11. · Běžný účet · Mzda", v: "+" + NB + "3" + NB + "850,00" + NB + "€", vCls: "m-row__v--gain", act: "toast", attrs: t }) + "</div>";
+  }
+  function overviewScreen(o) {
+    var k = "overview", sp = SPAN[rangeOf(k)];
+    var aD = ASSETS[DAYS] - ASSETS[DAYS - sp], lD = -(LIAB0 - LIAB) * sp / DAYS;
+    var b = '<h1 class="m-title-lg">Dobrý den, Alexi</h1><p class="m-title-sub">Stav majetku k 6. 12. 2026</p>';
+    if (o.card) b += NEW ? demoCardNew() : demoCardToday();
+    b += hero({ label: "Čisté jmění", ser: NW, key: k, cur: "€" });
+    b += '<div class="m-stats">' + stat("Celková aktiva", num(ASSETS[DAYS]), money(aD, "€", { signed: true })) + stat("Závazky", num(LIAB), money(lD, "€", { signed: true })) +
+      stat(NEW ? "Volné prostředky" : "Volné peníze", num(21380), "na účtech") + "</div>";
+    if (NEW) {
+      var end = project("full", 0).end;
+      b += '<div class="m-rows">' + row({ ic: "chart-line", t: "Projekce", s: "Čisté jmění za 20 let ≈ " + num(Math.round(end / 1000)) + NB + "tis." + NB + "€", act: "go", attrs: ' data-scene="proj"' }) + "</div>";
+    }
+    b += agenda() + allocSection() + moves();
+    return screen({ nav: nav({ large: true, title: "Přehled", left: demoPill(), right: settingsBtn() }), body: b, tab: "overview", over: demoSheet() });
+  }
+
+  /* ================= Scene 3: a brand-new own profile (CZK) ================= */
+  function checkChip() { return '<span class="x-check" aria-hidden="true"></span>'; }
+  function checklistNew() {
+    var steps = [
+      ['Naimportujte výpis a uvidíte rok výdajů', 'Otevře import rovnou do účtu Běžný účet', "startImport", ""],
+      ['Přidejte investici a uvidíte, jak roste', 'Akcie, ETF nebo krypto s cenou z burzy · Volitelné', "toast", toastAttr("Otevře rovnou formulář nové pozice v Akciích")],
+      ['Nastavte limit a Moony pohlídá útratu', 'Měsíční limit pro jednu kategorii výdajů · Volitelné', "toast", toastAttr("Otevře rovnou list nového limitu")]
+    ].map(function (s) { return row({ chip: checkChip(), chipCls: "x-nochip", t: s[0], s: s[1], act: s[2], attrs: s[3], cls: "x-wrap" }); });
+    var protect = '<div class="x-step"><div class="x-step__head">' + checkChip() + '<span class="x-step__t">Ochraňte svá data</span></div>' +
+      '<div class="m-alert">' + icon("smartphone", 15) + '<div><p class="m-alert__h">Data jsou zatím jen v tomto telefonu</p><p class="m-alert__t">Do zálohy iPhonu (iCloud ani počítač) se nedostanou. Když o telefon přijdete, přijdete i o ně.</p></div></div>' +
+      '<p class="x-step__p">Synchronizace drží šifrovanou kopii na vašich dalších zařízeních. Dnes k ní potřebujete vlastní synchronizační server, Moony Cloud připravujeme. Záloha je jeden šifrovaný soubor do Souborů nebo na iCloud Drive.</p>' +
+      '<div class="m-btn-pair">' + btn("m-btn--primary", "Nastavit synchronizaci", "toast", toastAttr("Otevře Nastavení → Synchronizace"), "refresh-cw") + btn("m-btn--secondary", "Uložit zálohu", "toast", toastAttr("Uloží šifrovanou zálohu do Souborů"), "download") + "</div></div>";
+    return '<section><div class="x-gs-head"><div><h2 class="x-gs-t">Začínáme <span>0/4</span></h2><p class="x-gs-s">Čtyři kroky, po kterých vám Moony ukáže, kam jdou peníze a jak roste majetek.</p></div>' +
+      '<button class="x-gs-x" type="button" aria-label="Skrýt" data-act="toast"' + toastAttr("Skryje kartu (i na počítači)") + ">" + icon("x", 20) + "</button></div>" +
+      '<div class="m-rows">' + steps.join("") + protect + "</div></section>";
+  }
+  function checklistToday() {
+    var r = [
+      ["Importovat bankovní výpis", "Přidejte účet a importujte výpis ze své banky.", "Otevře záložku Finance"],
+      ["Přidat investici", "Akcie, ETF nebo krypto s aktuálními cenami. · Volitelné", "Otevře stránku Akcie"],
+      ["Nastavit rozpočet", "Měsíční limity pro jednotlivé kategorie výdajů. · Volitelné", "Otevře Spravovat rozpočty"],
+      ["Ochránit data", "Zapněte synchronizaci v Nastavení → Synchronizace, kopie dat pak bude i na vašich dalších zařízeních.", "Otevře Nastavení → Synchronizace"]
+    ].map(function (s) { return row({ chip: checkChip(), chipCls: "x-nochip", t: s[0], s: s[1], act: "toast", attrs: toastAttr(s[2]), cls: "x-wrap" }); });
+    r.push(row({ chip: false, t: "Nebo si uložte zálohu", act: "toast", attrs: toastAttr("Otevře Nastavení → Záloha a přenos") }));
+    return '<section><div class="x-gs-head"><div><h2 class="x-gs-t">Začínáme <span>0/4</span></h2><p class="x-gs-s">Pár kroků, po kterých Moony začne dávat smysl. Volitelné můžete přeskočit, karta zmizí, až budete hotovi.</p></div>' +
+      '<button class="x-gs-x" type="button" aria-label="Skrýt">' + icon("x", 20) + "</button></div>" + '<div class="m-rows">' + r.join("") + "</div></section>";
+  }
+  function ownScreen() {
+    var b = '<h1 class="m-title-lg">Dobrý den, Jano</h1><p class="m-title-sub">Stav majetku k 6. 12. 2026</p>';
+    var heroH = '<div class="m-card m-card--hero"><div class="m-hero__label">Čisté jmění</div><div class="m-hero__value">48' + NB + "500" + NB + 'Kč</div><div class="m-hero__delta"><span>zatím bez historie</span></div>' + segHtml("own", true) + '<div class="x-onedot"><i></i></div></div>';
+    var stats = '<div class="m-stats">' + stat("Celková aktiva", num(48500), "bez historie") + stat("Závazky", "0", "bez historie") + stat(NEW ? "Volné prostředky" : "Volné peníze", num(48500), "na účtech") + "</div>";
+    if (NEW) b += checklistNew() + '<div style="height:14px"></div>' + heroH + stats;
+    else {
+      var s = [["Hotovost", 100, "var(--s1)"]];
+      b += heroH + stats + sec("Rozložení majetku", '<span class="m-sec__a">Majetek</span>') + '<div class="m-card"><div class="m-alloc">' + ring(s, "Aktiva") + legendList(s) + "</div></div>" + checklistToday();
+    }
+    return screen({ nav: nav({ large: true, title: "Přehled", left: lockBtn(), right: settingsBtn() }), body: b, tab: "overview" });
+  }
+
+  /* ================= Scene 4: an account without transactions, the import ================= */
+  var DERIVED = (function () {
+    /* The account's balance for every day of the statement (1. 12. 2025 – 30. 11. 2026) as the file's balance
+       column gives it (owner, 6. 12.: only from that column, never estimated from the movements): salary on the
+       28th, spending in between, closing at 52 318,40 Kč. */
+    var r = rng(5), b = 46120, out = [], d = new Date(2025, 11, 1);
+    for (var i = 0; i < 365; i++) {
+      if (d.getDate() === 28) b += 48200;
+      b -= 900 + r() * 1300;
+      out.push(b);
+      d = new Date(d.getTime() + 864e5);
+    }
+    var drift = (52318.4 - out[out.length - 1]) / out.length;
+    return out.map(function (v, i) { return v + drift * (i + 1); });
+  })();
+  var FILE = "Pohyby_na_uctu-2100123456_20251201-20261130.csv";
+  function fileBar() { return '<div class="m-filebar"><span class="m-filebar__ic">' + icon("file-text", 16) + '</span><span class="m-filebar__main"><span class="m-filebar__t">' + FILE + '</span><span class="m-filebar__s">Fio banka · CSV · 453 řádků · se sloupcem zůstatku</span></span></div>'; }
+  function accountScreen() {
+    var b = '<h1 class="m-title-lg">Běžný účet</h1><p class="m-title-sub">Vedeno ručně</p>';
+    if (S.balDone && S.balHist && NEW) {
+      var dv = DERIVED.concat([48500]);
+      b += '<div class="m-card m-card--hero"><div class="m-hero__label">Zůstatek k 6. 12. 2026</div><div class="m-hero__value">48' + NB + "500" + NB + "Kč</div>" +
+        '<div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 5,2 %</span><span>+' + NB + "2" + NB + "380" + NB + 'Kč za poslední rok</span></div>' +
+        '<div class="m-hero__seg"><div class="m-seg">' + RANGES.map(function (r) { return '<button class="m-seg__btn' + (r === "1Y" ? " is-active" : "") + '" type="button">' + LONG[r] + "</button>"; }).join("") + "</div></div>" +
+        chartSvg(dv, 160, { derived: true }) +
+        '<div class="demo-legend"><span><i class="demo-legend__derived"></i>Zůstatek z výpisu</span><span><i class="demo-legend__ring"></i>Zadáno ručně</span></div></div>';
+    } else if (S.balDone) {
+      b += '<div class="m-card m-card--hero"><div class="m-hero__label">Zůstatek k 6. 12. 2026</div><div class="m-hero__value">48' + NB + "500" + NB + 'Kč</div><div class="m-hero__delta"><span class="m-badge m-badge--loss">▼ 7,3 %</span><span>−' + NB + "3" + NB + "818" + NB + "Kč od 30. 11.</span></div>" + chartSvg([52318.4, 48500], 120) + "</div>";
+    } else {
+      b += '<div class="m-card m-card--hero m-card--compact"><div class="m-hero__label">Zůstatek k 6. 12. 2026</div><div class="m-hero__value">48' + NB + "500" + NB + 'Kč</div><div class="m-hero__delta"><span>zatím jediný záznam</span></div></div>';
+    }
+    b += NEW
+      ? '<div class="m-btn-pair">' + btn("m-btn--primary", "Importovat výpis", "openImport", "", "upload") + btn("m-btn--secondary", "Změnit zůstatek", "toast", toastAttr("Otevře list Změnit zůstatek"), "pencil") + "</div>"
+      : '<div class="m-btn-pair">' + btn("m-btn--primary", "Změnit zůstatek", "toast", toastAttr("Otevře list Změnit zůstatek"), "pencil") + btn("m-btn--secondary", "Přidat transakci", "toast", toastAttr("Otevře list Přidat transakci"), "plus") + "</div>";
+    if (!S.balDone) b += '<div class="m-stats">' + stat("Změna letos", "—", "bez záznamu před začátkem roku") + stat("Průměrně za měsíc", "—", "zatím jediný záznam") + stat("Roční úrok", "—", "bez úročení") + "</div>";
+    if (S.imported) {
+      var t = toastAttr("Otevře platbu");
+      b += sec("Transakce", secN("453 transakcí")) + '<div class="m-rows">' +
+        row({ ic: "shopping-cart", t: "Albert", s: "30. 11. · Potraviny", v: "−" + NB + "412,00" + NB + "Kč", act: "toast", attrs: t }) +
+        row({ ic: "banknote", t: "Mzda · Northwind s.r.o.", s: "28. 11. · Mzda", v: "+" + NB + "48" + NB + "200,00" + NB + "Kč", vCls: "m-row__v--gain", act: "toast", attrs: t }) +
+        row({ ic: "house", t: "ČEZ Prodej", s: "25. 11. · Energie", v: "−" + NB + "2" + NB + "150,00" + NB + "Kč", act: "toast", attrs: t }) +
+        row({ ic: "tag", t: "Lékárna Dr.Max", s: "24. 11. · Bez kategorie", v: "−" + NB + "286,00" + NB + "Kč", act: "toast", attrs: t }) + "</div>";
+    } else {
+      b += '<div class="x-empty"><span class="x-empty__ic">' + icon("list", 20) + "</span><b>Zatím žádné transakce</b>" + (NEW ? "<span>Naimportujte výpis za poslední rok a hned uvidíte, kam šly peníze.</span>" : "") + "</div>";
+    }
+    var menu = "";
+    if (S.menu) {
+      menu = '<div class="x-menu" role="menu">' +
+        '<button type="button" data-act="toast"' + toastAttr("Upravit účet") + ">Upravit účet</button>" +
+        (NEW ? '<button type="button" data-act="toast"' + toastAttr("Otevře list Přidat transakci") + ">Přidat transakci</button>" : '<button type="button" class="is-hi" data-act="openImport">Importovat výpis</button>') +
+        '<button type="button" data-act="toast"' + toastAttr("Historie zůstatku") + ">Historie zůstatku</button>" +
+        '<button type="button" data-act="toast"' + toastAttr("Historie importů") + ">Historie importů</button><hr>" +
+        '<button type="button" class="is-danger" data-act="toast"' + toastAttr("Zeptá se a smaže účet") + ">Smazat účet</button></div>";
+    }
+    var over = menu + (S.sheet === "import" ? importSheet() : "") + (S.bal ? balanceSheet() : "");
+    return screen({ nav: nav({ large: true, title: "Běžný účet", left: back("Finance", "tabs", "finance"), right: navBtn("ellipsis", "Další akce", "menu") }), body: b, tab: "finance", over: over });
+  }
+  function importSheet() {
+    var st = S.imp, cancel = btn("m-btn--ghost", "Zrušit", "closeSheet");
+    if (st === "pick") {
+      return sheet({ key: "imp", full: true, t: "Import výpisu", s: "Do účtu Běžný účet", close: "closeSheet",
+        body: '<p class="m-imp-lead">Vyberte soubor, který jste si stáhli z banky.</p>' +
+          (NEW ? '<div class="m-note" style="margin:12px 0 0">' + icon("share", 15) + "<span>Nebo otevřete výpis v bankovní aplikaci a nasdílejte ho do Moony.</span></div>" : "") +
+          '<p class="m-imp-sub">Umím číst: CSV, CAMT.053, MT940, OFX, QIF.</p>',
+        foot: cancel + btn("m-btn--primary", "Vybrat soubor", "imp", ' data-v="reading"') });
+    }
+    if (st === "reading") {
+      return sheet({ key: "imp", full: true, t: "Import výpisu", s: "Do účtu Běžný účet", close: "closeSheet",
+        body: fileBar() + '<p class="m-imp-wait">' + icon("refresh-cw", 14) + "Čtu soubor…</p>", foot: cancel });
+    }
+    if (st === "preview") {
+      return sheet({ key: "imp", full: true, t: "Import výpisu", s: "Do účtu Běžný účet", close: "closeSheet",
+        body: fileBar() + '<div class="m-note m-note--ok">' + icon("check", 15) + "<span>Výpis sedí: počáteční a konečný zůstatek odpovídá pohybům.</span></div>" +
+          '<p class="m-imp-count">453 transakcí se naimportuje</p><p class="m-imp-meta">1. 12. 2025 – 30. 11. 2026 · 426 zařadila pravidla · 27 bez kategorie</p>' +
+          '<p class="m-imp-hint">Klepnutím na platbu zvolíte její kategorii.</p><div class="m-rows">' +
+          row({ ic: "shopping-cart", t: "Albert", s: "30. 11. · Potraviny", v: "−" + NB + "412,00" + NB + "Kč" }) +
+          row({ ic: "banknote", t: "Mzda · Northwind s.r.o.", s: "28. 11. · Mzda", v: "+" + NB + "48" + NB + "200,00" + NB + "Kč", vCls: "m-row__v--gain" }) +
+          row({ ic: "house", t: "ČEZ Prodej", s: "25. 11. · Energie", v: "−" + NB + "2" + NB + "150,00" + NB + "Kč" }) +
+          row({ ic: "tag", t: "Lékárna Dr.Max", s: "24. 11. · Bez kategorie", v: "−" + NB + "286,00" + NB + "Kč" }) +
+          '</div><p class="m-imp-more">a 449 dalších</p>',
+        foot: cancel + btn("m-btn--primary", "Importovat 453 transakcí", "impDone") });
+    }
+    /* Done */
+    var balRow = row({ ic: S.balDone ? "check" : "scale", chipCls: S.balDone ? "m-row__chip--gain" : "", t: "Nastavit zůstatek účtu na 52" + NB + "318,40" + NB + "Kč", s: "Zůstatek výpisu k 30. 11. 2026", act: S.balDone ? "" : "balSheet", cls: "x-wrap" + (S.balDone ? " m-row--muted" : "") });
+    var showRow = row({ ic: "list", t: "Zobrazit importované transakce", s: "453 řádků označených dávkou „" + FILE + "“", act: "closeSheet", cls: "x-wrap" });
+    var facts = '<div class="m-imp-facts"><p>Zůstatek z výpisu k 30. 11. 2026: <b>52' + NB + "318,40" + NB + "Kč</b>.</p><p>426 pohybů zařadila pravidla. 27 zůstává bez kategorie.</p></div>";
+    if (NEW) {
+      return sheet({ key: "imp", full: true, t: "Výpis naimportován", s: "453 transakcí od 1. 12. 2025 do 30. 11. 2026.", close: "closeSheet",
+        body: '<div class="m-note m-note--ok">' + icon("check", 15) + "<span>Naimportováno 453 transakcí, bez duplicit a chyb.</span></div>" + facts +
+          btn("m-btn--primary m-btn--block m-imp-primary", "Podívat se, kam šly peníze", "toast", toastAttr("Otevře Cashflow na listopadu 2026, posledním celém měsíci výpisu (jako scéna 5)"), "chart-column") +
+          btn("m-btn--secondary m-btn--block x-mb14", "Zařadit 27 plateb", "toast", toastAttr("Otevře frontu nezařazených plateb"), "tag") +
+          sec("Další kroky") + '<div class="m-rows">' + balRow + showRow + "</div>",
+        foot: btn("m-btn--secondary", "Hotovo", "closeSheet") });
+    }
+    return sheet({ key: "imp", full: true, t: "Výpis naimportován", s: "453 transakcí od 1. 12. 2025 do 30. 11. 2026.", close: "closeSheet",
+      body: '<div class="m-stats">' + stat("Importováno", "453", "") + stat("Duplicity", "0", "") + stat("Chyby", "0", "") + "</div>" + facts +
+        btn("m-btn--primary m-btn--block m-imp-primary", "Zařadit 27 plateb", "toast", toastAttr("Otevře frontu nezařazených plateb")) +
+        '<div class="m-rows">' + showRow + balRow + "</div>",
+      foot: btn("m-btn--primary", "Hotovo", "closeSheet") });
+  }
+  function balanceSheet() {
+    var body = "";
+    if (NEW) {
+      body = '<label class="m-switchrow" data-act="balHist"><span class="m-switchrow__main"><span class="m-switchrow__t">Dokreslit i historii zůstatku za období výpisu (12 měsíců)</span>' +
+        '<span class="m-switchrow__s">Zůstatek ke každému dni od 1. 12. 2025 vezmu ze sloupce zůstatku ve výpisu; v grafu bude čárkovaně. Ručně zadaný zůstatek má vždy přednost. Nabízím jen u výpisu se sloupcem zůstatku; volbu si pamatuji pro další import.</span></span>' +
+        '<span class="m-switchrow__sw" role="switch" aria-checked="' + S.balHist + '"></span></label>';
+      if (S.balHist) {
+        body += '<div class="x-prev"><p class="m-t-caption">Takhle bude vypadat graf účtu</p><div class="x-chart-wrap">' + chartSvg(DERIVED.concat([48500]), 110, { derived: true, cls: "m-trend__chart" }) + "</div>" +
+          '<div class="demo-legend"><span><i class="demo-legend__derived"></i>Zůstatek z výpisu</span><span><i class="demo-legend__ring"></i>48' + NB + "500" + NB + "Kč zadáno ručně 6. 12.</span></div></div>";
+      }
+    }
+    return sheet({ key: "bal", z: 45, t: "Nastavit datovaný zůstatek", close: "closeBal",
+      s: "Zaznamenat 52" + NB + "318,40" + NB + "Kč k 30. 11. 2026 do historie zůstatku? Je starší než současný zůstatek (6. 12. 2026), který zůstane beze změny.",
+      body: body, foot: btn("m-btn--ghost", "Zrušit", "closeBal") + btn("m-btn--primary", "Nastavit datovaný zůstatek", "confirmBal") });
+  }
+
+  /* ================= Scene 5 (and 6): Cashflow ================= */
+  /* The owner's rule (6. 12.): open on the newest month with any transactions, even one that has just started. */
+  function cfIdx() { return S.cfMonth === null ? 12 : S.cfMonth; }
+  function cashflowScreen() {
+    var idx = cfIdx(), inc = INC[idx], exp = EXP[idx], net = inc - exp, running = idx === 12;
+    var cats = idx === 12 ? CATS_DEC : idx === 11 ? CATS_NOV : CATS_NOV.map(function (c) { return [c[0], c[1], Math.round(c[2] * EXP[idx] / 3040), c[3]]; });
+    var total = cats.reduce(function (s, c) { return s + c[2]; }, 0);
+    var b = '<h1 class="m-title-lg">Cashflow</h1>';
+    b += '<div class="x-utabs" role="tablist"><button type="button" class="is-active" role="tab" aria-selected="true">' + (NEW ? "Přehled" : "Cashflow") + '</button><button type="button" role="tab" aria-selected="false" data-act="toast"' + toastAttr("Výdajové plány beze změny") + ">Výdajové plány</button></div>";
+    b += '<div class="m-period"><div class="m-seg"><button class="m-seg__btn is-active" type="button">Měsíc</button><button class="m-seg__btn" type="button">Čtvrtletí</button><button class="m-seg__btn" type="button">Rok</button></div>' +
+      '<div class="m-stepper"><button class="m-nav__btn m-stepper__btn" type="button" aria-label="Předchozí měsíc" data-act="cfStep" data-v="-1"' + (idx === 0 ? " disabled" : "") + ">" + icon("chevron-left", 24) + '</button><span class="m-stepper__l">' + MONTHS[idx] + '</span><button class="m-nav__btn m-stepper__btn" type="button" aria-label="Další měsíc" data-act="cfStep" data-v="1"' + (idx === 12 ? " disabled" : "") + ">" + icon("chevron-right", 24) + "</button></div>" +
+      '<div class="x-scope"><button class="x-link" type="button" data-act="toast"' + toastAttr("Účty v přehledu") + ">Všechny účty</button></div></div>";
+    if (running) b += '<p class="x-partial">Období ještě neskončilo, čísla se doplní s dalším výpisem.</p>';
+    /* Návrh: a running month reads "so far" and has no savings rate; a finished month is as today */
+    var soFar = running && NEW;
+    b += '<div class="m-card m-card--hero"><div class="m-hero__label">' + (soFar ? "Úspora zatím" : "Úspora") + '</div><div class="m-hero__value m-hero__value--' + (net >= 0 ? "gain" : "loss") + '">' + money(net, "€", { signed: true }) + "</div>" +
+      '<div class="m-hero__delta m-hero__delta--note"><span>' + (soFar ? "za 6 dní z 31" : "míra úspor " + pct(net / inc, 0)) + "</span></div></div>";
+    b += '<div class="m-stats m-stats--2">' + stat(soFar ? "Příjmy zatím" : "Příjmy", money(inc, "€"), "⌀" + NB + "4" + NB + "250" + NB + "€ / měs.") + stat(soFar ? "Výdaje zatím" : "Výdaje", money(exp, "€"), "⌀" + NB + "3" + NB + "210" + NB + "€ / měs.") + "</div>";
+    var start = Math.max(0, idx - 11), bars = "", axis = "";
+    for (var i = start; i < start + 12; i++) {
+      bars += '<button type="button" class="' + (i === idx ? "" : "is-muted") + '" aria-label="' + MONTHS[i] + '" data-act="cfMonth" data-v="' + i + '"><i style="height:' + (INC[i] / 50).toFixed(1) + '%"></i><i style="height:' + (EXP[i] / 50).toFixed(1) + '%"></i></button>';
+      axis += "<span>" + ((i - start) % 3 === 0 ? SHORT[i] : "") + "</span>";
+    }
+    b += '<div class="m-card"><div class="m-bars" role="img" aria-label="Příjmy a výdaje po měsících"><div class="demo-bars">' + bars + '</div><div class="demo-ticks"><span>5' + NB + "000</span><span>2" + NB + "500</span><span>0</span></div></div>" +
+      '<div class="demo-axis">' + axis + '</div><div class="demo-legend"><span><i style="background:var(--s1)"></i>Příjmy</span><span><i style="background:var(--s3)"></i>Výdaje</span></div></div>';
+    b += sec("Výdaje podle kategorií", '<span class="m-sec__a">Spravovat rozpočty</span>') + '<div class="m-rows">' + cats.map(function (c) {
+      var share = c[2] / total;
+      return '<button type="button" class="m-row m-row--bar" data-act="toast"' + toastAttr("Otevře platby kategorie " + c[0]) + '><span class="m-row__chip">' + icon(c[1], 16) + '</span><span class="m-row__main"><span class="m-row__line"><span class="m-row__t">' + c[0] + '</span><span class="m-row__v">' + money(c[2], "€") + '</span></span><span class="m-row__line"><span class="m-row__s">' + pct(share, 0) + " výdajů · " + c[3] + " " + plTx(c[3]) + '</span></span><span class="m-row__bar m-pbar m-pbar--share"><i style="width:' + (share * 100).toFixed(1) + '%"></i></span></span></button>';
+    }).join("") + "</div>";
+    return screen({ nav: nav({ large: true, title: "Cashflow", left: demoPill(), right: navBtn("ellipsis", "Další akce", "toast", toastAttr("Účty v přehledu, rozpočty, export")) }), body: b, tab: "cashflow", over: demoSheet() });
+  }
+
+  /* ================= Scene 6: the four tab roots ================= */
+  /* ---------- Scene 6 "Karty" (owner, 6. 12.): a name, one number, ONE graphic and at most one short caption per
+     card; everything else lives one tap further, on the class or item page. ---------- */
+  var CRYPTO = makeSeries([[1460, 3100], [730, 4200], [365, 6965], [300, 8200], [240, 6100], [180, 9900], [120, 8600], [60, 11200], [30, 10100], [0, 9640]], 0.045, 21);
+  var SAVE = makeSeries([[1460, 3000], [365, 6400], [270, 6820], [180, 7180], [90, 7520], [0, 7900]], 0.002, 4);
+  /* One year of the value, with an even, lightly tinted fill under the line (no gradient) */
+  function spark(ser) { return chartSvg(ser.slice(DAYS - 365), 32, { cls: "x-spark" }); }
+  function yrBadge(ser) {
+    var a = ser[DAYS - 365], p = (ser[DAYS] - a) / a * 100, up = p >= 0;
+    return '<span class="m-change__badge m-change__badge--' + (up ? "gain" : "loss") + '">' + (up ? "▲ " : "▼ ") + num(Math.abs(p), 1) + NB + "%</span>";
+  }
+  function dot(color) { return '<i class="x-dot" style="background:' + color + '"></i>'; }
+  function cap(t, only) { return '<span class="x-acard__cap' + (only ? " x-acard__cap--only" : "") + '">' + t + "</span>"; }
+  function card(o) {
+    return '<div class="x-acard" role="button" tabindex="0"' + (o.key ? ' data-card="' + o.key + '"' : "") + ' data-act="' + o.act + '"' + (o.attrs || "") + ">" +
+      '<div class="x-acard__top">' + (o.ic ? '<span class="x-acard__ic" style="--c:' + o.color + '" aria-hidden="true">' + icon(o.ic, 18) + "</span>" : "") +
+      '<div class="x-acard__l"><span class="x-acard__name">' + (o.color && !o.ic ? dot(o.color) : "") + "<span>" + o.name + "</span></span>" +
+      (o.sub ? '<span class="x-acard__sub">' + o.sub + "</span>" : "") + '</div><div class="x-acard__r"><span class="x-acard__v">' + o.v + "</span>" +
+      (o.vs ? '<span class="x-acard__vs">' + o.vs + "</span>" : "") + "</div></div>" + (o.g ? '<div class="x-acard__g">' + o.g + "</div>" : "") + "</div>";
+  }
+  var CLASS_TOAST = toastAttr("Otevře stránku třídy");
+  /* Every class has its own ring slice and icon chip: the four series tokens and two tints of them (Krypto from the
+     investments' s2, Dluhopisy from s4), so no two classes share a colour. */
+  var C_CRYPTO = "color-mix(in oklab, var(--s2) 50%, var(--paper))", C_BONDS = "color-mix(in oklab, var(--s4) 50%, var(--paper))";
+  /* The order and the icons are today's app (src/mobile/lib/wealth-rows.ts, Wealth.tsx): Akcie, Krypto, Dluhopisy,
+     Ostatní aktiva, then Nemovitosti and Hotovost. Owner, 6. 12.: keep this order, do not sort by value. */
+  function wealthClasses() {
+    return [
+      { key: "stocks", name: "Akcie a ETF", ic: "trending-up", color: "var(--s2)", val: 101880, share: 22, act: "go", attrs: ' data-scene="stocks"', g: spark(STOCKS) + yrBadge(STOCKS) },
+      { key: "crypto", name: "Krypto", ic: "bitcoin", color: C_CRYPTO, val: 9640, share: 2, act: "toast", attrs: CLASS_TOAST, g: spark(CRYPTO) + yrBadge(CRYPTO) },
+      { key: "bonds", name: "Dluhopisy", ic: "file-text", color: C_BONDS, val: 6000, share: 1, act: "toast", attrs: CLASS_TOAST,
+        g: '<span class="x-mat" role="img" aria-label="splatnost 2027 a 2029"><i style="left:36%"></i><i style="left:80%"></i></span>' + cap("splatnost 2027 a 2029") },
+      { key: "other", name: "Ostatní aktiva", ic: "gem", color: "var(--s4)", val: 14200, share: 3, act: "toast", attrs: CLASS_TOAST, g: cap("zlato, hodinky", true) },
+      { key: "real_estate", name: "Nemovitosti", ic: "house", color: "var(--s1)", val: 318000, share: 67, act: "toast", attrs: CLASS_TOAST,
+        g: '<span class="x-bar" role="img" aria-label="vlastní podíl 52 %"><i style="width:52%"></i></span>' + cap("vlastní podíl 52" + NB + "%") },
+      { key: "cash", name: "Hotovost", ic: "landmark", color: "var(--s3)", val: 21380, share: 5, act: "tab", attrs: ' data-v="finance"' }
+    ];
+  }
+  /* Hotovost is the last, slim card (it opens Finance). A class hidden in the menu would not show. */
+  function wealthCards() {
+    return '<div class="x-acards">' + wealthClasses().map(function (c) { c.v = money(c.val, "€"); return card(c); }).join("") + "</div>";
+  }
+  /* The header keeps today's detail (owner, 6. 12.): total, change, range, the line and the allocation bar with its
+     legend. The bar has one segment per class in the colour of the class's icon; a tap scrolls to the card. */
+  function wealthHead() {
+    var segs = wealthClasses().sort(function (x, y) { return y.share - x.share; });
+    var abar = '<div class="m-abar" role="img" aria-label="' + segs.map(function (c) { return c.name + " " + c.share + " %"; }).join(", ") + '">' +
+      segs.map(function (c) { return '<i style="flex-basis:' + c.share + "%;background:" + c.color + ';cursor:pointer" data-act="flash" data-v="' + c.key + '"></i>'; }).join("") + "</div>" +
+      '<ul class="m-legend">' + segs.map(function (c) { return '<li class="m-legend__item"><i class="m-legend__swatch" style="background:' + c.color + '"></i><b>' + c.name + "</b><span>" + c.share + NB + "%</span></li>"; }).join("") + "</ul>";
+    return hero({ label: "Celková aktiva", ser: ASSETS, key: "wealth", cur: "€", extra: abar });
+  }
+  function layout() { return S.layout; }
+
+  function financeScreen() {
+    var title = tabLabel("finance"), b = '<h1 class="m-title-lg">' + title + '</h1><p class="m-title-sub">3 účty · 1 úvěr · 2 pojistky</p>';
+    var t = toastAttr("Otevře detail");
+    var accounts = '<div class="m-rows">' +
+      row({ ic: "landmark", t: "Běžný účet", s: "Sparkasse · výpis 6 dní starý", v: "12" + NB + "480" + NB + "€", vs: "+" + NB + "1" + NB + "180" + NB + "€ · 30 dní", act: "toast", attrs: t }) +
+      row({ ic: "landmark", t: "Spořicí účet", s: "Sparkasse · 2,1 % p. a.", v: "7" + NB + "900" + NB + "€", vs: "+" + NB + "25" + NB + "€ · 30 dní", act: "toast", attrs: t }) +
+      row({ ic: "landmark", t: "Cestovní účet", s: "Revolut · USD", v: "1" + NB + "170" + NB + "$", vs: "≈" + NB + "1" + NB + "000" + NB + "€", act: "toast", attrs: t }) + "</div>";
+    var loans = '<div class="m-rows">' + row({ ic: "credit-card", t: "Hypotéka", s: "příští platba 15. 12. · do 2044", v: "152" + NB + "680" + NB + "€", vs: "742" + NB + "€ / měs.", act: "toast", attrs: t }) + "</div>";
+    var policies = '<div class="m-rows">' +
+      row({ ic: "shield", t: "Pojištění domácnosti", s: "Allianz · majetkové", v: "168" + NB + "€", vs: "ročně", act: "toast", attrs: t }) +
+      row({ ic: "shield", t: "Životní pojištění", s: "Generali · životní", v: "79" + NB + "€", vs: "měsíčně", act: "toast", attrs: t }) + "</div>";
+    if (NEW && layout() === "cards") {
+      /* This month's money in and out of the current account (the December figures of Cashflow), with their amounts only */
+      var flow = '<span class="x-flow" role="img" aria-label="Prosinec: příchozí 4 195 €, odchozí 344 €">' +
+        '<span class="x-flow__row">' + icon("arrow-down-right", 14) + '<span class="x-flow__t"><i style="width:100%;background:var(--s1)"></i></span><b>4' + NB + "195" + NB + "€</b></span>" +
+        '<span class="x-flow__row">' + icon("arrow-up-right", 14) + '<span class="x-flow__t"><i style="width:8.2%;background:var(--s3)"></i></span><b>344' + NB + "€</b></span></span>";
+      accounts = '<div class="x-acards">' +
+        card({ name: "Běžný účet", sub: "Sparkasse · běžný", v: "12" + NB + "480" + NB + "€", g: flow, act: "toast", attrs: t }) +
+        card({ name: "Spořicí účet", sub: "Sparkasse · 2,1 % p. a.", v: "7" + NB + "900" + NB + "€", g: spark(SAVE), act: "toast", attrs: t }) +
+        card({ name: "Cestovní účet", sub: "Revolut · USD", v: "1" + NB + "170" + NB + "$", vs: "≈" + NB + "1" + NB + "000" + NB + "€", act: "toast", attrs: t }) + "</div>";
+      loans = '<div class="x-acards">' + card({ name: "Hypotéka", sub: "Sparkasse", v: "152" + NB + "680" + NB + "€", act: "toast", attrs: t,
+        g: '<span class="x-bar" role="img" aria-label="splaceno 31 %"><i style="width:31%"></i></span>' + cap("splaceno 31" + NB + "% · do 2044") }) + "</div>";
+      policies = '<div class="x-acards">' +
+        card({ name: "Pojištění domácnosti", sub: "Allianz · majetkové", v: "168" + NB + "€ / rok", g: cap("výročí 24. 1.", true), act: "toast", attrs: t }) +
+        card({ name: "Životní pojištění", sub: "Generali · životní", v: "948" + NB + "€ / rok", g: cap("další platba 1. 1.", true), act: "toast", attrs: t }) + "</div>";
+    }
+    var loansSec = sec("Úvěry", secN("zbývá 152" + NB + "680" + NB + "€")) + loans;
+    var policiesSec = sec("Pojištění", secN("1" + NB + "116" + NB + "€ / rok")) + policies;
+    if (NEW) {
+      var vals = slice(CASH, "finance"), d = vals[vals.length - 1] - vals[0];
+      /* The cash chart is about the accounts only, so it closes the accounts, before loans and policies (owner's question, 6. 12.) */
+      b += sec("Účty", secN("celkem 21" + NB + "380" + NB + "€")) + accounts +
+        sec("Vývoj hotovosti", secN(money(d, "€", { signed: true }) + " " + CHG[rangeOf("finance")])) +
+        '<div class="m-card m-trend">' + segHtml("finance", false) + chartSvg(vals, 120, { cls: "m-trend__chart", zero: rangeOf("finance") === "All" }) + "</div>" +
+        loansSec + policiesSec;
+    } else {
+      b += hero({ label: "Celkem na účtech", ser: CASH, key: "finance", cur: "€" }) + sec("Účty") + accounts + loansSec + policiesSec;
+    }
+    return screen({ nav: nav({ large: true, title: title, left: demoPill(), right: navBtn("plus", "Přidat", "toast", toastAttr("Účet, úvěr, pojistka")) + navBtn("ellipsis", "Akce", "toast", toastAttr("Řazení, filtr, export")) }), body: b, tab: "finance", over: demoSheet() });
+  }
+  function wealthScreen() {
+    var b = '<h1 class="m-title-lg">Majetek</h1><p class="m-title-sub">Investice, nemovitosti a hotovost</p>';
+    var segs = allocSegs();
+    var stocksRow = row({ ic: "trending-up", t: "Akcie a ETF", s: "6 pozic · VWCE, MSFT, NVDA +3", v: "101" + NB + "880" + NB + "€", vs: change(-4.7, "−" + NB + "5" + NB + "020" + NB + "€"), act: "go", attrs: ' data-scene="stocks"' });
+    var invest = sec("Investice", secN("131" + NB + "720" + NB + "€")) + '<div class="m-rows">' + stocksRow +
+      row({ ic: "bitcoin", t: "Krypto", s: "BTC, ETH", v: "9" + NB + "640" + NB + "€", vs: change(2.1, "+" + NB + "198" + NB + "€"), act: "toast", attrs: CLASS_TOAST }) +
+      row({ ic: "file-text", t: "Dluhopisy", s: "2 emise · nejbližší splatnost červen 2027", v: "6" + NB + "000" + NB + "€", vs: "kupón 180" + NB + "€ / rok", act: "toast", attrs: CLASS_TOAST }) +
+      row({ ic: "gem", t: "Ostatní aktiva", s: "2 položky · zlato, hodinky", v: "14" + NB + "200" + NB + "€", vs: "oceněno 12. 9.", act: "toast", attrs: CLASS_TOAST }) + "</div>" +
+      sec("Nemovitosti", secN("318" + NB + "000" + NB + "€")) + '<div class="m-rows">' + row({ ic: "house", t: "Byt, 62 m²", s: "osobní · oceněno 1. 10. 2026", v: "318" + NB + "000" + NB + "€", vs: change(1.3, "1. 10."), act: "toast", attrs: CLASS_TOAST }) + "</div>" +
+      sec("Hotovost", secN("21" + NB + "380" + NB + "€")) + '<div class="m-rows">' + row({ ic: "landmark", t: "Na účtech", s: "3 účty", v: "21" + NB + "380" + NB + "€", vs: change(6.2, "+" + NB + "1" + NB + "240" + NB + "€"), act: "tab", attrs: ' data-v="finance"' }) + "</div>";
+    if (NEW) {
+      var vals = slice(ASSETS, "wealth"), d = vals[vals.length - 1] - vals[0];
+      if (layout() === "cards") {
+        b += wealthHead() + wealthCards();   /* the line is in the header, so no "Vývoj aktiv" below */
+      } else {
+        /* "Řádky": the earlier proposal, kept for comparison (total, ring with legend, grouped rows) */
+        var y = ASSETS[DAYS] - ASSETS[DAYS - 365];
+        b += '<div class="m-card m-card--hero m-card--compact"><div class="m-hero__label">Celková aktiva</div><div class="m-hero__value">' + money(ASSETS[DAYS], "€") + "</div>" +
+          '<div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ ' + pct(y / ASSETS[DAYS - 365]) + "</span><span>" + money(y, "€", { signed: true }) + " za poslední rok</span></div>" +
+          '<div class="m-alloc" style="margin-top:14px">' + ring(segs, "Aktiva") + legendList(segs) + "</div></div>" + invest;
+      }
+      if (layout() !== "cards") b += sec("Vývoj aktiv", secN(money(d, "€", { signed: true }) + " " + CHG[rangeOf("wealth")])) +
+        '<div class="m-card m-trend">' + segHtml("wealth", false) + chartSvg(vals, 120, { cls: "m-trend__chart", zero: rangeOf("wealth") === "All" }) + "</div>";
+    } else {
+      var abar = '<div class="m-abar" role="img">' + segs.map(function (s) { return '<i' + (s[3] ? ' class="m-abar__other"' : "") + ' style="flex-basis:' + s[1] + "%;background:" + s[2] + '"></i>'; }).join("") + "</div>" +
+        '<ul class="m-legend">' + segs.map(function (s) { return '<li class="m-legend__item"><i class="m-legend__swatch' + (s[3] ? " m-abar__other" : "") + '" style="background:' + s[2] + '"></i><b>' + s[0] + "</b><span>" + s[1] + NB + "%</span></li>"; }).join("") + "</ul>";
+      b += hero({ label: "Celková aktiva", ser: ASSETS, key: "wealth", cur: "€", extra: abar }) + invest;
+    }
+    return screen({ nav: nav({ large: true, title: "Majetek", left: demoPill(), right: navBtn("plus", "Přidat", "toast", toastAttr("Akcie, krypto, dluhopis, nemovitost, aktivum")) }), body: b, tab: "wealth", over: demoSheet() });
+  }
+  /* Tapping a ring slice scrolls to the class's card and flashes it */
+  function flash(t, keys) {
+    var phone = t.closest ? t.closest(".phone") : null;
+    if (!phone) return;
+    var body = phone.querySelector(".m-screen__body"), first = null;
+    keys.split(",").forEach(function (k) {
+      var c = phone.querySelector('[data-card="' + k + '"]');
+      if (!c) return;
+      first = first || c;
+      c.classList.remove("is-flash"); void c.offsetWidth; c.classList.add("is-flash");
+      setTimeout(function () { c.classList.remove("is-flash"); }, 1400);
+    });
+    if (!first) { toast("V zobrazení Řádky karty nejsou"); return; }
+    var top = body.scrollTop + first.getBoundingClientRect().top - body.getBoundingClientRect().top - 16;
+    body.scrollTo({ top: top, behavior: "smooth" });
+  }
+  function tabScreen(tab) {
+    if (tab === "finance") return financeScreen();
+    if (tab === "cashflow") return cashflowScreen();
+    if (tab === "wealth") return wealthScreen();
+    return overviewScreen({ card: false });
+  }
+
+  /* ================= Scene 7: Akcie a ETF ================= */
+  function stocksScreen() {
+    var b = '<p class="m-nav__sub">6 pozic · ceny 4. 12. 22:00</p>';
+    var legend = NEW ? "" : '<div class="demo-legend"><span><i class="demo-legend__line"></i>Hodnota</span><span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><polygon points="5,0 10,10 0,10" fill="var(--chart-line)"/></svg>Nákup</span><span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><polygon points="0.75,0.75 9.25,0.75 5,9.25" fill="var(--paper)" stroke="var(--chart-line)" stroke-width="1.5"/></svg>Prodej</span></div>';
+    b += hero({ label: "Hodnota portfolia", ser: STOCKS, key: "stocks", cur: "€", h: NEW ? 96 : 160, legend: legend });
+    b += NEW
+      ? '<div class="x-mini"><div><div class="x-mini__l">Nerealizováno</div><div class="x-mini__v is-gain">+' + NB + "32" + NB + "810" + NB + '€</div></div><div><div class="x-mini__l">Dividendy / rok</div><div class="x-mini__v">1' + NB + "120" + NB + '€</div></div><div><div class="x-mini__l">Výnos letos</div><div class="x-mini__v is-gain">+' + NB + "18,9" + NB + "%</div></div></div>"
+      : '<div class="m-stats">' + stat("Nerealizováno", "+" + NB + "32" + NB + "810", "+ 47,5 % · realizováno + 1" + NB + "240", "m-stat__v--gain") + stat("Dividendy", "1" + NB + "120" + NB + "€", "výnos 1,1 %") + stat("Výnos letos", "+" + NB + "18,9" + NB + "%", "TWR · MWR + 17,2 %", "m-stat__v--gain") + "</div>";
+    b += '<div class="m-seg" style="margin-bottom:8px"><button class="m-seg__btn is-active" type="button">Pozice · 6</button><button class="m-seg__btn" type="button" data-act="toast"' + toastAttr("Sledované beze změny") + ">Sledované · 3</button></div>";
+    b += '<div class="m-toolbar"><button class="m-sortpill" type="button"><span>Podle hodnoty</span>' + icon("chevron-down", 14) + '</button><button class="m-iconbtn" type="button" aria-label="Hledat">' + icon("search", 20) + "</button></div>";
+    b += '<div class="m-rows">' + POS.map(function (p) {
+      var g = p[3] / (p[2] - p[3]) * 100;
+      return row({ chip: p[0].slice(0, 2), chipCls: "x-logo", t: p[0], s: p[1], v: money(p[2], "€"), vs: change(g, "+" + NB + num(p[3]) + NB + "€"), act: "toast", attrs: toastAttr("Otevře detail pozice " + p[0]) });
+    }).join("") + "</div>";
+    return screen({ nav: nav({ title: "Akcie a ETF", left: back("Majetek", "tabs", "wealth"), right: navBtn("ellipsis", "Další akce", "toast", toastAttr("Uzavřené pozice, import, export")) + navBtn("plus", "Přidat investici", "toast", toastAttr("Přidat investici")) }), body: b, tab: "wealth", over: demoSheet() });
+  }
+
+  /* ================= Scene 8: Projekce on the phone ================= */
+  /* The desktop's model (services/projection.rs, "Parametry projekce"): every asset class grows at its own yearly
+     rate and takes its own monthly deposit, which compounds monthly; a class taken out of the projection stays at
+     today's value; loans fall by their schedule (here the mortgage evenly until 2044, 216 months). The scenario band
+     shifts the rate of every class in the projection by ± 2 p. b. "Base" is today's net worth plus the deposits,
+     without growth. On the phone the controls are a what-if only: nothing is saved (owner, 6. 12.). */
+  var PJ_CLASSES = [
+    { key: "savings", name: "Bankovní účty", ic: "landmark", contrib: true },
+    { key: "investments", name: "Akcie", ic: "trending-up", contrib: true },
+    { key: "crypto", name: "Kryptoměny", ic: "bitcoin", contrib: true },
+    { key: "bonds", name: "Dluhopisy", ic: "file-text", contrib: true },
+    { key: "real_estate", name: "Nemovitosti", ic: "house", contrib: false },
+    { key: "other_assets", name: "Ostatní aktiva", ic: "gem", contrib: true }
+  ];
+  var PJ_VALUES = {
+    full: { savings: 21380, investments: 101880, crypto: 9640, bonds: 6000, real_estate: 318000, other_assets: 14200 },
+    thin: { savings: 48500, investments: 0, crypto: 0, bonds: 0, real_estate: 0, other_assets: 0 }
+  };
+  /* Starting values: the desktop defaults (Akcie and Kryptoměny 7 %, Nemovitosti 3 %, Ostatní aktiva 0 %, accounts and
+     bonds at the weighted rate of the holdings). The sample's Nemovitosti sit at 2,2 % here so that the sum lands on
+     the desktop's figure for the sample (975 336 €); the real values would come from the stored parameters. */
+  var PJ_RATES = {
+    full: { savings: 1.2, investments: 7, crypto: 7, bonds: 3.4, real_estate: 2.2, other_assets: 0 },
+    thin: { savings: 0, investments: 7, crypto: 7, bonds: 0, real_estate: 3, other_assets: 0 }
+  };
+  function pjDefaults(which) {
+    var o = {};
+    PJ_CLASSES.forEach(function (c) { o[c.key] = { rate: PJ_RATES[which][c.key], dep: 0, on: true }; });
+    return o;
+  }
+  S.pj = { full: pjDefaults("full"), thin: pjDefaults("thin") };
+  S.pjOpen = { full: "investments", thin: "savings" };
+  function pjWhich() { return S.thin ? "thin" : "full"; }
+  function project(which, shift) {
+    var st = S.pj[which], V = PJ_VALUES[which], L = which === "thin" ? 0 : LIAB, pts = [], base = [], sumV = 0, D = 0, fvEnd = 0;
+    PJ_CLASSES.forEach(function (c) { sumV += V[c.key]; if (st[c.key].on && c.contrib) D += st[c.key].dep; });
+    for (var y = 0; y <= 20; y++) {
+      var m = 12 * y, tot = 0;
+      PJ_CLASSES.forEach(function (c) {
+        var p = st[c.key], v = V[c.key];
+        if (!p.on) { tot += v; return; }
+        var r = (p.rate + (shift || 0)) / 100, i = Math.pow(1 + r, 1 / 12) - 1, g = Math.pow(1 + i, m), d = c.contrib ? p.dep : 0;
+        tot += v * g + (Math.abs(i) > 1e-12 ? d * (g - 1) / i : d * m);
+      });
+      if (y === 20) fvEnd = tot;
+      pts.push(tot - L * Math.max(0, 1 - m / 216));
+      base.push(sumV - L + D * m);
+    }
+    return { pts: pts, base: base, end: pts[20], net0: sumV - L, D: D, contrib: D * 240, growth: fvEnd - sumV - D * 240 };
+  }
+  /* "vážený očekávaný výnos": the rates of the classes in the projection, weighted by today's value */
+  function weighted(which) {
+    var st = S.pj[which], V = PJ_VALUES[which], w = 0, s = 0;
+    PJ_CLASSES.forEach(function (c) { if (st[c.key].on && V[c.key] > 0) { w += V[c.key] * st[c.key].rate; s += V[c.key]; } });
+    return s ? w / s : 0;
+  }
+  function compactMoney(n, cur) { return n >= 1e6 ? num(n / 1e6, 2) + NB + "mil." + NB + cur : num(Math.round(n / 1000)) + NB + "tis." + NB + cur; }
+  function pjSub(c, p, cur) {
+    if (!p.on) return "mimo projekci · zůstává na dnešní hodnotě";
+    return "Růst ročně " + num(p.rate, 1) + NB + "%" + (c.contrib ? " · vklad " + money(p.dep, cur) + " / měs." : "");
+  }
+  function clsSlider(key, field, label, min, max, step, value) {
+    var id = "pj-" + key + "-" + field;
+    return '<div class="x-slider"><div class="x-slider__top"><label class="x-slider__l" for="' + id + '">' + label + '</label><output class="x-slider__v" id="' + id + '-v"></output></div>' +
+      '<input class="x-range" id="' + id + '" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '" data-pj="' + key + "|" + field + '"></div>';
+  }
+  function pjChart(r, lo, hi) {
+    var W = 300, h = 120, pt = 6, pb = 4;
+    var top = Math.max.apply(null, hi.pts.concat(r.base, r.pts)) * 1.04, bot = Math.min(0, Math.min.apply(null, lo.pts));
+    function xy(arr) { return arr.map(function (v, j) { return [j / (arr.length - 1) * W, pt + (1 - (v - bot) / (top - bot)) * (h - pt - pb)]; }); }
+    function d(ps) { return ps.map(function (p, k) { return (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" "); }
+    var band = d(xy(hi.pts)) + " " + d(xy(lo.pts).reverse()).replace(/^M/, "L") + " Z";
+    return '<svg class="m-trend__chart demo-chart" style="height:' + h + 'px" viewBox="0 0 ' + W + " " + h + '" preserveAspectRatio="none" aria-hidden="true"><path class="x-band" d="' + band + '"/><path class="x-base" d="' + d(xy(r.base)) + '"/><path class="x-line" d="' + d(xy(r.pts)) + '"/></svg>';
+  }
+  function projScreen() {
+    var which = pjWhich(), st = S.pj[which], V = PJ_VALUES[which], cur = S.thin ? "Kč" : "€", open = S.pjOpen[which];
+    var rows = PJ_CLASSES.map(function (c) {
+      var p = st[c.key], isOpen = open === c.key;
+      var h = '<button type="button" class="m-row x-cls' + (isOpen ? " is-open" : "") + (p.on ? "" : " is-off") + '" data-act="pjOpen" data-v="' + c.key + '" aria-expanded="' + isOpen + '">' +
+        '<span class="m-row__chip">' + icon(c.ic, 16) + '</span><span class="m-row__main"><span class="m-row__line"><span class="m-row__t">' + c.name + '</span><span class="m-row__v">' + money(V[c.key], cur) + "</span></span>" +
+        '<span class="m-row__line"><span class="m-row__s" id="pj-sub-' + c.key + '">' + pjSub(c, p, cur) + "</span></span></span></button>";
+      if (isOpen) {
+        h += '<div class="x-cls-panel">' + clsSlider(c.key, "rate", "Růst ročně", 0, 15, 0.1, p.rate) +
+          (c.contrib ? clsSlider(c.key, "dep", "Vklad měsíčně", 0, S.thin ? 20000 : 2000, S.thin ? 500 : 25, p.dep) : '<p class="x-cls-panel__note">Nemovitosti nemají měsíční vklad.</p>') +
+          '<label class="m-switchrow" data-act="pjOn" data-v="' + c.key + '"><span class="m-switchrow__main"><span class="m-switchrow__t">V projekci</span><span class="m-switchrow__s">Vypnutá třída zůstává na dnešní hodnotě.</span></span><span class="m-switchrow__sw" role="switch" aria-checked="' + p.on + '"></span></label></div>';
+      }
+      return h;
+    }).join("");
+    var b = '<p class="m-nav__sub">Vychází ze stavu k 6. 12. 2026' + (S.thin ? " · nový profil s jedním účtem" : "") + "</p>" +
+      '<div class="m-card m-card--hero x-pj-hero"><div class="m-hero__label">Čisté jmění za 20 let</div><div class="m-hero__value" id="pj-value"></div><div class="m-hero__delta" id="pj-delta"></div><p class="x-hero-note" id="pj-scen"></p>' +
+      '<div id="pj-chart" style="margin-top:10px"></div><div class="x-axis" id="pj-axis"><span>2026</span><span>2031</span><span>2036</span><span>2041</span><span>2046</span></div>' +
+      '<div class="demo-legend" id="pj-legend"><span><i class="demo-legend__line"></i>Očekávaný vývoj</span><span><i class="demo-legend__band"></i>Rozpětí scénářů ± 2 p. b.</span><span><i class="demo-legend__dash"></i>Dnešní jmění + vklady bez růstu</span></div></div>' +
+      '<div class="m-stats m-stats--2" id="pj-stats"></div><p class="x-sum" id="pj-sum"></p>' +
+      '<p class="x-whatif"><span>Jen na zkoušku, nic se neuloží.</span><button class="x-link" type="button" data-act="pjReset">Vrátit původní hodnoty</button></p>' +
+      '<div class="m-rows">' + rows + '</div><p class="x-cap" id="pj-cap"></p>';
+    return screen({ nav: nav({ title: "Projekce", left: back("Přehled", S.thin ? "own" : "demo") }), body: b, tab: "overview", over: S.thin ? "" : demoSheet() });
+  }
+  function updateProj() {
+    var el = $("pj-value"); if (!el) return;
+    var which = pjWhich(), cur = S.thin ? "Kč" : "€", st = S.pj[which];
+    var r = project(which, 0), lo = project(which, -2), hi = project(which, 2), d = r.end - r.net0;
+    var flat = r.pts.every(function (v) { return Math.abs(v - r.net0) < 1; });
+    el.textContent = money(r.end, cur);
+    $("pj-delta").innerHTML = flat ? "<span>stejně jako dnes</span>" : '<span class="m-badge m-badge--' + (d >= 0 ? "gain" : "loss") + '">' + (d >= 0 ? "▲ " : "▼ ") + pct(Math.abs(d / r.net0), 0) + "</span><span>" + money(d, cur, { signed: true }) + " oproti dnešku</span>";
+    $("pj-scen").textContent = flat ? "" : "scénáře " + compactMoney(lo.end, cur) + " až " + compactMoney(hi.end, cur);
+    $("pj-scen").hidden = flat;
+    $("pj-chart").innerHTML = flat
+      ? '<div class="x-prompt" style="height:120px">' + icon("chart-line", 22) + "<b>Přidejte, kolik měsíčně odkládáte</b><span>a uvidíte, kam to za dvacet let povede. Posuňte vklad u třídy níže.</span></div>"
+      : pjChart(r, lo, hi);
+    $("pj-legend").hidden = flat; $("pj-axis").hidden = flat;
+    PJ_CLASSES.forEach(function (c) {
+      var p = st[c.key], s = $("pj-sub-" + c.key), rv = $("pj-" + c.key + "-rate-v"), dv = $("pj-" + c.key + "-dep-v");
+      if (s) s.textContent = pjSub(c, p, cur);
+      if (rv) rv.textContent = num(p.rate, 1) + NB + "%";
+      if (dv) dv.textContent = money(p.dep, cur);
+    });
+    $("pj-stats").innerHTML = stat("Vklady za 20 let", money(r.contrib, cur), r.D > 0 ? money(r.D, cur) + " měsíčně" : "bez vkladů") + stat("Růst z výnosů", money(r.growth, cur), "složené úročení");
+    $("pj-sum").innerHTML = "Vklady celkem <b>" + money(r.D, cur) + "</b> měsíčně · vážený očekávaný výnos <b>" + num(weighted(which), 1) + NB + "%</b> ročně";
+    $("pj-cap").textContent = (S.thin ? "" : "Hypotéka se splácí podle kalendáře, splacená bude v roce 2044. ") + "Projekce je odhad, ne poradenství.";
+  }
+
+  /* ================= Notes ================= */
+  /* Per scene: [title, items, what changes against today, still open, today's behaviour (optional)] */
+  var NOTES = {
+    first: ["1 · První spuštění", "Položka 7 (audit P1)", [
+      "Obě volby se vejdou na jednu obrazovku iPhonu bez posouvání. Dnes je „Otevřít ukázku“ až pod okrajem.",
+      "<b>Ukázka je nahoře s tmavým tlačítkem</b>, vlastní profil pod ní se světlým. Karta ukázky má malý obrázek Přehledu Alexe Meyera, takže je vidět, co člověk dostane.",
+      "Volba jazyka je součást stránky a odjede s ní. Dnes visí nad obsahem a při posouvání překrývá nadpis karty.",
+      "Místo „AES-256 · bez cloudu“ a čtyř odrážek na kartě <b>jedna věta</b>: „Data jsou šifrovaná a zůstávají jen v tomto telefonu.“"
+    ], []],
+    demo: ["2 · Ukázka – Přehled", "Položky 7 (audit P2), 2 a 11", [
+      "Horní karta nabízí <b>tři otázky</b> z desktopové uvítací karty jako řádky: Kam mizí peníze → Cashflow, Jak si vedou akcie → Akcie, Co bude za dvacet let → Projekce. Klepnutí přepne scénu.",
+      "„Založit vlastní profil“ je <b>tichý odkaz</b>. Štítek „Ukázka“ v záhlaví zůstává; jeho list nabízí totéž a k tomu Obnovit a Ukončit.",
+      "Graf se otevírá na <b>Rok</b> (na desktopu 1R), ne na 30 dnech: místo „+ 0,2 %“ na roztřesené čáře je vidět + 13 %.",
+      "Pod dlaždicemi nový řádek <b>Projekce</b> (scéna 8).",
+      "Položka 11: zbytek v rozložení se jmenuje „Krypto a dluhopisy“, třetí dlaždice „Volné prostředky“ jako na desktopu."
+    ], ["<b>Kde je řádek Projekce:</b> pod třemi dlaždicemi, nad „Co vás čeká“. Jinak by mohl být v kartě grafu pod segmentem, nebo jen v kartě ukázky."]],
+    own: ["3 · Vlastní profil – Přehled", "Položky 6 a 16 (audit O3, O4, O5, D7)", [
+      "„Začínáme“ je <b>první blok</b>, dnes je až pod číslem, dlaždicemi a rozložením.",
+      "Kroky mluví o výsledku („Naimportujte výpis a uvidíte rok výdajů“) a každý <b>otevře rovnou svůj úkol</b>: import do účtu (zkuste první krok), formulář pozice, list limitu. Dnes vedou na seznamy.",
+      "Ochrana dat: <b>synchronizace zůstává první</b> (tvé rozhodnutí), s jednou poctivou větou, že dnes potřebuje vlastní server a Moony Cloud připravujeme. „Uložit zálohu“ je druhé plnohodnotné tlačítko místo řádku „Nebo si uložte zálohu“.",
+      "Zvýrazněno: <b>data jsou jen v tomto telefonu a do zálohy iPhonu se nedostanou</b>. Dnes je to věta v textu šestého kroku průvodce."
+    ], ["Má „Začínáme“ zůstat nahoře i po prvním importu, nebo sjet pod graf, jakmile je hotový první krok?"]],
+    account: ["4 · Účet bez transakcí a import", "Položky 6 (audit O4), 4 (audit O2) a 18 (audit O1)", [
+      "Na účtu bez transakcí je <b>„Importovat výpis“ hlavní tlačítko</b>. Dnes má ručně vedený účet (každý první účet z průvodce, bez banky) „Změnit zůstatek“ a „Přidat transakci“; import je v ⋯ (v Dnes zkuste ⋯).",
+      "Výběr souboru přidává větu o <b>sdílení z bankovní aplikace</b>.",
+      "Konec importu: hlavní tlačítko <b>„Podívat se, kam šly peníze“</b> do Cashflow, „Zařadit 27 plateb“ jako druhé. Místo tří dlaždic 453 · 0 · 0 jedna věta, když duplicity i chyby jsou nula.",
+      "Položka 18: „Nastavit zůstatek účtu na …“ má vypínač <b>„Dokreslit i historii zůstatku za období výpisu“</b>. Nabízí se <b>jen u výpisu se sloupcem zůstatku</b> (ukázkový soubor z Fio ho má); z pohybů se nic neodhaduje. Vypínač je <b>vypnutý, dokud ho člověk nezapne</b>, a další import začne tak, jak ho nechal. Ruční zůstatek 48 500 Kč k 6. 12. platí dál, body z výpisu jsou čárkované. Po potvrzení má účet hned roční křivku."
+    ], [],
+      "Dnes umí aplikace z výpisu vzít jen konečný zůstatek jako jeden datovaný záznam (list „Nastavit datovaný zůstatek“)."],
+    cashflow: ["5 · Cashflow", "Položka 3 (audit D4)", [
+      "Cashflow se otevře na <b>nejnovějším měsíci, ve kterém jsou data</b>, i když teprve začal: 6. prosince tedy na prosinci. To dělá aplikace už dnes.",
+      "Rozběhnutý měsíc je v Návrhu <b>průběžný</b>: „Úspora zatím“, „Příjmy zatím“, „Výdaje zatím“, „za 6 dní z 31“ a <b>žádná míra úspor</b> (dnes ukazuje 92 % ze šesti dní). Zůstává dnešní věta „Období ještě neskončilo, čísla se doplní s dalším výpisem.“",
+      "Šipkou zpět na listopad: celý měsíc i s mírou úspor, jako dnes.",
+      "Podzáložka se v Návrhu jmenuje <b>„Přehled“</b>, takže nad přepínačem Měsíc | Čtvrtletí | Rok nestojí stejné slovo."
+    ], []],
+    tabs: ["6 · Záložky: Finance a Majetek", "Položka 19 (audit P3): oddělené karty", [
+      "<b>Proč karty:</b> v Majetku byla každá třída stejný řádek ve společné kartě, takže akcie od dluhopisů na první pohled nerozeznáš. Teď má každá třída a každá položka Finance vlastní kartu.",
+      "<b>Pravidlo pro každou kartu:</b> název, jedno číslo, JEDNA grafika a nejvýš jeden krátký popisek. Nic dalšího; podrobnosti jsou o klepnutí dál, na stránce třídy nebo položky.",
+      "<b>Co ubylo a proč</b> (tvůj verdikt: příliš dat najednou): dlaždice, řádky „x pozic · y % majetku“, částky „+ … za rok“, loga pozic a mincí, částky v čipech, data ocenění, výše hypotéky, náhled fotky bytu, šipky; ve Finance „Prosinec zatím“, popisky Příchozí/Odchozí, změna spořicího účtu, původní jistina a datové bloky splátek a pojistek.",
+      "<b>Majetek</b>: hlavička „Celková aktiva“ zůstává <b>s detailem jako dnes</b>: součet, změna, přepínač období, křivka a pruh rozložení s legendou. Pruh má díl pro každou třídu a karty nesou <b>ikonu třídy v barvě svého dílu</b> (stejné ikony jako dnes v aplikaci), takže je na první pohled vidět, o jaký majetek jde. Klepnutí na díl pruhu posune na kartu a krátce ji zvýrazní. Pořadí karet je dnešní pořadí aplikace: Akcie, Krypto, Dluhopisy, Ostatní aktiva, Nemovitosti, Hotovost. Graf „Vývoj aktiv“ dole odpadá, křivka je v hlavičce.",
+      "<b>Grafiky Majetku a z čeho jsou:</b> Nemovitosti = pruh vlastního podílu (tržní cena proti hypotéce připojené k bytu) a „vlastní podíl 52 %“. Akcie a ETF a Krypto = hodnota třídy za poslední rok s rovnoměrnou světlou výplní a odznakem změny za rok. Dluhopisy = časová osa se splatností každé emise a „splatnost 2027 a 2029“. Ostatní aktiva = jen popisek „zlato, hodinky“. Hotovost = název a částka, vede na Finance.",
+      "<b>Finance:</b> běžný účet = dva tenké pruhy příchozích a odchozích plateb tohoto měsíce s částkami (prosinec, stejná čísla jako Cashflow). Spořicí = křivka zůstatku, úrok je v řádku pod názvem. Cizí měna = částka v měně účtu a pod ní malé ≈ v eurech. Úvěr = pruh splacení a „splaceno 31 % · do 2044“. Pojištění = roční pojistné a jediné příští datum. Nadpisy s celkovými částkami zůstávají. <b>„Vývoj hotovosti“ je hned pod účty</b>, před úvěry a pojištěním: graf je jen o účtech, takže na konci stránky za pojistkami nedával smysl.",
+      "Přepínač „Řádky (dřívější návrh)“ zůstává jen pro srovnání. Karty platí všude, kam se v prototypu na tyto záložky dostanete (tab bar, Všechny čtyři, zpět z Akcií)."
+    ], ["Od kolika položek se karty ve Finance zúží na jeden řádek? Návrh: od šesti účtů nebo pojistek."]],
+    stocks: ["7 · Akcie", "Audit P4, položka 2", [
+      "Graf je nižší (96 místo 160 bodů) a tři dlaždice jsou <b>jedna kompaktní řádka</b>. Bez posouvání jsou vidět tři pozice s logy a zelenými zisky.",
+      "Rozsah <b>Rok</b>: místo červeného ▼ 4,7 % za 30 dní ukazuje + 21 % za rok, u portfolia, které je od nákupu + 47,5 %.",
+      "Legenda značek (Hodnota, Nákup, Prodej) pod grafem odpadá; značky v grafu zůstávají a popis dostanou při přejetí prstem."
+    ], ["Smí legenda značek zmizet? Ušetří řádek, ale značky pak nejsou popsané na první pohled."]],
+    proj: ["8 · Projekce v telefonu", "Položka 20 (audit P5)", [
+      "Nahoře <b>jedno číslo a křivka</b> s rozpětím scénářů ± 2 p. b. a čárkovanou linkou „Dnešní jmění + vklady bez růstu“; zůstávají přilepené nahoře, třídy majetku se posouvají pod nimi.",
+      "Model je desktopový (Parametry projekce): <b>každá třída má svůj Růst ročně a Vklad měsíčně</b> a přepínač „V projekci“ (na desktopu Aktivní). Klepnutí na třídu rozbalí její posuvníky, otevřená je vždy jedna, na začátku Akcie. Nemovitosti mají jen růst, jako na desktopu.",
+      "Číslo, křivka, rozpětí i dvě dlaždice jsou součet tříd a počítají se živě. Hypotéka se splácí podle kalendáře. Řádek pod dlaždicemi ukazuje vklady celkem a vážený očekávaný výnos.",
+      "<b>Jen na zkoušku</b>: nic se neukládá, „Vrátit původní hodnoty“ vrátí výchozí stav. Parametry se nastavují a ukládají na počítači.",
+      "<b>Málo dat</b> (přepínač nad telefonem): nový profil s jedním účtem, otevřené Bankovní účty. Místo ploché čáry výzva; křivka se objeví, jakmile má některá třída vklad nebo růst.",
+      "Cesta sem: řádek Projekce pod dlaždicemi na Přehledu a třetí otázka v kartě ukázky."
+    ], ["<b>Výchozí sazby</b> v prototypu jsou vymyšlené (Nemovitosti 2,2 %), aby součet seděl s desktopovou projekcí ukázky (975 336 €). Ve skutečnosti se vezmou uložené parametry; jsou v ukázce vůbec nastavené?"]]
+  };
+  var DECIDED = [
+    "Druhá záložka zůstává <b>Finance</b>, Majetek beze změny; varianta „Účty“ odpadá.",
+    "Podzáložka v Cashflow se jmenuje <b>Přehled</b>.",
+    "Cashflow otevírá <b>nejnovější měsíc s daty</b>, i rozběhnutý; ten je průběžný, bez míry úspor.",
+    "Projekce: posuvníky jsou <b>jen zkouška, nic se neukládá</b>; parametry po třídách jako na desktopu, rozpětí ± 2 p. b.",
+    "Historie zůstatku z výpisu <b>jen ze sloupce zůstatku</b>, žádný odhad z pohybů.",
+    "První spuštění: <b>ukázka nahoře s tmavým tlačítkem</b>, vlastní profil pod ní se světlým, na telefonu i na desktopu.",
+    "Historie zůstatku z výpisu: vypínač je <b>vypnutý</b>, dokud ho člověk nezapne, a pamatuje si poslední volbu.",
+    "Finance a Majetek: <b>Karty</b> místo dlaždic, každá karta jen název, číslo, jedna grafika a nejvýš jeden popisek.",
+    "Majetek: karty <b>v dnešním pořadí aplikace</b> (Akcie, Krypto, Dluhopisy, Ostatní aktiva, Nemovitosti, Hotovost), ne podle hodnoty; každá má <b>ikonu třídy v barvě svého dílu v pruhu rozložení</b>.",
+    "Majetek: hlavička „Celková aktiva“ zůstává <b>s detailem</b> (křivka, období, rozložení s legendou), nezmenšuje se.",
+    "Finance: <b>„Vývoj hotovosti“ hned pod účty</b>, před úvěry a pojištěním.",
+    "Projekce na telefonu <b>nic neukládá</b>; parametry se nastavují a ukládají na desktopu. Přepínač „V projekci“ u každé třídy zůstává.",
+    "Položka 11: „Krypto a dluhopisy“ pro zbytek v rozložení a „Volné prostředky“ i na telefonu."
+  ];
+  function renderNotes() {
+    var n = NOTES[S.scene];
+    $("notes").innerHTML = "<h2>" + n[0] + '</h2><p class="notes__items">' + n[1] + "</p><h3>Co se mění proti dnešku</h3><ul>" + n[2].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
+      (n[4] ? "<h3>Dnes</h3><p>" + n[4] + "</p>" : "") +
+      "<h3>K rozhodnutí</h3>" + (n[3].length ? "<ul>" + n[3].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : "<p>Tady nic otevřeného.</p>") +
+      "<h3>Rozhodnuto 6. 12.</h3><ul>" + DECIDED.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
+      '<p class="notes__chrome">Tmavá lišta, ovládání nad telefonem a tento panel nejsou součástí aplikace. Přepínač Dnes / Návrh kreslí dnešní obrazovky podle src/mobile a české lokalizace.</p>';
+  }
+
+  /* ================= Render ================= */
+  var HINT = {
+    first: "Návrh: „Otevřít ukázku“ vede do scény 2. Dnes: posuňte stránku a sledujte, jak jazyk překrývá kartu a kde je tlačítko ukázky.",
+    demo: "Klepněte na tři otázky v kartě, na štítek Ukázka nebo na řádek Projekce. Rozsah grafu jde přepínat.",
+    own: "Klepněte na první krok: otevře import rovnou do účtu (scéna 4).",
+    account: "Importovat výpis → Vybrat soubor → Importovat → v Dalších krocích Nastavit zůstatek účtu.",
+    cashflow: "Otevře se prosinec, nejnovější měsíc s daty, jako průběžný. Šipkou zpět na listopad uvidíte celý měsíc s mírou úspor.",
+    tabs: "Karty platí pro Finance i Majetek, Řádky jsou dřívější návrh pro srovnání. V Majetku klepněte na díl pruhu rozložení: posune na kartu třídy.",
+    stocks: "Kolik pozic je vidět bez posouvání? Porovnejte Dnes a Návrh.",
+    proj: "Klepněte na třídu majetku a posouvejte Růst ročně a Vklad měsíčně. „Málo dat“ ukáže výzvu místo ploché čáry."
+  };
+  function tog(act, opts, cur) { return '<span class="tog">' + opts.map(function (o) { return '<button type="button" data-act="' + act + '" data-v="' + o[0] + '"' + (o[0] === cur ? ' class="is-active"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>"; }
+  function ctlHtml() {
+    var h = "";
+    if (S.scene !== "proj") h += tog("mode", [["today", "Dnes"], ["new", "Návrh"]], S.mode[S.scene]);
+    if (S.scene === "tabs") {
+      if (isNewMode("tabs")) h += tog("layout", [["cards", "Karty"], ["rows", "Řádky (dřívější návrh)"]], S.layout);
+      h += tog("all4", [["0", "Jeden telefon"], ["1", "Všechny čtyři"]], S.all4 ? "1" : "0");
+    }
+    if (S.scene === "proj") h += tog("thin", [["0", "Alex Meyer"], ["1", "Málo dat"]], S.thin ? "1" : "0");
+    if (S.scene === "account") h += '<button class="ctl__btn" type="button" data-act="resetImport">Začít import znovu</button>';
+    return '<div class="ctl">' + h + '<p class="ctl__hint">' + HINT[S.scene] + "</p></div>";
+  }
+  function screenFor(scene) {
+    switch (scene) {
+      case "first": return firstScreen();
+      case "demo": return overviewScreen({ card: true });
+      case "own": return ownScreen();
+      case "account": return accountScreen();
+      case "cashflow": return cashflowScreen();
+      case "tabs": return tabScreen(S.tab);
+      case "stocks": return stocksScreen();
+      default: return projScreen();
+    }
+  }
+  var RENDERED = false;
+  function render(keep) {
+    RENDERED = true;
+    var body = document.querySelector(".stage .m-screen__body");
+    var scroll = keep && body ? body.scrollTop : 0;
+    NEW = S.scene === "proj" ? true : isNewMode(S.scene);
+    CUR_KEYS = {};
+    all(".pbar [data-act=scene]").forEach(function (b) { b.classList.toggle("is-active", b.dataset.v === S.scene); });
+    var phones;
+    if (S.scene === "tabs" && S.all4) {
+      var keepTab = S.tab;
+      phones = ["overview", "finance", "cashflow", "wealth"].map(function (t) { S.tab = t; var html = '<div class="mini"><div class="mini__box"><div class="phone">' + tabScreen(t) + '</div></div><span class="mini__cap">' + tabLabel(t) + "</span></div>"; return html; }).join("");
+      S.tab = keepTab;
+    } else {
+      phones = '<div class="phone">' + screenFor(S.scene) + "</div>";
+    }
+    $("stage").innerHTML = ctlHtml() + '<div class="phones">' + phones + "</div>";
+    PREV_KEYS = CUR_KEYS;
+    renderNotes();
+    all(".stage .m-screen__body").forEach(function (b) {
+      if (keep) b.scrollTop = scroll;
+      var h = b.previousElementSibling;
+      if (!h || !h.classList.contains("m-nav--large")) return;
+      var f = function () { h.classList.toggle("is-collapsed", b.scrollTop > 48); };
+      b.addEventListener("scroll", f, { passive: true }); f();
+    });
+    if (S.scene === "proj") updateProj();
+  }
+
+  var toastTimer;
+  function toast(t) {
+    var el = $("toast"); el.textContent = t; el.classList.add("is-on");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove("is-on"); }, 2600);
+  }
+  function goScene(scene) {
+    var wasNew = NEW;
+    S.scene = scene; S.sheet = null; S.menu = false; S.bal = false;
+    if (scene in S.mode) S.mode[scene] = wasNew ? "new" : "today";
+    render();
+  }
+  function goTab(v) {
+    if (S.scene === "tabs") { S.tab = v; S.sheet = null; render(); return; }
+    if (v === "overview") { goScene(S.scene === "own" || S.scene === "account" || (S.scene === "proj" && S.thin) ? "own" : "demo"); return; }
+    if (v === "cashflow") { goScene("cashflow"); return; }
+    S.tab = v; goScene("tabs");
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act]");
+    /* Any click but the ⋯ toggle closes the account menu (an item's own action runs first) */
+    var closeMenu = S.menu && !(t && t.dataset.act === "menu");
+    if (closeMenu) S.menu = false;
+    RENDERED = false;
+    handle(t, e);
+    if (closeMenu && !RENDERED) render(true);
+  });
+  function handle(t, e) {
+    if (!t || t.disabled) return;
+    var a = t.dataset.act, v = t.dataset.v;
+    switch (a) {
+      case "scene": S.scene = v; S.sheet = null; S.menu = false; S.bal = false; render(); break;
+      case "mode": S.mode[S.scene] = v; S.range = {}; S.cfMonth = null; S.sheet = null; S.menu = false; S.bal = false; render(); break;
+      case "all4": S.all4 = v === "1"; render(); break;
+      case "thin": S.thin = v === "1"; render(); break;
+      case "range": S.range[t.dataset.k] = v; render(true); break;
+      case "go": if (t.dataset.tab) S.tab = t.dataset.tab; goScene(t.dataset.scene); break;
+      case "tab": goTab(v); break;
+      case "toast": toast(t.dataset.t); break;
+      case "demoSheet": S.sheet = "demo"; render(true); break;
+      case "closeSheet": S.sheet = null; S.bal = false; render(true); break;
+      case "startImport": S.scene = "account"; S.mode.account = "new"; S.sheet = "import"; S.imp = "pick"; S.menu = false; render(); break;
+      case "openImport": S.sheet = "import"; S.imp = "pick"; S.menu = false; render(true); break;
+      case "imp":
+        S.imp = v; render(true);
+        if (v === "reading") setTimeout(function () { if (S.imp === "reading") { S.imp = "preview"; render(true); } }, 900);
+        break;
+      case "impDone": S.imp = "done"; S.imported = true; render(true); break;
+      case "balSheet": S.bal = true; render(true); break;
+      case "balHist": e.preventDefault(); S.balHist = !S.balHist; render(true); break;
+      case "closeBal": S.bal = false; render(true); break;
+      case "confirmBal":
+        S.bal = false; S.balDone = true; render(true);
+        toast(NEW && S.balHist ? "Zůstatek zaznamenán, historie doplněna z výpisu za 12 měsíců" : "Zůstatek k 30. 11. zaznamenán");
+        break;
+      case "menu": S.menu = !S.menu; render(true); break;
+      case "layout": S.layout = v; render(true); break;
+      case "flash": flash(t, v); break;
+      case "pjOpen": S.pjOpen[pjWhich()] = S.pjOpen[pjWhich()] === v ? null : v; render(true); break;
+      case "pjOn": e.preventDefault(); S.pj[pjWhich()][v].on = !S.pj[pjWhich()][v].on; render(true); break;
+      case "pjReset": S.pj[pjWhich()] = pjDefaults(pjWhich()); render(true); toast("Vráceno na původní hodnoty"); break;
+      case "cfMonth": S.cfMonth = +v; render(true); break;
+      case "cfStep": S.cfMonth = Math.max(0, Math.min(12, cfIdx() + (+v))); render(true); break;
+      case "resetImport": S.imp = "pick"; S.imported = false; S.balDone = false; S.bal = false; S.sheet = null; S.menu = false; render(); break;
+      case "openDemo":
+        t.disabled = true; t.innerHTML = icon("refresh-cw", 16) + "<span>Připravuji ukázková data</span>";
+        setTimeout(function () { goScene("demo"); }, 900);
+        break;
+      case "notes":
+        $("notes").classList.toggle("is-open"); t.classList.toggle("is-active");
+        document.body.classList.toggle("notes-open", $("notes").classList.contains("is-open"));
+        break;
+      case "theme":
+        var dark = document.documentElement.getAttribute("data-theme") !== "dark";
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        t.classList.toggle("is-active", dark);
+        break;
+    }
+  }
+  document.addEventListener("input", function (e) {
+    var id = e.target.dataset && e.target.dataset.pj; if (!id) return;
+    var f = id.split("|");
+    S.pj[pjWhich()][f[0]][f[1]] = +e.target.value; updateProj();
+  });
+
+  if (document.documentElement.getAttribute("data-theme") === "dark") $("theme-btn").classList.add("is-active");
+  render();
+})();
+</script>
+</body>
+</html>

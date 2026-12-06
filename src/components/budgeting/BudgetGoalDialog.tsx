@@ -2,7 +2,7 @@ import { ReportError, ReportQualityNote } from '@/components/reports/ReportQuali
 import { currencyDecimals, type CurrencyCode } from '@shared/currencies';
 import { preserveMoneyText } from '@/utils/money-flows';
 import { formatReportMoney } from '@/utils/report-currencies';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,7 +13,13 @@ import type { TransactionCategory } from '@shared/schema';
 import { budgetingApi, type BudgetGoal } from '@/lib/tauri-api';
 import { useSaveBudgetGoal } from '@/hooks/use-budget-goal-mutations';
 import { requiredNumber } from '@/utils/form-schemas';
-import { getUtcPeriodRange } from '@/utils/period';
+import {
+  averagesByCategory,
+  averageWindow,
+  periodStartsFolded,
+  prefillLimitAmount,
+  topSpendCategory,
+} from '@/utils/limit-prefill';
 import {
   currentMonthStart,
   budgetEditSource,
@@ -55,8 +61,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-const AVERAGE_MONTHS = 6;
-
 const formSchema = z
   .object({
     effectiveMonth: z
@@ -95,6 +99,10 @@ export interface BudgetGoalDialogProps {
   availableCategories: TransactionCategory[];
   /** All categories, to name the one being edited. */
   categories: TransactionCategory[];
+  /** Adding: once the averages load and no category is chosen, choose the top-spending one. */
+  preselectTopSpend?: boolean;
+  /** Called after a successful save, after the dialog closes. */
+  onSaved?: () => void;
 }
 
 /**
@@ -111,6 +119,8 @@ export function BudgetGoalDialog({
   initialEffectiveMonth,
   availableCategories,
   categories,
+  preselectTopSpend,
+  onSaved,
 }: BudgetGoalDialogProps) {
   const { t } = useTranslation('budgeting');
   const { t: tc } = useTranslation('common');
@@ -160,29 +170,50 @@ export function BudgetGoalDialog({
     if (open) setConfirming(false);
   }, [open]);
 
+  const [periodShown, setPeriodShown] = useState(false);
+  // The fold button replaces itself with the fields: focus moves to the first one after a click
+  const periodFieldsRef = useRef<HTMLDivElement>(null);
+  const focusPeriod = useRef(false);
+  useEffect(() => {
+    if (!periodShown || !focusPeriod.current) return;
+    focusPeriod.current = false;
+    periodFieldsRef.current?.querySelector('input')?.focus();
+  }, [periodShown]);
+  const prefilledRef = useRef(false);
+
   // Reset for each opening: the limit in effect in the edited month (its
   // stored currency), or the preselected category with an empty amount.
   useEffect(() => {
     if (!open) return;
     const now = currentMonthStart();
+    prefilledRef.current = false;
+    let values: Omit<FormValues, 'amount'> & { amount?: number };
     if (goal) {
       const source = budgetEditSource(goal, initialEffectiveMonth, now);
       // The edited interval keeps its own end unless the user changes it.
       const last = intervalLastMonth(goal.versions, source.month);
-      form.reset({
+      values = {
         categoryId: goal.categoryId,
         amount: Number(source.amount),
         effectiveMonth: monthInputValue(source.month),
         effectiveUntil: last == null ? '' : monthInputValue(last),
-      });
+      };
     } else {
-      form.reset({
+      values = {
         categoryId: initialCategoryId ?? '',
         amount: undefined,
         effectiveMonth: monthInputValue(initialEffectiveMonth ?? now),
         effectiveUntil: '',
-      });
+      };
     }
+    form.reset(values);
+    setPeriodShown(
+      !periodStartsFolded({
+        from: monthStartFromInput(values.effectiveMonth),
+        until: monthStartFromInput(values.effectiveUntil),
+        nowMonth: now,
+      })
+    );
   }, [open, goal, initialCategoryId, initialEffectiveMonth, currencyCode, form]);
 
   // The date can move independently of the selected limit's value.
@@ -223,11 +254,7 @@ export function BudgetGoalDialog({
   };
 
   // Average monthly spending in the limit editor's own currency.
-  const averageRange = useMemo(() => {
-    const first = getUtcPeriodRange('monthly', -AVERAGE_MONTHS);
-    const last = getUtcPeriodRange('monthly', -1);
-    return { start: first.start, end: last.end };
-  }, []);
+  const averageRange = useMemo(() => averageWindow(), []);
   const {
     data: averageReport,
     isError: averageError,
@@ -252,28 +279,41 @@ export function BudgetGoalDialog({
     enabled: open,
     staleTime: 5 * 60 * 1000,
   });
-  const averages = useMemo(() => {
-    const map = new Map<string, number>();
-    if (
-      !averageReport ||
-      averageReport.quality.missingFxCount > 0 ||
-      averageReport.quality.invalidAmountCount > 0 ||
-      !averageReport.quality.observedCompletedMonths.length
-    )
-      return map;
-    for (const c of averageReport?.expenseCategories ?? []) {
-      map.set(
-        c.categoryId,
-        (parseFloat(c.totalAmount) || 0) /
-          Math.max(1, averageReport?.quality.observedCompletedMonths.length ?? 0)
-      );
+  const averages = useMemo(() => averagesByCategory(averageReport), [averageReport]);
+
+  const selectedAverage = selectedCategoryId ? averages.get(selectedCategoryId) : undefined;
+  const average = selectedCategoryId ? (selectedAverage?.average ?? 0) : null;
+  const averageCurrency = averageReport?.reportCurrency ?? editorCurrency;
+  // A new limit opens on the category's rounded average; an edit never changes its amount
+  const prefill =
+    !editing && selectedCategoryId
+      ? prefillLimitAmount(selectedAverage, averageCurrency, editorCurrency)
+      : null;
+  useEffect(() => {
+    if (!open || editing || form.getFieldState('amount').isDirty) return;
+    if (prefill !== null) {
+      form.setValue('amount', prefill, { shouldDirty: false });
+      prefilledRef.current = true;
+    } else if (prefilledRef.current) {
+      // Another category without an average: drop the last one's suggestion
+      form.resetField('amount');
+      prefilledRef.current = false;
     }
-    return map;
-  }, [averageReport]);
+  }, [open, editing, prefill, form]);
 
-  const average = selectedCategoryId ? (averages.get(selectedCategoryId) ?? 0) : null;
+  useEffect(() => {
+    if (!open || editing || !preselectTopSpend || form.getValues('categoryId') !== '') return;
+    const top = topSpendCategory(
+      averages,
+      availableCategories.map((c) => c.id)
+    );
+    if (top) form.setValue('categoryId', top);
+  }, [open, editing, preselectTopSpend, averages, availableCategories, form]);
 
-  const mutation = useSaveBudgetGoal(() => onOpenChange(false), editing);
+  const mutation = useSaveBudgetGoal(() => {
+    onOpenChange(false);
+    onSaved?.();
+  }, editing);
 
   const onSubmit = (values: FormValues) => {
     const month = monthStartFromInput(values.effectiveMonth);
@@ -378,63 +418,81 @@ export function BudgetGoalDialog({
                   <FormDescription>
                     {average === null
                       ? t('dialog.hintPickCategory')
-                      : average > 0
-                        ? t('readiness.observedAverage', {
-                            amount: formatReportMoney(
-                              fmt,
-                              average,
-                              averageReport?.reportCurrency ?? editorCurrency
-                            ),
-                            count: averageReport?.quality.observedCompletedMonths.length ?? 0,
+                      : prefill !== null
+                        ? t('dialog.prefilled', {
+                            amount: formatReportMoney(fmt, average, averageCurrency),
+                            count: selectedAverage?.months ?? 0,
                           })
-                        : t('dialog.noAverage')}
+                        : average > 0
+                          ? t('readiness.observedAverage', {
+                              amount: formatReportMoney(fmt, average, averageCurrency),
+                              count: selectedAverage?.months ?? 0,
+                            })
+                          : t('dialog.noAverage')}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-2 gap-3">
-              <FormField
-                control={form.control}
-                name="effectiveMonth"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('readiness.effectiveMonth')}</FormLabel>
-                    <FormControl>
-                      <Input type="month" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="effectiveUntil"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <FormLabel>{t('readiness.effectiveUntil')}</FormLabel>
-                      {field.value !== '' && (
-                        <button
-                          type="button"
-                          onClick={() => field.onChange('')}
-                          className="text-micro font-650 text-ink-3 underline-offset-[3px] hover:text-ink hover:underline focus-visible:outline-none focus-visible:underline"
-                        >
-                          {t('readiness.openEnded')}
-                        </button>
-                      )}
-                    </div>
-                    <FormControl>
-                      <Input type="month" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <p className="-mt-2 text-micro text-ink-3">
-              {t(editedUntil == null ? 'readiness.rangeOpenHelp' : 'readiness.rangeClosedHelp')}
-            </p>
+            {periodShown ||
+            form.formState.errors.effectiveMonth ||
+            form.formState.errors.effectiveUntil ? (
+              <>
+                <div ref={periodFieldsRef} className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="effectiveMonth"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('readiness.effectiveMonth')}</FormLabel>
+                        <FormControl>
+                          <Input type="month" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="effectiveUntil"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-baseline justify-between gap-2">
+                          <FormLabel>{t('readiness.effectiveUntil')}</FormLabel>
+                          {field.value !== '' && (
+                            <button
+                              type="button"
+                              onClick={() => field.onChange('')}
+                              className="text-micro font-650 text-ink-3 underline-offset-[3px] hover:text-ink hover:underline focus-visible:outline-none focus-visible:underline"
+                            >
+                              {t('readiness.openEnded')}
+                            </button>
+                          )}
+                        </div>
+                        <FormControl>
+                          <Input type="month" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <p className="-mt-2 text-micro text-ink-3">
+                  {t(editedUntil == null ? 'readiness.rangeOpenHelp' : 'readiness.rangeClosedHelp')}
+                </p>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  focusPeriod.current = true;
+                  setPeriodShown(true);
+                }}
+                className="text-micro font-650 text-ink-2 underline-offset-[3px] hover:text-ink hover:underline focus-visible:outline-none focus-visible:underline"
+              >
+                {t('dialog.refinePeriod')}
+              </button>
+            )}
             {scheduled.length > 0 && (
               <div className="rounded-r2 border border-line bg-well px-3 py-2.5 text-micro text-ink-3">
                 <p className="mb-1 font-650 text-ink-2">{t('readiness.scheduledHeading')}</p>

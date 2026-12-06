@@ -599,6 +599,15 @@
       "perMonth": "⌀ {{amount}} / månad",
       "savingsRate": "sparkvot {{rate}}"
     },
+    "running": {
+      "income": "Inkomster hittills",
+      "expenses": "Utgifter hittills",
+      "savings": "Sparande hittills",
+      "elapsed_one": "{{count}} dag av {{days}}",
+      "elapsed_other": "{{count}} dagar av {{days}}",
+      "note": "Perioden har inte tagit slut än; siffrorna fylls i med nästa kontoutdrag.",
+      "lastFullMonth": "Senaste hela månaden"
+    },
     "chart": {
       "title": "Inkomster och utgifter per månad",
       "sub": "Den valda perioden är markerad. Håll muspekaren över en stapel för att se månadens saldo.",

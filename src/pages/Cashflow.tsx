@@ -16,12 +16,20 @@ import {
 } from '@/utils/cashflow-budget-rows';
 import { budgetOverview, currentMonthStart } from '@/utils/budget-goal-versions';
 import { periodPace } from '@/utils/budget-pace';
+import {
+  cashflowStatKeys,
+  newestFinishedMonth,
+  runningPeriod,
+  shownSavingsRate,
+} from '@/utils/cashflow-running';
 import { monthOffsetOf, type PeriodTimeframe } from '@/utils/period';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'wouter';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useLocation, useSearch } from 'wouter';
+import { monthFromSearch } from '@/utils/cashflow-link';
+import { readChecklistQuery } from '@/utils/getting-started';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import { Landmark } from 'lucide-react';
+import { Info, Landmark } from 'lucide-react';
 import type {
   BudgetGoal,
   BudgetingReport,
@@ -80,6 +88,8 @@ interface GoalDialogState {
   goal: BudgetGoal | null;
   categoryId: string | null;
   effectiveMonth?: number;
+  /** Opened by the getting-started checklist: starts on the top-spending category. */
+  fromChecklist?: boolean;
 }
 
 const amount = (v: string | number) => Number(v) || 0;
@@ -98,11 +108,33 @@ export default function Cashflow() {
   const { currencyCode, fxRevision } = useCurrency();
   const [accountIds, setAccountIds] = useState<string[] | undefined>(undefined);
   const [txTarget, setTxTarget] = useState<ReportTarget | null>(null);
-  const [goalDialog, setGoalDialog] = useState<GoalDialogState>({
-    open: false,
-    goal: null,
-    categoryId: null,
-  });
+  const search = useSearch();
+  const [, setLocation] = useLocation();
+  const [goalDialog, setGoalDialog] = useState<GoalDialogState>(() =>
+    readChecklistQuery(search).topLimit
+      ? {
+          open: true,
+          goal: null,
+          categoryId: null,
+          effectiveMonth: currentMonthStart(),
+          fromChecklist: true,
+        }
+      : { open: false, goal: null, categoryId: null }
+  );
+  // The query only opens the dialog: dropped at once, so Back or a refresh does not reopen it
+  useEffect(() => {
+    if (readChecklistQuery(search).topLimit) setLocation('/reports/cashflow', { replace: true });
+  }, [search, setLocation]);
+  // `?month=YYYY-MM` (the import's "kam šly peníze") only picks the opening month: read once,
+  // then dropped on its own (the checklist query above is left alone).
+  const requestedMonth = monthFromSearch(search);
+  useEffect(() => {
+    if (requestedMonth === null) return;
+    const rest = new URLSearchParams(search);
+    rest.delete('month');
+    const query = rest.toString();
+    setLocation(`/reports/cashflow${query ? `?${query}` : ''}`, { replace: true });
+  }, [requestedMonth, search, setLocation]);
   const [manageOpen, setManageOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const fmt = useFormat();
@@ -122,7 +154,10 @@ export default function Cashflow() {
     queryFn: () => budgetingApi.getLatestTransactionDate(),
   });
   const [startPicked, setStartPicked] = useState(false);
-  if (!latestPending && !latestFetching && !startPicked) {
+  if (!startPicked && requestedMonth !== null) {
+    setStartPicked(true);
+    setOffset(() => monthOffsetOf(requestedMonth));
+  } else if (!latestPending && !latestFetching && !startPicked) {
     setStartPicked(true);
     if (latestDay != null) setOffset(() => monthOffsetOf(latestDay));
   }
@@ -402,6 +437,8 @@ export default function Cashflow() {
         initialEffectiveMonth={goalDialog.effectiveMonth}
         availableCategories={availableCategories}
         categories={categories}
+        preselectTopSpend={goalDialog.fromChecklist}
+        onSaved={goalDialog.fromChecklist ? () => setOffset(() => 0) : undefined}
       />
       <BudgetManageDialog
         open={manageOpen}
@@ -468,6 +505,11 @@ export default function Cashflow() {
       ? t('actuals.stats.perMonth', { amount: money(amount(average)) })
       : undefined;
   const pace = periodPace(actuals.periodStart, actuals.periodEnd);
+  const running = runningPeriod(actuals.periodStart, actuals.periodEnd);
+  const statKeys = cashflowStatKeys(running !== null);
+  const rate = shownSavingsRate(totalIncome, net, running !== null);
+  // Only the monthly view jumps to a month; a running quarter or year has no such link
+  const lastFull = running && timeframe === 'monthly' ? newestFinishedMonth(actuals.months) : null;
   const evaluated = tBudget('settings.evaluationNote', { period: period.labelInSentence });
   const evaluationNote = pace.isCurrent
     ? `${evaluated} · ${t('actuals.expenses.pace', { percent: fmt.percent(pace.elapsed, 0) })}`
@@ -492,26 +534,46 @@ export default function Cashflow() {
           fxRevision={fxRevision}
           onClose={() => setTxTarget(null)}
         />
+        {running && (
+          <div
+            role="note"
+            className="mb-[17px] flex flex-wrap items-center gap-x-[9px] gap-y-1 rounded-r2 border border-line bg-well px-[14px] py-[10px] text-table text-ink-2"
+          >
+            <Info className="size-[15px] shrink-0 text-ink-3" aria-hidden />
+            <span className="min-w-0 flex-1">{t('actuals.running.note')}</span>
+            {lastFull !== null && (
+              <Button
+                variant="link"
+                className="h-auto shrink-0 px-0 text-table font-650 text-ink"
+                onClick={() => openMonth(lastFull)}
+              >
+                {t('actuals.running.lastFullMonth')}
+              </Button>
+            )}
+          </div>
+        )}
         <Stats columns={3}>
           <Stat
-            label={t('actuals.stats.income')}
+            label={t(statKeys.income)}
             value={money(totalIncome)}
             note={perMonth(actuals.averageIncome)}
           />
           <Stat
-            label={t('actuals.stats.expenses')}
+            label={t(statKeys.expenses)}
             value={money(totalExpenses)}
             note={perMonth(actuals.averageExpenses)}
           />
           <Stat
-            label={t('actuals.stats.savings')}
+            label={t(statKeys.savings)}
             value={signedMoney(net)}
             tone={net > 0 ? 'gain' : net < 0 ? 'loss' : 'neutral'}
             noteTone="neutral"
             note={
-              totalIncome > 0
-                ? t('actuals.stats.savingsRate', { rate: fmt.percent(net / totalIncome, 0) })
-                : undefined
+              running
+                ? t('actuals.running.elapsed', { count: running.elapsedDays, days: running.days })
+                : rate !== null
+                  ? t('actuals.stats.savingsRate', { rate: fmt.percent(rate, 0) })
+                  : undefined
             }
           />
         </Stats>

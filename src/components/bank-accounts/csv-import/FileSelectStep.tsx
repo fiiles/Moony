@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type { CsvPreset } from '@shared/schema';
 import { PresetPicker } from './PresetPicker';
 import { SAMPLE_CSV, sortPresets } from './import-config';
+import { WhereToGetFile } from './WhereToGetFile';
 
 interface FileSelectStepProps {
   accountCurrency?: string;
@@ -99,6 +100,7 @@ export function FileSelectStep({
         <p className="mb-0 mt-2 text-center text-micro font-500 text-ink-4">
           {t('statementImport.supportedFormats')}
         </p>
+        <WhereToGetFile />
       </div>
     </div>
   );

@@ -70,6 +70,9 @@
     "hintPickCategory": "Pick a category first.",
     "averageHint": "Average over the last 6 months: {{amount}}.",
     "noAverage": "No spending in the last 6 months.",
+    "prefilled_one": "Suggested from your average of {{amount}} over {{count}} full month.",
+    "prefilled_other": "Suggested from your average of {{amount}} over {{count}} full months.",
+    "refinePeriod": "Set the period",
     "saveLimit": "Save limit",
     "added": "Budget added",
     "updated": "Limit saved"

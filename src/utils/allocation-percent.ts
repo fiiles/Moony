@@ -1,3 +1,5 @@
+import { joinList } from '@/utils/projection-assumptions';
+
 /**
  * Whole-number (or fixed-decimal) shares of a total that add up to exactly 100.
  *
@@ -47,15 +49,35 @@ export interface AllocationSlice extends AllocationSegment {
   percent: number;
 }
 
+/** How the folded slice is named (spec A5): by what it holds, not "Ostatní" beside "Ostatní aktiva". */
+export interface FoldNaming {
+  /** Two folded names joined: "Krypto a dluhopisy" (`conjoin`; the locale decides the second name's case). */
+  pair: (first: string, second: string) => string;
+  /** Three or more: "Další třídy". */
+  many: string;
+}
+
+/** Two names joined by the language's own rule ("Cripto e inmuebles", "Krypto a dluhopisy"). */
+export function conjoin(lng: string, first: string, second: string): string {
+  return joinList([first, second], lng);
+}
+
+/** One name keeps itself, two are joined, more get the general label. */
+export function foldedLabel(labels: readonly string[], fold: FoldNaming): string {
+  if (labels.length === 1) return labels[0];
+  if (labels.length === 2) return fold.pair(labels[0], labels[1]);
+  return fold.many;
+}
+
 /**
  * The slices of an allocation ring (design system §8): positive segments by size, the four
- * largest in the series colours, the fifth and later folded into one "other" bucket together with
- * `otherSegment` (a bucket that always takes the other shade, e.g. "Bez štítku"; alone it keeps
- * its own label). Shares by the largest remainder, so the legend adds up to 100 %.
+ * largest in the series colours, the fifth and later folded into one bucket named by what it holds
+ * (`foldedLabel`), together with `otherSegment` (a bucket that always takes the other shade, e.g.
+ * "Bez štítku"; alone it keeps its own label). Shares by the largest remainder, so the legend adds up to 100 %.
  */
 export function allocationSlices(
   segments: readonly AllocationSegment[],
-  opts: { otherLabel: string; otherSegment?: AllocationSegment }
+  opts: { fold: FoldNaming; otherSegment?: AllocationSegment }
 ): { slices: AllocationSlice[]; total: number } {
   const positive = segments.filter((s) => s.value > 0).sort((a, b) => b.value - a.value);
   const extra = opts.otherSegment && opts.otherSegment.value > 0 ? opts.otherSegment : null;
@@ -69,7 +91,10 @@ export function allocationSlices(
           ...head,
           {
             key: 'other',
-            label: rest.length > 0 || !extra ? opts.otherLabel : extra.label,
+            label: foldedLabel(
+              [...rest.map((s) => s.label), ...(extra ? [extra.label] : [])],
+              opts.fold
+            ),
             value: otherValue,
             series: 'other',
           },

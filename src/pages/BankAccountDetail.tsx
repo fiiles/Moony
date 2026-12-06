@@ -12,6 +12,7 @@ import { bookedInAccountCurrency, rowFlowLabel, type AccountConvertAt } from '@/
 import { useDatedFx } from '@/hooks/use-fx';
 import { useBalanceRecords } from '@/hooks/use-balance-records';
 import { useState, useMemo, useEffect, useRef, useCallback, Fragment } from 'react';
+import { readChecklistQuery } from '@/utils/getting-started';
 import { useRoute, useLocation, useSearch } from 'wouter';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -55,6 +56,7 @@ import {
   utcDayEnd,
   type PeriodTimeframe,
 } from '@/utils/period';
+import { balancesRemovedByUndo } from '@/utils/balance-records';
 import { utcDayFloor } from '@/utils/chart-axis';
 import { completeAccountIdentifier } from '@/utils/iban-utils';
 import { formatAmountWithCode, formatAmountInCurrency } from '@/utils/format-amount';
@@ -155,8 +157,14 @@ function BankAccountDetailPage() {
   const [isCategorizingBatch, setIsCategorizingBatch] = useState(false);
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const deepLink = useMemo(() => new URLSearchParams(search), [search]);
-  const [csvImportOpen, setCsvImportOpen] = useState(() => deepLink.get('import') === '1');
+  // `?import=1` (checklist, add-account-then-import) opens the import once; the query is dropped so
+  // a reload or Back does not open it again
+  const [csvImportOpen, setCsvImportOpen] = useState(() => readChecklistQuery(search).importOpen);
+  useEffect(() => {
+    if (accountId && new URLSearchParams(search).has('import')) {
+      setLocation(`/bank-accounts/${accountId}`, { replace: true });
+    }
+  }, [accountId, search, setLocation]);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<BankTransaction | null>(null);
   const [pendingUndo, setPendingUndo] = useState<CsvImportBatch | null>(null);
@@ -360,6 +368,8 @@ function BankAccountDetailPage() {
     mutationFn: (batchId: string) => bankAccountsApi.deleteImportBatch(batchId),
     onSuccess: async (count) => {
       await refreshMoneyFlows(queryClient);
+      // The undo can remove balance records: the checklist reads them (stale balances)
+      await queryClient.invalidateQueries({ queryKey: ['milestones'] });
       toast(t('readiness.batchDeleted', { count }));
       setPendingUndo(null);
     },
@@ -470,6 +480,8 @@ function BankAccountDetailPage() {
 
   // ---- Sections by data (spec "Section combinations") ----
   const { records } = useBalanceRecords(accountId);
+  // Balances the import being taken back wrote (its confirmation says they go too)
+  const undoBalances = pendingUndo ? balancesRemovedByUndo(records, pendingUndo.id) : 0;
   const today = utcDayFloor(Date.now() / 1000);
   const currentMonth = monthOf(today);
   const balance = parseFloat(account?.balance || '0');
@@ -1389,6 +1401,7 @@ function BankAccountDetailPage() {
           pendingUndo?.promotedCount
             ? t('readiness.deleteBatchPromoted', { count: pendingUndo.promotedCount })
             : null,
+          undoBalances > 0 ? t('readiness.deleteBatchBalances', { count: undoBalances }) : null,
         ]
           .filter(Boolean)
           .join(' ')}

@@ -29,9 +29,9 @@
     "inclFx": "inkl. valuta"
   },
   "cashflow": {
+    "reportTab": "Översikt",
     "shareOfExpenses": "{{share}} av utgifterna",
     "shareOfIncome": "{{share}} av inkomsterna",
-    "partial": "Perioden har inte tagit slut än; siffrorna fylls i med nästa kontoutdrag.",
     "empty": {
       "title": "Inga transaktioner än",
       "description": "Kassaflödet beräknas från betalningarna på dina konton. Lägg till ett konto och importera ett kontoutdrag.",
@@ -436,6 +436,7 @@
     "importing": "Skriver betalningarna…",
     "pick": {
       "lead": "Välj filen du laddade ner från din bank.",
+      "share": "Eller öppna kontoutdraget i din bankapp och dela det med Moony.",
       "choose": "Välj fil",
       "chooseOther": "Välj en annan fil"
     },
@@ -539,8 +540,6 @@
       "open_one": "{{count}} saknar fortfarande kategori.",
       "open_other": "{{count}} saknar fortfarande kategori.",
       "allSorted": "Allt har en kategori.",
-      "promoted_one": "{{count}} väntande betalning bokfördes.",
-      "promoted_other": "{{count}} väntande betalningar bokfördes.",
       "queue_one": "Kategorisera {{count}} betalning",
       "queue_other": "Kategorisera {{count}} betalningar"
     }
@@ -844,7 +843,6 @@
     "syncLeadNoFiles": "Moony sparar en säkerhetskopia innan synkroniseringen ersätter data på den här telefonen. Här kan du återställa eller ta bort dem.",
     "syncNoCopy": "Att spara en kopia utanför Moony går inte än på den här telefonen. En säkerhetskopia kan återställas från den här listan. Den går förlorad om Moonys data tas bort från telefonen.",
     "leadSync": "Synkroniseringen håller dina enheter i takt. En säkerhetskopia är en krypterad fil för en engångsflytt eller en kopia att spara: databasen, nycklarna och dokumenten och fotona på den här telefonen. Bara ditt lösenord öppnar den.",
-    "leadOffer": "Synkronisering skyddar dina data bäst: en end-to-end-krypterad kopia finns på din synkroniseringsserver och dina andra enheter.",
     "instead": "Vill du inte synkronisera? Spara en säkerhetskopia: en krypterad fil med databasen, nycklarna och bilagorna. Bara ditt lösenord öppnar den.",
     "restoreLeadSync": "Återställ en säkerhetskopia från den här telefonen, eller flytta en profil en gång från Moony på datorn: välj säkerhetskopian och lås upp efter återställningen med lösenordet som gällde när den skapades. Synkroniseringen håller enheterna i takt.",
     "osBackupNoteSync": "Profilen sparas inte i telefonens egen säkerhetskopia (iCloud eller en dator). Utanför den här telefonen finns dina data, så snart de har synkroniserats, på synkroniseringsservern och på dina andra enheter samt i varje Moony-säkerhetskopia som du sparar själv.",
@@ -887,9 +885,6 @@
     },
     "backupTitle": "Säkerhetskopiera dina data",
     "protectTitle": "Skydda dina data",
-    "protectLead": "Dina data finns bara på den här telefonen och ingår inte i telefonens egen säkerhetskopia (iCloud eller en dator). Synkroniseringen håller en end-to-end-krypterad kopia på din synkroniseringsserver och dina andra enheter.",
-    "protectLeadAndroid": "Dina data finns bara på den här telefonen och ingår inte i telefonens egen säkerhetskopia (Google eller en dator). Synkroniseringen håller en end-to-end-krypterad kopia på din synkroniseringsserver och dina andra enheter.",
-    "backupInstead": "Har du ingen synkroniseringsserver, eller vill du inte synkronisera? När du har lagt till något sparar du en krypterad säkerhetskopia under Inställningar → Säkerhetskopia och överföring. Översikt påminner dig.",
     "backupLead": "Dina data finns bara på den här telefonen och ingår inte i telefonens egen säkerhetskopia (iCloud eller en dator). När du har lagt till något sparar du en krypterad säkerhetskopia i iCloud Drive eller i en mapp du väljer, under Inställningar → Säkerhetskopia och överföring. Moony ser den aldrig, och Översikt påminner dig.",
     "backupLeadAndroid": "Dina data finns bara på den här telefonen och ingår inte i telefonens egen säkerhetskopia (Google eller en dator). När du har lagt till något sparar du en krypterad säkerhetskopia i Google Drive eller i en mapp du väljer, under Inställningar → Säkerhetskopia och överföring. Moony ser den aldrig, och Översikt påminner dig.",
     "currencyPick": "Huvudvaluta",
@@ -992,8 +987,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "En krypterad fil med allt, under Inställningar → Säkerhetskopia och överföring.",
-    "protectDataHint": "Slå på synkronisering under Inställningar → Synkronisering, så finns en kopia även på dina andra enheter."
+    "makeBackupHint": "Dina data finns än så länge bara på den här telefonen. En säkerhetskopia är en krypterad fil som du sparar var du vill."
   },
   "sheet": {
     "discard": {
@@ -1038,7 +1032,6 @@
   "stat": {
     "assets": "Tillgångar",
     "liabilities": "Skulder",
-    "freeCash": "Fria medel",
     "freeCashNote": "på konton",
     "unrealizedGain": "Orealiserat",
     "unrealizedLoss": "Orealiserat",
@@ -1061,10 +1054,7 @@
     "heldFor": "Innehavstid",
     "quantity": "Antal",
     "avgPrice": "Snittpris",
-    "yearlyYield": "Årsavkastning",
-    "imported": "Importerade",
-    "duplicates": "Dubbletter",
-    "errors": "Fel"
+    "yearlyYield": "Årsavkastning"
   },
   "statWide": {
     "interest": "Betald ränta",
@@ -1088,5 +1078,13 @@
     "notRented": "ej uthyrd",
     "returns": "ger {{amount}}",
     "average": "⌀ {{price}}"
+  },
+  "protect": {
+    "alone": {
+      "title": "Dina data finns än så länge bara i den här telefonen",
+      "text": "De ingår inte i iPhones egen säkerhetskopia (iCloud eller dator). Tappar du telefonen förlorar du uppgifterna.",
+      "textAndroid": "De ingår inte i telefonens egen säkerhetskopia (Google eller dator). Tappar du telefonen förlorar du uppgifterna."
+    },
+    "sync": "Synkroniseringen håller en krypterad kopia på dina andra enheter. Just nu krävs en egen synkroniseringsserver; Moony Cloud är på väg."
   }
 }

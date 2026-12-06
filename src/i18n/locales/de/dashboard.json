@@ -18,8 +18,7 @@
   "insight": {
     "up": "Der Wert steigt. Größter Anteil an der Veränderung: {{class}}.",
     "down": "Der Wert sinkt. Größter Anteil an der Veränderung: {{class}}.",
-    "flat": "Der Wert bleibt stabil. Größte Bewegung: {{class}}.",
-    "noHistory": "Der Trend erscheint nach den ersten täglichen Momentaufnahmen."
+    "flat": "Der Wert bleibt stabil. Größte Bewegung: {{class}}."
   },
   "stats": {
     "netWorth": "Nettovermögen",
@@ -38,7 +37,8 @@
     "crypto": "Krypto",
     "realEstate": "Immobilien",
     "otherAssets": "Sonstiges Vermögen",
-    "other": "Sonstiges",
+    "foldSecond": "{{second}}",
+    "foldMany": "Weitere Klassen",
     "ofTotal": "{{percent}} vom Gesamtwert"
   },
   "classes": {
@@ -84,21 +84,23 @@
   },
   "gettingStarted": {
     "title": "Erste Schritte",
-    "subtitle": "Ein paar Schritte, nach denen Moony richtig nützlich wird. Optionale können Sie überspringen; die Karte verschwindet, sobald Sie fertig sind.",
-    "importStatement": "Kontoauszug importieren",
-    "importStatementHint": "Konto hinzufügen und einen Kontoauszug Ihrer Bank importieren.",
-    "addInvestment": "Geldanlage hinzufügen",
-    "addInvestmentHint": "Aktien, ETFs oder Krypto mit Live-Kursen.",
-    "setBudget": "Budget festlegen",
-    "setBudgetHint": "Monatliche Limits pro Ausgabenkategorie.",
-    "makeBackup": "Sicherung erstellen",
-    "makeBackupHint": "Eine Datei mit allem, unter Einstellungen → Daten und Sicherungen.",
-    "protectData": "Daten schützen",
-    "protectDataHint": "Schalten Sie die Synchronisierung unter Einstellungen → Synchronisierung ein, dann liegt eine Kopie auch auf Ihren anderen Geräten.",
-    "backupInstead": "Oder eine Sicherung erstellen",
+    "subtitle": "Ein paar Schritte, nach denen Moony richtig nützlich wird. Die Karte verschwindet, sobald Sie fertig sind.",
+    "importStatement": "Importieren Sie einen Kontoauszug und sehen Sie, wohin Ihr Geld im letzten Jahr geflossen ist",
+    "importStatementHint": "Eine Datei aus Ihrem Online-Banking. Moony ordnet die Zahlungen Kategorien zu.",
+    "addInvestment": "Fügen Sie Ihre erste Geldanlage hinzu und verfolgen Sie sie zum aktuellen Kurs",
+    "addInvestmentHint": "Aktien, ETFs oder Krypto. Ein Name und eine Stückzahl genügen, oder ein Auszug Ihres Brokers.",
+    "setBudget": "Legen Sie ein Limit für eine Ausgabenkategorie fest",
+    "setBudgetHint": "Moony schlägt einen Betrag vor, basierend auf Ihren üblichen Ausgaben dort.",
+    "makeBackup": "Sichern Sie Ihre Daten",
+    "makeBackupHint": "Ihre Daten liegen vorerst nur auf diesem Computer. Eine Sicherung ist eine verschlüsselte Datei, die Sie ablegen, wo Sie möchten.",
+    "protectData": "Schützen Sie Ihre Daten",
     "dismiss": "Ausblenden",
     "done": "Erledigt",
-    "optional": "Optional"
+    "optional": "Optional",
+    "importStatementAction": "Kontoauszug importieren",
+    "addInvestmentAction": "Geldanlage hinzufügen",
+    "setBudgetAction": "Limit festlegen",
+    "saveBackup": "Sicherung speichern"
   },
   "welcome": "Willkommen zurück, {{name}}",
   "overview": "Hier ist Ihre finanzielle Übersicht für heute.",
@@ -155,5 +157,10 @@
       "stocks": "Wie sich die Aktien entwickeln",
       "projection": "Was in zwanzig Jahren sein wird"
     }
-  }
+  },
+  "noHistory": {
+    "title": "Das Diagramm beginnt heute",
+    "text": "Die Vergangenheit ergänzen Sie, indem Sie einen Kontoauszug mit Saldenspalte importieren oder einen früheren Kontostand erfassen."
+  },
+  "statementHistory": "Die Kontostände vom {{from}} bis {{to}} stammen aus Ihrem Kontoauszug."
 }

@@ -409,6 +409,86 @@ impl InsertBalanceRecord {
     }
 }
 
+/// The statement's closing balance in `InsertStatementBalances` ("Zapsat zůstatek z výpisu").
+#[derive(Debug, Clone, Deserialize, Type)]
+pub struct StatementClosingBalance {
+    pub amount: String,
+    pub currency: String,
+    #[serde(rename = "asOf")]
+    pub as_of: i64,
+    /// As in `InsertBalanceRecord`: needed only while the account has no dated record and an
+    /// undated nonzero balance.
+    #[serde(rename = "confirmUnknownAsOf", default)]
+    pub confirm_unknown_as_of: bool,
+}
+
+impl StatementClosingBalance {
+    /// The same record as a single balance write would take, tied to the batch.
+    pub fn as_record(&self, batch_id: &str) -> InsertBalanceRecord {
+        InsertBalanceRecord {
+            amount: self.amount.clone(),
+            currency: self.currency.clone(),
+            as_of: self.as_of,
+            confirm_unknown_as_of: self.confirm_unknown_as_of,
+            source_batch_id: Some(batch_id.to_string()),
+        }
+    }
+}
+
+/// Input of `record_statement_balances` (spec 2026-12-06 C4, ADR 0038): what the last step of an
+/// import writes. `closing` is the first checkbox, `history` the second; the history needs the
+/// closing balance, so the account's current balance only ever changes through the first one.
+#[derive(Debug, Clone, Deserialize, Type)]
+pub struct InsertStatementBalances {
+    #[serde(rename = "batchId")]
+    pub batch_id: String,
+    #[serde(default)]
+    pub closing: Option<StatementClosingBalance>,
+    #[serde(default)]
+    pub history: bool,
+}
+
+impl InsertStatementBalances {
+    pub fn validate(&self) -> Result<()> {
+        if self.batch_id.trim().is_empty() {
+            return Err(AppError::Validation(
+                "validation.balanceBatchMismatch".into(),
+            ));
+        }
+        match &self.closing {
+            Some(closing) => closing.as_record(&self.batch_id).validate(),
+            None if self.history => Err(AppError::Validation(
+                "validation.statementHistoryNeedsClosing".into(),
+            )),
+            None => Ok(()),
+        }
+    }
+}
+
+/// What `record_statement_balances` wrote.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct StatementBalancesOutcome {
+    /// The account with its balance mirrored from the newest record.
+    pub account: BankAccount,
+    /// Records written or replaced (earlier statements' ones); a day a statement already holds
+    /// with the same balance is left alone and not counted.
+    pub written: usize,
+    /// Days a hand-entered record kept (the closing day included).
+    #[serde(rename = "keptManual")]
+    pub kept_manual: usize,
+    /// The closing balance itself was not written: a hand-entered record holds its day.
+    #[serde(rename = "closingKept")]
+    pub closing_kept: bool,
+    /// History days left out as not proven: the next stored line does not chain to the day's
+    /// last balance (a line of that stretch was skipped, errored or filtered out), no stored line
+    /// follows the day, or the file's days are out of order (every day but the closing's own).
+    #[serde(rename = "skippedUnproven")]
+    pub skipped_unproven: usize,
+    /// The earliest day written; `None` when nothing was.
+    #[serde(rename = "firstDay")]
+    pub first_day: Option<i64>,
+}
+
 fn validate_balance_day(day: i64) -> Result<()> {
     if day <= 0
         || day % 86400 != 0
@@ -429,6 +509,44 @@ fn deserialize_balance_day<'de, D: serde::Deserializer<'de>>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn statement_balances_need_a_batch_and_the_closing_for_a_history() {
+        let closing = StatementClosingBalance {
+            amount: "2820".into(),
+            currency: "CZK".into(),
+            as_of: 1_764_806_400,
+            confirm_unknown_as_of: false,
+        };
+        let ok = InsertStatementBalances {
+            batch_id: "b".into(),
+            closing: Some(closing.clone()),
+            history: true,
+        };
+        assert!(ok.validate().is_ok());
+        let no_batch = InsertStatementBalances {
+            batch_id: " ".into(),
+            ..ok.clone()
+        };
+        assert!(
+            matches!(no_batch.validate(), Err(AppError::Validation(k)) if k == "validation.balanceBatchMismatch")
+        );
+        let history_only = InsertStatementBalances {
+            closing: None,
+            ..ok.clone()
+        };
+        assert!(
+            matches!(history_only.validate(), Err(AppError::Validation(k)) if k == "validation.statementHistoryNeedsClosing")
+        );
+        let bad_day = InsertStatementBalances {
+            closing: Some(StatementClosingBalance {
+                as_of: 1_764_806_401,
+                ..closing
+            }),
+            ..ok
+        };
+        assert!(bad_day.validate().is_err());
+    }
 
     #[test]
     fn insert_balance_record_validates_amount_currency_and_day() {

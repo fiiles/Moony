@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { allocationPercents, allocationSlices } from './allocation-percent';
+import { allocationPercents, allocationSlices, conjoin, foldedLabel } from './allocation-percent';
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const fold = { pair: (a: string, b: string) => a + ' & ' + b, many: 'More classes' };
 
 describe('allocationPercents', () => {
   it('adds up to exactly 100 where per-item rounding gives 99', () => {
@@ -60,7 +61,7 @@ describe('allocationSlices', () => {
 
   it('sorts by size and keeps the four largest as series', () => {
     const { slices, total } = allocationSlices([seg('a', 10), seg('b', 40), seg('c', 30)], {
-      otherLabel: 'Other',
+      fold,
     });
     expect(slices.map((s) => s.key)).toEqual(['b', 'c', 'a']);
     expect(slices.map((s) => s.series)).toEqual([0, 1, 2]);
@@ -68,26 +69,58 @@ describe('allocationSlices', () => {
     expect(total).toBe(80);
   });
 
-  it('folds the fifth and later classes into the other bucket', () => {
+  it('names a fold of two classes by both, largest first', () => {
     const { slices } = allocationSlices(
       [seg('a', 50), seg('b', 20), seg('c', 10), seg('d', 10), seg('e', 6), seg('f', 4)],
-      { otherLabel: 'Other' }
+      { fold }
     );
     expect(slices.map((s) => s.key)).toEqual(['a', 'b', 'c', 'd', 'other']);
-    expect(slices[4]).toMatchObject({ label: 'Other', value: 10, series: 'other', percent: 10 });
+    expect(slices[4]).toMatchObject({ label: 'E & F', value: 10, series: 'other', percent: 10 });
     expect(sum(slices.map((s) => s.percent))).toBe(100);
+  });
+
+  it('keeps the name of a single folded class', () => {
+    const { slices } = allocationSlices(
+      [seg('a', 50), seg('b', 20), seg('c', 10), seg('d', 10), seg('e', 6)],
+      { fold }
+    );
+    expect(slices[4]).toMatchObject({ key: 'other', label: 'E', series: 'other' });
+  });
+
+  it('calls three or more folded classes by the general label', () => {
+    const { slices } = allocationSlices(
+      [
+        seg('a', 50),
+        seg('b', 20),
+        seg('c', 10),
+        seg('d', 10),
+        seg('e', 6),
+        seg('f', 4),
+        seg('g', 3),
+      ],
+      { fold }
+    );
+    expect(slices[4].label).toBe('More classes');
+  });
+
+  it('names a fold together with the extra bucket', () => {
+    const { slices } = allocationSlices(
+      [seg('a', 50), seg('b', 20), seg('c', 10), seg('d', 10), seg('e', 6)],
+      { fold, otherSegment: { key: 'untagged', label: 'Untagged', value: 2 } }
+    );
+    expect(slices[4].label).toBe('E & Untagged');
   });
 
   it('leaves out empty and negative classes', () => {
     const { slices } = allocationSlices([seg('a', 0), seg('b', -5), seg('c', 7)], {
-      otherLabel: 'Other',
+      fold,
     });
     expect(slices.map((s) => s.key)).toEqual(['c']);
   });
 
   it('draws an extra bucket in the other shade under its own label', () => {
     const { slices } = allocationSlices([seg('a', 30)], {
-      otherLabel: 'Other',
+      fold,
       otherSegment: { key: 'untagged', label: 'Untagged', value: 10 },
     });
     expect(slices.map((s) => [s.label, s.series])).toEqual([
@@ -97,6 +130,36 @@ describe('allocationSlices', () => {
   });
 
   it('is empty with nothing to allocate', () => {
-    expect(allocationSlices([], { otherLabel: 'Other' })).toEqual({ slices: [], total: 0 });
+    expect(allocationSlices([], { fold })).toEqual({ slices: [], total: 0 });
+  });
+});
+
+describe('foldedLabel', () => {
+  it('keeps one name, joins two, and calls more by the general label', () => {
+    expect(foldedLabel(['Krypto'], fold)).toBe('Krypto');
+    expect(foldedLabel(['Krypto', 'Dluhopisy'], fold)).toBe('Krypto & Dluhopisy');
+    expect(foldedLabel(['A', 'B', 'C'], fold)).toBe('More classes');
+  });
+});
+
+describe('conjoin without Intl.ListFormat', () => {
+  it('falls back to a comma list instead of throwing', () => {
+    const original = Intl.ListFormat;
+    Object.defineProperty(Intl, 'ListFormat', { value: undefined, configurable: true });
+    try {
+      expect(conjoin('en', 'Crypto', 'bonds')).toBe('Crypto, bonds');
+    } finally {
+      Object.defineProperty(Intl, 'ListFormat', { value: original, configurable: true });
+    }
+  });
+});
+
+describe('conjoin', () => {
+  it("joins two names by the language's own rule", () => {
+    expect(conjoin('es', 'Cripto', 'inmuebles')).toBe('Cripto e inmuebles');
+    expect(conjoin('es', 'Inmuebles', 'cripto')).toBe('Inmuebles y cripto');
+    expect(conjoin('cs', 'Krypto', 'dluhopisy')).toBe('Krypto a\u00a0dluhopisy'); // Czech keeps the conjunction with the next word
+    expect(conjoin('de', 'Krypto', 'Anleihen')).toBe('Krypto und Anleihen');
+    expect(conjoin('en', 'Crypto', 'bonds')).toBe('Crypto and bonds');
   });
 });

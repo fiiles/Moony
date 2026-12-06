@@ -276,13 +276,9 @@
     "next": {
       "title": "次のステップ",
       "show": "インポートした取引を表示",
-      "review": "未分類の{{count}}件を確認",
-      "reviewHint": "ルールでまだ分類できなかった取引です。",
       "rulePack": "{{country}}のルールパックを有効にする",
       "rulePackHint": "地元の店舗を認識し、取引を自動で分類します。",
       "rulePackEnabled": "{{country}}のルールパックを有効にしました",
-      "setBalance": "口座残高を{{balance}}に設定",
-      "setBalanceHint": "インポートで口座残高が変わることはありません。ここでは明細の期末残高を適用します。",
       "done": "完了"
     },
     "steps": {
@@ -339,29 +335,79 @@
     "done": {
       "title": "明細をインポートしました",
       "summary_other": "{{from}}から{{to}}までの{{count}}件の取引。",
-      "nothing": "何もインポートされませんでした。",
+      "nothing": "何もインポートされませんでした",
       "statementBalance": "{{date}}時点の明細の残高：<b>{{balance}}</b>。",
-      "imported": "インポート済み",
-      "duplicates": "重複",
-      "errors": "エラー",
       "categorization": "ルールで{{rules}}件、プレビューであなたが{{manual}}件を分類しました。{{open}}件はまだカテゴリがありません。",
-      "learnedNote": "新しく手動で選んだカテゴリは、学習済みルールになりました。",
-      "whatNext": "次にやること"
+      "learnedNote": "新しく手動で選んだカテゴリは、学習済みルールになりました。"
     },
     "nextRows": {
       "showHint": "バッチ「{{file}}」のタグが付いた{{count}}行",
-      "showAction": "表示",
-      "reviewAction": "分類",
-      "rulePackAction": "オンにする",
-      "setBalanceHint": "最後の明細行より · 現在 {{current}}",
-      "setBalanceAction": "設定"
+      "rulePackAction": "オンにする"
     },
     "columnNone": "— 使用しない —",
     "pendingPromoted": "保留中の取引が計上されます",
     "editColumns": "列を編集",
     "encoding": "文字コード",
     "encodingAuto": "自動検出（{{encoding}}）",
-    "encodingHint": "プレビューでアクセント付き文字やラテン文字以外が正しく表示されないときに変更してください。"
+    "encodingHint": "プレビューでアクセント付き文字やラテン文字以外が正しく表示されないときに変更してください。",
+    "guess": {
+      "title": "列を認識しました",
+      "lead": "Moonyはこの銀行を知りませんが、ヘッダーとファイルの内容からはこのように見えます。下の数行を確認してください。",
+      "fields": {
+        "date": "日付",
+        "amount": "金額",
+        "debit": "出金",
+        "credit": "入金",
+        "counterparty": "取引相手",
+        "counterpartyIban": "相手の口座",
+        "description": "メッセージ",
+        "balance": "残高",
+        "currency": "通貨",
+        "transactionId": "取引ID"
+      },
+      "column": "「{{column}}」",
+      "rows": "最初の数行",
+      "looksRight": "問題なし"
+    },
+    "where": {
+      "summary": "ファイルはどこで入手できますか？",
+      "whereLabel": "場所",
+      "whereText": "インターネットバンキングで、口座の入出金履歴を開きます",
+      "lookLabel": "探すもの",
+      "lookText": "「エクスポート」「ダウンロード」「明細書」というボタン",
+      "formatLabel": "形式",
+      "formatText": "CSV、なければ CAMT.053、MT940、OFX、QIF",
+      "periodLabel": "期間",
+      "periodText": "できるだけ長く、1年分でも構いません",
+      "tipLabel": "ヒント",
+      "tipText": "スマホの銀行アプリにはエクスポートがないことが多いので、銀行のウェブサイトをお試しください"
+    },
+    "ending": {
+      "imported_other": "{{count}}件の取引をインポートしました",
+      "period": "期間 {{from}} – {{to}}",
+      "categorized_other": "{{count}}件を分類済み",
+      "promoted_other": "保留中の支払い{{count}}件を計上",
+      "clean": "重複・エラーなし",
+      "duplicates_other": "重複{{count}}件をスキップ",
+      "errors_other": "エラー{{count}}件",
+      "cashflow": "お金の行き先を見る",
+      "review_other": "未分類の{{count}}件を分類する"
+    },
+    "balance": {
+      "result": {
+        "written_other": "{{count}}日分の残高を記録しました。",
+        "closingKept": "明細の残高は記録されませんでした。その日に手入力した残高がそのまま残っています。",
+        "leftOut_other": "{{count}}日分を除外しました（手入力の残高、または不完全な日）。"
+      },
+      "title": "口座残高",
+      "closing": "明細の残高を記録：{{date}}時点で{{balance}}",
+      "closingCurrent": "口座の現在の残高になります。",
+      "closingHistory": "口座の履歴に保存されます。{{date}}時点の現在の残高{{balance}}はそのままです。",
+      "closingKeptHint": "{{date}}の残高は手入力されているため、そのまま残ります。",
+      "closingReplacesUndated": "日付のない残高 {{balance}} を置き換えます。",
+      "history": "明細の全期間（{{from}} – {{to}}）の残高も描く",
+      "historyHint": "明細には各支払い後の残高があります。Moonyは支払いのあった日ごとに残高を記録します。推定はせず、手入力した残高が常に優先されます。"
+    }
   },
   "statementImport": {
     "button": "明細をインポート",
@@ -629,7 +675,6 @@
     "foreignConverted": "{{currencies}}建ての入出金は、合計とグラフでは、その日のレートで{{currency}}に換算されます。",
     "foreignMissing": "{{currencies}}建ての入出金は、その日の為替レートがないため、合計とグラフから除外されます。",
     "promotions": "保留中の{{count}}件の項目が計上されます",
-    "promoted": "計上された更新",
     "oneTimeChoices": "プレビューでの選択は、これらの行にのみ適用されます。",
     "amountMode": "金額のレイアウト",
     "signedAmount": "符号付きの金額1列",
@@ -638,10 +683,6 @@
     "provenanceMappingHelp": "インポート後、明細の期末残高を口座の新しい残高として提案します。銀行の取引 ID により、重複を確実に識別できます。通貨は金額の単位を示し、ない場合は口座の通貨が適用されます。取引相手の口座、銀行コード、国は任意です。銀行コードがない場合に推測されることはありません。",
     "confirmDateFormat": "選択した日付の形式を確認",
     "balanceBlocked": "この明細の残高は別の通貨のため、使用できません。",
-    "statementAsOf": "{{date}}時点の明細の残高",
-    "confirmBalance": "日付付きの残高を設定",
-    "balanceConfirmDescription": "{{date}}時点で{{amount}}に設定しますか？現在の残高の日付：{{currentDate}}。現在の日付が不明な場合は、明示的な確認が必要です。この残高は、インポートした取引とは別です。",
-    "balanceOlderDescription": "{{date}}時点の{{amount}}を残高履歴に記録しますか？現在の残高（{{currentDate}}）より古い記録のため、現在の残高は変わりません。",
     "detail": {
       "bookingDate": "計上日",
       "valueDate": "起算日",
@@ -660,7 +701,6 @@
     "booked": "計上済み",
     "retry": "再試行",
     "specificLearningScope": "この口座 · {{direction}} · {{identity}}。信頼できる口座は支払先名が違っても一致し、そうでない場合はこの支払先のみに一致します。",
-    "resultCategorized": "新しくインポートした{{count}}件の取引にカテゴリが付きました。{{open}}件は未分類のままです。",
     "flowLoading": "お金の性質を読み込んでいます…",
     "flowUnavailable": "お金の性質を取得できません。",
     "flowUnresolved": "お金の性質が判定されていません。",
@@ -679,7 +719,8 @@
     "bankCodeHint": "国内の口座番号の銀行コード（例：0800）。自分の口座間の振替を認識するために必要です。銀行コードがない場合に推測されることはありません。",
     "countryColumn": "取引相手の国",
     "countryHint": "取引相手の口座の国（例：CZ）。国内の口座番号を正しく読み取るのに役立ちます。",
-    "deleteBatchPromoted_other": "以前のインポートの保留中の項目のうち、このインポートが計上した{{count}}件は、このインポートのデータで計上されたままになります。"
+    "deleteBatchPromoted_other": "以前のインポートの保留中の項目のうち、このインポートが計上した{{count}}件は、このインポートのデータで計上されたままになります。",
+    "deleteBatchBalances_other": "この明細書から記録した残高（{{count}}日分）も削除されます。"
   },
   "recordDialog": {
     "title": "残高を記録",
@@ -734,7 +775,8 @@
     "since": "{{date}}以降",
     "firstRecord": "最初の記録",
     "record": "残高の記録",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "明細からの残高"
   },
   "balanceStats": {
     "changeThisYear": "今年の増減",
@@ -749,5 +791,19 @@
     "effectiveZoned": "実効{{rate}} · 段階金利",
     "simpleRate": "年率{{rate}}",
     "noInterest": "利息なし"
+  },
+  "importPicker": {
+    "title": "どの口座の明細ですか？",
+    "description": "明細が属する口座を選んでください。その口座のインポートが開きます。"
+  },
+  "emptyPreview": {
+    "title": "ここに口座が表示されます",
+    "description": "各口座について、残高、過去30日間の変化、直近の動きを確認できます。上は表示のサンプルです。",
+    "addAndImport": "口座を追加して明細を取り込む",
+    "sample": {
+      "current": "普通口座",
+      "savings": "貯蓄口座",
+      "travel": "旅行用口座"
+    }
   }
 }

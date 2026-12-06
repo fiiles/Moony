@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { nearestPoint, splitProjected, stepValueAt, toPlotX, toPlotY } from './scrub';
+import {
+  hasDashedSegment,
+  nearestPoint,
+  splitDerived,
+  splitProjected,
+  stepValueAt,
+  toPlotX,
+  toPlotY,
+} from './scrub';
 
 describe('nearestPoint', () => {
   const points = [{ x: 0 }, { x: 10 }, { x: 20 }];
@@ -140,5 +148,55 @@ describe('splitProjected', () => {
 
   it('gives no rows for no points', () => {
     expect(splitProjected([], 5)).toEqual([]);
+  });
+});
+
+describe('splitDerived', () => {
+  const pts = (...flags: boolean[]) =>
+    flags.map((fromStatement, i) => ({ t: i * 10, value: i + 1, fromStatement }));
+  /** What each row draws: d = dashed value, a = solid value, per row in order. */
+  const shape = (flags: boolean[]) =>
+    splitDerived(pts(...flags)).map(
+      (r) => (r.derived !== undefined ? 'd' : '-') + (r.actual !== undefined ? 'a' : '-')
+    );
+  /** The readings (by t) whose segment to the next reading a series draws without a break. */
+  const drawn = (flags: boolean[]) => {
+    const rows = splitDerived(pts(...flags));
+    const out = { dashed: [] as number[], solid: [] as number[] };
+    for (let i = 0; i < flags.length - 1; i++) {
+      const span = rows.filter((r) => r.t >= i * 10 && r.t <= (i + 1) * 10);
+      if (span.every((r) => r.derived !== undefined)) out.dashed.push(i * 10);
+      if (span.every((r) => r.actual !== undefined)) out.solid.push(i * 10);
+    }
+    return out;
+  };
+
+  it('H,S,H: only the middle segment is dashed, the solid line does not cover it', () => {
+    expect(drawn([false, true, false])).toEqual({ dashed: [10], solid: [0] });
+    expect(shape([false, true, false])).toEqual(['-a', '-a', 'da', 'd-', 'da']);
+    // the solid line is cut between the statement's reading and the hand reading after it
+  });
+  it('S,H,S: two dashed pieces around a solid middle', () => {
+    expect(drawn([true, false, true, true])).toEqual({ dashed: [0, 20], solid: [10] });
+  });
+  it('H,H,S: dashed from the statement reading on (to today when it is the last)', () => {
+    expect(drawn([false, false, true, true])).toEqual({ dashed: [20], solid: [0, 10] });
+    expect(drawn([false, false, true])).toEqual({ dashed: [], solid: [0, 10] });
+  });
+  it('S,S,H: dashed up to the hand reading, solid from it on', () => {
+    expect(drawn([true, true, false, false])).toEqual({ dashed: [0, 10], solid: [20] });
+  });
+  it('all hand-held has no dashed values, all statement-held no solid segment', () => {
+    expect(splitDerived(pts(false, false, false)).every((r) => r.derived === undefined)).toBe(true);
+    expect(drawn([true, true, true])).toEqual({ dashed: [0, 10], solid: [] });
+  });
+  it('keeps every reading value and drops the flag', () => {
+    const [row] = splitDerived(pts(true));
+    expect(row).toEqual({ t: 0, value: 1, derived: 1, actual: undefined });
+  });
+  it('hasDashedSegment is true only where a dashed stroke is drawn', () => {
+    expect(hasDashedSegment(splitDerived(pts(false, true, false)))).toBe(true);
+    expect(hasDashedSegment(splitDerived(pts(false, false, true)))).toBe(false);
+    expect(hasDashedSegment(splitDerived(pts(false, false)))).toBe(false);
   });
 });

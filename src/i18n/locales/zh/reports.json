@@ -577,6 +577,14 @@
       "perMonth": "⌀ {{amount}} / 月",
       "savingsRate": "储蓄率 {{rate}}"
     },
+    "running": {
+      "income": "目前收入",
+      "expenses": "目前支出",
+      "savings": "目前储蓄",
+      "elapsed_other": "共{{days}}天，已过{{count}}天",
+      "note": "本期尚未结束，数据将随下一份对账单补全。",
+      "lastFullMonth": "最近一个完整月"
+    },
     "chart": {
       "title": "按月的收入和支出",
       "sub": "所选时期已高亮显示。将鼠标悬停在柱子上可查看当月结余。",

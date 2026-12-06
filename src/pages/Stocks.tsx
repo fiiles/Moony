@@ -1,16 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { invalidateAfterPriceRefresh } from '@/lib/price-refresh';
-import { useLocation } from 'wouter';
+import { useLocation, useSearch } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { History, Plus, RefreshCw, TrendingUp, Upload } from 'lucide-react';
+import { History, Plus, RefreshCw, Upload } from 'lucide-react';
 import type { InvestmentTransaction, StockImportBatch, StockPositions } from '@shared/schema';
 import { exportApi, investmentsApi, priceApi } from '@/lib/tauri-api';
 import { useCurrency } from '@/lib/currency';
 import { useFormat } from '@/lib/use-format';
 import { useStockTagsByInvestment } from '@/hooks/use-stock-tags';
 import { useTransactionFx } from '@/hooks/use-fx';
+import { readChecklistQuery } from '@/utils/getting-started';
 import type { HoldingData } from '@/utils/stocks';
 import { amountOf, toStockRow, topPerformer, totalOf } from '@/utils/positions';
 import type { EventCluster } from '@/utils/chart-scale';
@@ -22,7 +23,8 @@ import {
 } from '@/utils/trade-events';
 import { PageHead } from '@/components/shell/PageHead';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/common/EmptyState';
+import { PreviewEmptyState } from '@/components/common/PreviewEmptyState';
+import { StocksEmptyPreview } from '@/components/stocks/StocksEmptyPreview';
 import { McpTip } from '@/components/common/McpTip';
 import { ExportButton } from '@/components/common/ExportButton';
 import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
@@ -51,7 +53,12 @@ export default function Stocks() {
   const queryClient = useQueryClient();
   const { currencyCode, fxRevision } = useCurrency();
   const fmt = useFormat();
-  const [addOpen, setAddOpen] = useState(false);
+  // A checklist link (`?add=investment`) opens the add dialog once; the query is dropped
+  const search = useSearch();
+  const [addOpen, setAddOpen] = useState(() => readChecklistQuery(search).add === 'investment');
+  useEffect(() => {
+    if (new URLSearchParams(search).has('add')) setLocation('/stocks', { replace: true });
+  }, [search, setLocation]);
   const [importOpen, setImportOpen] = useState(false);
   const [importsOpen, setImportsOpen] = useState(false);
   const [pendingBatch, setPendingBatch] = useState<StockImportBatch | null>(null);
@@ -275,25 +282,23 @@ export default function Stocks() {
           <StatSkeleton />
         </Stats>
       ) : isEmpty ? (
-        <EmptyState
-          icon={<TrendingUp />}
-          title={t('empty.title')}
-          description={t('empty.description')}
-          action={
-            <div className="flex flex-col items-center gap-4">
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button onClick={() => setAddOpen(true)}>
-                  <Plus />
-                  {t('addInvestment')}
-                </Button>
-                <Button variant="outline" onClick={() => setImportOpen(true)}>
-                  <Upload />
-                  {t('importCSV')}
-                </Button>
-              </div>
-              <McpTip domain="stocks" />
-            </div>
+        <PreviewEmptyState
+          preview={<StocksEmptyPreview />}
+          title={t('emptyPreview.title')}
+          description={t('emptyPreview.description')}
+          actions={
+            <>
+              <Button onClick={() => setAddOpen(true)}>
+                <Plus />
+                {t('addInvestment')}
+              </Button>
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <Upload />
+                {t('emptyPreview.importBroker')}
+              </Button>
+            </>
           }
+          footer={<McpTip domain="stocks" />}
         />
       ) : (
         <>

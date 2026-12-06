@@ -883,5 +883,10 @@
     "appliedLine_one": "{{ratio}} split on {{date}} · {{count}} transaction recalculated",
     "appliedLine_other": "{{ratio}} split on {{date}} · {{count}} transactions recalculated",
     "hint": "A {{ratio}} split took effect on {{date}}; enter quantity and price in today's units."
+  },
+  "emptyPreview": {
+    "title": "Your stocks and ETFs will be here",
+    "description": "For each position you will see today's value, the gain since purchase and the dividends. Prices update by themselves. Above is a sample of how it looks.",
+    "importBroker": "Import from broker"
   }
 }

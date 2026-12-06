@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'wouter';
 import { open as openFileDialog } from '@tauri-apps/plugin-dialog';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -19,9 +20,20 @@ import { useCategories } from '@/hooks/use-categories';
 import { useLanguage } from '@/i18n/I18nProvider';
 import { bankAccountsApi } from '@/lib/tauri-api';
 import { translateApiError } from '@/lib/translate-api-error';
+import { cashflowMonthPath } from '@/utils/cashflow-link';
 import type { CsvCategoryOverride, CsvImportResult, CsvPreviewResult } from '@shared/schema';
 import { FileSelectStep } from './csv-import/FileSelectStep';
 import { ImportResultStep } from './csv-import/ImportResultStep';
+import { importEnding } from './csv-import/import-ending';
+import { useStatementBalanceChoice } from './csv-import/use-statement-balance-choice';
+import { ColumnSummary } from './csv-import/ColumnSummary';
+import {
+  columnStepView,
+  guessColumns,
+  guessRows,
+  type ColumnGuess,
+  type ColumnStepView,
+} from './csv-import/column-guess';
 import { MappingStep } from './csv-import/MappingStep';
 import { PreviewStep } from './csv-import/PreviewStep';
 import { SourceCategoryPanel } from './csv-import/SourceCategoryPanel';
@@ -62,8 +74,8 @@ interface StatementImportDialogProps {
   /**
    * Show what was imported (the page sets its filter to `result.dateRange`).
    * Called as soon as an import finishes, so the list behind the dialog is
-   * already right even if it is simply closed, and again by "Show imported
-   * transactions". Not called when the import went to another account (D9).
+   * already right even if it is simply closed. Not called when the import went
+   * to another account (D9).
    */
   onImported?: (result: CsvImportResult) => void;
   /** Filter the page to uncategorized transactions ("Review N uncategorized"). */
@@ -121,10 +133,12 @@ export function StatementImportDialog({
   const [result, setResult] = useState<CsvImportResult | null>(null);
   // The account `result` was written to, fixed when the write started.
   const [importedAccountId, setImportedAccountId] = useState<string | null>(null);
-  const { account: importedAccount } = useBankAccount(importedAccountId ?? undefined);
   const [previewPage, setPreviewPage] = useState(0);
   const [dateConfirmed, setDateConfirmed] = useState(false);
   const [manualCount, setManualCount] = useState(0);
+  // The columns step of an unknown CSV: the short summary of the content guess, or today's form.
+  const [columnView, setColumnView] = useState<ColumnStepView>('form');
+  const [guess, setGuess] = useState<ColumnGuess | null>(null);
   // Bumped per file read; a response that is no longer the latest is dropped.
   const inspectRequest = useRef(0);
 
@@ -169,9 +183,13 @@ export function StatementImportDialog({
       setInspection(null);
       setStep('preview');
     },
-    onCsvFile: (path) => void inspectFile(path, { presetId: explicitPresetId }),
+    onCsvFile: (path) => void inspectFile(path, { presetId: explicitPresetId }, { guess: true }),
   });
   const { kind, targetAccountId } = session;
+  const [, setLocation] = useLocation();
+  // The two balance checkboxes of the last step; written when it is left.
+  const balance = useStatementBalanceChoice({ result, accountId: importedAccountId ?? undefined });
+  const ending = result ? importEnding(result) : null;
   const { account } = useBankAccount(targetAccountId || undefined);
 
   const importMutation = useCsvImportMutation(targetAccountId);
@@ -183,7 +201,9 @@ export function StatementImportDialog({
    */
   const inspectFile = async (
     path: string,
-    options: { presetId?: string; headerRow?: number; skipRows?: number; encoding?: string } = {}
+    options: { presetId?: string; headerRow?: number; skipRows?: number; encoding?: string } = {},
+    // Only the first read of a file guesses from its content; re-reads from the form keep the form.
+    { guess: guessFromContent = false }: { guess?: boolean } = {}
   ) => {
     const requestId = ++inspectRequest.current;
     setIsInspecting(true);
@@ -201,10 +221,34 @@ export function StatementImportDialog({
 
       setFilePath(path);
       setInspection(parsed);
-      const detectedMapping = mappingFromInspection(parsed);
+      let detectedMapping = mappingFromInspection(parsed);
+      let nextGuess: ColumnGuess | null = null;
+      let dateKnown = !parsed.dateFormatAmbiguous;
+      // A preset the person picked (or the account's bank) keeps its form even if it did not fit
+      if (guessFromContent && options.presetId === undefined && !parsed.detectedPresetId) {
+        try {
+          const inferred = await bankAccountsApi.inferCsvColumns(path, {
+            delimiter: parsed.delimiter,
+            headerRow: parsed.headerRow,
+            encoding: parsed.encoding,
+            country,
+          });
+          if (requestId !== inspectRequest.current) return;
+          nextGuess = guessColumns(parsed, inferred);
+          detectedMapping = nextGuess.mapping;
+          dateKnown = nextGuess.fromContent.includes('date') || !parsed.dateFormatAmbiguous;
+          setColumnView(columnStepView(nextGuess, parsed, inferred));
+        } catch {
+          // No guess from the content: today's header mapping and the full form.
+          if (requestId !== inspectRequest.current) return;
+          nextGuess = null;
+        }
+      }
+      if (nextGuess === null) setColumnView('form');
+      setGuess(nextGuess);
       setMapping(detectedMapping);
       setPreviewPage(0);
-      setDateConfirmed(!parsed.dateFormatAmbiguous);
+      setDateConfirmed(dateKnown);
       setSkipRows(options.skipRows ?? 0);
       setImportAnywayLines([]);
       setOverrides([]);
@@ -373,6 +417,8 @@ export function StatementImportDialog({
     setResult(null);
     setImportedAccountId(null);
     setManualCount(0);
+    setColumnView('form');
+    setGuess(null);
   };
 
   const handleBack = () => {
@@ -436,22 +482,30 @@ export function StatementImportDialog({
     }
   };
 
-  const handleClose = () => {
+  /**
+   * Every way out of the dialog (the footer, the X, Escape, "Open {account}") comes through here.
+   * On the last step the chosen balances are written first; a failed write keeps the step open.
+   */
+  const leave = async (next?: () => void) => {
     // A write is in flight: closing now would hide the outcome.
-    if (isImporting) return;
+    if (isImporting || balance.isCommitting) return;
+    if (step === 'done' && !(await balance.commit())) return;
     reset();
     onOpenChange(false);
+    next?.();
   };
 
-  const handleShowImported = () => {
-    if (result) onImported?.(result);
-    handleClose();
+  const handleClose = () => void leave();
+
+  const handleReviewUncategorized = () => void leave(() => onReviewUncategorized?.());
+
+  const handleCashflow = () => {
+    const day = ending?.cashflowDay;
+    if (day != null) void leave(() => setLocation(cashflowMonthPath(day)));
   };
 
-  const handleReviewUncategorized = () => {
-    onReviewUncategorized?.();
-    handleClose();
-  };
+  // The page's callbacks act on the page's account, not on another one the import went to.
+  const otherAccount = importedAccountId !== null && importedAccountId !== accountId;
 
   const canPreview = config != null && !isInspecting;
   const canImport =
@@ -499,7 +553,17 @@ export function StatementImportDialog({
             />
           )}
 
-          {step === 'mapping' && inspection && (
+          {step === 'mapping' && inspection && columnView === 'summary' && guess && (
+            <ColumnSummary
+              rows={guessRows(guess)}
+              previewRows={csvPreview.preview?.rows ?? []}
+              previewLoading={csvPreview.isLoadingFirst}
+              accountCurrency={account?.currency}
+              locale={getLocale()}
+            />
+          )}
+
+          {step === 'mapping' && inspection && !(columnView === 'summary' && guess) && (
             <MappingStep
               key={inspectRevision}
               filePath={filePath}
@@ -579,14 +643,12 @@ export function StatementImportDialog({
               accountId={accountId}
               importedAccountId={importedAccountId}
               result={result}
-              account={importedAccount}
+              account={balance.account}
               locale={getLocale()}
-              fileName={fileNameFromPath(filePath)}
               manualCount={manualCount}
-              onShowImported={onImported ? handleShowImported : undefined}
-              onReviewUncategorized={onReviewUncategorized ? handleReviewUncategorized : undefined}
+              balance={balance}
               onAutoCategorize={onAutoCategorize}
-              onClose={handleClose}
+              onLeave={(next) => void leave(next)}
             />
           )}
         </div>
@@ -597,7 +659,24 @@ export function StatementImportDialog({
               {tc('buttons.cancel')}
             </Button>
           )}
-          {step === 'mapping' && (
+          {step === 'mapping' && columnView === 'summary' && guess && (
+            <>
+              <Button variant="ghost" className="mr-auto" onClick={() => setColumnView('form')}>
+                {t('csvImport.editColumns')}
+              </Button>
+              <Button variant="ghost" onClick={handleBack} disabled={isInspecting}>
+                {tc('buttons.back')}
+              </Button>
+              <Button
+                onClick={() => setStep('preview')}
+                disabled={!canPreview}
+                loading={isInspecting}
+              >
+                {t('csvImport.guess.looksRight')}
+              </Button>
+            </>
+          )}
+          {step === 'mapping' && !(columnView === 'summary' && guess) && (
             <>
               <Button variant="ghost" onClick={handleBack} disabled={isInspecting}>
                 {tc('buttons.back')}
@@ -627,7 +706,32 @@ export function StatementImportDialog({
               </Button>
             </>
           )}
-          {step === 'done' && <Button onClick={handleClose}>{tc('buttons.close')}</Button>}
+          {step === 'done' && (
+            <>
+              {ending && ending.uncategorized > 0 && onReviewUncategorized && !otherAccount && (
+                <Button
+                  variant="ghost"
+                  className="mr-auto"
+                  onClick={handleReviewUncategorized}
+                  disabled={balance.isCommitting}
+                >
+                  {t('csvImport.ending.review', { count: ending.uncategorized })}
+                </Button>
+              )}
+              <Button
+                variant={ending?.cashflowDay != null ? 'ghost' : 'default'}
+                onClick={handleClose}
+                loading={balance.isCommitting}
+              >
+                {tc('buttons.close')}
+              </Button>
+              {ending?.cashflowDay != null && (
+                <Button onClick={handleCashflow} loading={balance.isCommitting}>
+                  {t('csvImport.ending.cashflow')}
+                </Button>
+              )}
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -389,7 +389,7 @@ button.m-sec__a { padding: 0; border: 0; background: none; font: inherit; font-s
 
 /* ===== Rozložení majetku: ring and legend (prototype frame 02) =====
    In a `.m-card`: the 110 px ring on the left, 22 px thick, in `s1`–`s4` with the folded bucket in
-   `s-other` (at most four classes and "Ostatní", as the desktop ring); its label in the middle
+   `s-other` (at most four classes and the folded slice named by its classes, as the desktop ring); its label in the middle
    (11 / 600 `ink-3`). The legend on the right: swatch 10, name 12 / 600, share in tabular figures —
    the share is always written, never colour alone. */
 .m-alloc { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: center; }

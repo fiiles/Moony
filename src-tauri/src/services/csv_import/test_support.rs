@@ -24,7 +24,16 @@ pub fn setup_import_db() -> Connection {
         CREATE TABLE bank_accounts (
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
+            account_type TEXT NOT NULL DEFAULT 'checking',
+            iban TEXT, bban TEXT,
             currency TEXT NOT NULL DEFAULT 'CZK',
+            balance TEXT NOT NULL DEFAULT '0', balance_as_of INTEGER,
+            institution_id TEXT, external_account_id TEXT,
+            data_source TEXT NOT NULL DEFAULT 'manual',
+            last_synced_at INTEGER, interest_rate TEXT,
+            has_zone_designation INTEGER NOT NULL DEFAULT 0,
+            termination_date INTEGER, interest_rate_valid_until INTEGER,
+            exclude_from_balance INTEGER NOT NULL DEFAULT 0,
             created_at INTEGER NOT NULL DEFAULT 0,
             updated_at INTEGER NOT NULL DEFAULT 0
         );
@@ -72,6 +81,18 @@ pub fn setup_import_db() -> Connection {
             categorization_source TEXT,
             flow_kind TEXT,
             UNIQUE(bank_account_id, transaction_id)
+        );
+
+        CREATE TABLE bank_balance_records (
+            id TEXT PRIMARY KEY,
+            bank_account_id TEXT NOT NULL REFERENCES bank_accounts(id) ON DELETE CASCADE,
+            amount TEXT NOT NULL,
+            currency TEXT NOT NULL,
+            as_of INTEGER NOT NULL,
+            source TEXT NOT NULL DEFAULT 'manual',
+            source_batch_id TEXT REFERENCES csv_import_batches(id) ON DELETE SET NULL,
+            recorded_at INTEGER NOT NULL DEFAULT (unixepoch()),
+            UNIQUE (bank_account_id, as_of)
         );
 
         INSERT INTO bank_accounts (id, name, currency) VALUES ('acc-1', 'Main', 'CZK');

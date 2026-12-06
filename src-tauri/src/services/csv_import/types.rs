@@ -331,6 +331,17 @@ pub struct CsvImportResult {
     /// when that pack is not enabled yet.
     #[serde(rename = "suggestedRulePack")]
     pub suggested_rule_pack: Option<String>,
+    /// Days of the statement whose written rows carry their balance (a CSV balance column);
+    /// 0 = "Dokreslit i zůstatek za celé období výpisu" is not offered (ADR 0038).
+    #[serde(rename = "rowBalanceDays")]
+    pub row_balance_days: usize,
+}
+
+/// What undoing an import removed (`undo_import_batch`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportBatchUndo {
+    pub transactions: usize,
+    pub records: Option<crate::services::statement_balances::RemovedStatementRecords>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]

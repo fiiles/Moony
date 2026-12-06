@@ -25,7 +25,7 @@
       "title": "Nessun risultato",
       "description": "Prova un altro nome o ticker."
     },
-    "changeToday": "Variazione di oggi",
+    "changeToday": "Variazione giornaliera",
     "range": "Intervallo 52 sett.",
     "target": "Obiettivo",
     "setTarget": "Imposta obiettivo",
@@ -77,6 +77,7 @@
     "notHeld": "non nel tuo portafoglio",
     "price": "Prezzo",
     "today": "{{change}} oggi · chiusura {{close}}",
+    "on": "{{change}} il {{day}} · chiusura {{close}}",
     "target": "Prezzo obiettivo",
     "toTarget": "ancora {{pct}}",
     "targetReached": "obiettivo raggiunto",
@@ -103,6 +104,7 @@
     "kv": {
       "previousClose": "Chiusura precedente",
       "changeToday": "Variazione di oggi",
+      "changeOn": "Variazione del {{day}}",
       "low": "Min. 52 sett.",
       "high": "Max. 52 sett.",
       "marketCap": "Capitalizzazione",
@@ -197,7 +199,8 @@
     "toTarget": "{{pct}} all'obiettivo",
     "noTargets": "ancora nessun prezzo obiettivo",
     "topToday": "Di più oggi",
+    "topOn": "Di più il {{day}}",
     "worstNote": "meno {{name}} {{change}}",
-    "noChanges": "nessuna variazione oggi"
+    "noChanges": "nessuna variazione giornaliera"
   }
 }

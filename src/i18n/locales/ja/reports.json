@@ -577,6 +577,14 @@
       "perMonth": "月平均 {{amount}}",
       "savingsRate": "貯蓄率 {{rate}}"
     },
+    "running": {
+      "income": "ここまでの収入",
+      "expenses": "ここまでの支出",
+      "savings": "ここまでの貯蓄",
+      "elapsed_other": "{{days}}日中{{count}}日目",
+      "note": "この期間はまだ終わっていません。次の明細で数値が補完されます。",
+      "lastFullMonth": "直近の完全な月"
+    },
     "chart": {
       "title": "月別の収入と支出",
       "sub": "選択した期間が強調表示されます。棒にカーソルを合わせると、その月の収支が表示されます。",

@@ -2,15 +2,22 @@
    small helpers (modal, toast, segmented control, number formatting). Not production code. */
 (function () {
   var IA = {
-    overview: { id: "overview", label: "Přehled", icon: "layout-dashboard" },
+    top: [
+      { id: "overview", label: "Přehled", icon: "layout-dashboard" },
+      { id: "projection", label: "Projekce", icon: "chart-line" }
+    ],
     groups: [
       { id: "money", label: "Peníze", items: [
         { id: "bankAccounts", label: "Bankovní účty", icon: "landmark", count: 3 },
-        { id: "budgets", label: "Rozpočty", icon: "piggy-bank" },
         { id: "cashflow", label: "Cashflow", icon: "chart-column" },
+        { id: "spendingPlans", label: "Výdajové plány", icon: "clipboard-list" },
         { id: "cashflowPlanning", label: "Plánování cashflow", icon: "repeat" } ] },
-      { id: "investments", label: "Investice", items: [
-        { id: "stocks", label: "Akcie", icon: "trending-up" },
+      { id: "stocksEtfs", label: "Akcie a ETF", items: [
+        { id: "stocks", label: "Portfolio", icon: "trending-up" },
+        { id: "stocksAnalysis", label: "Analýza", icon: "tag" },
+        { id: "stockTransactions", label: "Transakce", icon: "receipt" },
+        { id: "stockMonitor", label: "Sledované", icon: "chart-candlestick" } ] },
+      { id: "otherInvestments", label: "Další investice", items: [
         { id: "crypto", label: "Krypto", icon: "bitcoin" },
         { id: "bonds", label: "Dluhopisy", icon: "file-text" },
         { id: "realEstate", label: "Nemovitosti", icon: "house" },
@@ -18,10 +25,7 @@
       { id: "liabilities", label: "Závazky a pojištění", items: [
         { id: "loans", label: "Úvěry", icon: "credit-card" },
         { id: "insurance", label: "Pojištění", icon: "shield" } ] },
-      { id: "tools", label: "Nástroje", collapsed: true, items: [
-        { id: "projection", label: "Projekce", icon: "chart-line" },
-        { id: "stocksAnalysis", label: "Analýza akcií", icon: "tag" },
-        { id: "stockMonitor", label: "Sledování akcií", icon: "chart-candlestick" },
+      { id: "calculators", label: "Kalkulačky", collapsed: true, items: [
         { id: "annuityCalculator", label: "Anuitní kalkulačka", icon: "calculator" },
         { id: "estateCalculator", label: "Investice do nemovitosti", icon: "building" } ] }
     ],
@@ -39,7 +43,7 @@
   window.renderShell = function (opts) {
     var active = opts.active;
     var html = '<div class="brand"><i class="moon"></i><div><b>moony</b><small>Osobní finance</small></div></div>' +
-      '<div class="sidebar__scroll"><div class="nav-group"><div class="nav">' + item(IA.overview, active) + "</div></div>";
+      '<div class="sidebar__scroll"><div class="nav-group"><div class="nav">' + IA.top.map(function (i) { return item(i, active); }).join("") + "</div></div>";
     IA.groups.forEach(function (g) {
       var isActiveInside = g.items.some(function (i) { return i.id === active; });
       var collapsed = g.collapsed && !isActiveInside;

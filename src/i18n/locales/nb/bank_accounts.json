@@ -282,13 +282,9 @@
     "next": {
       "title": "Neste trinn",
       "show": "Vis importerte transaksjoner",
-      "review": "Gå gjennom {{count}} ukategoriserte",
-      "reviewHint": "Transaksjoner reglene ikke har kunnet kategorisere ennå.",
       "rulePack": "Slå på regelpakken for {{country}}",
       "rulePackHint": "Gjenkjenner lokale forhandlere og kategoriserer transaksjonene dine automatisk.",
       "rulePackEnabled": "Regelpakken for {{country}} er slått på",
-      "setBalance": "Sett kontosaldoen til {{balance}}",
-      "setBalanceHint": "Import endrer aldri kontosaldoen; dette bruker sluttsaldoen fra kontoutskriften.",
       "done": "Ferdig"
     },
     "steps": {
@@ -350,29 +346,87 @@
       "title": "Kontoutskriften er importert",
       "summary_one": "{{count}} transaksjon fra {{from}} til {{to}}.",
       "summary_other": "{{count}} transaksjoner fra {{from}} til {{to}}.",
-      "nothing": "Ingenting ble importert.",
+      "nothing": "Ingenting ble importert",
       "statementBalance": "Saldo ifølge kontoutskriften per {{date}}: <b>{{balance}}</b>.",
-      "imported": "Importert",
-      "duplicates": "Duplikater",
-      "errors": "Feil",
       "categorization": "{{rules}} kategorisert av reglene, {{manual}} av deg i forhåndsvisningen, {{open}} fortsatt uten kategori.",
-      "learnedNote": "De nye manuelle valgene dine ble til lærte regler.",
-      "whatNext": "Hva nå"
+      "learnedNote": "De nye manuelle valgene dine ble til lærte regler."
     },
     "nextRows": {
       "showHint": "{{count}} rader merket med gruppen «{{file}}»",
-      "showAction": "Vis",
-      "reviewAction": "Kategoriser",
-      "rulePackAction": "Slå på",
-      "setBalanceHint": "Fra den siste raden i kontoutskriften · i dag {{current}}",
-      "setBalanceAction": "Sett"
+      "rulePackAction": "Slå på"
     },
     "columnNone": "— ikke brukt —",
     "pendingPromoted": "Ventende transaksjon blir bokført",
     "editColumns": "Rediger kolonner",
     "encoding": "Tegnkoding",
     "encodingAuto": "Gjenkjenn automatisk ({{encoding}})",
-    "encodingHint": "Endre den hvis aksenter eller ikke-latinske tegn ser feil ut i forhåndsvisningen."
+    "encodingHint": "Endre den hvis aksenter eller ikke-latinske tegn ser feil ut i forhåndsvisningen.",
+    "guess": {
+      "title": "Vi gjenkjente kolonnene",
+      "lead": "Moony kjenner ikke denne banken, men ut fra overskriftene og innholdet i filen ser det slik ut. Sjekk de første radene under.",
+      "fields": {
+        "date": "Dato",
+        "amount": "Beløp",
+        "debit": "Utgifter",
+        "credit": "Inntekter",
+        "counterparty": "Motpart",
+        "counterpartyIban": "Motpartens konto",
+        "description": "Melding",
+        "balance": "Saldo",
+        "currency": "Valuta",
+        "transactionId": "Transaksjons-ID"
+      },
+      "column": "«{{column}}»",
+      "rows": "De første radene",
+      "looksRight": "Ser bra ut"
+    },
+    "where": {
+      "summary": "Hvor finner jeg filen?",
+      "whereLabel": "Hvor",
+      "whereText": "Åpne betalingshistorikken for kontoen din i nettbanken",
+      "lookLabel": "Hva du skal lete etter",
+      "lookText": "En knapp som heter «Eksporter», «Last ned» eller «Kontoutskrift»",
+      "formatLabel": "Format",
+      "formatText": "CSV, ellers CAMT.053, MT940, OFX eller QIF",
+      "periodLabel": "Periode",
+      "periodText": "Så lang som mulig, et helt år er fint",
+      "tipLabel": "Tips",
+      "tipText": "Bankapper på mobil har ofte ikke eksport; prøv bankens nettside"
+    },
+    "ending": {
+      "imported_one": "{{count}} transaksjon importert",
+      "imported_other": "{{count}} transaksjoner importert",
+      "period": "Periode {{from}} – {{to}}",
+      "categorized_one": "{{count}} kategorisert",
+      "categorized_other": "{{count}} kategorisert",
+      "promoted_one": "{{count}} ventende betaling bokført",
+      "promoted_other": "{{count}} ventende betalinger bokført",
+      "clean": "ingen duplikater eller feil",
+      "duplicates_one": "{{count}} duplikat hoppet over",
+      "duplicates_other": "{{count}} duplikater hoppet over",
+      "errors_one": "{{count}} feil",
+      "errors_other": "{{count}} feil",
+      "cashflow": "Se hvor pengene gikk",
+      "review_one": "Kategoriser {{count}} ukategorisert",
+      "review_other": "Kategoriser {{count}} ukategoriserte"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Saldo registrert for {{count}} dag.",
+        "written_other": "Saldo registrert for {{count}} dager.",
+        "closingKept": "Saldoen fra kontoutskriften ble ikke registrert: saldoen du la inn selv for den dagen ble beholdt.",
+        "leftOut_one": "{{count}} dag utelatt (saldo lagt inn for hånd eller ufullstendig dag).",
+        "leftOut_other": "{{count}} dager utelatt (saldo lagt inn for hånd eller ufullstendig dag)."
+      },
+      "title": "Kontosaldo",
+      "closing": "Registrer saldoen fra kontoutskriften: {{balance}} per {{date}}",
+      "closingCurrent": "Den blir kontoens gjeldende saldo.",
+      "closingHistory": "Den legges i kontoens historikk. Gjeldende saldo på {{balance}} per {{date}} beholdes.",
+      "closingKeptHint": "For {{date}} har du lagt inn saldoen for hånd; den blir stående.",
+      "closingReplacesUndated": "Erstatter saldoen på {{balance}}, som ikke har noen dato.",
+      "history": "Tegn også saldoen for hele kontoutskriftens periode ({{from}} – {{to}})",
+      "historyHint": "Kontoutskriften oppgir saldoen etter hver betaling: Moony registrerer den for hver dag med betalinger. Ingenting estimeres, og saldoer du har lagt inn selv, går alltid foran."
+    }
   },
   "statementImport": {
     "button": "Importer kontoutskrift",
@@ -651,7 +705,6 @@
     "foreignConverted": "Bevegelser i {{currencies}} omregnes til {{currency}} med kursen for sin dag i summene og diagrammet.",
     "foreignMissing": "Bevegelser i {{currencies}} er utelatt fra summene og diagrammet: ingen valutakurs for deres dag.",
     "promotions": "{{count}} ventende poster blir bokført",
-    "promoted": "Bokførte oppdateringer",
     "oneTimeChoices": "Valgene i forhåndsvisningen gjelder bare disse radene.",
     "amountMode": "Beløpsoppsett",
     "signedAmount": "Ett beløp med fortegn",
@@ -660,10 +713,6 @@
     "provenanceMappingHelp": "Etter importen tilbyr vi kontoutskriftens sluttsaldo som kontoens nye saldo. En banktransaksjons-ID identifiserer duplikater pålitelig. Valuta sier hvilken valuta beløpene er i; uten den gjelder kontoens valuta. Motpartens konto, bankkode og land er valgfrie; en manglende bankkode blir aldri gjettet.",
     "confirmDateFormat": "Bekreft valgt datoformat",
     "balanceBlocked": "Saldoen i kontoutskriften er i en annen valuta og kan ikke brukes.",
-    "statementAsOf": "Saldo ifølge kontoutskriften per {{date}}",
-    "confirmBalance": "Sett datert saldo",
-    "balanceConfirmDescription": "Sette {{amount}} per {{date}}? Gjeldende saldodato: {{currentDate}}. En ukjent gjeldende dato krever din eksplisitte bekreftelse. Saldoen er adskilt fra importerte transaksjoner.",
-    "balanceOlderDescription": "Registrere {{amount}} per {{date}} i saldohistorikken? Den er eldre enn gjeldende saldo ({{currentDate}}), som forblir uendret.",
     "detail": {
       "bookingDate": "Bokføringsdato",
       "valueDate": "Valørdato",
@@ -682,7 +731,6 @@
     "booked": "Bokført",
     "retry": "Prøv igjen",
     "specificLearningScope": "Denne kontoen · {{direction}} · {{identity}}. Pålitelige kontoer treffer på tvers av mottakernavn; ellers bare denne mottakeren.",
-    "resultCategorized": "{{count}} nylig importerte transaksjoner har en kategori; {{open}} er fortsatt ukategorisert.",
     "flowLoading": "Finansiell betydning lastes…",
     "flowUnavailable": "Finansiell betydning er utilgjengelig.",
     "flowUnresolved": "Finansiell betydning er ikke avklart.",
@@ -706,7 +754,9 @@
     "countryColumn": "Motpartens land",
     "countryHint": "Landet til motpartens konto, f.eks. CZ. Hjelper med å lese innenlandske kontonumre riktig.",
     "deleteBatchPromoted_one": "{{count}} ventende post fra en tidligere import som denne importen bokførte, forblir bokført med denne importens data.",
-    "deleteBatchPromoted_other": "{{count}} ventende poster fra tidligere importer som denne importen bokførte, forblir bokført med denne importens data."
+    "deleteBatchPromoted_other": "{{count}} ventende poster fra tidligere importer som denne importen bokførte, forblir bokført med denne importens data.",
+    "deleteBatchBalances_one": "Saldoen som ble registrert fra denne kontoutskriften, fjernes også ({{count}} dag).",
+    "deleteBatchBalances_other": "Saldoene som ble registrert fra denne kontoutskriften, fjernes også ({{count}} dager)."
   },
   "recordDialog": {
     "title": "Registrer saldo",
@@ -763,7 +813,8 @@
     "since": "siden {{date}}",
     "firstRecord": "første registrering",
     "record": "Saldoregistrering",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "Saldo fra kontoutskriften"
   },
   "balanceStats": {
     "changeThisYear": "Endring i år",
@@ -779,5 +830,19 @@
     "effectiveZoned": "{{rate}} effektiv · trinnvis rente",
     "simpleRate": "{{rate}} p.a.",
     "noInterest": "ingen rente"
+  },
+  "importPicker": {
+    "title": "Hvilken konto er utskriften fra?",
+    "description": "Velg kontoen utskriften tilhører. Moony åpner importen for den."
+  },
+  "emptyPreview": {
+    "title": "Her kommer kontoene dine",
+    "description": "For hver konto ser du saldoen, endringen de siste 30 dagene og den siste bevegelsen. Over ser du et eksempel på hvordan det ser ut.",
+    "addAndImport": "Legg til en konto og importer et kontoutdrag",
+    "sample": {
+      "current": "Brukskonto",
+      "savings": "Sparekonto",
+      "travel": "Reisekonto"
+    }
   }
 }

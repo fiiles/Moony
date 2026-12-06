@@ -616,7 +616,12 @@ lastBalance: string | null;
  * Rule-pack id (lowercase ISO country) the counterparty IBANs point to
  * when that pack is not enabled yet.
  */
-suggestedRulePack: string | null }
+suggestedRulePack: string | null; 
+/**
+ * Days of the statement whose written rows carry their balance (a CSV balance column);
+ * 0 = "Dokreslit i zůstatek za celé období výpisu" is not offered (ADR 0038).
+ */
+rowBalanceDays: number }
 
 /**
  * One bank's CSV format (wire type — TS `CsvPreset`). `schemaVersion: 1`.
@@ -1366,6 +1371,13 @@ marketPriceDate: number | null; monthlyRent: string | null; monthlyRentCurrency:
 export type InsertScopedLearning = { bankAccountId: string; isCredit: boolean; payee: string | null; counterpartyIban: string | null; counterpartyBankCode: string | null; counterpartyCountry: string | null; categoryId: string }
 
 export type InsertSpendingPlan = { name: string; year: number; amount: string; currency: string; icon: string; color: string; note: string | null }
+
+/**
+ * Input of `record_statement_balances` (spec 2026-12-06 C4, ADR 0038): what the last step of an
+ * import writes. `closing` is the first checkbox, `history` the second; the history needs the
+ * closing balance, so the account's current balance only ever changes through the first one.
+ */
+export type InsertStatementBalances = { batchId: string; closing?: StatementClosingBalance | null; history?: boolean }
 
 /**
  * A dividend to enter by hand, or the new values of one (the position comes from the command).
@@ -2634,6 +2646,48 @@ yearsWithPlans: number[] }
 export type StatementBalance = { amount: string; currency: string; asOf: number; line: number; batchId: string }
 
 /**
+ * What `record_statement_balances` wrote.
+ */
+export type StatementBalancesOutcome = { 
+/**
+ * The account with its balance mirrored from the newest record.
+ */
+account: BankAccount; 
+/**
+ * Records written or replaced (earlier statements' ones); a day a statement already holds
+ * with the same balance is left alone and not counted.
+ */
+written: number; 
+/**
+ * Days a hand-entered record kept (the closing day included).
+ */
+keptManual: number; 
+/**
+ * The closing balance itself was not written: a hand-entered record holds its day.
+ */
+closingKept: boolean; 
+/**
+ * History days left out as not proven: the next stored line does not chain to the day's
+ * last balance (a line of that stretch was skipped, errored or filtered out), no stored line
+ * follows the day, or the file's days are out of order (every day but the closing's own).
+ */
+skippedUnproven: number; 
+/**
+ * The earliest day written; `None` when nothing was.
+ */
+firstDay: number | null }
+
+/**
+ * The statement's closing balance in `InsertStatementBalances` ("Zapsat zůstatek z výpisu").
+ */
+export type StatementClosingBalance = { amount: string; currency: string; asOf: number; 
+/**
+ * As in `InsertBalanceRecord`: needed only while the account has no dated record and an
+ * undated nonzero balance.
+ */
+confirmUnknownAsOf?: boolean }
+
+/**
  * The statement formats Moony reads (wire value in the lowercase rename).
  */
 export type StatementFormat = "camt053" | "mt940" | "ofx" | "qif"
@@ -3194,7 +3248,12 @@ targetDirection: string | null; notes: string; shortName: string | null; longNam
 /**
  * Raw Yahoo fraction (0.0044 = 0.44 %); multiply by 100 for display.
  */
-trailingDividendYield: string | null; exchange: string | null; priceFetchedAt: number | null; heldInvestmentId: string | null; isHeld: boolean; 
+trailingDividendYield: string | null; exchange: string | null; priceFetchedAt: number | null; 
+/**
+ * When the market set `current_price` (unix seconds); the fetch time for a quote stored
+ * before the market time was kept; None without a cached quote.
+ */
+priceDate: number | null; heldInvestmentId: string | null; isHeld: boolean; 
 /**
  * When the stock was added to the watchlist (unix seconds); None when not followed.
  */
@@ -4460,7 +4519,12 @@ export type WatchedStockRow = { id: string; ticker: string; targetPrice: string 
 /**
  * `below` (waiting for a dip) or `above` (waiting for a rise); None without a target.
  */
-targetDirection: string | null; notes: string; shortName: string | null; longName: string | null; currency: string | null; currentPrice: string | null; previousClose: string | null; fiftyTwoWeekLow: string | null; fiftyTwoWeekHigh: string | null; exchange: string | null; priceFetchedAt: number | null; heldInvestmentId: string | null; isHeld: boolean; 
+targetDirection: string | null; notes: string; shortName: string | null; longName: string | null; currency: string | null; currentPrice: string | null; previousClose: string | null; fiftyTwoWeekLow: string | null; fiftyTwoWeekHigh: string | null; exchange: string | null; priceFetchedAt: number | null; 
+/**
+ * When the market set `current_price` (unix seconds); the fetch time for a quote stored
+ * before the market time was kept; None without a cached quote.
+ */
+priceDate: number | null; heldInvestmentId: string | null; isHeld: boolean; 
 /**
  * When the stock was added to the watchlist (unix seconds).
  */

@@ -70,6 +70,8 @@ interface Reading {
 export interface SplitReading extends Reading {
   actual?: number;
   projected?: number;
+  /** The reading on the dashed line of a part that comes from a statement (`splitDerived`). */
+  derived?: number;
 }
 
 /**
@@ -100,4 +102,47 @@ export function splitProjected(
     actual: p.t <= projectedFrom ? p.value : undefined,
     projected: p.t >= projectedFrom ? p.value : undefined,
   }));
+}
+
+/**
+ * The rows of a balance line whose segments come from statements in places (spec 2026-12-06 C4).
+ * The step line draws the segment from reading i to reading i+1 at the value of reading i, so that
+ * segment is dashed (`derived`) exactly when reading i is `fromStatement`, otherwise solid
+ * (`actual`). A series carries a reading when it draws a segment that starts or ends there, so the
+ * two lines meet at a switch. Recharts joins consecutive values of a series, so where the style
+ * changes between two readings a row of its own (halfway between them, at the value of the first)
+ * carries only the series of the segment that runs there; the other series is empty on it and
+ * breaks, which keeps a hand-held segment from being bridged by the dashed line and the reverse.
+ * Several dashed pieces come out as `derived` runs broken by `undefined`.
+ */
+export function splitDerived(
+  points: readonly (Reading & { fromStatement?: boolean })[]
+): SplitReading[] {
+  const rows: SplitReading[] = [];
+  points.forEach((p, i) => {
+    const dashed = p.fromStatement === true;
+    const prev = i > 0 ? points[i - 1].fromStatement === true : undefined;
+    const { fromStatement, ...reading } = p;
+    void fromStatement;
+    rows.push({
+      ...reading,
+      derived: dashed || prev === true ? p.value : undefined,
+      actual: !dashed || prev === false ? p.value : undefined,
+    });
+    const next = points[i + 1];
+    if (next && (next.fromStatement === true) !== dashed) {
+      rows.push({
+        t: (p.t + next.t) / 2,
+        value: p.value,
+        derived: dashed ? p.value : undefined,
+        actual: dashed ? undefined : p.value,
+      });
+    }
+  });
+  return rows;
+}
+
+/** Whether `splitDerived` draws a dashed stroke: a `derived` reading with a `derived` one next to it. */
+export function hasDashedSegment(rows: readonly SplitReading[]): boolean {
+  return rows.some((row, i) => row.derived !== undefined && rows[i + 1]?.derived !== undefined);
 }

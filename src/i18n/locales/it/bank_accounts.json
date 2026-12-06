@@ -288,13 +288,9 @@
     "next": {
       "title": "Passaggi successivi",
       "show": "Mostra i movimenti importati",
-      "review": "Controlla {{count}} senza categoria",
-      "reviewHint": "Movimenti che le regole non hanno ancora saputo categorizzare.",
       "rulePack": "Attiva il pacchetto di regole {{country}}",
       "rulePackHint": "Riconosce gli esercenti locali e categorizza automaticamente i tuoi movimenti.",
       "rulePackEnabled": "Pacchetto di regole {{country}} attivato",
-      "setBalance": "Imposta il saldo del conto a {{balance}}",
-      "setBalanceHint": "L'import non modifica mai il saldo del conto; questo applica il saldo finale dell'estratto conto.",
       "done": "Fatto"
     },
     "steps": {
@@ -361,29 +357,95 @@
       "summary_one": "{{count}} movimento dal {{from}} al {{to}}.",
       "summary_many": "{{count}} movimenti dal {{from}} al {{to}}.",
       "summary_other": "{{count}} movimenti dal {{from}} al {{to}}.",
-      "nothing": "Non è stato importato nulla.",
+      "nothing": "Non è stato importato nulla",
       "statementBalance": "Saldo dell'estratto conto al {{date}}: <b>{{balance}}</b>.",
-      "imported": "Importati",
-      "duplicates": "Duplicati",
-      "errors": "Errori",
       "categorization": "{{rules}} categorizzati dalle regole, {{manual}} da te nell'anteprima, {{open}} ancora senza categoria.",
-      "learnedNote": "Le tue nuove scelte manuali sono diventate regole apprese.",
-      "whatNext": "E ora"
+      "learnedNote": "Le tue nuove scelte manuali sono diventate regole apprese."
     },
     "nextRows": {
       "showHint": "{{count}} righe contrassegnate con il lotto «{{file}}»",
-      "showAction": "Mostra",
-      "reviewAction": "Categorizza",
-      "rulePackAction": "Attiva",
-      "setBalanceHint": "Dall'ultima riga dell'estratto conto · oggi {{current}}",
-      "setBalanceAction": "Imposta"
+      "rulePackAction": "Attiva"
     },
     "columnNone": "— non usata —",
     "pendingPromoted": "Il movimento in sospeso verrà contabilizzato",
     "editColumns": "Modifica colonne",
     "encoding": "Codifica del testo",
     "encodingAuto": "Rilevamento automatico ({{encoding}})",
-    "encodingHint": "Cambiala se gli accenti o le lettere non latine appaiono errati nell'anteprima."
+    "encodingHint": "Cambiala se gli accenti o le lettere non latine appaiono errati nell'anteprima.",
+    "guess": {
+      "title": "Abbiamo riconosciuto le colonne",
+      "lead": "Moony non conosce questa banca, ma dalle intestazioni e dal contenuto del file sembra essere così. Controlli le poche righe qui sotto.",
+      "fields": {
+        "date": "Data",
+        "amount": "Importo",
+        "debit": "Uscite",
+        "credit": "Entrate",
+        "counterparty": "Controparte",
+        "counterpartyIban": "Conto della controparte",
+        "description": "Messaggio",
+        "balance": "Saldo",
+        "currency": "Valuta",
+        "transactionId": "ID movimento"
+      },
+      "column": "«{{column}}»",
+      "rows": "Le prime righe",
+      "looksRight": "Sembra giusto"
+    },
+    "where": {
+      "summary": "Dove trovo il file?",
+      "whereLabel": "Dove",
+      "whereText": "Nell'home banking, apri la cronologia dei pagamenti del tuo conto",
+      "lookLabel": "Cosa cercare",
+      "lookText": "Un pulsante chiamato «Esporta», «Scarica» o «Estratto conto»",
+      "formatLabel": "Formato",
+      "formatText": "CSV, altrimenti CAMT.053, MT940, OFX o QIF",
+      "periodLabel": "Periodo",
+      "periodText": "Il più lungo possibile, un anno intero va bene",
+      "tipLabel": "Consiglio",
+      "tipText": "Le app bancarie sul telefono spesso non hanno l'esportazione; prova il sito della banca"
+    },
+    "ending": {
+      "imported_one": "{{count}} transazione importata",
+      "imported_many": "{{count}} di transazioni importate",
+      "imported_other": "{{count}} transazioni importate",
+      "period": "Periodo {{from}} – {{to}}",
+      "categorized_one": "{{count}} categorizzata",
+      "categorized_many": "{{count}} categorizzate",
+      "categorized_other": "{{count}} categorizzate",
+      "promoted_one": "{{count}} pagamento in sospeso registrato",
+      "promoted_many": "{{count}} di pagamenti in sospeso registrati",
+      "promoted_other": "{{count}} pagamenti in sospeso registrati",
+      "clean": "nessun duplicato o errore",
+      "duplicates_one": "{{count}} duplicato saltato",
+      "duplicates_many": "{{count}} di duplicati saltati",
+      "duplicates_other": "{{count}} duplicati saltati",
+      "errors_one": "{{count}} errore",
+      "errors_many": "{{count}} di errori",
+      "errors_other": "{{count}} errori",
+      "cashflow": "Vedere dove sono finiti i soldi",
+      "review_one": "Categorizza {{count}} senza categoria",
+      "review_many": "Categorizza {{count}} senza categoria",
+      "review_other": "Categorizza {{count}} senza categoria"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Saldo registrato per {{count}} giorno.",
+        "written_many": "Saldo registrato per {{count}} di giorni.",
+        "written_other": "Saldo registrato per {{count}} giorni.",
+        "closingKept": "Il saldo dell'estratto non è stato registrato: è rimasto il saldo inserito a mano per quel giorno.",
+        "leftOut_one": "{{count}} giorno saltato (saldo inserito a mano o giorno incompleto).",
+        "leftOut_many": "{{count}} di giorni saltati (saldo inserito a mano o giorno incompleto).",
+        "leftOut_other": "{{count}} giorni saltati (saldo inserito a mano o giorno incompleto)."
+      },
+      "title": "Saldo del conto",
+      "closing": "Registra il saldo dell'estratto conto: {{balance}} al {{date}}",
+      "closingCurrent": "Diventa il saldo attuale del conto.",
+      "closingHistory": "Va nello storico del conto. Il saldo attuale di {{balance}} al {{date}} resta.",
+      "closingKeptHint": "Per il {{date}} hai inserito il saldo a mano; resta quello.",
+      "closingReplacesUndated": "Sostituisce il saldo di {{balance}}, che non ha una data.",
+      "history": "Ricostruire anche il saldo per tutto il periodo dell'estratto ({{from}} – {{to}})",
+      "historyHint": "L'estratto conto riporta il saldo dopo ogni pagamento: Moony lo registra per ogni giorno con pagamenti. Non si stima nulla e i saldi inseriti a mano hanno sempre la precedenza."
+    }
   },
   "statementImport": {
     "button": "Importa estratto conto",
@@ -673,7 +735,6 @@
     "foreignConverted": "I movimenti in {{currencies}} sono convertiti in {{currency}} al cambio del loro giorno nei totali e nel grafico.",
     "foreignMissing": "I movimenti in {{currencies}} sono esclusi da totali e grafico: nessun tasso di cambio per il loro giorno.",
     "promotions": "{{count}} voci in sospeso verranno contabilizzate",
-    "promoted": "Aggiornamenti contabilizzati",
     "oneTimeChoices": "Le scelte nell'anteprima valgono solo per queste righe.",
     "amountMode": "Struttura degli importi",
     "signedAmount": "Un unico importo con segno",
@@ -682,10 +743,6 @@
     "provenanceMappingHelp": "Dopo l'import ti proponiamo il saldo finale dell'estratto conto come nuovo saldo del conto. L'ID del movimento bancario identifica i duplicati in modo affidabile. La valuta indica in quale valuta sono gli importi; senza di essa vale la valuta del conto. Conto, codice banca e paese della controparte sono facoltativi; un codice banca mancante non viene mai ipotizzato.",
     "confirmDateFormat": "Conferma il formato della data selezionato",
     "balanceBlocked": "Il saldo dell'estratto conto è in un'altra valuta e non può essere usato.",
-    "statementAsOf": "Saldo dell'estratto conto al {{date}}",
-    "confirmBalance": "Imposta il saldo datato",
-    "balanceConfirmDescription": "Impostare {{amount}} al {{date}}? Data del saldo attuale: {{currentDate}}. Una data attuale sconosciuta richiede la tua conferma esplicita. Il saldo è separato dai movimenti importati.",
-    "balanceOlderDescription": "Registrare {{amount}} al {{date}} nello storico del saldo? È più vecchio del saldo attuale ({{currentDate}}), che resta invariato.",
     "detail": {
       "bookingDate": "Data di contabilizzazione",
       "valueDate": "Data valuta",
@@ -704,7 +761,6 @@
     "booked": "Contabilizzato",
     "retry": "Riprova",
     "specificLearningScope": "Questo conto · {{direction}} · {{identity}}. I conti affidabili corrispondono indipendentemente dal nome del beneficiario; altrimenti solo questo beneficiario.",
-    "resultCategorized": "{{count}} movimenti appena importati hanno una categoria; {{open}} restano senza categoria.",
     "flowLoading": "Caricamento del significato finanziario…",
     "flowUnavailable": "Il significato finanziario non è disponibile.",
     "flowUnresolved": "Il significato finanziario non è stato determinato.",
@@ -733,7 +789,10 @@
     "countryHint": "Paese del conto della controparte, es. CZ. Aiuta a leggere correttamente i numeri di conto nazionali.",
     "deleteBatchPromoted_one": "{{count}} voce in sospeso di un import precedente che questo import ha contabilizzato resta contabilizzata con i dati di questo import.",
     "deleteBatchPromoted_many": "{{count}} voci in sospeso di import precedenti che questo import ha contabilizzato restano contabilizzate con i dati di questo import.",
-    "deleteBatchPromoted_other": "{{count}} voci in sospeso di import precedenti che questo import ha contabilizzato restano contabilizzate con i dati di questo import."
+    "deleteBatchPromoted_other": "{{count}} voci in sospeso di import precedenti che questo import ha contabilizzato restano contabilizzate con i dati di questo import.",
+    "deleteBatchBalances_one": "Vengono rimossi anche i saldi registrati da questo estratto conto ({{count}} giorno).",
+    "deleteBatchBalances_many": "Vengono rimossi anche i saldi registrati da questo estratto conto ({{count}} di giorni).",
+    "deleteBatchBalances_other": "Vengono rimossi anche i saldi registrati da questo estratto conto ({{count}} giorni)."
   },
   "recordDialog": {
     "title": "Registra saldo",
@@ -792,7 +851,8 @@
     "since": "dal {{date}}",
     "firstRecord": "prima registrazione",
     "record": "Registrazione del saldo",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "Saldo dall'estratto conto"
   },
   "balanceStats": {
     "changeThisYear": "Variazione quest'anno",
@@ -809,5 +869,19 @@
     "effectiveZoned": "{{rate}} effettivo · interessi a scaglioni",
     "simpleRate": "{{rate}} annuo",
     "noInterest": "senza interessi"
+  },
+  "importPicker": {
+    "title": "Di quale conto è l'estratto?",
+    "description": "Scegli il conto a cui appartiene l'estratto. Moony apre la sua importazione."
+  },
+  "emptyPreview": {
+    "title": "Qui ci saranno i tuoi conti",
+    "description": "Per ogni conto vedrai il saldo, la variazione degli ultimi 30 giorni e l'ultimo movimento. Sopra c'è un esempio di come appare.",
+    "addAndImport": "Aggiungi un conto e importa un estratto conto",
+    "sample": {
+      "current": "Conto corrente",
+      "savings": "Conto di risparmio",
+      "travel": "Conto viaggi"
+    }
   }
 }

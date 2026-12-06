@@ -282,13 +282,9 @@
     "next": {
       "title": "Nästa steg",
       "show": "Visa importerade transaktioner",
-      "review": "Granska {{count}} okategoriserade",
-      "reviewHint": "Transaktioner som reglerna inte kunde kategorisera ännu.",
       "rulePack": "Aktivera regelpaketet för {{country}}",
       "rulePackHint": "Känner igen lokala handlare och kategoriserar dina transaktioner automatiskt.",
       "rulePackEnabled": "Regelpaketet för {{country}} är aktiverat",
-      "setBalance": "Sätt kontosaldot till {{balance}}",
-      "setBalanceHint": "Importen ändrar aldrig kontosaldot; det här tillämpar utgående saldo från kontoutdraget.",
       "done": "Klart"
     },
     "steps": {
@@ -350,29 +346,87 @@
       "title": "Kontoutdraget är importerat",
       "summary_one": "{{count}} transaktion från {{from}} till {{to}}.",
       "summary_other": "{{count}} transaktioner från {{from}} till {{to}}.",
-      "nothing": "Ingenting importerades.",
+      "nothing": "Ingenting importerades",
       "statementBalance": "Saldo enligt kontoutdraget per {{date}}: <b>{{balance}}</b>.",
-      "imported": "Importerade",
-      "duplicates": "Dubbletter",
-      "errors": "Fel",
       "categorization": "{{rules}} kategoriserade av reglerna, {{manual}} av dig i förhandsgranskningen, {{open}} fortfarande utan kategori.",
-      "learnedNote": "Dina nya manuella val blev inlärda regler.",
-      "whatNext": "Vad nu"
+      "learnedNote": "Dina nya manuella val blev inlärda regler."
     },
     "nextRows": {
       "showHint": "{{count}} rader märkta med satsen ”{{file}}”",
-      "showAction": "Visa",
-      "reviewAction": "Kategorisera",
-      "rulePackAction": "Slå på",
-      "setBalanceHint": "Från kontoutdragets sista rad · i dag {{current}}",
-      "setBalanceAction": "Sätt"
+      "rulePackAction": "Slå på"
     },
     "columnNone": "— används inte —",
     "pendingPromoted": "Den väntande transaktionen kommer att bokföras",
     "editColumns": "Redigera kolumner",
     "encoding": "Teckenkodning",
     "encodingAuto": "Identifiera automatiskt ({{encoding}})",
-    "encodingHint": "Ändra om accenter eller icke-latinska tecken ser fel ut i förhandsgranskningen."
+    "encodingHint": "Ändra om accenter eller icke-latinska tecken ser fel ut i förhandsgranskningen.",
+    "guess": {
+      "title": "Vi kände igen kolumnerna",
+      "lead": "Moony känner inte till den här banken, men utifrån rubrikerna och filens innehåll ser det ut så här. Kontrollera de första raderna nedan.",
+      "fields": {
+        "date": "Datum",
+        "amount": "Belopp",
+        "debit": "Utgifter",
+        "credit": "Inkomster",
+        "counterparty": "Motpart",
+        "counterpartyIban": "Motpartens konto",
+        "description": "Meddelande",
+        "balance": "Saldo",
+        "currency": "Valuta",
+        "transactionId": "Transaktions-ID"
+      },
+      "column": "”{{column}}”",
+      "rows": "De första raderna",
+      "looksRight": "Ser bra ut"
+    },
+    "where": {
+      "summary": "Var hittar jag filen?",
+      "whereLabel": "Var",
+      "whereText": "Öppna betalningshistoriken för ditt konto i internetbanken",
+      "lookLabel": "Vad du ska leta efter",
+      "lookText": "En knapp som heter ”Exportera”, ”Ladda ner” eller ”Kontoutdrag”",
+      "formatLabel": "Format",
+      "formatText": "CSV, annars CAMT.053, MT940, OFX eller QIF",
+      "periodLabel": "Period",
+      "periodText": "Så lång som möjligt, ett helt år går bra",
+      "tipLabel": "Tips",
+      "tipText": "Bankappar i mobilen saknar ofta export; prova bankens webbplats"
+    },
+    "ending": {
+      "imported_one": "{{count}} transaktion importerad",
+      "imported_other": "{{count}} transaktioner importerade",
+      "period": "Period {{from}} – {{to}}",
+      "categorized_one": "{{count}} kategoriserad",
+      "categorized_other": "{{count}} kategoriserade",
+      "promoted_one": "{{count}} väntande betalning bokförd",
+      "promoted_other": "{{count}} väntande betalningar bokförda",
+      "clean": "inga dubbletter eller fel",
+      "duplicates_one": "{{count}} dubblett hoppades över",
+      "duplicates_other": "{{count}} dubbletter hoppades över",
+      "errors_one": "{{count}} fel",
+      "errors_other": "{{count}} fel",
+      "cashflow": "Se vart pengarna tog vägen",
+      "review_one": "Kategorisera {{count}} okategoriserad",
+      "review_other": "Kategorisera {{count}} okategoriserade"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Saldo registrerat för {{count}} dag.",
+        "written_other": "Saldo registrerat för {{count}} dagar.",
+        "closingKept": "Saldot från kontoutdraget registrerades inte: saldot du skrivit in själv för den dagen låg kvar.",
+        "leftOut_one": "{{count}} dag utelämnad (för hand inskrivet saldo eller ofullständig dag).",
+        "leftOut_other": "{{count}} dagar utelämnade (för hand inskrivet saldo eller ofullständig dag)."
+      },
+      "title": "Kontosaldo",
+      "closing": "Registrera saldot från kontoutdraget: {{balance}} per {{date}}",
+      "closingCurrent": "Det blir kontots aktuella saldo.",
+      "closingHistory": "Det sparas i kontots historik. Det aktuella saldot {{balance}} per {{date}} ligger kvar.",
+      "closingKeptHint": "För {{date}} har du angett saldot för hand; det ligger kvar.",
+      "closingReplacesUndated": "Ersätter saldot på {{balance}}, som saknar datum.",
+      "history": "Rita även upp saldot för hela kontoutdragets period ({{from}} – {{to}})",
+      "historyHint": "Kontoutdraget anger saldot efter varje betalning: Moony registrerar det för varje dag med betalningar. Inget uppskattas, och saldon du skrivit in själv går alltid före."
+    }
   },
   "statementImport": {
     "button": "Importera kontoutdrag",
@@ -651,7 +705,6 @@
     "foreignConverted": "Rörelser i {{currencies}} räknas om till {{currency}} med kursen för deras dag i summorna och diagrammet.",
     "foreignMissing": "Rörelser i {{currencies}} utelämnas från summorna och diagrammet: ingen växelkurs för deras dag.",
     "promotions": "{{count}} väntande poster kommer att bokföras",
-    "promoted": "Bokförda uppdateringar",
     "oneTimeChoices": "Valen i förhandsgranskningen gäller bara de här raderna.",
     "amountMode": "Beloppslayout",
     "signedAmount": "Ett belopp med tecken",
@@ -660,10 +713,6 @@
     "provenanceMappingHelp": "Efter importen erbjuder vi kontoutdragets utgående saldo som kontots nya saldo. Bankens transaktions-ID identifierar dubbletter på ett tillförlitligt sätt. Valutan anger vilken valuta beloppen är i; utan den gäller kontots valuta. Motpartens konto, bankkod och land är valfria; en saknad bankkod gissas aldrig.",
     "confirmDateFormat": "Bekräfta valt datumformat",
     "balanceBlocked": "Saldot enligt kontoutdraget är i en annan valuta och kan inte användas.",
-    "statementAsOf": "Saldo enligt kontoutdraget per {{date}}",
-    "confirmBalance": "Sätt daterat saldo",
-    "balanceConfirmDescription": "Sätta {{amount}} per {{date}}? Nuvarande saldodatum: {{currentDate}}. Ett okänt nuvarande datum kräver din uttryckliga bekräftelse. Saldot är skilt från importerade transaktioner.",
-    "balanceOlderDescription": "Registrera {{amount}} per {{date}} i saldohistoriken? Det är äldre än nuvarande saldo ({{currentDate}}), som lämnas oförändrat.",
     "detail": {
       "bookingDate": "Bokföringsdatum",
       "valueDate": "Valutadatum",
@@ -682,7 +731,6 @@
     "booked": "Bokförd",
     "retry": "Försök igen",
     "specificLearningScope": "Det här kontot · {{direction}} · {{identity}}. Tillförlitliga konton matchar oavsett mottagarnamn; annars bara den här mottagaren.",
-    "resultCategorized": "{{count}} nyligen importerade transaktioner har en kategori; {{open}} är fortfarande okategoriserade.",
     "flowLoading": "Den ekonomiska innebörden läses in…",
     "flowUnavailable": "Den ekonomiska innebörden är inte tillgänglig.",
     "flowUnresolved": "Den ekonomiska innebörden har inte fastställts.",
@@ -706,7 +754,9 @@
     "countryColumn": "Motpartens land",
     "countryHint": "Land för motpartens konto, t.ex. CZ. Hjälper till att läsa inhemska kontonummer rätt.",
     "deleteBatchPromoted_one": "{{count}} väntande post från en tidigare import som den här importen bokförde förblir bokförd med den här importens data.",
-    "deleteBatchPromoted_other": "{{count}} väntande poster från tidigare importer som den här importen bokförde förblir bokförda med den här importens data."
+    "deleteBatchPromoted_other": "{{count}} väntande poster från tidigare importer som den här importen bokförde förblir bokförda med den här importens data.",
+    "deleteBatchBalances_one": "Saldot som registrerades från det här kontoutdraget tas också bort ({{count}} dag).",
+    "deleteBatchBalances_other": "Saldona som registrerades från det här kontoutdraget tas också bort ({{count}} dagar)."
   },
   "recordDialog": {
     "title": "Registrera saldo",
@@ -763,7 +813,8 @@
     "since": "sedan {{date}}",
     "firstRecord": "första posten",
     "record": "Saldopost",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "Saldo från kontoutdraget"
   },
   "balanceStats": {
     "changeThisYear": "Förändring i år",
@@ -779,5 +830,19 @@
     "effectiveZoned": "{{rate}} effektivt · räntenivåer",
     "simpleRate": "{{rate}} per år",
     "noInterest": "ingen ränta"
+  },
+  "importPicker": {
+    "title": "Vilket konto är utdraget från?",
+    "description": "Välj kontot som utdraget tillhör. Moony öppnar importen för det."
+  },
+  "emptyPreview": {
+    "title": "Här kommer dina konton att finnas",
+    "description": "För varje konto ser du saldot, förändringen de senaste 30 dagarna och den senaste rörelsen. Ovan syns ett exempel på hur det ser ut.",
+    "addAndImport": "Lägg till ett konto och importera ett kontoutdrag",
+    "sample": {
+      "current": "Lönekonto",
+      "savings": "Sparkonto",
+      "travel": "Resekonto"
+    }
   }
 }

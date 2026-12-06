@@ -18,8 +18,7 @@
   "insight": {
     "up": "价值在上升。变化贡献最大的是：{{class}}。",
     "down": "价值在下降。变化贡献最大的是：{{class}}。",
-    "flat": "价值保持稳定。波动最大的是：{{class}}。",
-    "noHistory": "记录几天的每日快照后将显示趋势。"
+    "flat": "价值保持稳定。波动最大的是：{{class}}。"
   },
   "stats": {
     "netWorth": "净资产",
@@ -38,7 +37,8 @@
     "crypto": "加密货币",
     "realEstate": "房产",
     "otherAssets": "其他资产",
-    "other": "其他",
+    "foldSecond": "{{second}}",
+    "foldMany": "其他类别",
     "ofTotal": "占总额的 {{percent}}"
   },
   "classes": {
@@ -84,21 +84,23 @@
   },
   "gettingStarted": {
     "title": "快速上手",
-    "subtitle": "完成几个步骤，Moony 就能真正派上用场。可选步骤可以跳过；全部完成后卡片会消失。",
-    "importStatement": "导入银行账单",
-    "importStatementHint": "添加账户并导入银行的账单。",
-    "addInvestment": "添加投资",
-    "addInvestmentHint": "股票、ETF 或加密货币，价格实时更新。",
-    "setBudget": "设置预算",
-    "setBudgetHint": "为每个支出类别设置月度限额。",
-    "makeBackup": "创建备份",
-    "makeBackupHint": "包含全部内容的单个文件，位于“设置”→“数据与备份”。",
+    "subtitle": "完成几个步骤，Moony 就能真正派上用场。全部完成后卡片会消失。",
+    "importStatement": "导入一份账单，看看过去一年钱都花到了哪里",
+    "importStatementHint": "来自网上银行的文件。Moony 会把付款归入各个类别。",
+    "addInvestment": "添加您的第一笔投资，并按今日价格跟踪它",
+    "addInvestmentHint": "股票、ETF 或加密货币。只需名称和数量，或券商的对账单。",
+    "setBudget": "为一个支出类别设置限额",
+    "setBudgetHint": "Moony 会根据您在该类别的日常支出建议一个金额。",
+    "makeBackup": "保存备份",
+    "makeBackupHint": "您的数据目前只在这台电脑上。备份是一个加密文件，可保存在任何您喜欢的位置。",
     "protectData": "保护您的数据",
-    "protectDataHint": "请在“设置”→“同步”中开启同步，这样您的其他设备上也会有一份副本。",
-    "backupInstead": "或创建备份",
     "dismiss": "关闭",
     "done": "已完成",
-    "optional": "可选"
+    "optional": "可选",
+    "importStatementAction": "导入账单",
+    "addInvestmentAction": "添加投资",
+    "setBudgetAction": "设置限额",
+    "saveBackup": "保存备份"
   },
   "welcome": "欢迎回来，{{name}}！",
   "overview": "这是您今天的财务概览。",
@@ -154,5 +156,10 @@
       "stocks": "股票表现如何",
       "projection": "二十年后会怎样"
     }
-  }
+  },
+  "noHistory": {
+    "title": "图表从今天开始",
+    "text": "导入带余额列的对账单，或在账户上记录更早的余额，即可补全过去的数据。"
+  },
+  "statementHistory": "{{from}}至{{to}}的账户余额来自您的银行对账单。"
 }

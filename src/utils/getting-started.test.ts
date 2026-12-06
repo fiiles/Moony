@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { MenuPreferences } from '@shared/schema';
-import { gettingStartedItems, offerBackupLink } from './getting-started';
+import {
+  ADD_ACCOUNT_THEN_IMPORT_HREF,
+  PICK_ACCOUNT_FOR_IMPORT_HREF,
+  SET_LIMIT_HREF,
+  addInvestmentHref,
+  gettingStartedItems,
+  importStatementHref,
+  importTarget,
+  readChecklistQuery,
+  tracksMoney,
+} from './getting-started';
 
 const nothingDone = {
   hasTransactions: false,
@@ -25,7 +35,7 @@ describe('gettingStartedItems', () => {
     const items = gettingStartedItems(nothingDone, prefs());
     expect(items.map((i) => [i.key, i.optional])).toEqual([
       ['importStatement', false],
-      ['addInvestment', true],
+      ['addInvestment', false],
       ['setBudget', true],
       ['makeBackup', false],
     ]);
@@ -41,7 +51,10 @@ describe('gettingStartedItems', () => {
 
   it('keeps the investment step for crypto only and links to it', () => {
     const items = gettingStartedItems(nothingDone, prefs({ investments: false, bonds: false }));
-    expect(items.find((i) => i.key === 'addInvestment')?.href).toBe('/crypto');
+    expect(items.some((i) => i.key === 'addInvestment')).toBe(true);
+    expect(addInvestmentHref(prefs({ investments: false, bonds: false }))).toBe(
+      '/crypto?add=investment'
+    );
   });
 
   it('treats a missing crypto flag as shown and missing preferences as everything on', () => {
@@ -71,7 +84,6 @@ describe('gettingStartedItems', () => {
       expect(item).toEqual({
         key: 'makeBackup',
         done: false,
-        href: '/settings/data',
         optional: false,
       });
     }
@@ -88,7 +100,6 @@ describe('gettingStartedItems', () => {
     expect(last(null, false)).toEqual({
       key: 'protectData',
       done: false,
-      href: '/settings/sync',
       optional: false,
     });
     expect(last(null, true).done).toBe(true);
@@ -96,22 +107,92 @@ describe('gettingStartedItems', () => {
   });
 });
 
-describe('offerBackupLink', () => {
-  const items = (sync: { featureOn: boolean; syncOn: boolean }) =>
-    gettingStartedItems(nothingDone, prefs(), sync);
-  const offered = (sync: { featureOn: boolean; syncOn: boolean }) =>
-    items(sync)
-      .filter((i) => offerBackupLink(i, sync))
-      .map((i) => i.key);
-
-  it('offers the backup as the alternative on "Protect your data" while the flag is on and sync is off', () => {
-    expect(offered({ featureOn: true, syncOn: false })).toEqual(['protectData']);
+describe('importTarget', () => {
+  it('adds an account first when there is none', () => {
+    expect(importTarget([])).toEqual({ kind: 'addAccount' });
   });
-  it('offers nothing with the flag off, with sync on, or once the item is done', () => {
-    expect(offered({ featureOn: false, syncOn: false })).toEqual([]);
-    expect(offered({ featureOn: true, syncOn: true })).toEqual([]);
-    const sync = { featureOn: true, syncOn: false };
-    const done = gettingStartedItems({ ...nothingDone, lastBackupAt: 1 }, prefs(), sync);
-    expect(done.some((i) => offerBackupLink(i, sync))).toBe(false);
+  it('imports into the one account without asking', () => {
+    expect(importTarget(['acc_1'])).toEqual({ kind: 'account', accountId: 'acc_1' });
+  });
+  it('lets the person pick among several', () => {
+    expect(importTarget(['acc_1', 'acc_2'])).toEqual({ kind: 'pick' });
+  });
+});
+
+describe('checklist hrefs', () => {
+  it('opens the import over the account, after a new account, or the account choice', () => {
+    expect(importStatementHref({ kind: 'account', accountId: 'acc_1' })).toBe(
+      '/bank-accounts/acc_1?import=1'
+    );
+    expect(importStatementHref({ kind: 'addAccount' })).toBe(ADD_ACCOUNT_THEN_IMPORT_HREF);
+    expect(importStatementHref({ kind: 'pick' })).toBe(PICK_ACCOUNT_FOR_IMPORT_HREF);
+    expect(PICK_ACCOUNT_FOR_IMPORT_HREF).toBe('/bank-accounts?import=pick');
+  });
+  it('opens the add dialog of stocks, else crypto, else nothing', () => {
+    expect(addInvestmentHref(prefs())).toBe('/stocks?add=investment');
+    expect(addInvestmentHref(prefs({ investments: false }))).toBe('/crypto?add=investment');
+    expect(addInvestmentHref(prefs({ investments: false, crypto: false }))).toBeNull();
+  });
+});
+
+describe('readChecklistQuery', () => {
+  it('reads what the checklist links ask a page to open', () => {
+    const query = (href: string) => readChecklistQuery(href.slice(href.indexOf('?')));
+    expect(query(ADD_ACCOUNT_THEN_IMPORT_HREF)).toEqual({
+      add: 'account',
+      thenImport: true,
+      topLimit: false,
+      importPick: false,
+      importOpen: false,
+    });
+    expect(query('/stocks?add=investment')).toEqual({
+      add: 'investment',
+      thenImport: false,
+      topLimit: false,
+      importPick: false,
+      importOpen: false,
+    });
+    expect(query(SET_LIMIT_HREF)).toEqual({
+      add: null,
+      thenImport: false,
+      topLimit: true,
+      importPick: false,
+      importOpen: false,
+    });
+  });
+  it('reads the account choice and the open import of an account', () => {
+    expect(readChecklistQuery('?import=pick')).toMatchObject({
+      importPick: true,
+      importOpen: false,
+    });
+    expect(readChecklistQuery('import=1')).toMatchObject({ importPick: false, importOpen: true });
+    expect(readChecklistQuery('import=yes')).toMatchObject({
+      importPick: false,
+      importOpen: false,
+    });
+  });
+  it('ignores anything else, with or without the question mark', () => {
+    expect(readChecklistQuery('')).toEqual({
+      add: null,
+      thenImport: false,
+      topLimit: false,
+      importPick: false,
+      importOpen: false,
+    });
+    expect(readChecklistQuery('add=loan&then=import')).toEqual({
+      add: null,
+      thenImport: false,
+      topLimit: false,
+      importPick: false,
+      importOpen: false,
+    });
+    expect(readChecklistQuery('then=import').thenImport).toBe(false);
+  });
+});
+
+describe('tracksMoney', () => {
+  it('is on for every profile until the bankAccounts preference exists (package D)', () => {
+    expect(tracksMoney(undefined)).toBe(true);
+    expect(tracksMoney(prefs())).toBe(true);
   });
 });

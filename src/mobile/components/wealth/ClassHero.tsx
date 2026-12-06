@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { usePortfolioHistory } from '@/hooks/use-portfolio';
 import { useFormat } from '@/lib/use-format';
 import type { EventCluster } from '@/utils/chart-scale';
-import { CHART_PERIODS, chartPeriodStart, type ChartPeriod } from '@/utils/period';
+import { CHART_PERIODS, chartPeriodStart } from '@/utils/period';
 import {
   firstTradeDay,
   tickerSummary,
@@ -16,7 +16,8 @@ import { HistoryStatusNote } from '@/mobile/components/HistoryStatusNote';
 import { Hero } from '@/mobile/components/Hero';
 import { Money } from '@/mobile/components/Money';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
-import { useRemembered } from '@/mobile/hooks/use-remembered';
+import { useChartRange } from '@/hooks/use-chart-range';
+import type { ChartRangeScreen } from '@/utils/chart-range-memory';
 import { changeSinceDayOptions } from '@/mobile/lib/change';
 import {
   classTrendPoints,
@@ -42,8 +43,8 @@ interface ClassHeroProps {
   trades?: readonly (TradeLike & { transactionDate: number })[];
   /** Converts a trade at the rates of its own day; `null` without a rate (the mark then has no amount). */
   convertAt?: (amount: number, from: string, to: string, date: number) => number | null;
-  /** The period is remembered for the session under `${rememberKey}.period`. */
-  rememberKey: string;
+  /** Which screen's remembered range the chart opens on (`chart-range-memory.ts`). */
+  rangeScreen: ChartRangeScreen;
 }
 
 /**
@@ -59,14 +60,14 @@ export function ClassHero({
   currency,
   trades,
   convertAt,
-  rememberKey,
+  rangeScreen,
 }: ClassHeroProps) {
   const { t } = useTranslation('mobile');
   const { t: ts } = useTranslation('stocks');
   const { t: td } = useTranslation('dashboard');
   const fmt = useFormat();
   const moneyText = useMoneyText();
-  const [period, setPeriod] = useRemembered<ChartPeriod>(`${rememberKey}.period`, '30D');
+  const [period, setPeriod] = useChartRange(rangeScreen);
 
   // No horizon starts before the first trade; the start is a whole UTC day, so the query holds still
   const earliest = useMemo(() => firstTradeDay(trades ?? []), [trades]);

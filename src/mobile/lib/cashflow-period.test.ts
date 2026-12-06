@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cashflowSearch,
   DEFAULT_CASHFLOW_STATE,
-  isPartialPeriod,
+  monthCashflowSearch,
   openingState,
   parseCashflowSearch,
   periodChosen,
@@ -103,18 +103,6 @@ describe('selectMonth', () => {
   });
 });
 
-describe('isPartialPeriod', () => {
-  const now = Date.UTC(2026, 9, 17) / 1000;
-
-  it('is true while the last second of the period is still ahead', () => {
-    expect(isPartialPeriod(Date.UTC(2026, 9, 31, 23, 59, 59) / 1000, now)).toBe(true);
-  });
-
-  it('is false for a period that is over', () => {
-    expect(isPartialPeriod(Date.UTC(2026, 8, 30, 23, 59, 59) / 1000, now)).toBe(false);
-  });
-});
-
 describe('periodChosen', () => {
   it('is false for the tab opened plainly or with only accounts picked', () => {
     expect(periodChosen('')).toBe(false);
@@ -163,5 +151,14 @@ describe('openingState', () => {
     expect(openingState(plain, false, null, now)).toEqual(plain);
     expect(openingState(plain, false, day(2026, 10, 2), now)).toEqual(plain);
     expect(openingState(plain, false, day(2027, 1), now)).toEqual(plain);
+  });
+});
+
+describe('monthCashflowSearch', () => {
+  it('opens the month of a day as a chosen period', () => {
+    const now = new Date(Date.UTC(2026, 11, 6));
+    expect(monthCashflowSearch(Date.UTC(2026, 10, 30) / 1000, now)).toBe('?o=-1');
+    expect(monthCashflowSearch(Date.UTC(2026, 11, 2) / 1000, now)).toBe('?o=0');
+    expect(periodChosen(monthCashflowSearch(Date.UTC(2026, 11, 2) / 1000, now))).toBe(true);
   });
 });

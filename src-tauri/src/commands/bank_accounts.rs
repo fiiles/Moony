@@ -23,6 +23,7 @@ use crate::services::csv_import;
 use crate::services::csv_presets;
 use crate::services::history_plan;
 use crate::services::history_recalc::HistoryRecalc;
+use crate::services::statement_balances;
 
 /// Keep the categorization engine's own-account IBANs in step with the
 /// accounts table: they used to be read only at unlock, so an account
@@ -653,9 +654,58 @@ pub async fn get_import_batches(
 ) -> Result<Vec<csv_import::types::CsvImportBatch>> {
     db.with_conn(|conn| csv_import::import_batches(conn, &account_id))
 }
+/// Take an import back; the balance records it wrote go with it and the history is rebuilt from
+/// the earliest of them (read after the delete, as for a deleted record).
 #[tauri::command]
-pub async fn delete_import_batch(db: State<'_, Database>, batch_id: String) -> Result<usize> {
-    db.with_conn(|conn| csv_import::delete_import_batch(conn, &batch_id))
+pub async fn delete_import_batch(
+    app: AppHandle,
+    db: State<'_, Database>,
+    recalc: State<'_, HistoryRecalc>,
+    batch_id: String,
+) -> Result<usize> {
+    let (transactions, job) = db.with_conn(|conn| {
+        let undo = csv_import::undo_import_batch(conn, &batch_id)?;
+        let job = match &undo.records {
+            Some(removed) => {
+                history_plan::balance_record_job(conn, &removed.account_id, removed.earliest_day)?
+            }
+            None => None,
+        };
+        Ok((undo.transactions, job))
+    })?;
+    portfolio::schedule_history_rebuild(&app, &db, &recalc, job.into_iter().collect());
+    Ok(transactions)
+}
+
+/// Balance records from an imported statement (spec 2026-12-06 C4, ADR 0038): the closing
+/// balance and, when asked, the balance after every day with rows, in one transaction. The
+/// history is rebuilt from the first day written, read before the write as for a single record;
+/// the command returns without waiting for it.
+#[tauri::command]
+pub async fn record_statement_balances(
+    app: AppHandle,
+    db: State<'_, Database>,
+    recalc: State<'_, HistoryRecalc>,
+    account_id: String,
+    data: crate::models::bank_accounts::InsertStatementBalances,
+) -> Result<crate::models::bank_accounts::StatementBalancesOutcome> {
+    data.validate()?;
+    let today = chrono::Utc::now().timestamp().div_euclid(86_400) * 86_400;
+    let (outcome, job) = db.with_conn(|conn| {
+        let first = statement_balances::plan_statement_balances(conn, &account_id, &data, today)?
+            .records
+            .first()
+            .map(|r| r.as_of);
+        let job = match first {
+            Some(day) => history_plan::balance_record_job(conn, &account_id, day)?,
+            None => None,
+        };
+        let outcome =
+            statement_balances::record_statement_balances(conn, &account_id, &data, today)?;
+        Ok((outcome, job))
+    })?;
+    portfolio::schedule_history_rebuild(&app, &db, &recalc, job.into_iter().collect());
+    Ok(outcome)
 }
 /// Dated balances of an account, newest first.
 #[tauri::command]

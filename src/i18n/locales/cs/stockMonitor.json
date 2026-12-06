@@ -25,7 +25,7 @@
       "title": "Nic nenalezeno",
       "description": "Zkuste jiný název nebo ticker."
     },
-    "changeToday": "Změna dnes",
+    "changeToday": "Denní změna",
     "range": "52T rozpětí",
     "target": "Cíl",
     "setTarget": "Nastavit cíl",
@@ -77,6 +77,7 @@
     "notHeld": "není v portfoliu",
     "price": "Cena",
     "today": "{{change}} dnes · závěr {{close}}",
+    "on": "{{change}} {{day}} · závěr {{close}}",
     "target": "Cílová cena",
     "toTarget": "zbývá {{pct}}",
     "targetReached": "cíl dosažen",
@@ -103,6 +104,7 @@
     "kv": {
       "previousClose": "Předchozí závěr",
       "changeToday": "Změna dnes",
+      "changeOn": "Změna {{day}}",
       "low": "52T minimum",
       "high": "52T maximum",
       "marketCap": "Tržní kapitalizace",
@@ -198,7 +200,8 @@
     "toTarget": "{{pct}} k cíli",
     "noTargets": "zatím bez cílových cen",
     "topToday": "Dnes nejvíc",
+    "topOn": "Nejvíc {{day}}",
     "worstNote": "nejméně {{name}} {{change}}",
-    "noChanges": "bez dnešní změny"
+    "noChanges": "bez denní změny"
   }
 }

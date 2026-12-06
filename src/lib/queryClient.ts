@@ -1,10 +1,12 @@
 import { MutationCache, QueryClient } from '@tanstack/react-query';
 
 // Any successful write can add, move or resolve a milestone (an edited policy, a new
-// target, a recorded loan event), so every mutation refreshes ["milestones"].
+// target, a recorded loan event), so every mutation refreshes ["milestones"], and the
+// first-day checklist ticks the step it was waiting for.
 const mutationCache = new MutationCache({
   onSuccess: () => {
     void queryClient.invalidateQueries({ queryKey: ['milestones'] });
+    void queryClient.invalidateQueries({ queryKey: ['onboarding-progress'] });
   },
 });
 

@@ -29,9 +29,9 @@
     "inclFx": "incl. divisas"
   },
   "cashflow": {
+    "reportTab": "Resumen",
     "shareOfExpenses": "{{share}} de los gastos",
     "shareOfIncome": "{{share}} de los ingresos",
-    "partial": "El periodo aún no ha terminado; las cifras se completarán con el próximo extracto.",
     "empty": {
       "title": "Aún no hay movimientos",
       "description": "El flujo de caja se calcula a partir de los pagos de tus cuentas. Añade una cuenta e importa un extracto.",
@@ -465,6 +465,7 @@
     "importing": "Guardando los pagos…",
     "pick": {
       "lead": "Elige el archivo que descargaste de tu banco.",
+      "share": "O abre el extracto en tu app bancaria y compártelo con Moony.",
       "choose": "Elegir archivo",
       "chooseOther": "Elegir otro archivo"
     },
@@ -571,9 +572,6 @@
       "open_many": "{{count}} siguen sin categoría.",
       "open_other": "{{count}} siguen sin categoría.",
       "allSorted": "Todo tiene categoría.",
-      "promoted_one": "Se contabilizó {{count}} pago pendiente.",
-      "promoted_many": "Se contabilizaron {{count}} pagos pendientes.",
-      "promoted_other": "Se contabilizaron {{count}} pagos pendientes.",
       "queue_one": "Categorizar {{count}} pago",
       "queue_many": "Categorizar {{count}} pagos",
       "queue_other": "Categorizar {{count}} pagos"
@@ -892,7 +890,6 @@
     "syncLeadNoFiles": "Moony guarda una copia de seguridad antes de que la sincronización reemplace datos en este teléfono. Aquí puedes restaurarlas o eliminarlas.",
     "syncNoCopy": "Guardar una copia fuera de Moony todavía no está disponible en este teléfono. Puedes restaurar una copia de seguridad desde esta lista. Se pierde si los datos de Moony se eliminan del teléfono.",
     "leadSync": "La sincronización mantiene tus dispositivos al día. Una copia de seguridad es un archivo cifrado para un traslado puntual o una copia que guardar: la base de datos, las claves y los documentos y fotos de este teléfono. Solo tu contraseña la abre.",
-    "leadOffer": "La sincronización es la mejor forma de proteger tus datos: una copia cifrada de extremo a extremo queda en tu servidor de sincronización y en tus otros dispositivos.",
     "instead": "¿No quieres sincronizar? Guarda una copia de seguridad: un archivo cifrado con la base de datos, las claves y los adjuntos. Solo la abre tu contraseña.",
     "restoreLeadSync": "Restaura una copia de seguridad de este teléfono, o traslada una vez un perfil desde Moony en el ordenador: elige el archivo de la copia y, tras restaurarla, desbloquea con la contraseña que estaba en uso cuando se creó. La sincronización mantiene tus dispositivos al día.",
     "osBackupNoteSync": "El perfil no se guarda en la copia de seguridad del propio teléfono (iCloud u ordenador). Fuera de este teléfono, tus datos, una vez sincronizados, están en el servidor de sincronización y en tus otros dispositivos, y en cualquier copia de seguridad de Moony que guardes tú.",
@@ -935,9 +932,6 @@
     },
     "backupTitle": "Haz una copia de seguridad de tus datos",
     "protectTitle": "Protege tus datos",
-    "protectLead": "Tus datos solo están en este teléfono y no entran en su propia copia de seguridad (iCloud o un ordenador). La sincronización guarda una copia cifrada de extremo a extremo en tu servidor de sincronización y en tus otros dispositivos.",
-    "protectLeadAndroid": "Tus datos solo están en este teléfono y no entran en su propia copia de seguridad (Google o un ordenador). La sincronización guarda una copia cifrada de extremo a extremo en tu servidor de sincronización y en tus otros dispositivos.",
-    "backupInstead": "¿No tienes servidor de sincronización o no quieres sincronizar? Cuando hayas añadido algunos datos, guarda una copia de seguridad cifrada en Ajustes → Copia de seguridad y traslado. El Resumen te lo recordará.",
     "backupLead": "Tus datos solo están en este teléfono y no entran en su propia copia de seguridad (iCloud o un ordenador). Cuando hayas añadido algunos, guarda una copia de seguridad cifrada en iCloud Drive o en una carpeta que elijas, en Ajustes → Copia de seguridad y traslado. Moony nunca la ve, y el Resumen te lo recordará.",
     "backupLeadAndroid": "Tus datos solo están en este teléfono y no entran en su propia copia de seguridad (Google o un ordenador). Cuando hayas añadido algunos, guarda una copia de seguridad cifrada en Google Drive o en una carpeta que elijas, en Ajustes → Copia de seguridad y traslado. Moony nunca la ve, y el Resumen te lo recordará.",
     "currencyPick": "Moneda principal",
@@ -1043,8 +1037,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "Un archivo cifrado con todo, en Ajustes → Copia de seguridad y traslado.",
-    "protectDataHint": "Activa la sincronización en Ajustes → Sincronización: así habrá una copia también en tus otros dispositivos."
+    "makeBackupHint": "Por ahora tus datos solo están en este teléfono. Una copia de seguridad es un archivo cifrado que guardas donde quieras."
   },
   "sheet": {
     "discard": {
@@ -1090,7 +1083,6 @@
   "stat": {
     "assets": "Activos",
     "liabilities": "Pasivos",
-    "freeCash": "Efectivo libre",
     "freeCashNote": "en cuentas",
     "unrealizedGain": "No realizado",
     "unrealizedLoss": "No realizado",
@@ -1113,10 +1105,7 @@
     "heldFor": "Tenencia",
     "quantity": "Cantidad",
     "avgPrice": "Precio medio",
-    "yearlyYield": "Renta anual",
-    "imported": "Importados",
-    "duplicates": "Duplicados",
-    "errors": "Errores"
+    "yearlyYield": "Renta anual"
   },
   "statWide": {
     "interest": "Intereses pagados",
@@ -1140,5 +1129,13 @@
     "notRented": "sin alquilar",
     "returns": "paga {{amount}}",
     "average": "⌀ {{price}}"
+  },
+  "protect": {
+    "alone": {
+      "title": "Por ahora tus datos solo están en este teléfono",
+      "text": "No entran en la copia de seguridad del iPhone (iCloud ni ordenador). Si pierdes el teléfono, pierdes los datos.",
+      "textAndroid": "No entran en la copia de seguridad del teléfono (Google ni ordenador). Si pierdes el teléfono, pierdes los datos."
+    },
+    "sync": "La sincronización mantiene una copia cifrada en tus otros dispositivos. Por ahora necesita tu propio servidor de sincronización; Moony Cloud está en camino."
   }
 }

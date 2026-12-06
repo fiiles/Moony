@@ -1,9 +1,11 @@
 /**
- * The sidebar's navigation tree as data (design system README §5).
+ * The sidebar's navigation tree as data (design system README §5): an untitled top block
+ * (Overview, Projection) and five groups (Money, Stocks & ETFs, Other investments, Liabilities
+ * & insurance, Calculators).
  *
  * One source for the sidebar, the top-bar breadcrumb *and* the Settings →
- * menu-visibility toggles, so the labels of the three can never diverge
- *. Label keys live in the `common` namespace under `nav.*`.
+ * menu-visibility toggles, so the labels of the three can never diverge.
+ * Label keys live in the `common` namespace under `nav.*`.
  */
 import {
   BarChart3,
@@ -40,6 +42,11 @@ export interface NavItem {
   icon: LucideIcon;
   /** Set when the user can hide the item in Settings → Menu visibility. */
   prefKey?: MenuPrefKey;
+  /**
+   * Shorter sidebar label where the group title already names the subject ("Portfolio" under
+   * "Akcie a ETF"). Page headings, the breadcrumb and Settings keep `labelKey` (spec A1).
+   */
+  menuLabelKey?: string;
 }
 
 export interface NavGroup {
@@ -55,6 +62,16 @@ export const OVERVIEW_ITEM: NavItem = {
   icon: LayoutDashboard,
 };
 
+export const PROJECTION_ITEM: NavItem = {
+  id: 'projection',
+  labelKey: 'nav.projection',
+  url: '/reports/projection',
+  icon: LineChart,
+};
+
+/** The untitled block at the top of the sidebar (owner decision of 6 December: Projection under Overview). */
+export const TOP_ITEMS: readonly NavItem[] = [OVERVIEW_ITEM, PROJECTION_ITEM];
+
 export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'money',
@@ -68,19 +85,56 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/spending-plans',
         icon: ClipboardList,
       },
+      {
+        id: 'cashflowPlanning',
+        labelKey: 'nav.cashflowPlanning',
+        url: '/reports/cashflow-planning',
+        icon: Repeat,
+      },
     ],
   },
   {
-    id: 'investments',
-    labelKey: 'nav.groupInvestments',
+    id: 'stocksEtfs',
+    labelKey: 'nav.groupStocks',
     items: [
       {
         id: 'stocks',
         labelKey: 'nav.stocks',
+        menuLabelKey: 'nav.stocksMenu',
         url: '/stocks',
         icon: TrendingUp,
         prefKey: 'investments',
       },
+      {
+        id: 'stocksAnalysis',
+        labelKey: 'nav.stocksAnalysis',
+        menuLabelKey: 'nav.stocksAnalysisMenu',
+        url: '/reports/stocks-analysis',
+        icon: Tag,
+        prefKey: 'investments',
+      },
+      {
+        id: 'stockTransactions',
+        labelKey: 'nav.stockTransactions',
+        menuLabelKey: 'nav.stockTransactionsMenu',
+        url: '/reports/stock-transactions',
+        icon: Receipt,
+        prefKey: 'investments',
+      },
+      {
+        id: 'stockMonitor',
+        labelKey: 'nav.stockMonitor',
+        menuLabelKey: 'nav.stockMonitorMenu',
+        url: '/stock-monitor',
+        icon: ChartCandlestick,
+        prefKey: 'investments',
+      },
+    ],
+  },
+  {
+    id: 'otherInvestments',
+    labelKey: 'nav.groupOtherInvestments',
+    items: [
       { id: 'crypto', labelKey: 'nav.crypto', url: '/crypto', icon: Bitcoin, prefKey: 'crypto' },
       { id: 'bonds', labelKey: 'nav.bonds', url: '/bonds', icon: FileText, prefKey: 'bonds' },
       {
@@ -114,37 +168,9 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: 'tools',
-    labelKey: 'nav.groupTools',
+    id: 'calculators',
+    labelKey: 'nav.groupCalculators',
     items: [
-      {
-        id: 'cashflowPlanning',
-        labelKey: 'nav.cashflowPlanning',
-        url: '/reports/cashflow-planning',
-        icon: Repeat,
-      },
-      { id: 'projection', labelKey: 'nav.projection', url: '/reports/projection', icon: LineChart },
-      {
-        id: 'stocksAnalysis',
-        labelKey: 'nav.stocksAnalysis',
-        url: '/reports/stocks-analysis',
-        icon: Tag,
-        prefKey: 'investments',
-      },
-      {
-        id: 'stockTransactions',
-        labelKey: 'nav.stockTransactions',
-        url: '/reports/stock-transactions',
-        icon: Receipt,
-        prefKey: 'investments',
-      },
-      {
-        id: 'stockMonitor',
-        labelKey: 'nav.stockMonitor',
-        url: '/stock-monitor',
-        icon: ChartCandlestick,
-        prefKey: 'investments',
-      },
       {
         id: 'annuityCalculator',
         labelKey: 'nav.annuityCalculator',
@@ -160,6 +186,8 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+const KNOWN_GROUP_IDS: ReadonlySet<string> = new Set(NAV_GROUPS.map((g) => g.id));
 
 /** Standalone item at the bottom of the sidebar content; active for every `/settings*` route. */
 export const SETTINGS_ITEM: NavItem = {
@@ -190,6 +218,23 @@ export function visibleItems(
   return group.items.filter((item) => isItemVisible(item, prefs));
 }
 
+/** The label the sidebar shows for an item. */
+export function menuLabelKey(item: NavItem): string {
+  return item.menuLabelKey ?? item.labelKey;
+}
+
+export interface VisibleGroup {
+  group: NavGroup;
+  items: NavItem[];
+}
+
+/** The groups the sidebar draws, with their visible items; a group whose every item is hidden is left out. */
+export function visibleGroups(prefs: Partial<MenuPreferences> | null | undefined): VisibleGroup[] {
+  return NAV_GROUPS.map((group) => ({ group, items: visibleItems(group, prefs) })).filter(
+    (entry) => entry.items.length > 0
+  );
+}
+
 /**
  * One Settings toggle per flag, in sidebar order: the first item carrying a
  * flag names the toggle (Stocks also hides Stock analysis, Stock transactions and Stock monitor).
@@ -210,7 +255,7 @@ export function menuToggleItems(): (NavItem & { prefKey: MenuPrefKey })[] {
 // ---------------------------------------------------------------------------
 
 export interface NavLocation {
-  /** The group the active item belongs to; absent for Overview and Settings. */
+  /** The group the active item belongs to; absent for Overview, Projection and Settings. */
   group?: NavGroup;
   item: NavItem;
   /** True when the location is below the item's own page (a detail or sub-page). */
@@ -220,8 +265,8 @@ export interface NavLocation {
 /** Resolves a location to its sidebar item; `undefined` for routes the sidebar does not know. */
 export function findNavLocation(location: string): NavLocation | undefined {
   const path = location.split(/[?#]/)[0];
-  if (isNavItemActive(path, OVERVIEW_ITEM.url)) {
-    return { item: OVERVIEW_ITEM, isDetail: false };
+  for (const item of TOP_ITEMS) {
+    if (isNavItemActive(path, item.url)) return { item, isDetail: path !== item.url };
   }
   if (isNavItemActive(path, SETTINGS_ITEM.url)) {
     return { item: SETTINGS_ITEM, isDetail: path !== SETTINGS_ITEM.url };
@@ -243,11 +288,11 @@ export function findNavLocation(location: string): NavLocation | undefined {
 export const SIDEBAR_GROUPS_STORAGE_KEY = 'moony-sidebar-groups';
 
 /**
- * Groups closed until the user opens them (README §5: Tools is collapsed by
- * default so the 18 items fit a 900 px window). A group that contains the
+ * Groups closed until the user opens them (README §5: Kalkulačky is collapsed by
+ * default so the rows fit a 900 px window). A group that contains the
  * active page always opens.
  */
-export const DEFAULT_COLLAPSED_GROUPS: ReadonlySet<string> = new Set(['tools']);
+export const DEFAULT_COLLAPSED_GROUPS: ReadonlySet<string> = new Set(['calculators']);
 
 /** Open state of a group: stored choice, else the default, overridden by an active item inside. */
 export function isGroupOpen(
@@ -281,7 +326,7 @@ export function readGroupState(
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
     const state: Record<string, boolean> = {};
     for (const [id, open] of Object.entries(parsed)) {
-      if (typeof open === 'boolean') state[id] = open;
+      if (typeof open === 'boolean' && KNOWN_GROUP_IDS.has(id)) state[id] = open;
     }
     return state;
   } catch {

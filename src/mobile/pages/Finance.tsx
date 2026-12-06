@@ -29,7 +29,7 @@ import { useLoanMutations } from '@/hooks/use-loan-mutations';
 import { useLoanText } from '@/hooks/use-loan-text';
 import { useFormat } from '@/lib/use-format';
 import { utcDayFloor } from '@/utils/chart-axis';
-import { CHART_PERIODS, chartPeriodStart, type ChartPeriod } from '@/utils/period';
+import { CHART_PERIODS, chartPeriodStart } from '@/utils/period';
 import { BankAccountFormDialog } from '@/components/bank-accounts/BankAccountFormDialog';
 import { LoadError } from '@/mobile/components/LoadError';
 import { ScaledConversionNote, ScaledEmptyState } from '@/mobile/components/Scaled';
@@ -62,6 +62,8 @@ import { useApprox } from '@/mobile/hooks/use-approx';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
 import { useOpenWithIntent } from '@/mobile/hooks/use-row-intent';
 import { useRemembered } from '@/mobile/hooks/use-remembered';
+import { useChartRange } from '@/hooks/use-chart-range';
+import { CHART_RANGE_DEFAULT } from '@/utils/chart-range-memory';
 import { changeSinceDayOptions, lineChange } from '@/mobile/lib/change';
 import {
   accountSub,
@@ -73,6 +75,7 @@ import {
 import { queuePath } from '@/mobile/lib/categorize-queue';
 import { shortDayOptions } from '@/mobile/lib/format-day';
 import { opensAddAccount } from '@/mobile/lib/getting-started';
+import { readChecklistQuery } from '@/utils/getting-started';
 import { effectiveType, policyTypes } from '@/mobile/lib/upcoming-premiums';
 import { NavIconButton } from '@/mobile/shell/NavBar';
 import { accountPath, loanPath, policyPath, routes } from '@/mobile/shell/routes';
@@ -82,8 +85,6 @@ import { movesWithRates } from '@/mobile/lib/money-rule';
 import { AccountChip } from '@/mobile/components/finance/AccountChip';
 
 type AddKind = 'account' | 'loan' | 'policy';
-
-const DEFAULT_PERIOD: ChartPeriod = '30D';
 
 const SORT_LABELS: Record<AccountSort, string> = {
   balance: 'finance.menu.sortBalance',
@@ -154,12 +155,15 @@ export default function Finance() {
   const [showMatured, setShowMatured] = useRemembered('finance.showMatured', false);
   const [showEnded, setShowEnded] = useRemembered('finance.showEnded', false);
   const [policyType, setPolicyType] = useRemembered('finance.policyType', 'all');
-  const [period, setPeriod] = useRemembered<ChartPeriod>('finance.period', DEFAULT_PERIOD);
+  const [period, setPeriod] = useChartRange('finance');
   // `?add=account` (the empty Přehled's first action) opens the account form at once; the query
   // is dropped so that coming back to the tab does not open it again
   const [addKind, setAddKind] = useState<AddKind | null>(() =>
     opensAddAccount(search) ? 'account' : null
   );
+  // `&then=import` (Začínáme with no account yet): the import opens over the new account
+  const [thenImport, setThenImport] = useState(() => readChecklistQuery(search).thenImport);
+  const { openImport } = useImportSheet();
   useEffect(() => {
     if (new URLSearchParams(search).has('add')) {
       setLocation(routes.finance, { replace: true, state: window.history.state });
@@ -229,7 +233,7 @@ export default function Finance() {
   const change = totalUnknown ? null : cashChange(totals.balance, totals.net30);
   // The hero draws the cash trend once there is one (or a period other than the default was
   // picked, so the segment stays to switch back); its change line then follows the chart
-  const charted = trend.points.length > 1 || period !== DEFAULT_PERIOD;
+  const charted = trend.points.length > 1 || period !== CHART_RANGE_DEFAULT;
   const trendChange = totalUnknown
     ? null
     : lineChange(trend.points, chartPeriodStart(period, Date.now() / 1000));
@@ -246,7 +250,10 @@ export default function Finance() {
     accounts.length === 0 &&
     (!showLoans || loans.rows.length === 0) &&
     (!showInsurance || insurance.rows.length === 0);
-  const close = () => setAddKind(null);
+  const close = () => {
+    setAddKind(null);
+    setThenImport(false);
+  };
 
   return (
     <Screen
@@ -449,7 +456,15 @@ export default function Finance() {
         open={addKind === 'account'}
         onOpenChange={(open) => !open && close()}
         onSubmit={(data, zones) =>
-          createAccount.mutate({ data: data as InsertBankAccount, zones }, { onSuccess: close })
+          createAccount.mutate(
+            { data: data as InsertBankAccount, zones },
+            {
+              onSuccess: (account) => {
+                close();
+                if (thenImport) openImport({ accountId: account.id, source: 'checklist' });
+              },
+            }
+          )
         }
         isLoading={createAccount.isPending}
       />

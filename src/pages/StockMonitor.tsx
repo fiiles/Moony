@@ -15,6 +15,8 @@ import {
   filterWatchedRows,
   formatNativePrice,
   latestFetchedAt,
+  SESSION_DAY_FORMAT,
+  sessionDayBeforeToday,
   sortWatchedRows,
   targetReached,
   watchedDisplayName as displayName,
@@ -147,6 +149,7 @@ export default function StockMonitor() {
     )
     .sort((a, b) => b.change.pct - a.change.pct);
   const best = changes[0];
+  const bestDay = best ? sessionDayBeforeToday(best.row.priceDate) : null;
   const worst = changes[changes.length - 1];
   const toTarget = (x: { row: WatchedStockRow; current: number; target: number }) =>
     t('stats.toTarget', { pct: fmt.percent(Math.abs(x.target / x.current - 1), 1) });
@@ -308,7 +311,11 @@ export default function StockMonitor() {
           }
         />
         <Stat
-          label={t('stats.topToday')}
+          label={
+            bestDay === null
+              ? t('stats.topToday')
+              : t('stats.topOn', { day: fmt.day(bestDay, SESSION_DAY_FORMAT) })
+          }
           value={best ? displayName(best.row) : '—'}
           note={
             best ? (
@@ -390,6 +397,7 @@ export default function StockMonitor() {
             )}
             {sorted.map((row) => {
               const change = dayChange(row.currentPrice, row.previousClose);
+              const sessionDay = sessionDayBeforeToday(row.priceDate);
               const current = num(row.currentPrice);
               const low = num(row.fiftyTwoWeekLow);
               const high = num(row.fiftyTwoWeekHigh);
@@ -435,6 +443,7 @@ export default function StockMonitor() {
                             undefined,
                             true
                           )}
+                          {sessionDay !== null && ` · ${fmt.day(sessionDay, SESSION_DAY_FORMAT)}`}
                         </small>
                       </>
                     ) : (

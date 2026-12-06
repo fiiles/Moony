@@ -18,8 +18,7 @@
   "insight": {
     "up": "El valor sube. Mayor parte del cambio: {{class}}.",
     "down": "El valor baja. Mayor parte del cambio: {{class}}.",
-    "flat": "El valor se mantiene. Mayor movimiento: {{class}}.",
-    "noHistory": "La tendencia aparecerá tras las primeras instantáneas diarias."
+    "flat": "El valor se mantiene. Mayor movimiento: {{class}}."
   },
   "stats": {
     "netWorth": "Patrimonio neto",
@@ -38,7 +37,8 @@
     "crypto": "Cripto",
     "realEstate": "Inmuebles",
     "otherAssets": "Otros activos",
-    "other": "Otros",
+    "foldSecond": "{{second, lower}}",
+    "foldMany": "Otras clases",
     "ofTotal": "{{percent}} del total"
   },
   "classes": {
@@ -84,21 +84,23 @@
   },
   "gettingStarted": {
     "title": "Primeros pasos",
-    "subtitle": "Unos pocos pasos para que Moony empiece a tener sentido. Los opcionales se pueden omitir; la tarjeta desaparece cuando termines.",
-    "importStatement": "Importar un extracto bancario",
-    "importStatementHint": "Añade una cuenta e importa un extracto de tu banco.",
-    "addInvestment": "Añadir una inversión",
-    "addInvestmentHint": "Acciones, ETF o criptomonedas con precios en vivo.",
-    "setBudget": "Definir un presupuesto",
-    "setBudgetHint": "Límites mensuales por categoría de gasto.",
-    "makeBackup": "Hacer una copia de seguridad",
-    "makeBackupHint": "Un solo archivo con todo, en Ajustes → Datos y copias de seguridad.",
-    "protectData": "Proteger tus datos",
-    "protectDataHint": "Activa la sincronización en Ajustes → Sincronización: así habrá una copia también en tus otros dispositivos.",
-    "backupInstead": "O haz una copia de seguridad",
+    "subtitle": "Unos pocos pasos para que Moony empiece a tener sentido. La tarjeta desaparece cuando termines.",
+    "importStatement": "Importa un extracto y comprueba adónde fue tu dinero durante el último año",
+    "importStatementHint": "Un archivo de tu banca por internet. Moony clasifica los pagos en categorías.",
+    "addInvestment": "Añade tu primera inversión y síguela al precio de hoy",
+    "addInvestmentHint": "Acciones, ETF o criptomonedas. Basta con un nombre y una cantidad, o un extracto de tu bróker.",
+    "setBudget": "Define un límite para una categoría de gasto",
+    "setBudgetHint": "Moony propone una cantidad según lo que sueles gastar en ella.",
+    "makeBackup": "Guarda una copia de seguridad",
+    "makeBackupHint": "Por ahora tus datos solo están en este ordenador. Una copia de seguridad es un archivo cifrado que guardas donde quieras.",
+    "protectData": "Protege tus datos",
     "dismiss": "Descartar",
     "done": "Hecho",
-    "optional": "Opcional"
+    "optional": "Opcional",
+    "importStatementAction": "Importar extracto",
+    "addInvestmentAction": "Añadir inversión",
+    "setBudgetAction": "Definir límite",
+    "saveBackup": "Guardar copia"
   },
   "welcome": "Te damos la bienvenida de nuevo, {{name}}",
   "overview": "Este es tu resumen financiero de hoy.",
@@ -156,5 +158,10 @@
       "stocks": "Cómo van las acciones",
       "projection": "Qué habrá dentro de veinte años"
     }
-  }
+  },
+  "noHistory": {
+    "title": "El gráfico empieza hoy",
+    "text": "Completa el pasado importando un extracto con columna de saldo o registrando un saldo anterior en una cuenta."
+  },
+  "statementHistory": "Los saldos de las cuentas del {{from}} al {{to}} proceden de tu extracto bancario."
 }

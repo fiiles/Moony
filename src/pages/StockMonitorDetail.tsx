@@ -19,6 +19,8 @@ import {
   formatMarketCap,
   formatNativePrice,
   percentFromFraction,
+  sessionDayBeforeToday,
+  SESSION_DAY_FORMAT,
   targetDistance,
   targetReached,
   type ChartPeriod,
@@ -235,6 +237,8 @@ export default function StockMonitorDetail() {
       ? changeFromReference(current, periodStart)
       : null;
   const today = dayChange(detail?.currentPrice ?? null, detail?.previousClose ?? null);
+  const sessionDayStart = sessionDayBeforeToday(detail?.priceDate);
+  const sessionDay = sessionDayStart === null ? null : fmt.day(sessionDayStart, SESSION_DAY_FORMAT);
   const distance = targetDistance(detail?.currentPrice ?? null, detail?.targetPrice ?? null);
 
   const periodLabel = (p: ChartPeriod) =>
@@ -353,7 +357,10 @@ export default function StockMonitorDetail() {
   const kv: { label: string; value: string | null }[] = [
     { label: t('detail.kv.previousClose'), value: isFinite(prevClose) ? price(prevClose) : null },
     {
-      label: t('detail.kv.changeToday'),
+      label:
+        sessionDay === null
+          ? t('detail.kv.changeToday')
+          : t('detail.kv.changeOn', { day: sessionDay }),
       value: today
         ? formatNativePrice(today.abs, currency, locale, currencyCode, undefined, true)
         : null,
@@ -579,9 +586,10 @@ export default function StockMonitorDetail() {
           }
           deltaNote={
             today && isFinite(prevClose)
-              ? t('detail.today', {
+              ? t(sessionDay === null ? 'detail.today' : 'detail.on', {
                   change: fmt.percent(today.pct / 100, 1, { signed: true }),
                   close: plain(prevClose),
+                  day: sessionDay ?? undefined,
                 })
               : undefined
           }

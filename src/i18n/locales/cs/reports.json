@@ -621,6 +621,16 @@
       "perMonth": "⌀ {{amount}} / měsíc",
       "savingsRate": "míra úspor {{rate}}"
     },
+    "running": {
+      "income": "Příjmy zatím",
+      "expenses": "Výdaje zatím",
+      "savings": "Úspora zatím",
+      "elapsed_one": "za {{count}} den z {{days}}",
+      "elapsed_few": "za {{count}} dny z {{days}}",
+      "elapsed_other": "za {{count}} dní z {{days}}",
+      "note": "Období ještě neskončilo, čísla se doplní s dalším výpisem.",
+      "lastFullMonth": "Poslední celý měsíc"
+    },
     "chart": {
       "title": "Příjmy a výdaje po měsících",
       "sub": "Zvolené období je zvýrazněné. Najetím na sloupec zobrazíte bilanci měsíce.",

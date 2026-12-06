@@ -18,8 +18,7 @@
   "insight": {
     "up": "Hodnota roste. Největší podíl na změně: {{class}}.",
     "down": "Hodnota klesá. Největší podíl na změně: {{class}}.",
-    "flat": "Hodnota se drží. Největší pohyb: {{class}}.",
-    "noHistory": "Vývoj se ukáže po prvních několika denních snímcích."
+    "flat": "Hodnota se drží. Největší pohyb: {{class}}."
   },
   "stats": {
     "netWorth": "Čisté jmění",
@@ -38,7 +37,8 @@
     "crypto": "Krypto",
     "realEstate": "Nemovitosti",
     "otherAssets": "Ostatní aktiva",
-    "other": "Ostatní",
+    "foldSecond": "{{second, lower}}",
+    "foldMany": "Další třídy",
     "ofTotal": "{{percent}} z celku"
   },
   "classes": {
@@ -84,21 +84,23 @@
   },
   "gettingStarted": {
     "title": "Začínáme",
-    "subtitle": "Pár kroků, po kterých Moony začne dávat smysl. Volitelné můžete přeskočit, karta zmizí, až budete hotovi.",
-    "importStatement": "Importovat bankovní výpis",
-    "importStatementHint": "Přidejte účet a importujte výpis ze své banky.",
-    "addInvestment": "Přidat investici",
-    "addInvestmentHint": "Akcie, ETF nebo krypto s aktuálními cenami.",
-    "setBudget": "Nastavit rozpočet",
-    "setBudgetHint": "Měsíční limity pro jednotlivé kategorie výdajů.",
-    "makeBackup": "Udělat zálohu",
-    "makeBackupHint": "Jeden soubor se vším, v Nastavení → Data a zálohy.",
-    "protectData": "Ochránit data",
-    "protectDataHint": "Zapněte synchronizaci v Nastavení → Synchronizace, kopie dat pak bude i na vašich dalších zařízeních.",
-    "backupInstead": "Nebo si uložte zálohu",
+    "subtitle": "Pár kroků, po kterých Moony začne dávat smysl. Karta zmizí, až budete hotovi.",
+    "importStatement": "Naimportujte výpis a uvidíte, kam šly peníze za poslední rok",
+    "importStatementHint": "Soubor z internetového bankovnictví. Moony platby roztřídí do kategorií.",
+    "addInvestment": "Přidejte první investici a sledujte ji s aktuální cenou",
+    "addInvestmentHint": "Akcie, ETF nebo krypto. Stačí název a počet kusů, nebo výpis od brokera.",
+    "setBudget": "Nastavte limit pro jednu kategorii výdajů",
+    "setBudgetHint": "Moony navrhne částku podle toho, kolik v ní obvykle utratíte.",
+    "makeBackup": "Uložte si zálohu",
+    "makeBackupHint": "Data jsou zatím jen v tomto počítači. Záloha je jeden šifrovaný soubor, který si uložíte, kam chcete.",
+    "protectData": "Ochraňte svá data",
     "dismiss": "Skrýt",
     "done": "Hotovo",
-    "optional": "Volitelné"
+    "optional": "Volitelné",
+    "importStatementAction": "Importovat výpis",
+    "addInvestmentAction": "Přidat investici",
+    "setBudgetAction": "Nastavit limit",
+    "saveBackup": "Uložit zálohu"
   },
   "welcome": "Vítejte zpět, {{name}}!",
   "overview": "Zde je váš finanční přehled pro dnešní den.",
@@ -156,5 +158,10 @@
       "stocks": "Jak si vedou akcie",
       "projection": "Co bude za dvacet let"
     }
-  }
+  },
+  "noHistory": {
+    "title": "Graf začíná dneškem",
+    "text": "Minulost doplníte importem výpisu se sloupcem zůstatku, nebo zápisem dřívějšího zůstatku na účtu."
+  },
+  "statementHistory": "Zůstatky účtů od {{from}} do {{to}} pocházejí z výpisu z banky."
 }

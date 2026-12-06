@@ -3,6 +3,7 @@ import { Landmark, Plus, RefreshCw } from 'lucide-react';
 import type { BankAccountWithInstitution, DateOrder, StatementInspection } from '@shared/schema';
 import type { Unreadable } from '@/mobile/hooks/use-import-flow';
 import { BankGuides, ExportGuide } from '@/mobile/components/import/ExportGuide';
+import { WhereToGetFileFold } from '@/mobile/components/import/WhereToGetFile';
 import { FileBar } from '@/mobile/components/import/FileBar';
 import { ImportNote } from '@/mobile/components/import/ImportNote';
 import { NeutralChip, PickGroup, PickRow } from '@/mobile/components/PickRow';
@@ -29,9 +30,11 @@ export function PickBody({ guide }: { guide: GuidedPreset | null }) {
   const { t } = useTranslation('mobile');
   return (
     <div className="pt-1">
-      <p className="mx-1 my-0 text-m-body text-ink-2">{t('import.pick.lead')}</p>
+      <p className="mx-1 mb-3 mt-0 text-m-body text-ink-2">{t('import.pick.lead')}</p>
+      <ImportNote tone="info">{t('import.pick.share')}</ImportNote>
       <ReadsLine />
       {guide && <ExportGuide preset={guide} />}
+      <WhereToGetFileFold />
     </div>
   );
 }

@@ -161,7 +161,7 @@
   "data": {
     "title": "Data och säkerhetskopior",
     "description": "Var dina data finns och hur du behåller en kopia av dem.",
-    "syncOffer": "Synkronisering skyddar dina data bäst: en end-to-end-krypterad kopia finns på din synkroniseringsserver och dina andra enheter.",
+    "syncOffer": "Dina data finns än så länge bara på den här datorn. Synkronisering håller en kopia även på dina andra enheter; just nu kräver den din egen synkroniseringsserver, och Moony Cloud är på väg.",
     "location": "Datamapp",
     "size": "{{size}} på disken",
     "openFolder": "Öppna mappen",

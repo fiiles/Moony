@@ -621,6 +621,16 @@
       "perMonth": "⌀ {{amount}} / mese",
       "savingsRate": "tasso di risparmio {{rate}}"
     },
+    "running": {
+      "income": "Entrate finora",
+      "expenses": "Uscite finora",
+      "savings": "Risparmi finora",
+      "elapsed_one": "{{count}} giorno su {{days}}",
+      "elapsed_many": "{{count}} giorni su {{days}}",
+      "elapsed_other": "{{count}} giorni su {{days}}",
+      "note": "Il periodo non è ancora concluso; i numeri si completeranno con il prossimo estratto conto.",
+      "lastFullMonth": "Ultimo mese completo"
+    },
     "chart": {
       "title": "Entrate e uscite per mese",
       "sub": "Il periodo scelto è evidenziato. Passa il cursore su una barra per vedere il saldo del mese.",

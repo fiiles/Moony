@@ -9,6 +9,7 @@ import { useCategories, useCategoryName } from '@/hooks/use-categories';
 import { useSpendingPlansOverview } from '@/hooks/use-spending-plans';
 import { budgetingApi } from '@/lib/tauri-api';
 import { periodPace } from '@/utils/budget-pace';
+import { cashflowStatKeys, runningPeriod, shownSavingsRate } from '@/utils/cashflow-running';
 import { isPartialLimit, storedLimitGoal, type ExpenseRow } from '@/utils/cashflow-budget-rows';
 import { yearFromSearch } from '@/utils/spending-plans';
 import { useFormat } from '@/lib/use-format';
@@ -39,7 +40,6 @@ import {
 } from '@/mobile/hooks/use-cashflow';
 import {
   cashflowSearch,
-  isPartialPeriod,
   openingState,
   periodChosen,
   selectMonth,
@@ -51,7 +51,6 @@ import {
   bodyKind,
   categoryRows,
   categoryTitle,
-  savingsRate,
   type CategoryRowModel,
 } from '@/mobile/lib/cashflow-rows';
 import { rowLimitAction } from '@/mobile/lib/budget-rows';
@@ -112,7 +111,7 @@ export default function Cashflow() {
       onChange={switchView}
       label={t('tabs.cashflow')}
       options={[
-        { value: 'report', label: t('tabs.cashflow') },
+        { value: 'report', label: t('cashflow.reportTab') },
         { value: 'plans', label: tp('title') },
       ]}
     />
@@ -382,7 +381,9 @@ function ReportBody({
   const totalIncome = amount(actuals.totalIncome);
   const totalExpenses = amount(actuals.totalExpenses);
   const net = amount(actuals.netBalance);
-  const rate = savingsRate(totalIncome, net);
+  const running = runningPeriod(actuals.periodStart, actuals.periodEnd);
+  const statKeys = cashflowStatKeys(running !== null);
+  const rate = shownSavingsRate(totalIncome, net, running !== null);
   // The average per month counts only with two or more completed months, as on the desktop
   const perMonth = (average: string | null) =>
     average !== null && actuals.averageCompletedMonths.length >= 2
@@ -452,27 +453,31 @@ function ReportBody({
   return (
     <>
       <ScaledReportNote quality={actuals.quality} />
-      {isPartialPeriod(range.end, Date.now() / 1000) && (
-        <p className="mx-0.5 mb-3 mt-0 text-m-caption text-ink-4">{t('cashflow.partial')}</p>
+      {running && (
+        <p className="mx-0.5 mb-3 mt-0 text-m-caption text-ink-4">{tr('actuals.running.note')}</p>
       )}
       <CashflowHero
-        label={tr('actuals.stats.savings')}
+        label={tr(statKeys.savings)}
         value={net}
         formatValue={signedMoney}
         tone={net > 0 ? 'gain' : net < 0 ? 'loss' : 'neutral'}
         note={
-          rate !== null ? tr('actuals.stats.savingsRate', { rate: fmt.percent(rate, 0) }) : null
+          running
+            ? tr('actuals.running.elapsed', { count: running.elapsedDays, days: running.days })
+            : rate !== null
+              ? tr('actuals.stats.savingsRate', { rate: fmt.percent(rate, 0) })
+              : null
         }
       />
       <StatRow
         stats={[
           {
-            label: tr('actuals.stats.income'),
+            label: tr(statKeys.income),
             value: money(totalIncome),
             note: perMonth(actuals.averageIncome),
           },
           {
-            label: tr('actuals.stats.expenses'),
+            label: tr(statKeys.expenses),
             value: money(totalExpenses),
             note: perMonth(actuals.averageExpenses),
           },

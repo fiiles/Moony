@@ -55,11 +55,10 @@
       var pts = up ? (ex + "," + (ey - s) + " " + (ex + s) + "," + (ey + s - 1) + " " + (ex - s) + "," + (ey + s - 1)) : (ex + "," + (ey + s) + " " + (ex + s) + "," + (ey - s + 1) + " " + (ex - s) + "," + (ey - s + 1));
       return '<polygon class="ev" data-i="' + i + '" points="' + pts + '" fill="' + (up ? "var(--chart-line)" : "var(--paper)") + '" stroke="' + (up ? "var(--paper)" : "var(--chart-line)") + '" stroke-width="2"/>';
     }).join("");
-    var last = opts.splitAt && lastSolid ? lastSolid : points[points.length - 1], id = "g" + Math.random().toString(36).slice(2, 7);
+    var last = opts.splitAt && lastSolid ? lastSolid : points[points.length - 1];
     el.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" style="overflow:visible">' +
-      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--chart-area)" stop-opacity=".8"/><stop offset="1" stop-color="var(--paper-2)" stop-opacity="0"/></linearGradient></defs>' +
       '<path d="' + grid + '" stroke="var(--chart-grid)" fill="none"/>' + labs +
-      '<path d="' + area + '" fill="url(#' + id + ')"/>' +
+      '<path d="' + area + '" fill="var(--chart-fill)" fill-opacity="1"/>' +
       '<path d="' + line + '" fill="none" stroke="var(--chart-line)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>' +
       (dash ? '<path d="' + dash + '" fill="none" stroke="var(--chart-line)" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round" stroke-linejoin="round"/>' : "") +
       (cost ? '<path d="' + cost + '" fill="none" stroke="var(--chart-cost)" stroke-width="1.5" stroke-dasharray="3 4" stroke-linejoin="round"/>' : "") +

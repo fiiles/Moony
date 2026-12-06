@@ -15,7 +15,13 @@ import { useFormat } from '@/lib/use-format';
 import { investmentsApi } from '@/lib/tauri-api';
 import { exchangeName } from '@/utils/exchange-names';
 import { CHART_PERIODS, chartPeriodStart, type ChartPeriod } from '@/utils/period';
-import { changeFromReference, dayChange, targetDistance } from '@/utils/stock-monitor';
+import {
+  changeFromReference,
+  dayChange,
+  SESSION_DAY_FORMAT,
+  sessionDayBeforeToday,
+  targetDistance,
+} from '@/utils/stock-monitor';
 import { positionTradeEvents } from '@/utils/trade-events';
 import { Chip } from '@/components/ui/chip';
 import { ScaledChartLegend, ScaledEmptyState } from '@/mobile/components/Scaled';
@@ -241,6 +247,7 @@ export default function WatchDetail() {
         : td('changeSince', { date: fmt.day(changeBase, changeSinceDayOptions(changeBase)) });
 
     const today = dayChange(detail.currentPrice, detail.previousClose);
+    const sessionDay = sessionDayBeforeToday(detail.priceDate);
     const distance = targetDistance(detail.currentPrice, detail.targetPrice);
     const watchPrice =
       followedAt !== null && sinceSeries ? watchPriceAt(sinceSeries, followedAt) : null;
@@ -252,7 +259,7 @@ export default function WatchDetail() {
 
     const stats: StatItem[] = [
       {
-        label: t('stat.today'),
+        label: sessionDay === null ? t('stat.today') : fmt.day(sessionDay, SESSION_DAY_FORMAT),
         value: todayPct === null ? '—' : fmt.percent(todayPct / 100, 1, { signed: true }),
         tone: statTone(todayPct),
         note: today ? watchPriceText(fmt, today.abs, currency, true) : undefined,

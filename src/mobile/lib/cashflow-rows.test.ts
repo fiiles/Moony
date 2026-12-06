@@ -7,7 +7,6 @@ import {
   bodyKind,
   categoryRows,
   categoryTitle,
-  savingsRate,
   UNCATEGORIZED,
 } from './cashflow-rows';
 
@@ -84,18 +83,6 @@ describe('barsFor', () => {
   it('reads the amounts as numbers', () => {
     const [first] = barsFor(months, septemberStart, septemberEnd);
     expect(first).toEqual({ month: months[0].month, income: 1000, expenses: 500, muted: true });
-  });
-});
-
-describe('savingsRate', () => {
-  it('is the net over the income', () => {
-    expect(savingsRate(41200, 9870)).toBeCloseTo(0.2396, 4);
-    expect(savingsRate(1000, -250)).toBeCloseTo(-0.25);
-  });
-
-  it('is null without income', () => {
-    expect(savingsRate(0, -5)).toBeNull();
-    expect(savingsRate(-10, 5)).toBeNull();
   });
 });
 

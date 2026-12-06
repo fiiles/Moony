@@ -326,8 +326,12 @@ fn seed_quotes(conn: &Connection, now: i64) -> Result<()> {
     let today = clock::today(now);
     let tx = conn.unchecked_transaction()?;
     for (ticker, short, long, sector, industry, exchange, quote_type) in QUOTES {
-        let (close, currency) = price(ticker, today)?;
-        let (previous, _) = price(ticker, trading_day(ticker, today - DAY))?;
+        // The last session on or before today (Friday on a weekend) and the one before it: a
+        // weekend shows Friday's move, dated Friday, never 0,00 % (spec A5)
+        let session = trading_day(ticker, today);
+        let (close, currency) = price(ticker, session)?;
+        let (previous, _) = price(ticker, trading_day(ticker, session - DAY))?;
+        let price_date = if session < today { session } else { now };
         let mut high = f64::MIN;
         let mut low = f64::MAX;
         for n in 0..365 {
@@ -340,7 +344,7 @@ fn seed_quotes(conn: &Connection, now: i64) -> Result<()> {
                  short_name, long_name, sector, industry, fifty_two_week_high, fifty_two_week_low,
                  exchange, quote_type, metadata_fetched_at, previous_close, quote_currency,
                  splits_checked_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?5, ?14, ?4, ?5)",
+             VALUES (?1, ?2, ?3, ?4, ?15, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?5, ?14, ?4, ?5)",
             params![
                 uuid::Uuid::new_v4().to_string(),
                 ticker,
@@ -356,6 +360,7 @@ fn seed_quotes(conn: &Connection, now: i64) -> Result<()> {
                 exchange,
                 quote_type,
                 format!("{previous:.2}"),
+                price_date,
             ],
         )?;
     }
@@ -507,4 +512,72 @@ fn seed_bond(conn: &Connection, lang: &str, now: i64) -> Result<()> {
         },
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::NaiveDate;
+    use rusqlite::Connection;
+
+    fn quotes_db() -> Connection {
+        let conn = Connection::open_in_memory().expect("in-memory db");
+        conn.execute_batch(
+            r#"
+            CREATE TABLE stock_data (
+                id TEXT PRIMARY KEY, ticker TEXT NOT NULL UNIQUE, original_price TEXT NOT NULL,
+                currency TEXT NOT NULL, price_date INTEGER NOT NULL, fetched_at INTEGER NOT NULL,
+                short_name TEXT, long_name TEXT, sector TEXT, industry TEXT,
+                fifty_two_week_high TEXT, fifty_two_week_low TEXT, exchange TEXT, quote_type TEXT,
+                metadata_fetched_at INTEGER, previous_close TEXT, quote_currency TEXT,
+                splits_checked_at INTEGER
+            );
+            "#,
+        )
+        .expect("schema");
+        conn
+    }
+
+    fn noon(y: i32, m: u32, d: u32) -> i64 {
+        clock::day_of(NaiveDate::from_ymd_opt(y, m, d).expect("a date")) + 12 * 3_600
+    }
+
+    fn msft(conn: &Connection) -> (String, String, i64) {
+        conn.query_row(
+            "SELECT original_price, previous_close, price_date FROM stock_data WHERE ticker = 'MSFT'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .expect("the MSFT quote")
+    }
+
+    #[test]
+    fn a_weekend_quote_carries_fridays_move_dated_friday() {
+        let conn = quotes_db();
+        let sunday = noon(2026, 11, 15);
+        seed_quotes(&conn, sunday).expect("seeded");
+        let friday = clock::day_of(NaiveDate::from_ymd_opt(2026, 11, 13).expect("a date"));
+        let session = trading_day("MSFT", clock::today(sunday));
+        assert_eq!(session, friday);
+        let before = trading_day("MSFT", session - DAY);
+        let (close, previous, price_date) = msft(&conn);
+        assert_eq!(
+            close,
+            format!("{:.2}", price("MSFT", session).expect("price").0)
+        );
+        assert_eq!(
+            previous,
+            format!("{:.2}", price("MSFT", before).expect("price").0)
+        );
+        assert_ne!(close, previous, "a weekend must not read 0,00 %");
+        assert_eq!(price_date, friday);
+    }
+
+    #[test]
+    fn a_weekday_quote_is_dated_now() {
+        let conn = quotes_db();
+        let wednesday = noon(2026, 11, 18);
+        seed_quotes(&conn, wednesday).expect("seeded");
+        assert_eq!(msft(&conn).2, wednesday);
+    }
 }

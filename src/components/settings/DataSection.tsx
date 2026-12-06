@@ -9,19 +9,19 @@ import { SettingsCard, SettingsRow } from '@/components/settings/SettingsCard';
 import { AttachmentsStatusRow } from '@/components/settings/AttachmentsStatusRow';
 import { RestoreBackup } from '@/components/common/RestoreBackup';
 import { SyncBackupsList } from '@/components/settings/SyncBackupsList';
-import { queryClient } from '@/lib/queryClient';
 import { dataApi } from '@/lib/tauri-api';
 import { translateApiError } from '@/lib/translate-api-error';
 import { useFormat } from '@/lib/use-format';
 import { formatBytes } from '@/utils/format-bytes';
 import { todayIsoUtc } from '@/utils/period';
 import { cn } from '@/lib/utils';
+import { useSaveBackup } from '@/hooks/use-save-backup';
 import { useDeviceSyncFeature, useDeviceSyncStatus, useSyncDevices } from '@/hooks/use-device-sync';
 import { protectionLine, protectionMode } from '@/utils/safe-copy';
 import { notInBackup } from '@/utils/sync-attachments';
 import type { IntegrityReport } from '@shared/schema';
 
-type Busy = 'backup' | 'restore' | 'export' | 'verify' | null;
+type Busy = 'restore' | 'export' | 'verify' | null;
 
 /**
  * Settings → "Data a zálohy" (prototype `settings.html` rows): where the data
@@ -55,6 +55,7 @@ export function DataSection() {
     queryKey: ['data-location'],
     queryFn: () => dataApi.getDataLocation(),
   });
+  const { saveBackup, saving } = useSaveBackup(() => void refetchLocation());
 
   const showError = (error: unknown) => {
     const message =
@@ -67,28 +68,6 @@ export function DataSection() {
       await dataApi.openDataFolder();
     } catch (error) {
       showError(error);
-    }
-  };
-
-  const handleBackup = async () => {
-    try {
-      const { save } = await import('@tauri-apps/plugin-dialog');
-      const path = await save({
-        defaultPath: `moony-backup-${todayIsoUtc()}.zip`,
-        filters: [{ name: 'Moony backup', extensions: ['zip'] }],
-      });
-      if (!path) return;
-      setBusy('backup');
-      const manifest = await dataApi.createBackup(path);
-      void queryClient.invalidateQueries({ queryKey: ['milestones'] });
-      toast(t('data.backupSaved'), {
-        description: t('data.backupSavedDescription', { count: manifest.files.length, path }),
-      });
-      void refetchLocation();
-    } catch (error) {
-      showError(error);
-    } finally {
-      setBusy(null);
     }
   };
 
@@ -197,7 +176,7 @@ export function DataSection() {
               size="sm"
               onClick={pick}
               loading={busy === 'restore'}
-              disabled={busy !== null}
+              disabled={busy !== null || saving}
             >
               {t('data.restore')}
             </Button>
@@ -207,16 +186,16 @@ export function DataSection() {
         <Button
           variant={mode === 'backup' ? 'default' : 'outline'}
           size="sm"
-          onClick={handleBackup}
-          loading={busy === 'backup'}
-          disabled={busy !== null}
+          onClick={() => void saveBackup()}
+          loading={saving}
+          disabled={busy !== null || saving}
           data-testid="button-backup-now"
         >
           {t('data.backupNow')}
         </Button>
       </SettingsRow>
 
-      <SyncBackupsList disabled={busy !== null} />
+      <SyncBackupsList disabled={busy !== null || saving} />
 
       <SettingsRow label={t('data.exportRow')} hint={t('data.exportHint')}>
         <Button
@@ -224,7 +203,7 @@ export function DataSection() {
           size="sm"
           onClick={handleExport}
           loading={busy === 'export'}
-          disabled={busy !== null}
+          disabled={busy !== null || saving}
         >
           {t('data.exportButton')}
         </Button>
@@ -263,7 +242,7 @@ export function DataSection() {
           size="sm"
           onClick={handleVerify}
           loading={busy === 'verify'}
-          disabled={busy !== null}
+          disabled={busy !== null || saving}
         >
           {t('data.verify')}
         </Button>

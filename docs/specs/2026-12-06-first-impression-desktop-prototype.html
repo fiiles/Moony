@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moony · První dojem · Desktop</title>
+<!-- Static Czech design prototype of the first-impression improvements on the desktop (2026-12-06).
+     Source: docs/audits/2026-12-06-first-impression-ux-audit.md and the owner's answers of the same day.
+     Fictional data, no API calls. Item numbers in the notes ("bod 12") are the numbers of the list the owner answers by.
+     Scenes: first run, wizard, first day, statement import, Overview with history, Cashflow, Projection, first investment.
+     Design contract: ../design-system/{tokens,moony}.css (linked, not inlined). Icons: Lucide (ISC) via icons.js.
+     The dark bar on top and the notes drawer are prototype chrome, not part of the app.
+     Production needs all ten locales. -->
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="../design-system/moony.css">
+<style>
+  :root { --pbar: 44px; }
+
+  /* ---- Prototype chrome (not part of the app) ---- */
+  .pbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 4px; height: var(--pbar); padding: 0 12px; background: #1b1a17; color: #d9d6cf; font-size: 11px; font-weight: 600; overflow-x: auto; }
+  .pbar__label { margin: 0 4px 0 8px; color: #8f8c84; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+  .pbar button, .pbar a { display: inline-flex; align-items: center; height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 11px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+  .pbar button:hover, .pbar a:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .pbar .is-active { background: #f1efe9; color: #1b1a17; }
+  .pbar__sep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: #3a3833; }
+  .pbar__sp { flex: 1; }
+  .notes { position: fixed; top: var(--pbar); right: 0; bottom: 0; z-index: 19; width: 380px; padding: 20px 20px 28px; overflow-y: auto; border-left: 1px solid var(--line); background: var(--paper); box-shadow: var(--sh-modal); transform: translateX(105%); transition: transform var(--t-base) var(--ease); }
+  .notes.is-open { transform: none; }
+  .notes h2 { margin: 0 0 4px; font-size: 16px; font-weight: 650; letter-spacing: -0.04em; }
+  .notes h3 { margin: 22px 0 8px; color: var(--ink-4); font-size: var(--fs-eyebrow); font-weight: var(--fw-eyebrow); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; }
+  .notes p, .notes li { color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+  .notes ul, .notes ol { margin: 0; padding-left: 17px; display: grid; gap: 7px; }
+  .notes b { color: var(--ink); font-weight: 650; }
+  .notes .today { color: var(--ink-3); }
+
+  /* ---- Scenes ---- */
+  .scene { display: none; }
+  .scene.is-on { display: block; }
+  .app { min-height: calc(100vh - var(--pbar)); }
+  .sidebar { top: var(--pbar); height: calc(100vh - var(--pbar)); }
+  .pg { display: none; }
+  .pg.is-on { display: block; }
+  .modal-scrim { top: var(--pbar); }
+  .modal--lg { width: 680px; }
+  .gap { margin-bottom: 17px; }
+
+  /* ---- First run: the choice ---- */
+  .first { position: relative; display: grid; place-items: center; min-height: calc(100vh - var(--pbar)); padding: 70px 24px 60px; }
+  .first__lang { position: absolute; top: 18px; right: 24px; }
+  .first__inner { width: 100%; max-width: 880px; }
+  .first__brand { display: flex; align-items: center; justify-content: center; gap: 11px; margin-bottom: 28px; }
+  .first__brand b { display: block; font-size: 18px; font-weight: 650; letter-spacing: -0.08em; line-height: 1.15; }
+  .first__brand small { display: block; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+  .first h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.05em; text-align: center; }
+  .first__lead { max-width: 560px; margin: 10px auto 30px; color: var(--ink-3); font-size: 14px; line-height: 1.5; text-align: center; }
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .path { display: flex; flex-direction: column; padding: 22px 22px 20px; }
+  .path h2 { margin: 0 0 6px; font-size: 19px; font-weight: 650; letter-spacing: -0.045em; }
+  .path > p { margin: 0 0 16px; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
+  .path .btn { height: 40px; margin-top: auto; font-size: 13px; }
+  .path ul { display: grid; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; color: var(--ink-2); font-size: var(--fs-table); font-weight: 500; }
+  .path li { display: flex; gap: 8px; align-items: flex-start; }
+  .path li .ic { flex: none; margin-top: 1px; color: var(--ink-4); }
+  /* The picture in the sample card: a miniature of the sample Overview. */
+  .shot { margin-bottom: 14px; padding: 14px 14px 10px; border: 1px dashed var(--line-hover); border-radius: var(--r-3); background: var(--well); }
+  .shot__top { display: flex; justify-content: space-between; align-items: flex-end; }
+  .shot__top small { display: block; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 600; }
+  .shot__top b { display: block; margin-top: 3px; font-size: 22px; font-weight: 600; letter-spacing: -0.06em; }
+  .shot__top .gain { font-size: var(--fs-micro); font-weight: 650; }
+  .shot svg { display: block; width: 100%; height: 64px; margin: 6px 0 8px; }
+  .shot__tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .shot__tiles div { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
+  .shot__tiles small { display: block; color: var(--ink-4); font-size: 9.5px; font-weight: 600; }
+  .shot__tiles b { font-size: 11px; font-weight: 650; letter-spacing: -0.02em; }
+  .asks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+  .own-list { margin-top: 2px; }
+  .first__trust { display: flex; justify-content: center; align-items: center; gap: 7px; margin: 20px 0 0; color: var(--ink-3); font-size: var(--fs-caption); font-weight: 500; }
+  .first__other { margin: 10px 0 0; color: var(--ink-3); font-size: var(--fs-caption); font-weight: 500; text-align: center; }
+  .first__other .link { margin-left: 12px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .first__meta { position: absolute; left: 0; right: 0; bottom: 16px; color: var(--ink-5); font-size: var(--fs-micro); font-weight: 500; text-align: center; }
+
+  /* ---- Wizard ---- */
+  .wiz { display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100vh - var(--pbar)); }
+  .wiz__form { display: flex; flex-direction: column; justify-content: center; padding: 44px 56px; }
+  .wiz__inner { width: 100%; max-width: 500px; margin: 0 auto; }
+  .wiz__brand { display: flex; align-items: center; gap: 11px; margin-bottom: 32px; }
+  .wiz__brand b { display: block; font-size: 18px; font-weight: 650; letter-spacing: -0.08em; line-height: 1.15; }
+  .wiz__brand small { display: block; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+  .stepper { display: flex; gap: 4px; margin: 0 0 26px; padding: 0; list-style: none; }
+  .stepper li { flex: 1; padding-bottom: 8px; border-bottom: 2px solid var(--well-3); color: var(--ink-4); font-size: var(--fs-micro); font-weight: 650; letter-spacing: .02em; }
+  .stepper li.is-current { border-color: var(--ink); color: var(--ink); }
+  .stepper li.is-done { border-color: var(--ink-4); color: var(--ink-3); }
+  .wiz h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.05em; }
+  .wiz__lead { margin: 8px 0 22px; color: var(--ink-3); line-height: 1.5; }
+  .wiz__nav { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .wiz__from { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line-soft); color: var(--ink-3); font-size: var(--fs-caption); font-weight: 500; }
+  .wiz__from .link { margin-left: 12px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .wiz__skip { display: block; margin: 12px 0 0 auto; }
+  .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .pick { display: flex; gap: 11px; align-items: flex-start; padding: 13px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-3); background: var(--paper); text-align: left; transition: border-color var(--t-fast), background var(--t-fast); }
+  .pick:hover { border-color: var(--line-hover); }
+  .pick .ic { flex: none; margin-top: 1px; color: var(--ink-4); }
+  .pick b { display: block; color: var(--ink-2); font-size: 13px; font-weight: 650; }
+  .pick small { display: block; margin-top: 3px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; line-height: 1.4; }
+  .pick__mark { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-left: auto; border: 1px solid var(--line-strong); border-radius: 50%; color: transparent; }
+  .pick.is-on { border-color: var(--ink); background: var(--well); }
+  .pick.is-on b { color: var(--ink); }
+  .pick.is-on .ic { color: var(--ink-2); }
+  .pick.is-on .pick__mark { border-color: var(--dark); background: var(--dark); color: var(--ink-inverse); }
+  .pick.is-on .pick__mark .ic { color: var(--ink-inverse); margin: 0; }
+  .facts { display: grid; gap: 7px; margin: 4px 0 18px; padding: 12px 14px; border-radius: var(--r-3); background: var(--well); color: var(--ink-2); font-size: var(--fs-caption); }
+  .facts div { display: flex; gap: 8px; align-items: flex-start; }
+  .facts .ic { flex: none; margin-top: 1px; color: var(--gain); }
+  .keybox { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 12px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--r-3); background: var(--well); }
+  .keybox span { padding: 8px 0; border-radius: 7px; background: var(--paper); box-shadow: var(--sh-1); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 600; letter-spacing: .08em; text-align: center; }
+  .keyacts { display: flex; gap: 8px; margin-bottom: 18px; }
+  .wiz__preview { position: relative; display: grid; place-items: center; padding: 40px; border-left: 1px solid var(--line); background: linear-gradient(160deg, var(--well), var(--canvas)); }
+  .mini { width: 100%; max-width: 440px; padding: 20px; }
+  .mini__num { display: block; margin: 6px 0 2px; font-size: 32px; font-weight: 580; letter-spacing: -0.07em; color: var(--ink-5); transition: color var(--t-base); }
+  .mini__num.is-set { color: var(--ink); }
+  .mini__sub { min-height: 16px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+  .mini__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .mini__tile { padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+  .mini__tile small { display: block; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 600; }
+  .mini__tile b { display: block; margin-top: 4px; color: var(--ink-5); font-size: 15px; font-weight: 600; letter-spacing: -0.04em; }
+  .mini__tile.is-set b { color: var(--ink); }
+  .mini__menu { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+  .wiz__cap { position: absolute; left: 0; right: 0; bottom: 26px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; text-align: center; }
+
+  /* ---- Checklist (Začínáme) ---- */
+  .todo { margin-bottom: 17px; }
+  .todo__row { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 14px 21px; border-top: 1px solid var(--line-soft); }
+  .todo__dot { width: 18px; height: 18px; border: 1.5px solid var(--line-hover); border-radius: 50%; }
+  .todo__row b { display: block; color: var(--ink); font-size: 13px; font-weight: 650; }
+  .todo__row small { display: block; max-width: 620px; margin-top: 3px; color: var(--ink-3); font-size: var(--fs-table); line-height: 1.45; }
+  .todo__row .actions { flex-wrap: nowrap; }
+  .nohist { display: grid; place-items: center; gap: 6px; height: 150px; margin-top: 14px; border: 1px dashed var(--line-hover); border-radius: var(--r-3); color: var(--ink-3); font-size: var(--fs-table); text-align: center; }
+  .nohist b { color: var(--ink); font-weight: 650; }
+  .nohist .link { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+  .chart-note { display: flex; gap: 7px; align-items: center; margin-top: 10px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+
+  /* ---- Import dialog ---- */
+  .drop { display: grid; place-items: center; gap: 6px; padding: 30px 20px; border: 1.5px dashed var(--line-hover); border-radius: var(--r-3); background: var(--well); color: var(--ink-3); font-size: var(--fs-table); text-align: center; }
+  .drop b { color: var(--ink); font-size: 13px; font-weight: 650; }
+  .drop .ic { color: var(--ink-4); }
+  .demo-files { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 4px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 600; }
+  details.where { margin: 14px 0 12px; border: 1px solid var(--line); border-radius: 10px; }
+  details.where summary { padding: 10px 13px; color: var(--ink-2); font-size: var(--fs-caption); font-weight: 650; cursor: pointer; }
+  details.where .kv { grid-template-columns: 110px 1fr; padding: 8px 13px; }
+  details.where .kv b { font-weight: 550; }
+  details.where .kv:first-of-type { border-top: 1px solid var(--line-soft); }
+  .maprow { display: grid; grid-template-columns: 130px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-table); }
+  .maprow span:first-child { color: var(--ink-3); }
+  .maprow b { color: var(--ink); font-weight: 600; }
+  .pre { margin: 14px 0 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .pre .table__head, .pre .table__row { grid-template-columns: 78px 1fr 150px 110px; }
+  .pre .table__row { min-height: 36px; }
+  .done-line { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px; }
+  .done-line .okmark { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gain-soft); color: var(--gain); }
+  .done-line b { display: block; font-size: 14px; font-weight: 650; }
+  .done-line small { display: block; margin-top: 3px; color: var(--ink-3); font-size: var(--fs-table); line-height: 1.45; }
+  .opt-box { margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; }
+  .opt-box__head { padding: 11px 14px 0; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .opt { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: flex-start; padding: 11px 14px; cursor: pointer; }
+  .opt + .opt { border-top: 1px solid var(--line-soft); }
+  .opt input { appearance: none; display: grid; place-items: center; width: 16px; height: 16px; margin: 1px 0 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--paper); }
+  .opt input:checked { background: var(--dark); border-color: var(--dark); }
+  .opt input:checked::after { content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid var(--ink-inverse); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .opt b { display: block; color: var(--ink); font-size: var(--fs-table); font-weight: 650; }
+  .opt small { display: block; margin-top: 3px; color: var(--ink-3); font-size: var(--fs-micro); line-height: 1.45; }
+  .opt.is-off { opacity: .5; pointer-events: none; }
+
+  /* ---- Cashflow ---- */
+  .cf-note { display: flex; gap: 9px; align-items: center; margin-bottom: 17px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); color: var(--ink-2); font-size: var(--fs-table); }
+  .cf-note .ic { flex: none; color: var(--ink-3); }
+  .cf-note .link { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); white-space: nowrap; }
+  .cats .table__head, .cats .table__row { grid-template-columns: 1fr 110px 240px 120px; gap: 14px; }
+  .cats .lim { display: grid; gap: 5px; }
+  .cats .lim small { color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+  .suggest .chip { flex: none; white-space: nowrap; }
+  .suggest { display: flex; gap: 8px; align-items: center; margin-top: 8px; color: var(--ink-3); font-size: var(--fs-micro); font-weight: 500; }
+  .more { display: none; margin-top: 4px; }
+  .more.is-on { display: block; }
+
+  /* ---- Projection ---- */
+  .proj { display: grid; grid-template-columns: 1fr 320px; gap: 18px; align-items: start; }
+  .ctl { padding: 20px 21px; }
+  .ctl h2 { margin: 0 0 4px; font-size: var(--fs-h2); font-weight: var(--fw-h2); letter-spacing: var(--ls-h2); }
+  .ctl > p { margin: 0 0 18px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+  .pjc { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+  .pjc__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 11px 12px; border: 0; background: none; text-align: left; }
+  .pjc__head b { display: block; color: var(--ink); font-size: 13px; font-weight: 650; }
+  .pjc__head small { display: block; margin-top: 3px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+  .pjc__head .ic { flex: none; color: var(--ink-4); transition: transform var(--t-fast); }
+  .pjc.is-open .pjc__head .ic { transform: rotate(180deg); }
+  .pjc__body { display: none; padding: 4px 12px 2px; border-top: 1px solid var(--line-soft); }
+  .pjc.is-open .pjc__body { display: block; }
+  .pjc.is-open { border-color: var(--line-strong); background: var(--well); }
+  #pj-classes { margin-bottom: 10px; }
+  .slider { margin: 12px 0 14px; }
+  .slider__top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; color: var(--ink-2); font-size: var(--fs-caption); font-weight: 700; }
+  .slider__top b { color: var(--ink); font-size: 15px; font-weight: 650; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .slider input[type=range] { width: 100%; margin: 0; accent-color: var(--dark); }
+  .slider__ends { display: flex; justify-content: space-between; margin-top: 4px; color: var(--ink-5); font-size: var(--fs-micro); font-weight: 500; }
+  .proj-prompt { display: grid; place-items: center; gap: 8px; height: 250px; margin-top: 16px; border: 1px dashed var(--line-hover); border-radius: var(--r-3); text-align: center; color: var(--ink-3); font-size: var(--fs-table); }
+  .proj-prompt[hidden], #pj-chartwrap[hidden] { display: none; }
+  .proj-prompt b { color: var(--ink); font-size: 14px; font-weight: 650; }
+  .proj-prompt p { max-width: 380px; margin: 0; line-height: 1.5; }
+  .proj-prompt .asks { justify-content: center; margin: 4px 0 0; }
+  .chipbtn { cursor: pointer; }
+  .chipbtn:hover { border-color: var(--ink-4); color: var(--ink); }
+
+  /* ---- Stocks: empty state that shows what the page becomes ---- */
+  .ghost { position: relative; }
+  .ghost__rows { opacity: .5; filter: saturate(.7); pointer-events: none; }
+  .ghost__over { position: relative; display: grid; place-items: center; margin-top: -84px; padding: 84px 24px 34px; background: linear-gradient(180deg, transparent, var(--paper) 84px); }
+  .ghost__msg { max-width: 430px; text-align: center; }
+  .ghost__msg h3 { margin-bottom: 6px; }
+  .ghost__msg p { margin: 0 0 14px; color: var(--ink-3); font-size: var(--fs-table); line-height: 1.5; }
+  .ghost__msg .actions { justify-content: center; }
+  .pos .table__head, .pos .table__row { grid-template-columns: 1fr 90px 120px 130px 130px; gap: 12px; }
+  .results { margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .results button { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 11px; border: 0; border-bottom: 1px solid var(--line-soft); background: var(--paper); text-align: left; }
+  .results button:last-child { border-bottom: 0; }
+  .results button:hover { background: var(--well); }
+  .results small { margin-left: auto; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 600; }
+  .picked { display: flex; gap: 10px; align-items: center; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--well); }
+  .picked .link { margin-left: auto; }
+  .est { color: var(--ink-4); font-weight: 500; }
+  .sum { margin: 2px 0 14px; padding: 12px 14px; border-radius: 10px; background: var(--well); color: var(--ink-2); font-size: var(--fs-table); }
+  .sum b { color: var(--ink); font-weight: 650; }
+</style>
+</head>
+<body>
+
+<!-- ================= Prototype chrome ================= -->
+<div class="pbar">
+  <a class="is-active" href="2026-12-06-first-impression-desktop-prototype.html">Desktop</a>
+  <a href="2026-12-06-first-impression-mobile-prototype.html">Telefon</a>
+  <a href="2026-12-06-first-impression-site-prototype.html">Web</a>
+  <span class="pbar__sep"></span>
+  <button data-scene="first">1 První spuštění</button>
+  <button data-scene="wizard">2 Průvodce</button>
+  <button data-scene="home0">3 První den</button>
+  <button data-scene="import">4 Import výpisu</button>
+  <button data-scene="home1">5 Přehled s daty</button>
+  <button data-scene="cashflow">6 Cashflow</button>
+  <button data-scene="projection">7 Projekce</button>
+  <button data-scene="invest">8 První investice</button>
+  <span class="pbar__sp"></span>
+  <span class="pbar__label">Menu</span>
+  <button data-menu="today">Dnes</button>
+  <button data-menu="B">B</button>
+  <button data-menu="C">B · Akcie zvlášť</button>
+  <span class="pbar__sep"></span>
+  <button id="theme-btn">Tmavý</button>
+  <button id="notes-btn">Poznámky</button>
+</div>
+
+<aside class="notes" id="notes"></aside>
+
+<!-- ================= Scene 1: first run ================= -->
+<section class="scene" id="scene-first">
+  <div class="first">
+    <button type="button" class="btn btn--sm first__lang" id="lang-btn"></button>
+    <div class="first__inner">
+      <div class="first__brand"><i class="moon"></i><div><b>moony</b><small>První spuštění</small></div></div>
+      <h1>Jak chcete začít?</h1>
+      <p class="first__lead">Nejdřív se můžete porozhlédnout v hotovém ukázkovém profilu, nebo si rovnou založit vlastní. Z ukázky k vlastnímu profilu přejdete kdykoli.</p>
+
+      <div class="paths">
+        <article class="card path">
+          <h2>Prohlédnout si ukázku</h2>
+          <p>Smyšlený Alex Meyer se čtyřmi roky historie. Bez hesla, bez nastavování, všechno můžete měnit.</p>
+          <div class="shot" aria-hidden="true">
+            <div class="shot__top"><div><small>Čisté jmění</small><b class="num">318 400 €</b></div><span class="gain">↗ + 128 % za 4 roky</span></div>
+            <svg viewBox="0 0 300 64" preserveAspectRatio="none"><path d="M0,58 C30,54 48,56 70,49 S110,46 130,38 S170,36 190,27 S235,24 255,14 S285,10 300,5" fill="none" stroke="var(--chart-line)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0,58 C30,54 48,56 70,49 S110,46 130,38 S170,36 190,27 S235,24 255,14 S285,10 300,5 L300,64 L0,64 Z" fill="var(--chart-line)" opacity=".08"/></svg>
+            <div class="shot__tiles"><div><small>Účty</small><b>18 420 €</b></div><div><small>Investice</small><b>96 300 €</b></div><div><small>Byt</small><b>345 800 €</b></div><div><small>Hypotéka</small><b>− 142 120 €</b></div></div>
+          </div>
+          <div class="asks"><span class="chip">Kam mizí peníze</span><span class="chip">Jak si vedou akcie</span><span class="chip">Co bude za dvacet let</span></div>
+          <button type="button" class="btn btn--primary" id="demo-open">Otevřít ukázku</button>
+        </article>
+
+        <article class="card path">
+          <h2>Založit vlastní profil</h2>
+          <p>Vaše finance, uložené jen v tomto počítači. Průvodce zabere asi tři minuty.</p>
+          <ul class="own-list">
+            <li data-li>Vyberete, co chcete sledovat: účty, investice, nemovitosti, úvěry</li>
+            <li data-li>Zadáte první účet nebo investici a hned uvidíte svůj přehled</li>
+            <li data-li>Nastavíte heslo a uložíte si klíč pro obnovu</li>
+            <li data-li>Výpis z banky nebo od brokera naimportujete hned potom</li>
+          </ul>
+          <button type="button" class="btn" data-scene="wizard">Založit profil</button>
+        </article>
+      </div>
+
+      <p class="first__trust"><span data-ic="lock" data-size="13"></span>Šifrováno vaším heslem a uloženo jen v tomto počítači. Žádný účet u nás.</p>
+      <p class="first__other">Už Moony používáte jinde?<button type="button" class="link" data-toast="Otevře připojení k synchronizaci (beze změny)">Připojit k synchronizaci</button><button type="button" class="link" data-toast="Otevře výběr souboru se zálohou (beze změny)">Obnovit ze zálohy</button></p>
+    </div>
+    <div class="first__meta">Moony 1.5.1</div>
+  </div>
+</section>
+
+<!-- ================= Scene 2: wizard ================= -->
+<section class="scene" id="scene-wizard">
+  <div class="wiz">
+    <div class="wiz__form">
+      <div class="wiz__inner">
+        <div class="wiz__brand"><i class="moon"></i><div><b>moony</b><small>Nový profil</small></div></div>
+        <ol class="stepper" id="stepper"></ol>
+        <div id="wiz-body"></div>
+      </div>
+    </div>
+    <div class="wiz__preview">
+      <div class="card mini">
+        <div class="eyebrow">Čisté jmění</div>
+        <span class="mini__num num" id="mini-num">—</span>
+        <div class="mini__sub" id="mini-sub"></div>
+        <div class="mini__tiles" id="mini-tiles"></div>
+        <div class="mini__menu" id="mini-menu"></div>
+      </div>
+      <div class="wiz__cap">Takhle bude vypadat váš přehled</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Scenes 3–8: the app ================= -->
+<section class="scene" id="scene-app">
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main>
+      <div class="page">
+        <div class="topbar">
+          <nav class="crumb" id="crumb"></nav>
+          <span class="status status--fresh">Aktuální</span>
+        </div>
+
+        <!-- 3 · First day -->
+        <div class="pg" id="pg-home0">
+          <div class="page-head"><div><div class="eyebrow">Neděle 6. prosince 2026</div><h1>Dobrý den, Jano</h1></div></div>
+          <section class="card card--table todo">
+            <div class="card__head"><div><h2 class="card__title">Začínáme</h2><p class="card__sub">Tři kroky, po kterých Moony začne dávat smysl. Karta zmizí, až budete hotovi.</p></div><button type="button" class="link" data-toast="Skryje kartu">Skrýt</button></div>
+            <div class="todo__row"><i class="todo__dot"></i><div><b>Naimportujte výpis a uvidíte, kam šly peníze za poslední rok</b><small>Soubor z internetového bankovnictví. Moony platby roztřídí do kategorií během pár sekund.</small></div><div class="actions"><button type="button" class="btn btn--primary" data-go-import>Importovat výpis</button></div></div>
+            <div class="todo__row"><i class="todo__dot"></i><div><b>Přidejte první investici a sledujte ji s aktuální cenou</b><small>Akcie, ETF nebo krypto. Stačí název a počet kusů, nebo výpis od brokera.</small></div><div class="actions"><button type="button" class="btn" data-go-invest>Přidat investici</button></div></div>
+            <div class="todo__row"><i class="todo__dot"></i><div><b>Nastavte limit pro jednu kategorii výdajů <span class="badge">Volitelné</span></b><small>Po importu Moony navrhne částku podle toho, kolik obvykle utratíte.</small></div><div class="actions"><button type="button" class="btn" data-go-budget>Nastavit limit</button></div></div>
+            <div class="todo__row"><i class="todo__dot"></i><div><b>Ochraňte svá data</b><small>Dnes jsou jen v tomto počítači. Synchronizace drží kopii i na vašich dalších zařízeních; zatím k ní potřebujete vlastní synchronizační server, Moony Cloud se připravuje. Záloha je jeden šifrovaný soubor, který si uložíte, kam chcete.</small></div><div class="actions"><button type="button" class="btn" data-toast="Otevře Nastavení → Synchronizace">Nastavit synchronizaci</button><button type="button" class="btn" data-toast="Otevře uložení zálohy (systémové okno)">Uložit zálohu</button></div></div>
+          </section>
+          <section class="card hero gap">
+            <div class="hero__head">
+              <div><div class="hero__label">Čisté jmění</div><span class="hero__value num">48 500 Kč</span><div class="hero__delta"><span style="margin:0">první záznam dnes</span></div></div>
+              <div class="seg"><button class="seg__btn">1M</button><button class="seg__btn">3M</button><button class="seg__btn is-active">1R</button><button class="seg__btn">Vše</button></div>
+            </div>
+            <div class="nohist"><div><b>Graf začíná dneškem</b><br>Minulost doplníte importem výpisu: Moony z něj umí dokreslit zůstatek účtu zpětně.<br><button type="button" class="link" data-go-import>Importovat výpis</button></div></div>
+          </section>
+          <div class="stats stats--3">
+            <div class="stat"><div class="stat__label">Na účtech</div><span class="stat__value">48 500 Kč</span><span class="stat__note">1 účet</span></div>
+            <div class="stat"><div class="stat__label">Investice</div><span class="stat__value muted">—</span><span class="stat__note">zatím žádné</span></div>
+            <div class="stat"><div class="stat__label">Tento měsíc</div><span class="stat__value muted">—</span><span class="stat__note">po importu výpisu</span></div>
+          </div>
+        </div>
+
+        <!-- 4 · Account page behind the import dialog -->
+        <div class="pg" id="pg-import">
+          <div class="page-head"><div><div class="eyebrow">Bankovní účet · CZK</div><h1>Běžný účet</h1></div><div class="actions"><button type="button" class="btn btn--primary" data-toast="Zaznamenat zůstatek (beze změny)">Zaznamenat zůstatek</button><button type="button" class="btn btn--primary" data-go-import>Importovat výpis</button></div></div>
+          <div class="stats stats--3">
+            <div class="stat"><div class="stat__label">Zůstatek</div><span class="stat__value" id="acc-bal">48 500 Kč</span><span class="stat__note" id="acc-bal-note">zadáno ručně 6. 12. 2026</span></div>
+            <div class="stat"><div class="stat__label">Změna letos</div><span class="stat__value" id="acc-ytd">—</span><span class="stat__note" id="acc-ytd-note">bez záznamu před začátkem roku</span></div>
+            <div class="stat"><div class="stat__label">Transakce</div><span class="stat__value" id="acc-tx">0</span><span class="stat__note" id="acc-tx-note">zatím bez importu</span></div>
+          </div>
+          <section class="card" id="acc-ledger"><div class="empty"><span data-ic="upload" data-size="22"></span><h3>Zatím tu nejsou žádné transakce</h3><p>Naimportujte výpis z banky a uvidíte, kam šly peníze.</p><button type="button" class="btn btn--primary" data-go-import>Importovat výpis</button></div></section>
+        </div>
+
+        <!-- 5 · Overview with history -->
+        <div class="pg" id="pg-home1">
+          <div class="page-head"><div><div class="eyebrow">Neděle 6. prosince 2026</div><h1>Dobrý den, Jano</h1></div><div class="actions"><button type="button" class="btn" data-toast="Aktualizuje kurzy"><span data-ic="refresh-cw"></span>Aktualizovat kurzy</button></div></div>
+          <section class="card hero gap">
+            <div class="hero__head">
+              <div><div class="hero__label">Čisté jmění</div><span class="hero__value num">88 323 Kč</span><div class="hero__delta gain" id="h1-delta"></div></div>
+              <div class="seg" id="h1-seg"><button class="seg__btn" data-value="30">1M</button><button class="seg__btn" data-value="91">3M</button><button class="seg__btn is-active" data-value="365">1R</button><button class="seg__btn" data-value="9999">Vše</button></div>
+            </div>
+            <div class="chart" id="h1-chart" style="margin:16px -4px 0;height:190px"></div>
+            <div class="chart__axis" id="h1-axis"></div>
+            <div class="chart-note"><span data-ic="info" data-size="13"></span>Zůstatek účtu před 6. 12. 2026 je dopočítaný z naimportovaného výpisu. Ručně zadané zůstatky mají vždy přednost.</div>
+          </section>
+          <div class="stats stats--3">
+            <div class="stat"><div class="stat__label">Na účtech</div><span class="stat__value">48 500 Kč</span><span class="stat__note">1 účet · 453 transakcí</span></div>
+            <div class="stat"><div class="stat__label">Investice</div><span class="stat__value">39 823 Kč</span><span class="stat__note gain">+ 12,6 % od nákupu</span></div>
+            <div class="stat"><div class="stat__label">Listopad</div><span class="stat__value">+ 6 180 Kč</span><span class="stat__note">míra úspor 11 %</span></div>
+          </div>
+        </div>
+
+        <!-- 6 · Cashflow -->
+        <div class="pg" id="pg-cashflow">
+          <div class="page-head"><div><div class="eyebrow">Peníze</div><h1>Cashflow</h1><p>Kam jdou vaše peníze, měsíc po měsíci.</p></div><div class="seg seg--lg" id="cf-seg"><button class="seg__btn" data-value="nov">Listopad 2026</button><button class="seg__btn is-active" data-value="dec">Prosinec 2026</button></div></div>
+          <div class="cf-note" id="cf-note"></div>
+          <div class="stats stats--3" id="cf-stats"></div>
+          <section class="card gap">
+            <div class="card__head"><div><h2 class="card__title">Příjmy a výdaje</h2><p class="card__sub">Posledních 12 měsíců</p></div></div>
+            <div class="card__body" style="padding-top:0"><div class="chart" id="cf-chart" style="height:180px"></div><div class="chart__axis" id="cf-axis"></div></div>
+          </section>
+          <section class="card card--table cats">
+            <div class="card__head"><div><h2 class="card__title">Výdaje podle kategorií</h2><p class="card__sub" id="cf-sub"></p></div></div>
+            <div class="table" id="cf-cats"></div>
+          </section>
+        </div>
+
+        <!-- 7 · Projection -->
+        <div class="pg" id="pg-projection">
+          <div class="page-head"><div><div class="eyebrow">Výhled</div><h1>Projekce</h1><p>Kam povede to, co máte a co odkládáte. Není to předpověď, je to model.</p></div><div class="actions"><span class="muted" style="font-size:var(--fs-micro);font-weight:600">V prototypu:</span><div class="seg" id="pj-mode"><button class="seg__btn is-active" data-value="own">Účet a investice</button><button class="seg__btn" data-value="thin">Jen jeden účet</button></div><button type="button" class="btn" data-toast="Otevře dnešní dialog Parametry projekce (stejné hodnoty, navíc vypnutí třídy)"><span data-ic="settings"></span>Parametry projekce</button></div></div>
+          <div class="proj">
+            <section class="card hero">
+              <div class="hero__head">
+                <div><div class="hero__label" id="pj-label"></div><span class="hero__value num" id="pj-value"></span><div class="hero__delta" id="pj-delta"></div></div>
+                <div class="seg" id="pj-seg"><button class="seg__btn" data-value="10">10 let</button><button class="seg__btn is-active" data-value="20">20 let</button><button class="seg__btn" data-value="30">30 let</button></div>
+              </div>
+              <div id="pj-chartwrap"><div class="chart" id="pj-chart" style="margin:16px -4px 0;height:250px"></div><div class="chart__axis" id="pj-axis"></div>
+                <div class="legend"><span class="legend__item"><i class="legend__swatch"></i>Očekávaný vývoj</span><span class="legend__item"><i class="legend__swatch legend__swatch--block" style="background:var(--chart-line);opacity:.18"></i>Rozpětí scénářů ± 2 p. b.</span><span class="legend__item"><i class="legend__swatch legend__swatch--dash"></i>Dnešní jmění + vklady bez růstu</span></div></div>
+              <div class="proj-prompt" id="pj-prompt" hidden><div><b>Kam to povede za 20 let?</b><p>Zatím tu máte jeden účet bez úroku, z toho se výhled kreslit nedá. Zadejte, kolik měsíčně odkládáte, a uvidíte ho hned.</p><div class="asks"><button type="button" class="chip chipbtn" data-dep="2000">2 000 Kč měsíčně</button><button type="button" class="chip chipbtn" data-dep="5000">5 000 Kč měsíčně</button><button type="button" class="chip chipbtn" data-dep="10000">10 000 Kč měsíčně</button></div></div></div>
+            </section>
+            <section class="card ctl">
+              <h2>Zkuste si to</h2>
+              <p>Každý typ majetku zvlášť. Změny se ukládají jako parametry projekce. <span id="pj-saved" style="color:var(--gain);font-weight:650" hidden>Uloženo</span></p>
+              <div id="pj-classes"></div>
+              <div class="kv"><span>Vklady celkem</span><b id="pj-in"></b></div>
+              <div class="kv"><span>Vážený očekávaný výnos</span><b id="pj-wr"></b></div>
+              <div class="kv"><span>Vydělají výnosy</span><b id="pj-gain"></b></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- 8 · Stocks, empty -->
+        <div class="pg" id="pg-invest">
+          <div class="page-head"><div><div class="eyebrow">Investice</div><h1>Akcie</h1><p>Akcie a ETF s aktuálními cenami, dividendami a výkonností.</p></div><div class="actions"><button type="button" class="btn" data-toast="Otevře import od brokera (beze změny)"><span data-ic="upload"></span>Importovat od brokera</button><button type="button" class="btn btn--primary" data-go-invest><span data-ic="plus"></span>Přidat investici</button></div></div>
+          <section class="card card--table pos" id="pos-card"></section>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ================= Modal: statement import ================= -->
+<div class="modal-scrim" id="m-import">
+  <div class="modal modal--lg">
+    <div class="modal__head"><div><h2>Import výpisu</h2><p id="imp-sub">Běžný účet</p></div><button type="button" class="modal__close" data-close="m-import" aria-label="Zavřít"></button></div>
+    <div class="modal__body" id="imp-body"></div>
+    <div class="modal__foot" id="imp-foot"></div>
+  </div>
+</div>
+
+<!-- ================= Modal: first budget ================= -->
+<div class="modal-scrim" id="m-budget">
+  <div class="modal modal--sm">
+    <div class="modal__head"><div><h2>Limit pro Potraviny</h2><p>Kolik chcete za tuhle kategorii měsíčně nejvýš utratit.</p></div><button type="button" class="modal__close" data-close="m-budget" aria-label="Zavřít"></button></div>
+    <div class="modal__body">
+      <div class="field"><div class="field__label">Měsíční limit</div><div class="input-wrap"><input class="input" id="bud-amt" style="padding-left:12px" value="11 700"><span class="unit">Kč</span></div>
+        <div class="suggest">Navrženo podle vašeho průměru 11 655 Kč za 6 celých měsíců.<button type="button" class="chip chipbtn" data-bud="10 500">o 10 % méně</button></div></div>
+      <button type="button" class="link" id="bud-more-btn">Upřesnit období</button>
+      <div class="more" id="bud-more"><div class="row-2" style="margin-top:12px"><div class="field"><div class="field__label">Platí od měsíce</div><input class="input" value="prosinec 2026"></div><div class="field"><div class="field__label">Platí do měsíce <span class="opt">nepovinné</span></div><input class="input" placeholder="bez konce"></div></div></div>
+      <div style="height:14px"></div>
+    </div>
+    <div class="modal__foot"><div class="actions"><button type="button" class="btn" data-close="m-budget">Zrušit</button><button type="button" class="btn btn--primary" id="bud-save">Nastavit limit</button></div></div>
+  </div>
+</div>
+
+<!-- ================= Modal: first investment ================= -->
+<div class="modal-scrim" id="m-invest">
+  <div class="modal">
+    <div class="modal__head"><div><h2>Přidat investici</h2><p>Stačí název, počet kusů a kdy jste nakoupili.</p></div><button type="button" class="modal__close" data-close="m-invest" aria-label="Zavřít"></button></div>
+    <div class="modal__body" id="inv-body"></div>
+    <div class="modal__foot"><button type="button" class="link" data-toast="Otevře import od brokera (beze změny)">Mám víc obchodů: importovat výpis od brokera</button><div class="actions"><button type="button" class="btn" data-close="m-invest">Zrušit</button><button type="button" class="btn btn--primary" id="inv-save">Přidat</button></div></div>
+  </div>
+</div>
+
+<script src="../design-system/icons.js"></script>
+<script src="../design-system/shell.js"></script>
+<script src="../design-system/charts.js"></script>
+<script>
+(function () {
+  /* A few Lucide icons (ISC) the style-guide set does not carry. */
+  Object.assign(window.ICONS, {
+    "globe": '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    "copy": '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    "printer": '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>'
+  });
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var kc = function (n) { return fmtKc(Math.round(n)); };
+
+  function hydrate(root) {
+    all("[data-ic]", root).forEach(function (el) { el.outerHTML = icon(el.dataset.ic, +el.dataset.size || 16); });
+    all("[data-li]", root).forEach(function (li) { li.removeAttribute("data-li"); li.innerHTML = icon("check", 14) + "<span>" + li.innerHTML + "</span>"; });
+    all(".modal__close", root).forEach(function (b) { if (!b.innerHTML) b.innerHTML = icon("x", 14); });
+  }
+  hydrate(document);
+  $("lang-btn").innerHTML = icon("globe", 14) + "Čeština" + icon("chevron-down", 12);
+
+  /* =====================================================================
+     Sidebar. "today" = src/components/common/nav-config.ts as shipped; A and B are the two proposals (bod 1).
+     ===================================================================== */
+  var N = {
+    overview: ["Přehled", "layout-dashboard"], projection: ["Projekce", "chart-line"],
+    bank: ["Bankovní účty", "landmark"], cashflow: ["Cashflow", "chart-column"], plans: ["Výdajové plány", "piggy-bank"], planning: ["Plánování cashflow", "repeat"],
+    stocks: ["Akcie", "trending-up"], analysis: ["Analýza akcií", "tag"], trades: ["Akciové transakce", "receipt"], monitor: ["Sledování akcií", "chart-candlestick"],
+    crypto: ["Krypto", "bitcoin"], bonds: ["Dluhopisy", "file-text"], estate: ["Nemovitosti", "house"], other: ["Ostatní aktiva", "gem"],
+    loans: ["Úvěry", "credit-card"], insurance: ["Pojištění", "shield"], annuity: ["Anuitní kalkulačka", "calculator"], estcalc: ["Investice do nemovitosti", "building"]
+  };
+  var TOOLS = ["planning", "projection", "analysis", "trades", "monitor", "annuity", "estcalc"];
+  var MENUS = {
+    today: [{ items: ["overview"] }, { title: "Peníze", items: ["bank", "cashflow", "plans"] }, { title: "Investice", items: ["stocks", "crypto", "bonds", "estate", "other"] }, { title: "Závazky a pojištění", items: ["loans", "insurance"] }, { title: "Nástroje", collapsed: true, items: TOOLS }],
+    B: [{ items: ["overview", "projection"] }, { title: "Peníze", items: ["bank", "cashflow", "plans", "planning"] }, { title: "Investice", items: ["stocks", "analysis", "trades", "monitor", "crypto", "bonds", "estate", "other"] }, { title: "Závazky a pojištění", items: ["loans", "insurance"] }, { title: "Kalkulačky", collapsed: true, items: ["annuity", "estcalc"] }],
+    C: [{ items: ["overview", "projection"] }, { title: "Peníze", items: ["bank", "cashflow", "plans", "planning"] }, { title: "Akcie a ETF", items: [["stocks", "Portfolio"], ["analysis", "Analýza"], ["trades", "Transakce"], ["monitor", "Sledované"]] }, { title: "Další investice", items: ["crypto", "bonds", "estate", "other"] }, { title: "Závazky a pojištění", items: ["loans", "insurance"] }, { title: "Kalkulačky", collapsed: true, items: ["annuity", "estcalc"] }]
+  };
+  var S = { scene: "first", menu: "C" };
+  function renderSidebar(active) {
+    var h = '<div class="brand"><i class="moon"></i><div><b>moony</b><small>Osobní správce majetku</small></div></div><div class="sidebar__scroll">';
+    MENUS[S.menu].forEach(function (g) {
+      var items = g.items.map(function (it) { return typeof it === "string" ? [it, N[it][0]] : it; });
+      var inside = items.some(function (it) { return it[0] === active; });
+      h += '<div class="nav-group' + (g.collapsed && !inside ? " is-collapsed" : "") + '">' +
+        (g.title ? '<button type="button" class="nav-group__title"><span>' + g.title + "</span>" + icon("chevron-down", 12) + "</button>" : "") +
+        '<div class="nav">' + items.map(function (it) { return '<button type="button" class="nav__item' + (it[0] === active ? " is-active" : "") + '" data-nav="' + it[0] + '">' + icon(N[it[0]][1]) + "<span>" + it[1] + "</span></button>"; }).join("") + "</div></div>";
+    });
+    h += '</div><div class="sidebar__foot"><div class="nav"><button type="button" class="nav__item" data-toast="Nastavení je mimo prototyp">' + icon("settings") + "<span>Nastavení</span></button></div>" +
+      '<button type="button" class="account" data-toast="Nabídka profilu (beze změny)"><i class="avatar">JN</i><div><b>Jana Nováková</b><small>Účet a zámek aplikace</small></div></button></div>';
+    $("sidebar").innerHTML = h;
+  }
+
+  /* =====================================================================
+     Scene 2 · wizard (bod 12, bod 9). Order: what to track → first thing → name and password → recovery key.
+     ===================================================================== */
+  var AREAS = [
+    ["accounts", "Účty a cashflow", "Bankovní účty, import výpisů, kategorie, rozpočty.", "landmark", "Na účtech"],
+    ["investments", "Investice", "Akcie a ETF, kryptoměny, dluhopisy s automatickými kurzy.", "trending-up", "Investice"],
+    ["realEstate", "Nemovitosti", "Hodnota, nájem, náklady a dokumenty k bytu či domu.", "house", "Nemovitosti"],
+    ["liabilities", "Závazky a pojištění", "Hypotéky a úvěry se splátkami, pojistky a jejich výročí.", "credit-card", "Závazky"]
+  ];
+  var FIRST = { accounts: ["account", "Bankovní účet"], investments: ["invest", "Investice"], realEstate: ["estate", "Nemovitost"], liabilities: ["loan", "Úvěr"] };
+  var INSTR = [
+    ["VWCE", "Vanguard FTSE All-World UCITS ETF", "EUR", 131.4, 24.2], ["AAPL", "Apple", "USD", 243.1, 20.8], ["MSFT", "Microsoft", "USD", 512.3, 20.8],
+    ["CSPX", "iShares Core S&P 500 UCITS ETF", "USD", 642.8, 20.8], ["CEZ", "ČEZ", "CZK", 1142, 1], ["NVDA", "Nvidia", "USD", 148.2, 20.8]
+  ];
+  var W = { step: 0, areas: { accounts: true, investments: true, realEstate: false, liabilities: false }, first: "account", val: { account: "", invest: "", estate: "", loan: "" }, ins: 0, name: "", keyOk: false };
+  var STEPS = ["Co sledovat", "První krok", "Jméno a heslo", "Klíč"];
+  function firstKinds() {
+    var k = AREAS.filter(function (a) { return W.areas[a[0]]; }).map(function (a) { return FIRST[a[0]]; });
+    return k.length ? k : AREAS.map(function (a) { return FIRST[a[0]]; });
+  }
+  function num(s) { var n = Number(String(s).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : 0; }
+  function firstValue() {
+    if (W.first === "invest") return num(W.val.invest) * INSTR[W.ins][3] * INSTR[W.ins][4];
+    if (W.first === "loan") return -num(W.val.loan);
+    return num(W.val[W.first]);
+  }
+  function renderPreview() {
+    var v = W.step >= 1 ? firstValue() : 0, slot = { account: "accounts", invest: "investments", estate: "realEstate", loan: "liabilities" }[W.first];
+    $("mini-num").textContent = v ? kc(v) : "—";
+    $("mini-num").classList.toggle("is-set", !!v);
+    $("mini-sub").textContent = W.name && W.step >= 2 ? "Dobrý den, " + W.name : "";
+    var on = AREAS.filter(function (a) { return W.areas[a[0]]; });
+    $("mini-tiles").innerHTML = on.map(function (a) {
+      var set = v && a[0] === slot;
+      return '<div class="mini__tile' + (set ? " is-set" : "") + '"><small>' + a[4] + "</small><b class=\"num\">" + (set ? kc(v) : "—") + "</b></div>";
+    }).join("");
+    var menu = ["Přehled"].concat(W.areas.accounts ? ["Bankovní účty", "Cashflow"] : [], W.areas.investments ? ["Akcie", "Krypto", "Dluhopisy"] : [], W.areas.realEstate ? ["Nemovitosti"] : [], W.areas.liabilities ? ["Úvěry", "Pojištění"] : [], ["Projekce"]);
+    $("mini-menu").innerHTML = menu.map(function (m) { return '<span class="badge">' + m + "</span>"; }).join("");
+  }
+  function renderWizard() {
+    $("stepper").innerHTML = STEPS.map(function (s, i) { return '<li class="' + (i === W.step ? "is-current" : i < W.step ? "is-done" : "") + '">' + (i + 1) + " · " + s + "</li>"; }).join("");
+    var h = "";
+    if (W.step === 0) {
+      h = "<h1>Co chcete sledovat?</h1><p class=\"wiz__lead\">Vyberte cokoli, třeba jen investice. Podle toho se poskládá menu i přehled. Změnit to můžete kdykoli.</p><div class=\"picks\">" +
+        AREAS.map(function (a) { return '<button type="button" class="pick' + (W.areas[a[0]] ? " is-on" : "") + '" data-area="' + a[0] + '">' + icon(a[3], 17) + "<span><b>" + a[1] + "</b><small>" + a[2] + '</small></span><i class="pick__mark">' + icon("check", 11) + "</i></button>"; }).join("") + "</div>" +
+        '<div class="row-2"><div class="field"><div class="field__label">Hlavní měna</div><div class="select-wrap"><select class="select"><option>CZK – česká koruna</option><option>EUR – euro</option></select>' + icon("chevron-down", 14) + '</div><div class="field__hint">V ní se zobrazují součty a grafy.</div></div>' +
+        '<div class="field"><div class="field__label">Země</div><div class="select-wrap"><select class="select"><option>Česko</option><option>Jiná / není v seznamu</option></select>' + icon("chevron-down", 14) + '</div><div class="field__hint">Podle ní se nabídnou banky a pravidla třídění plateb.</div></div></div>' +
+        '<div class="wiz__nav"><button type="button" class="btn btn--ghost" data-scene="first">' + icon("arrow-left", 14) + 'Zpět</button><button type="button" class="btn btn--primary" data-wiz="1">Pokračovat</button></div>' +
+        '<p class="wiz__from">Už Moony používáte jinde?<button type="button" class="link" data-toast="Připojení k synchronizaci, stejně jako dnes">Připojit k synchronizaci</button><button type="button" class="link" data-toast="Výběr souboru se zálohou, stejně jako dnes">Obnovit ze zálohy</button></p>';
+    } else if (W.step === 1) {
+      var kinds = firstKinds();
+      if (!kinds.some(function (k) { return k[0] === W.first; })) W.first = kinds[0][0];
+      var form = "";
+      if (W.first === "account") form = '<div class="field"><div class="field__label">Název účtu</div><input class="input" placeholder="např. Běžný účet" value="Běžný účet"></div><div class="row-2 row-2--narrow"><div class="field"><div class="field__label">Aktuální zůstatek</div><div class="input-wrap"><input class="input" style="padding-left:12px" data-val="account" inputmode="decimal" placeholder="0" value="' + W.val.account + '"><span class="unit">Kč</span></div><div class="field__hint">Výpis naimportujete hned po dokončení průvodce.</div></div><div class="field"><div class="field__label">Měna</div><div class="select-wrap"><select class="select"><option>CZK</option><option>EUR</option></select>' + icon("chevron-down", 14) + "</div></div></div>";
+      if (W.first === "invest") form = '<div class="field"><div class="field__label">Název nebo ticker</div><div class="select-wrap"><select class="select" id="wiz-ins">' + INSTR.map(function (x, i) { return "<option value=\"" + i + '"' + (i === W.ins ? " selected" : "") + ">" + x[1] + " · " + x[0] + "</option>"; }).join("") + "</select>" + icon("chevron-down", 14) + '</div><div class="field__hint">V aplikaci hledá při psaní, tady je jen výběr.</div></div><div class="row-2 row-2--narrow"><div class="field"><div class="field__label">Počet kusů</div><input class="input" data-val="invest" inputmode="decimal" placeholder="0" value="' + W.val.invest + '"><div class="field__hint">Cenu doplní Moony. Datum nákupu a další obchody přidáte potom, nebo je nahrajete výpisem od brokera.</div></div><div class="field"><div class="field__label">Cena dnes</div><input class="input" disabled id="wiz-price"></div></div>';
+      if (W.first === "estate") form = '<div class="field"><div class="field__label">Název</div><input class="input" placeholder="např. Byt Vinohrady" value="Byt"></div><div class="field"><div class="field__label">Odhadní hodnota</div><div class="input-wrap"><input class="input" style="padding-left:12px" data-val="estate" inputmode="decimal" placeholder="0" value="' + W.val.estate + '"><span class="unit">Kč</span></div><div class="field__hint">Kupní cenu, nájem a dokumenty doplníte později.</div></div>';
+      if (W.first === "loan") form = '<div class="field"><div class="field__label">Název</div><input class="input" placeholder="např. Hypotéka" value="Hypotéka"></div><div class="field"><div class="field__label">Zbývá splatit</div><div class="input-wrap"><input class="input" style="padding-left:12px" data-val="loan" inputmode="decimal" placeholder="0" value="' + W.val.loan + '"><span class="unit">Kč</span></div><div class="field__hint">Úrok a splátky doplníte později.</div></div>';
+      h = "<h1>Začněte jednou věcí</h1><p class=\"wiz__lead\">Jedna položka stačí, aby přehled vpravo ožil. Zbytek přidáte v aplikaci.</p>" +
+        (kinds.length > 1 ? '<div class="seg seg--lg" id="wiz-first" style="margin-bottom:20px">' + kinds.map(function (k) { return '<button class="seg__btn' + (k[0] === W.first ? " is-active" : "") + '" data-value="' + k[0] + '">' + k[1] + "</button>"; }).join("") + "</div>" : "") + form +
+        '<div class="wiz__nav"><button type="button" class="btn btn--ghost" data-wiz="0">' + icon("arrow-left", 14) + 'Zpět</button><button type="button" class="btn btn--primary" data-wiz="2">Pokračovat</button></div>' +
+        '<button type="button" class="link wiz__skip" data-wiz="2" data-skip>Zatím přeskočit →</button>';
+    } else if (W.step === 2) {
+      h = "<h1>Jméno a heslo</h1><p class=\"wiz__lead\">Heslo zamyká vaše data v tomto počítači. Moony ho nezná a neumí ho obnovit; k tomu slouží klíč z dalšího kroku.</p>" +
+        '<div class="field"><div class="field__label">Jak vám máme říkat</div><input class="input" id="wiz-name" placeholder="Jméno" value="' + W.name + '"></div>' +
+        '<div class="row-2"><div class="field"><div class="field__label">Heslo</div><input class="input" type="password" value="••••••••••••"><div class="field__hint">Silné heslo.</div></div><div class="field"><div class="field__label">Heslo znovu</div><input class="input" type="password" value="••••••••••••"></div></div>' +
+        '<div class="facts"><div>' + icon("check", 14) + "<span>Data jsou zašifrovaná a uložená jen v tomto počítači.</span></div><div>" + icon("check", 14) + "<span>Ven jdou jen dotazy na kurzy akcií a měn, které sledujete.</span></div><div>" + icon("check", 14) + '<span>Žádný účet u nás, žádné sledování. <button type="button" class="link" data-toast="Otevře Nápovědu → Soukromí (šifrování, zdroje kurzů, synchronizace)">Podrobnosti</button></span></div></div>' +
+        '<div class="wiz__nav"><button type="button" class="btn btn--ghost" data-wiz="1">' + icon("arrow-left", 14) + 'Zpět</button><button type="button" class="btn btn--primary" data-wiz="3">Pokračovat</button></div>';
+    } else {
+      h = "<h1>Uložte si klíč pro obnovu</h1><p class=\"wiz__lead\">Jediná cesta k datům, když heslo zapomenete. Uložte ho mimo tento počítač: do správce hesel, na papír, nebo do souboru na jiném disku.</p>" +
+        '<div class="keybox">' + ["2BKQ", "TZUM", "ARQM", "XJS8", "N4YR", "JZTC"].map(function (g) { return "<span>" + g + "</span>"; }).join("") + "</div>" +
+        '<div class="keyacts"><button type="button" class="btn btn--sm" data-toast="Klíč zkopírován">' + icon("copy", 13) + 'Kopírovat</button><button type="button" class="btn btn--sm" data-toast="Uloží klíč do souboru">' + icon("download", 13) + 'Uložit do souboru</button><button type="button" class="btn btn--sm" data-toast="Vytiskne klíč">' + icon("printer", 13) + "Vytisknout</button></div>" +
+        '<label class="check" style="margin-bottom:20px"><input type="checkbox" id="wiz-key"' + (W.keyOk ? " checked" : "") + "><span>Klíč mám uložený mimo tento počítač</span></label>" +
+        '<div class="wiz__nav"><button type="button" class="btn btn--ghost" data-wiz="2">' + icon("arrow-left", 14) + 'Zpět</button><button type="button" class="btn btn--primary' + (W.keyOk ? "" : " is-disabled") + '" id="wiz-create">Vytvořit profil</button></div>';
+    }
+    $("wiz-body").innerHTML = h;
+    if ($("wiz-price")) $("wiz-price").value = String(INSTR[W.ins][3]).replace(".", ",") + " " + INSTR[W.ins][2];
+    renderPreview();
+  }
+
+  /* =====================================================================
+     Scene 4 · statement import (bod 4, 15, 18)
+     ===================================================================== */
+  var I = { step: "file", kind: "fio", bal: true, hist: false };
+  var ROWS = [["28. 11.", "Albert", "Potraviny", -842], ["27. 11.", "Dopravní podnik", "Doprava", -550], ["25. 11.", "Mzda · Northwind s.r.o.", "Mzda", 52000]];
+  function preTable() {
+    return '<div class="pre"><div class="table"><div class="table__head"><span>Datum</span><span>Protistrana</span><span>Kategorie</span><span class="cell--num">Částka</span></div>' +
+      ROWS.map(function (r) { return '<div class="table__row"><span class="muted num">' + r[0] + '</span><span class="cell--name">' + r[1] + '</span><span><span class="badge">' + r[2] + '</span></span><span class="cell--num num ' + (r[3] > 0 ? "gain" : "") + '">' + fmtSigned(r[3]) + "</span></div>"; }).join("") + "</div></div>";
+  }
+  function renderImport() {
+    var b = "", f = "";
+    if (I.step === "file") {
+      $("imp-sub").textContent = "Běžný účet · krok 1 ze 3";
+      b = '<div class="drop">' + icon("upload", 22) + "<b>Přetáhněte sem výpis z banky</b><span>nebo <button type=\"button\" class=\"link\" data-toast=\"Otevře výběr souboru\">vyberte soubor</button> · CSV, CAMT.053, MT940, OFX, QIF</span></div>" +
+        '<details class="where"><summary>Kde ten soubor vezmu?</summary>' +
+        '<div class="kv"><span>1 · Kde</span><b>V internetovém bankovnictví otevřete historii plateb svého účtu</b></div><div class="kv"><span>2 · Co hledat</span><b>Tlačítko „Export“, „Stáhnout“ nebo „Výpis“</b></div><div class="kv"><span>3 · Formát</span><b>CSV, případně CAMT.053, MT940, OFX nebo QIF</b></div><div class="kv"><span>4 · Období</span><b>Co nejdelší, klidně celý rok</b></div><div class="kv"><span>Tip</span><b>Mobilní aplikace bank export často nemají; zkuste web banky</b></div></details>' +
+        '<div class="demo-files">V prototypu zkuste:<button type="button" class="btn btn--sm" data-imp-file="fio">Výpis z banky, kterou Moony zná</button><button type="button" class="btn btn--sm" data-imp-file="unknown">CSV z banky, kterou Moony nezná</button></div>';
+      f = '<span class="muted" style="font-size:var(--fs-micro)">Soubor zůstává v tomto počítači.</span><div class="actions"><button type="button" class="btn" data-close="m-import">Zrušit</button></div>';
+    } else if (I.step === "map") {
+      $("imp-sub").textContent = "banka-export.csv · krok 2 ze 3";
+      b = '<div class="done-line"><span class="okmark">' + icon("check", 14) + "</span><div><b>Sloupce jsme poznali</b><small>Tuhle banku Moony nezná, ale podle hlaviček a obsahu souboru to vypadá takhle. Zkontrolujte pár řádků pod tím.</small></div></div>" +
+        [["Datum", "Datum zaúčtování"], ["Částka", "Částka"], ["Protistrana", "Název protistrany"], ["Zpráva", "Zpráva pro příjemce"], ["Zůstatek", "Zůstatek po transakci"]].map(function (r) { return '<div class="maprow"><span>' + r[0] + "</span><b>„" + r[1] + '“</b><span class="badge badge--gain">jisté</span></div>'; }).join("") +
+        preTable();
+      f = '<button type="button" class="link" data-toast="Otevře dnešní úplný formulář se všemi sloupci a volbami">Upravit sloupce</button><div class="actions"><button type="button" class="btn" data-imp="file">Zpět</button><button type="button" class="btn btn--primary" data-imp="preview">Vypadá to dobře</button></div>';
+    } else if (I.step === "preview") {
+      $("imp-sub").textContent = (I.kind === "fio" ? "vypis-fio-2026.csv" : "banka-export.csv") + " · krok " + (I.kind === "fio" ? "2 ze 2" : "3 ze 3");
+      b = '<div class="done-line"><span class="okmark">' + icon("check", 14) + "</span><div><b>" + (I.kind === "fio" ? "Fio banka · " : "") + "453 transakcí za 1. 12. 2025 – 30. 11. 2026</b><small>426 z nich má kategorii, 27 zůstane k zařazení. Žádné duplicity, žádné chyby.</small></div></div>" + preTable();
+      f = '<div class="actions"><button type="button" class="btn" data-imp="file">Zpět</button><button type="button" class="btn btn--primary" data-imp="done">Importovat 453 transakcí</button></div>';
+    } else {
+      $("imp-sub").textContent = "Běžný účet · hotovo";
+      b = '<div class="done-line"><span class="okmark">' + icon("check", 14) + "</span><div><b>Naimportováno 453 transakcí</b><small>Období 1. 12. 2025 – 30. 11. 2026 · 426 zařazeno do kategorií · bez duplicit a chyb</small></div></div>" +
+        '<div class="opt-box"><div class="opt-box__head">Zůstatek účtu</div>' +
+        '<label class="opt"><input type="checkbox" id="imp-bal"' + (I.bal ? " checked" : "") + "><span><b>Zapsat zůstatek z výpisu: 47 912 Kč k 30. 11. 2026</b><small>Uloží se do historie účtu. Dnešní zůstatek 48 500 Kč, který jste zadali ručně, zůstává.</small></span></label>" +
+        '<label class="opt' + (I.bal ? "" : " is-off") + '"><input type="checkbox" id="imp-hist"' + (I.bal && I.hist ? " checked" : "") + "><span><b>Dokreslit i zůstatek za celé období výpisu (12 měsíců)</b><small>Tento výpis má zůstatek u každé platby; bez něj by se volba nenabídla. Graf na Přehledu tak nezačne dneškem, ale loňským prosincem. Hodnoty, které zadáte ručně, mají vždy přednost.</small></span></label></div>";
+      f = '<button type="button" class="link" data-toast="Otevře 27 nezařazených plateb">Zařadit 27 nezařazených</button><div class="actions"><button type="button" class="btn" id="imp-close">Zavřít</button><button type="button" class="btn btn--primary" id="imp-cf">Podívat se, kam šly peníze</button></div>';
+    }
+    $("imp-body").innerHTML = b + '<div style="height:14px"></div>'; $("imp-foot").innerHTML = f;
+  }
+  function openImport() { I.step = "file"; renderImport(); openModal("m-import"); }
+  function applyImport() {
+    $("acc-tx").textContent = "453"; $("acc-tx-note").textContent = "1. 12. 2025 – 30. 11. 2026";
+    $("acc-ledger").className = "card card--table"; $("acc-ledger").innerHTML = '<div class="card__head"><div><h2 class="card__title">Transakce</h2><p class="card__sub">Listopad 2026 · 41 plateb</p></div></div>' + preTable().replace('class="pre"', 'class="pre" style="margin:0;border:0;border-top:1px solid var(--line);border-radius:0"');
+    if (I.bal && I.hist) { $("acc-ytd").textContent = "+ 14 260 Kč"; $("acc-ytd-note").textContent = "od 1. 1. 2026 · podle výpisu"; }
+  }
+
+  /* =====================================================================
+     Scene 5 · Overview with history (bod 2, 18): 12 months drawn from the statement, plus one investment.
+     ===================================================================== */
+  var series = (function () {
+    var out = [], d = new Date(2025, 11, 1), end = new Date(2026, 11, 6), bal = 30000, seed = 7, inv0 = new Date(2025, 11, 1);
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    while (d <= end) {
+      if (d.getDate() === 10) bal += 52000;
+      if (d.getDate() === 15) bal -= 18400;
+      bal -= 650 + rnd() * 880;
+      var inv = d >= inv0 ? 35400 + (d - inv0) / (end - inv0) * 4423 + (rnd() - .5) * 900 : 0;
+      out.push({ date: new Date(d), acc: bal, inv: inv });
+      d = new Date(d.getTime() + 864e5);
+    }
+    var shift = 48500 - out[out.length - 1].acc;
+    out[out.length - 1].inv = 39823;
+    return out.map(function (p) { return { date: p.date, value: Math.round(p.acc + shift + p.inv) }; });
+  })();
+  var h1Days = 365;
+  function drawHome1() {
+    if (S.scene !== "home1") return;
+    var pts = series.slice(-Math.min(h1Days + 1, series.length)), a = pts[0].value, z = pts[pts.length - 1].value;
+    var label = { 30: "za posledních 30 dní", 91: "za poslední 3 měsíce", 365: "za poslední rok", 9999: "od prvního záznamu" }[h1Days];
+    $("h1-delta").className = "hero__delta " + (z >= a ? "gain" : "loss");
+    $("h1-delta").innerHTML = (z >= a ? "↗ " : "↘ ") + fmtPct((z - a) / a * 100) + "<span>" + fmtSigned(z - a) + " " + label + "</span>";
+    drawLine($("h1-chart"), pts, { axisEl: $("h1-axis"), height: 190 });
+  }
+
+  /* =====================================================================
+     Scene 6 · Cashflow (bod 3, 10)
+     ===================================================================== */
+  var MONTHS = [["pro", 54200, 47100], ["led", 52000, 44800], ["úno", 52000, 41900], ["bře", 52000, 49300], ["dub", 55400, 43700], ["kvě", 52000, 45100], ["čvn", 52000, 51200], ["čvc", 61000, 58900], ["srp", 52000, 46400], ["zář", 52000, 44200], ["říj", 52000, 47700], ["lis", 54100, 47920]];
+  var CATS = { nov: [["Bydlení", 18400], ["Potraviny", 9870], ["Restaurace a kavárny", 4120], ["Doprava", 3240], ["Zábava a volný čas", 2890], ["Nezařazeno", 2310]], dec: [["Potraviny", 1480], ["Doprava", 550], ["Restaurace a kavárny", 390]] };
+  var cfMonth = "dec", budget = null;
+  function renderCashflow() {
+    if (S.scene !== "cashflow") return;
+    var nov = cfMonth === "nov";
+    $("cf-note").style.display = nov ? "none" : "";
+    $("cf-note").innerHTML = icon("info", 15) + '<span>Období ještě neskončilo: zatím 6 dní dat. Čísla se doplní s dalším výpisem, míru úspor ukážeme, až měsíc skončí.</span><button type="button" class="link" data-cf="nov">Poslední celý měsíc</button>';
+    $("cf-stats").innerHTML = nov
+      ? '<div class="stat"><div class="stat__label">Příjmy</div><span class="stat__value">54 100 Kč</span><span class="stat__note">mzda a 1 další</span></div><div class="stat"><div class="stat__label">Výdaje</div><span class="stat__value">47 920 Kč</span><span class="stat__note">41 plateb</span></div><div class="stat"><div class="stat__label">Zůstalo</div><span class="stat__value gain">+ 6 180 Kč</span><span class="stat__note">míra úspor 11 %</span></div>'
+      : '<div class="stat"><div class="stat__label">Příjmy zatím</div><span class="stat__value">0 Kč</span><span class="stat__note">výplata obvykle 10.</span></div><div class="stat"><div class="stat__label">Výdaje zatím</div><span class="stat__value">2 420 Kč</span><span class="stat__note">12 plateb za 6 dní</span></div><div class="stat"><div class="stat__label">Zůstalo</div><span class="stat__value muted">—</span><span class="stat__note">až měsíc skončí</span></div>';
+    all("#cf-seg .seg__btn").forEach(function (b) { b.classList.toggle("is-active", b.dataset.value === cfMonth); });
+    $("cf-sub").textContent = nov ? "Listopad 2026" : "Prosinec 2026 · zatím 6 dní";
+    $("cf-cats").innerHTML = '<div class="table__head"><span>Kategorie</span><span class="cell--num">Utraceno</span><span>Limit</span><span></span></div>' +
+      CATS[cfMonth].map(function (c) {
+        var lim = "", act = "";
+        if (c[0] === "Potraviny" && budget) {
+          var pct = Math.round(c[1] / budget * 100);
+          lim = '<div class="lim"><div class="progress' + (pct > 100 ? " progress--over" : "") + '"><div class="progress__bar" style="width:' + Math.min(pct, 100) + '%"></div></div><small>' + pct + " % z " + kc(budget) + "</small></div>";
+          act = '<button type="button" class="link" data-go-budget>Upravit</button>';
+        } else if (c[0] === "Nezařazeno") { lim = '<span class="muted">27 plateb</span>'; act = '<button type="button" class="link" data-toast="Otevře nezařazené platby">Zařadit</button>'; }
+        else { lim = '<span class="muted">bez limitu</span>'; act = c[0] === "Potraviny" ? '<button type="button" class="btn btn--sm" data-go-budget>Nastavit limit</button>' : '<button type="button" class="link" data-toast="Stejný dialog pro tuto kategorii">Nastavit limit</button>'; }
+        return '<div class="table__row"><span class="cell--name">' + c[0] + '</span><span class="cell--num num">' + kc(c[1]) + "</span><span>" + lim + '</span><span class="cell--num">' + act + "</span></div>";
+      }).join("");
+    drawBars($("cf-chart"), MONTHS.map(function (m) { return { label: m[0], a: m[1], b: m[2] }; }), { axisEl: $("cf-axis"), height: 180, names: ["Příjmy", "Výdaje"] });
+  }
+
+  /* =====================================================================
+     Scene 7 · Projection (bod 13): inline controls, real compound interest, a prompt instead of a flat line.
+     ===================================================================== */
+  /* Same model as the desktop today: every asset class has its own yearly growth and monthly deposit. */
+  var SAVED = { own: [["savings", "Bankovní účty", 48500, 0, 0], ["investments", "Akcie a ETF", 39823, 7, 0]], thin: [["savings", "Bankovní účty", 48500, 0, 0]] };
+  var PJ = { years: 20, mode: "own", open: "investments", cls: [] };
+  function resetPJ() { PJ.cls = SAVED[PJ.mode].map(function (c) { return { k: c[0], name: c[1], val: c[2], rate: c[3], dep: c[4] }; }); PJ.open = PJ.mode === "own" ? "investments" : "savings"; }
+  resetPJ();
+  var pct = function (r) { return String(r).replace(".", ",") + " %"; };
+  function clsLine(c) { return kc(c.val) + " · " + pct(c.rate) + " ročně · " + kc(c.dep) + " měsíčně"; }
+  function renderClasses() {
+    $("pj-classes").innerHTML = PJ.cls.map(function (c) {
+      return '<div class="pjc' + (c.k === PJ.open ? " is-open" : "") + '"><button type="button" class="pjc__head" data-pjc="' + c.k + '"><span><b>' + c.name + '</b><small id="pjl-' + c.k + '">' + clsLine(c) + "</small></span>" + icon("chevron-down", 14) + '</button><div class="pjc__body">' +
+        '<div class="slider"><div class="slider__top"><span>Vklad měsíčně</span><b id="pjd-' + c.k + '">' + kc(c.dep) + '</b></div><input type="range" data-pjk="' + c.k + '" data-pjf="dep" min="0" max="30000" step="500" value="' + c.dep + '"></div>' +
+        '<div class="slider"><div class="slider__top"><span>Růst ročně</span><b id="pjr-' + c.k + '">' + pct(c.rate) + '</b></div><input type="range" data-pjk="' + c.k + '" data-pjf="rate" min="0" max="12" step="0.5" value="' + c.rate + '"></div></div></div>';
+    }).join("");
+  }
+  function project(shift) {
+    var pts = [], now = new Date(2026, 11, 1), v = PJ.cls.map(function (c) { return c.val; });
+    for (var i = 0; i <= PJ.years * 12; i++) {
+      if (i % 3 === 0) pts.push({ i: i, date: new Date(now.getFullYear(), now.getMonth() + i, 1), value: v.reduce(function (a, b) { return a + b; }, 0) });
+      v = v.map(function (x, k) { var c = PJ.cls[k], r = c.rate > 0 ? Math.max(0, c.rate + shift) : c.rate; return x * (1 + r / 100 / 12) + c.dep; });
+    }
+    return pts;
+  }
+  function renderProjection(rebuild) {
+    if (S.scene !== "projection") return;
+    if (rebuild !== false) renderClasses();
+    var start = 0, dep = 0, wsum = 0;
+    PJ.cls.forEach(function (c) { start += c.val; dep += c.dep; wsum += c.val * c.rate; if ($("pjl-" + c.k)) { $("pjl-" + c.k).textContent = clsLine(c); $("pjd-" + c.k).textContent = kc(c.dep); $("pjr-" + c.k).textContent = pct(c.rate); } });
+    var flat = dep === 0 && wsum === 0;
+    var mid = project(0), lo = project(-2), hi = project(2), end = mid[mid.length - 1].value, put = dep * PJ.years * 12;
+    $("pj-label").textContent = flat ? "Čisté jmění dnes" : "Čisté jmění za " + PJ.years + " let";
+    $("pj-value").textContent = kc(flat ? start : end);
+    $("pj-delta").innerHTML = flat ? '<span style="margin:0">bez vkladů a bez výnosu</span>' : '<b class="gain">' + fmtSigned(Math.round(end - start)) + "</b><span>oproti dnešku · scénáře " + compactKc(lo[lo.length - 1].value) + " až " + compactKc(hi[hi.length - 1].value) + "</span>";
+    $("pj-in").textContent = kc(dep) + " měsíčně"; $("pj-wr").textContent = (wsum / start).toFixed(1).replace(".", ",") + " % ročně"; $("pj-gain").textContent = flat ? "—" : kc(end - start - put);
+    $("pj-prompt").hidden = !flat; $("pj-chartwrap").hidden = flat;
+    if (!flat) drawBand($("pj-chart"), mid.map(function (p, k) { return { date: p.date, value: p.value, lo: lo[k].value, hi: hi[k].value, base: start + dep * p.i }; }), { axisEl: $("pj-axis"), height: 250 });
+  }
+
+  /* =====================================================================
+     Scene 8 · first investment (bod 14) and an empty page that shows what it becomes (bod 16)
+     ===================================================================== */
+  var V = { q: "", pick: null, date: "2025-11-18", qty: "12", price: null, added: false };
+  var GHOST = [["VW", "Vanguard FTSE All-World", "VWCE · 12 ks", "39 823 Kč", "+ 12,6 %"], ["AP", "Apple", "AAPL · 8 ks", "40 452 Kč", "+ 31,2 %"], ["MS", "Microsoft", "MSFT · 3 ks", "31 968 Kč", "+ 18,4 %"], ["ČE", "ČEZ", "CEZ · 20 ks", "22 840 Kč", "+ 6,1 %"]];
+  function posRow(g, i) { return '<div class="table__row"><span class="entity"><i class="logo' + (i % 2 ? " logo--2" : "") + '">' + g[0] + "</i><span><b>" + g[1] + "</b><small>" + g[2] + '</small></span></span><span class="cell--num num">' + g[2].split("· ")[1] + '</span><span class="cell--num num">' + g[3] + '</span><span class="cell--num num gain">' + g[4] + '</span><span class="cell--num muted">dividendy</span></div>'; }
+  function renderStocks() {
+    var head = '<div class="table__head"><span>Pozice</span><span class="cell--num">Kusů</span><span class="cell--num">Hodnota</span><span class="cell--num">Od nákupu</span><span class="cell--num">Ročně</span></div>';
+    if (V.added) {
+      var ins = INSTR[V.pick], val = num(V.qty) * ins[3] * ins[4], pct = (ins[3] / V.price - 1) * 100;
+      $("pos-card").innerHTML = '<div class="table">' + head + '<div class="table__row"><span class="entity"><i class="logo">' + ins[0].slice(0, 2) + "</i><span><b>" + ins[1] + "</b><small>" + ins[0] + " · nákup " + fmtDay(new Date(V.date)) + '</small></span></span><span class="cell--num num">' + V.qty + '</span><span class="cell--num num">' + kc(val) + '</span><span class="cell--num num ' + (pct >= 0 ? "gain" : "loss") + '">' + fmtPct(pct) + '</span><span class="cell--num muted">' + (ins[0] === "VWCE" ? "≈ 610 Kč" : "—") + "</span></div></div>" +
+        '<div class="table__foot"><span>Cena z ' + fmtDay(new Date(2026, 11, 4)) + " · graf výkonnosti začíná dnem nákupu</span><button type=\"button\" class=\"link\" data-go-invest>Přidat další</button></div>";
+      return;
+    }
+    $("pos-card").innerHTML = '<div class="ghost"><div class="table ghost__rows">' + head + GHOST.map(posRow).join("") + '</div><div class="ghost__over"><div class="ghost__msg"><h3>Tady budou vaše akcie a ETF</h3><p>U každé pozice uvidíte dnešní hodnotu, zisk od nákupu a dividendy. Kurzy se stahují samy. Výš je ukázka, jak to vypadá.</p><div class="actions"><button type="button" class="btn btn--primary" data-go-invest>' + icon("plus") + 'Přidat investici</button><button type="button" class="btn" data-toast="Otevře import od brokera (beze změny)">' + icon("upload") + "Importovat od brokera</button></div></div></div></div>";
+  }
+  function priceOn(ins, iso) { var yrs = (new Date(2026, 11, 6) - new Date(iso)) / 864e5 / 365; return Math.max(ins[3] * .35, ins[3] / Math.pow(1.12, Math.max(0, yrs))); }
+  function renderInvest() {
+    var h = "";
+    if (V.pick == null) {
+      var q = V.q.trim().toLowerCase(), hits = INSTR.map(function (x, i) { return [x, i]; }).filter(function (p) { return !q || (p[0][0] + " " + p[0][1]).toLowerCase().indexOf(q) >= 0; });
+      h = '<div class="field"><div class="field__label">Název nebo ticker</div><div class="input-wrap">' + icon("search", 15) + '<input class="input" id="inv-q" placeholder="např. Vanguard, Apple, VWCE" value="' + V.q + '" autocomplete="off"></div>' +
+        '<div class="results">' + (hits.length ? hits.map(function (p) { return '<button type="button" data-pick="' + p[1] + '"><i class="logo logo--soft">' + p[0][0].slice(0, 2) + "</i><b>" + p[0][1] + "</b><small>" + p[0][0] + " · " + p[0][2] + "</small></button>"; }).join("") : '<button type="button" disabled><span class="muted">Nic nenalezeno. Zkuste jiný název.</span></button>') + "</div>" +
+        '<div class="field__hint">Hledá se při psaní, podle názvu i tickeru.</div></div>';
+    } else {
+      var ins = INSTR[V.pick], est = priceOn(ins, V.date);
+      if (V.price == null) V.price = +est.toFixed(2);
+      var val = num(V.qty) * ins[3] * ins[4], pct = (ins[3] / V.price - 1) * 100, isEst = Math.abs(V.price - +est.toFixed(2)) < 0.005;
+      h = '<div class="field"><div class="field__label">Co</div><div class="picked"><i class="logo logo--soft">' + ins[0].slice(0, 2) + "</i><div><b>" + ins[1] + '</b><br><small class="muted">' + ins[0] + " · " + ins[2] + " · dnes " + String(ins[3]).replace(".", ",") + " " + ins[2] + '</small></div><button type="button" class="link" id="inv-change">Změnit</button></div></div>' +
+        '<div class="row-2"><div class="field"><div class="field__label">Kdy jste nakoupili?</div><input class="input" type="date" id="inv-date" max="2026-12-06" value="' + V.date + '"><div class="field__hint">Stačí přibližně. Od toho dne se počítá výkonnost.</div></div>' +
+        '<div class="field"><div class="field__label">Počet kusů</div><input class="input" id="inv-qty" inputmode="decimal" value="' + V.qty + '"></div></div>' +
+        '<div class="field"><div class="field__label">Cena za kus <span class="opt">' + (isEst ? "navrženo" : "vaše cena") + '</span></div><div class="input-wrap"><input class="input" id="inv-price" style="padding-left:12px" inputmode="decimal" value="' + String(V.price).replace(".", ",") + '"><span class="unit">' + ins[2] + '</span></div><div class="field__hint">' + (isEst ? "Zavírací cena z " + fmtDay(new Date(V.date)) + ". Přepište ji, pokud jste platili jinak." : '<button type="button" class="link" id="inv-est">Vrátit cenu z ' + fmtDay(new Date(V.date)) + "</button>") + "</div></div>" +
+        '<div class="sum">Dnes má hodnotu <b>' + kc(val) + "</b> · od nákupu <b class=\"" + (pct >= 0 ? "gain" : "loss") + '">' + fmtPct(pct) + "</b></div>";
+    }
+    $("inv-body").innerHTML = h;
+    $("inv-save").classList.toggle("is-disabled", V.pick == null);
+  }
+  function openInvest() { V.pick = null; V.q = ""; V.price = null; renderInvest(); openModal("m-invest"); }
+
+  /* =====================================================================
+     Notes. "bod N" = the owner's item numbers.
+     ===================================================================== */
+  var NOTES = {
+    first: ["1 · První spuštění", "bod 17", [
+      "<b>Ukázka má obrázek</b>: zmenšený Přehled se čtyřmi roky růstu a tři otázky, na které aplikace odpovídá. Dnes jsou obě karty jen text se čtyřmi odrážkami.",
+      "<b>Ukázka je vlevo a má jediné tmavé tlačítko</b>, vlastní profil světlé (rozhodnuto 6. 12., stejně v telefonu). Dnes je to naopak.",
+      "Jedna věta o soukromí místo „AES-256 · bez cloudu“ na kartě a „AES-256 (SQLCipher)“ v patičce. Názvy šifer zůstanou v Nápovědě.",
+      "Karta vlastního profilu říká, co se stane, v novém pořadí průvodce (scéna 2)."
+    ]],
+    wizard: ["2 · Průvodce", "bod 12 a 9", [
+      "<b>Nové pořadí:</b> Co sledovat → První krok → Jméno a heslo → Klíč. Dnes: Soukromí → Účet → Klíč → Co sledovat → První účet. První, co člověk dělá, se týká jeho peněz, a náhled vpravo ožije už ve druhém kroku.",
+      "<b>Bankovní účet není povinný.</b> „Účty a cashflow“ jde vypnout jako ostatní oblasti (dnes „Vždy zapnuto“). Druhý krok nabízí první položku jen z toho, co jste vybrali: účet, investici, nemovitost nebo úvěr. Zkuste nechat zapnuté jen Investice.",
+      "Krok „Založte si účet“ se jmenuje <b>Jméno a heslo</b>, takže „účet“ znamená už jen bankovní účet. Tři odstavce o soukromí se zkrátily na tři řádky s odkazem.",
+      "<b>Chybí e-mail a příjmení.</b> E-mail se dnes jen uloží do profilu a nikde se nepoužívá.",
+      "<b>Klíč (bod 9):</b> šest skupin po čtyřech a jedno zaškrtnutí, stejně jako při obnově hesla. Dnes průvodce chce opsat dvě skupiny, které jsou na téže obrazovce vidět.",
+      "Hlavní měna a země se přesunuly do prvního kroku. Odkazy na synchronizaci a zálohu zůstávají v prvním kroku."
+    ], "Databáze dnes vzniká až po zadání hesla a klíče. V novém pořadí si průvodce výběr oblastí a první položku jen pamatuje a zapíše je, jakmile profil vznikne. Zavřená aplikace před koncem = začíná se znovu, stejně jako dnes."],
+    home0: ["3 · První den", "bod 5, 8 a 16", [
+      "<b>Kroky jsou napsané jako výsledek</b> („Naimportujte výpis a uvidíte, kam šly peníze“), ne jako úkol („Importovat bankovní výpis“).",
+      "<b>Každý krok otevírá přímo svůj úkol (bod 5).</b> Import otevře dialog nad jediným účtem bez mezikroku se seznamem a výběrem účtu. Zkuste tlačítka.",
+      "<b>Ochrana dat (bod 8):</b> synchronizace zůstává první, jak jste rozhodl. Přibyla jedna věta o tom, co dnes potřebuje (vlastní server), a záloha je plnohodnotné tlačítko místo malého odkazu.",
+      "<b>Prázdný graf</b> neukazuje jeden bod a „zatím bez historie“, ale říká, jak minulost doplnit.",
+      "Výchozí rozsah grafu je rok (bod 2)."
+    ]],
+    import: ["4 · Import výpisu", "bod 4, 15 a 18", [
+      "<b>První krok říká, kde soubor vzít</b> (rozbalovací „Kde ten soubor vezmu?“). Návod je <b>obecný, bez názvů bank</b>, aby platil v každé zemi.",
+      "<b>Neznámá banka (bod 15):</b> když si je Moony sloupci jistá, ukáže krátké shrnutí a pár řádků. Dnešní formulář se 17 prvky se otevře až po „Upravit sloupce“.",
+      "<b>Konec importu (bod 4):</b> jeden řádek místo čtyř počítadel, hlavní tlačítko vede na Cashflow, nezařazené platby jsou druhá volba.",
+      "<b>Zůstatek z výpisu (bod 18):</b> volba je uživatelova, jako dnes. První zaškrtnutí je dnešní „Nastavit zůstatek účtu na…“, jen viditelnější. Druhé je nové: použít zůstatek ze všech řádků výpisu, ne jen z posledního. Tím se zaplní graf na Přehledu (scéna 5). <b>Nabízí se jen tehdy, když soubor sloupec se zůstatkem má</b>; z pohybů se nic neodhaduje. <b>Výchozí stav je vypnuto a aplikace si pamatuje poslední volbu.</b>",
+      "Ručně zadaný zůstatek se nikdy nepřepisuje."
+    ]],
+    home1: ["5 · Přehled s daty", "bod 1, 2 a 18", [
+      "<b>Graf má rok historie hned první den</b>, když člověk při importu zapne dokreslení zůstatku z výpisu (bod 18). Pod grafem je poznámka, odkud čísla jsou.",
+      "<b>Výchozí rozsah je rok (bod 2)</b> a aplikace si poslední volbu pamatuje. Dnes 30 dní.",
+      "<b>Menu (bod 1), přepínač vpravo nahoře:</b> „Dnes“ = Nástroje sbalené. <b>B</b> = Projekce hned pod Přehledem, akciové nástroje u Investic, Plánování cashflow u Peněz, dvě kalkulačky ve sbalené skupině. <b>B · Akcie zvlášť</b> (váš návrh, výchozí): akcie mají vlastní skupinu „Akcie a ETF“ a zbytek je „Další investice“.",
+      "Ve vlastní skupině se názvy dají zkrátit, protože je nese nadpis: <b>Portfolio, Analýza, Transakce, Sledované</b> místo Akcie, Analýza akcií, Akciové transakce, Sledování akcií. Investice mají 4 a 4 položky místo osmi pod sebou.",
+      "Drobnosti (bod 11) jsou jen v poznámkách: zbytek v grafu rozložení pojmenovat podle obsahu místo „Ostatní“ vedle „Ostatní aktiva“; Sledování akcií o víkendu ukáže pohyb z posledního obchodního dne; jeden pojem „Volné prostředky“ na počítači i v telefonu."
+    ]],
+    cashflow: ["6 · Cashflow", "bod 3 a 10", [
+      "<b>Otevírá se vždy poslední měsíc, který má nějaká data</b> (rozhodnuto 6. 12.), tedy i právě začatý prosinec.",
+      "Rozpracovaný měsíc má čísla <b>„zatím“ a žádnou míru úspor</b> (dnes „míra úspor 92 %“ po šesti dnech) a stejnou větu, jakou už má telefon. Odkaz vpravo vede na poslední celý měsíc.",
+      "<b>První limit (bod 10):</b> „Nastavit limit“ u Potravin otevře dialog s <b>předvyplněnou částkou</b> podle vašeho průměru. Období je schované pod „Upřesnit období“. Po uložení se hned ukáže čerpání.",
+      "Míra úspor se ukáže, až měsíc skončí."
+    ]],
+    projection: ["7 · Projekce", "bod 13", [
+      "<b>Táhla přímo vedle grafu, pro každý typ majetku zvlášť</b>: vklad měsíčně a růst ročně, stejný model jako dnešní Parametry projekce. Klepnutím na řádek se rozbalí jeho dvě táhla. Číslo i graf se mění při tažení.",
+      "<b>Na počítači se změny ukládají</b> (rozhodnuto 6. 12.): táhla mění tytéž parametry jako dialog Parametry projekce. V telefonu se neukládá nic, tam jde jen o zkoušení.",
+      "<b>Když je dat málo</b> (přepněte „Jen jeden účet“), ukáže se místo grafu výzva se třemi částkami na jedno kliknutí. Zkuste jednu.",
+      "Přepínač „Jen jeden účet“ ukazuje nový profil, kde by dnes vyšla rovná čára s vějířem scénářů."
+    ]],
+    invest: ["8 · První investice", "bod 14 a 16", [
+      "<b>Prázdná stránka ukazuje, čím se stane (bod 16):</b> vybledlé ukázkové řádky a dvě cesty dál. Dnes „zatím tu nic není“ a tlačítko.",
+      "<b>Dialog (bod 14):</b> pole se jmenuje „Název nebo ticker“ a hledá při psaní. Dnes „Ticker“ se zástupným „AAPL“ a hledání až po kliknutí na lupu.",
+      "<b>Datum nákupu je otázka</b>, ne pole předvyplněné dneškem. Podle data Moony <b>navrhne cenu</b> a označí ji jako navrženou; dá se přepsat.",
+      "Pod poli je hned vidět dnešní hodnota a zisk od nákupu. Vlevo dole cesta k importu od brokera.",
+      "Zkuste: napište „van“, vyberte fond, změňte datum."
+    ]]
+  };
+  var DECIDED = [
+    "První spuštění: ukázka s tmavým tlačítkem, vlastní profil se světlým.",
+    "Průvodce: bez e-mailu a příjmení; „Účty a cashflow“ jde vypnout; u klíče stačí jedno zaškrtnutí.",
+    "Menu: varianta B, akcie ve vlastní skupině „Akcie a ETF“ s krátkými názvy; zbytek „Další investice“.",
+    "Ochrana dat: synchronizace zůstává první, záloha vedle ní.",
+    "Historie zůstatku z výpisu: jen když soubor má sloupec se zůstatkem; výchozí vypnuto, pamatuje si poslední volbu.",
+    "Cashflow: otevírá se poslední měsíc, který má nějaká data.",
+    "Projekce: každý typ majetku zvlášť; na počítači se změny ukládají, v telefonu ne.",
+    "Nápověda „Kde ten soubor vezmu?“: obecná, bez názvů bank.",
+    "Grafy: plocha pod čarou s rovnoměrnou výplní místo přechodu (bod 26)."
+  ];
+  var OPEN = [];
+  function renderNotes() {
+    var n = NOTES[S.scene];
+    $("notes").innerHTML = "<h2>" + n[0] + '</h2><p class="today">' + n[1] + "</p><h3>Co je jinak než dnes</h3><ul>" + n[2].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
+      (n[3] ? "<h3>Jak by to vzniklo</h3><p>" + n[3] + "</p>" : "") +
+      "<h3>Zbývá rozhodnout</h3>" + (OPEN.length ? "<ol>" + OPEN.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>" : "<p>Na počítači nic.</p>") +
+      "<h3>Rozhodnuto 6. 12.</h3><ul>" + DECIDED.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+  }
+
+  /* =====================================================================
+     Scenes
+     ===================================================================== */
+  var PAGE = { home0: ["overview", "<b>Přehled</b><i>/</i><span>celkový obraz</span>"], import: ["bank", "<span>Bankovní účty</span><i>/</i><b>Běžný účet</b>"], home1: ["overview", "<b>Přehled</b><i>/</i><span>celkový obraz</span>"], cashflow: ["cashflow", "<b>Cashflow</b>"], projection: ["projection", "<b>Projekce</b>"], invest: ["stocks", "<b>Akcie</b>"] };
+  function show(scene, keepModal) {
+    S.scene = scene; hideTip();
+    if (!keepModal) all(".modal-scrim").forEach(function (m) { m.classList.remove("is-open"); });
+    all(".pbar [data-scene]").forEach(function (b) { b.classList.toggle("is-active", b.dataset.scene === scene); });
+    all(".pbar [data-menu]").forEach(function (b) { b.classList.toggle("is-active", b.dataset.menu === S.menu); });
+    var inApp = !!PAGE[scene];
+    $("scene-first").classList.toggle("is-on", scene === "first");
+    $("scene-wizard").classList.toggle("is-on", scene === "wizard");
+    $("scene-app").classList.toggle("is-on", inApp);
+    if (scene === "wizard") renderWizard();
+    if (inApp) {
+      renderSidebar(PAGE[scene][0]); $("crumb").innerHTML = PAGE[scene][1];
+      all(".pg").forEach(function (p) { p.classList.toggle("is-on", p.id === "pg-" + scene); });
+      if (scene === "import" && !keepModal) openImport();
+      if (scene === "invest") renderStocks();
+      drawHome1(); renderCashflow(); renderProjection();
+    }
+    renderNotes(); window.scrollTo(0, 0);
+  }
+  window.addEventListener("resize", function () { drawHome1(); renderCashflow(); renderProjection(false); });
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-scene]"); if (t) { if (t.dataset.scene === "wizard" && S.scene === "first") W.step = 0; show(t.dataset.scene); return; }
+    t = e.target.closest("[data-menu]"); if (t) { S.menu = t.dataset.menu; if (!PAGE[S.scene]) show("home1"); else show(S.scene, true); return; }
+    t = e.target.closest("[data-nav]");
+    if (t) { var to = { overview: S.scene === "home0" ? "home0" : "home1", bank: "import", cashflow: "cashflow", projection: "projection", stocks: "invest" }[t.dataset.nav]; if (to) { show(to, to === "import"); } else toast(N[t.dataset.nav][0] + " je mimo prototyp"); return; }
+    if (e.target.closest(".nav-group__title")) { e.target.closest(".nav-group").classList.toggle("is-collapsed"); return; }
+    t = e.target.closest("[data-close]"); if (t) { closeModal(t.dataset.close); return; }
+    t = e.target.closest("[data-toast]"); if (t) { toast(t.dataset.toast); return; }
+    if (e.target.closest("#notes-btn")) { $("notes").classList.toggle("is-open"); $("notes-btn").classList.toggle("is-active"); return; }
+    if (e.target.closest("#theme-btn")) { var dark = document.documentElement.dataset.theme !== "dark"; if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme; $("theme-btn").classList.toggle("is-active", dark); show(S.scene, true); return; }
+    if (e.target.closest("#demo-open")) { toast("Otevře ukázkový profil (beze změny)"); return; }
+
+    /* wizard */
+    t = e.target.closest("[data-area]"); if (t) { W.areas[t.dataset.area] = !W.areas[t.dataset.area]; renderWizard(); return; }
+    t = e.target.closest("[data-wiz]"); if (t) { if (t.hasAttribute("data-skip")) W.val[W.first] = ""; if ($("wiz-name")) W.name = $("wiz-name").value.trim(); W.step = +t.dataset.wiz; renderWizard(); return; }
+    if (e.target.closest("#wiz-create")) { toast("Profil vytvořen"); show("home0"); return; }
+
+    /* shortcuts from the checklist and pages */
+    if (e.target.closest("[data-go-import]")) { if (S.scene !== "import") show("import"); else openImport(); return; }
+    if (e.target.closest("[data-go-invest]")) { if (S.scene !== "invest") show("invest"); openInvest(); return; }
+    if (e.target.closest("[data-go-budget]")) { if (S.scene !== "cashflow") show("cashflow"); openModal("m-budget"); return; }
+
+    /* import */
+    t = e.target.closest("[data-imp-file]"); if (t) { I.kind = t.dataset.impFile; I.step = I.kind === "fio" ? "preview" : "map"; renderImport(); return; }
+    t = e.target.closest("[data-imp]"); if (t) { I.step = t.dataset.imp; renderImport(); return; }
+    if (e.target.closest("#imp-close")) { applyImport(); closeModal("m-import"); return; }
+    if (e.target.closest("#imp-cf")) { applyImport(); show("cashflow"); return; }
+
+    /* cashflow + budget */
+    t = e.target.closest("[data-cf]"); if (t) { cfMonth = t.dataset.cf; renderCashflow(); return; }
+    t = e.target.closest("[data-bud]"); if (t) { $("bud-amt").value = t.dataset.bud; return; }
+    if (e.target.closest("#bud-more-btn")) { $("bud-more").classList.toggle("is-on"); return; }
+    if (e.target.closest("#bud-save")) { budget = num($("bud-amt").value) || 11700; closeModal("m-budget"); renderCashflow(); toast("Limit nastaven · čerpání je vidět hned"); return; }
+
+    /* projection */
+    t = e.target.closest("[data-dep]"); if (t) { PJ.cls[0].dep = +t.dataset.dep; PJ.open = PJ.cls[0].k; renderProjection(); return; }
+    t = e.target.closest("[data-pjc]"); if (t) { PJ.open = PJ.open === t.dataset.pjc ? "" : t.dataset.pjc; renderProjection(); return; }
+
+    /* investment */
+    t = e.target.closest("[data-pick]"); if (t) { V.pick = +t.dataset.pick; V.price = null; renderInvest(); return; }
+    if (e.target.closest("#inv-change")) { V.pick = null; renderInvest(); $("inv-q").focus(); return; }
+    if (e.target.closest("#inv-est")) { V.price = null; renderInvest(); return; }
+    if (e.target.closest("#inv-save")) { V.added = true; closeModal("m-invest"); renderStocks(); toast("Investice přidána · cena a výkonnost jsou hned k dispozici"); return; }
+  });
+
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.dataset && t.dataset.val) { W.val[t.dataset.val] = t.value; renderPreview(); return; }
+    if (t.id === "wiz-name") { W.name = t.value.trim(); renderPreview(); return; }
+    if (t.dataset && t.dataset.pjk) { PJ.cls.filter(function (c) { return c.k === t.dataset.pjk; })[0][t.dataset.pjf] = +t.value; renderProjection(false); $("pj-saved").hidden = false; clearTimeout(window.__pjs); window.__pjs = setTimeout(function () { $("pj-saved").hidden = true; }, 1600); return; }
+    if (t.id === "inv-q") { V.q = t.value; var pos = t.selectionStart; renderInvest(); var q = $("inv-q"); q.focus(); q.setSelectionRange(pos, pos); return; }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.id === "wiz-ins") { W.ins = +t.value; renderWizard(); return; }
+    if (t.id === "wiz-key") { W.keyOk = t.checked; $("wiz-create").classList.toggle("is-disabled", !W.keyOk); return; }
+    if (t.id === "imp-bal") { I.bal = t.checked; renderImport(); return; }
+    if (t.id === "imp-hist") { I.hist = t.checked; return; }
+    if (t.id === "inv-date") { if (t.value) { V.date = t.value; V.price = null; renderInvest(); } return; }
+    if (t.id === "inv-qty") { V.qty = t.value; renderInvest(); return; }
+    if (t.id === "inv-price") { V.price = num(t.value) || V.price; renderInvest(); return; }
+  });
+  document.addEventListener("segchange", function (e) {
+    var id = e.target.id;
+    if (id === "wiz-first") { W.first = e.detail; renderWizard(); }
+    if (id === "h1-seg") { h1Days = +e.detail; drawHome1(); }
+    if (id === "cf-seg") { cfMonth = e.detail; renderCashflow(); }
+    if (id === "pj-seg") { PJ.years = +e.detail; renderProjection(false); }
+    if (id === "pj-mode") { PJ.mode = e.detail; resetPJ(); renderProjection(); }
+  });
+
+  show("first");
+})();
+</script>
+</body>
+</html>

@@ -197,6 +197,9 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::services::csv_import::types::CsvImportBatch>();
     types.register::<crate::models::bank_accounts::BankBalanceRecord>();
     types.register::<crate::models::bank_accounts::InsertBalanceRecord>();
+    types.register::<crate::models::bank_accounts::StatementClosingBalance>();
+    types.register::<crate::models::bank_accounts::InsertStatementBalances>();
+    types.register::<crate::models::bank_accounts::StatementBalancesOutcome>();
     types.register::<crate::services::csv_import::CsvPreviewRow>();
     types.register::<crate::services::csv_import::CsvPreviewResult>();
     types.register::<crate::services::csv_import::InferredColumns>();

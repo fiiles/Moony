@@ -1,10 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { Landmark, Plus, Target, Wallet } from 'lucide-react';
 import { useFormat } from '@/lib/use-format';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
+import { useChartRange } from '@/hooks/use-chart-range';
+import { useBankAccounts } from '@/hooks/use-bank-accounts';
+import { useStatementHistorySpan } from '@/hooks/use-statement-history';
+import { useFoldNaming } from '@/hooks/use-fold-naming';
 import { useGreeting } from '@/hooks/use-greeting';
 import {
   ASSET_CLASSES,
@@ -15,9 +19,17 @@ import { useNetWorthJumpTip } from '@/hooks/use-net-worth-jump-tip';
 import { useRecentMoves } from '@/hooks/use-recent-moves';
 import type { JumpEvent } from '@/utils/net-worth-jumps';
 import { syncIsOn } from '@/utils/safe-copy';
-import { investmentPage } from '@/utils/getting-started';
+import {
+  ADD_ACCOUNT_THEN_IMPORT_HREF,
+  SET_LIMIT_HREF,
+  addInvestmentHref,
+  importStatementHref,
+  importTarget,
+  tracksMoney,
+} from '@/utils/getting-started';
+import { heroHistoryState } from '@/utils/hero-history';
 import { CHART_PERIODS } from '@/utils/period';
-import TimePeriodSelector, { type Period } from '@/components/cashflow/TimePeriodSelector';
+import TimePeriodSelector from '@/components/cashflow/TimePeriodSelector';
 import { PageHead, SectionHead } from '@/components/shell/PageHead';
 import { HeroCard, HeroValue } from '@/components/common/HeroCard';
 import { MoonyLineChart } from '@/components/charts/MoonyLineChart';
@@ -26,6 +38,7 @@ import { SeriesDot, Stat, StatSkeleton, Stats } from '@/components/common/Stat';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { NoHistoryNote } from '@/components/dashboard/NoHistoryNote';
 import { GettingStartedCard } from '@/components/dashboard/GettingStartedCard';
 import { DemoWelcomeCard } from '@/components/dashboard/DemoWelcomeCard';
 import { AllocationRing } from '@/components/dashboard/AllocationRing';
@@ -35,13 +48,15 @@ import { ConversionQualityNote } from '@/components/reports/ReportQualityNote';
 
 export default function Dashboard() {
   const { t } = useTranslation('dashboard');
+  const fold = useFoldNaming();
   const syncFeature = useDeviceSyncFeature();
   const { data: syncStatus } = useDeviceSyncStatus();
   const syncOn = syncIsOn(syncFeature, syncStatus);
   const [, setLocation] = useLocation();
   const { user } = useAuth();
   const fmt = useFormat();
-  const [selectedPeriod, setSelectedPeriod] = useState<Period>('30D');
+  const { accounts } = useBankAccounts();
+  const [selectedPeriod, setSelectedPeriod] = useChartRange('overview');
 
   const greeting = useGreeting();
   const asOf = t('asOf', {
@@ -59,6 +74,7 @@ export default function Dashboard() {
     oldest,
     shortHistoryBase,
     hasHistory,
+    historyReady,
     netWorthDelta,
     netWorthPct,
     assetsDelta,
@@ -87,7 +103,7 @@ export default function Dashboard() {
 
   // Insight: the asset class with the largest absolute contribution to the change
   const insight = useMemo(() => {
-    if (!oldest || !hasHistory) return t('insight.noHistory');
+    if (!oldest || !hasHistory) return null;
     // An unknown net worth today has no change to explain
     if (unknown.netWorth) return null;
     const deltas: { cls: AssetClass | 'liabilities'; delta: number }[] = ASSET_CLASSES.map(
@@ -102,6 +118,15 @@ export default function Dashboard() {
     // display is rebuilt every render; its input is the metrics response
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [oldest, hasHistory, netWorthPct, t, portfolioMetrics, unknown.netWorth]);
+
+  // Loading keeps the hero as it always was; the note is only for a loaded, empty history
+  const heroState = heroHistoryState({ ready: historyReady, hasHistory });
+  const statementHistory = useStatementHistorySpan(points[0]?.t ?? null, heroState === 'chart');
+
+  // The import button needs somewhere to land: only when money is tracked
+  const importHref = tracksMoney(user?.menuPreferences)
+    ? importStatementHref(importTarget(accounts.map((a) => a.id)))
+    : null;
 
   const jumpTip = useNetWorthJumpTip(reportCurrency);
 
@@ -161,7 +186,8 @@ export default function Dashboard() {
 
   if (isEmptyPortfolio) {
     // Only the areas chosen in the wizard / Settings get a shortcut
-    const investmentHref = investmentPage(user?.menuPreferences);
+    const investmentHref = addInvestmentHref(user?.menuPreferences);
+    const money = tracksMoney(user?.menuPreferences);
     return (
       <>
         {head}
@@ -172,20 +198,24 @@ export default function Dashboard() {
           description={syncOn ? t('empty.descriptionSync') : t('empty.description')}
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button onClick={() => setLocation('/bank-accounts')}>
-                <Landmark />
-                {t('empty.addAccount')}
-              </Button>
+              {money && (
+                <Button onClick={() => setLocation(ADD_ACCOUNT_THEN_IMPORT_HREF)}>
+                  <Landmark />
+                  {t('empty.addAccount')}
+                </Button>
+              )}
               {investmentHref && (
                 <Button variant="outline" onClick={() => setLocation(investmentHref)}>
                   <Plus />
                   {t('empty.addInvestment')}
                 </Button>
               )}
-              <Button variant="outline" onClick={() => setLocation('/reports/cashflow')}>
-                <Target />
-                {t('empty.setBudget')}
-              </Button>
+              {money && (
+                <Button variant="outline" onClick={() => setLocation(SET_LIMIT_HREF)}>
+                  <Target />
+                  {t('empty.setBudget')}
+                </Button>
+              )}
             </div>
           }
         />
@@ -205,28 +235,43 @@ export default function Dashboard() {
 
       <HeroCard
         aside={
-          <p className="m-0 mt-0.5 max-w-[220px] text-right text-caption leading-[1.5] text-ink-4">
-            {insight}
-          </p>
+          heroState !== 'none' && (
+            <p className="m-0 mt-0.5 max-w-[220px] text-right text-caption leading-[1.5] text-ink-4">
+              {/* While loading the slot keeps its line, empty, so nothing jumps when the insight arrives */}
+              {heroState === 'loading' ? '\u00a0' : insight}
+            </p>
+          )
         }
         chart={
-          <>
-            <MoonyLineChart<JumpEvent>
-              points={points}
-              zeroBaseline={selectedPeriod === 'All'}
-              height={220}
-              className="mt-[18px] -mx-1"
-              formatValue={money}
-              renderTip={(p) => ({ title: money(p.value), lines: [fmt.day(p.t)] })}
-              events={jumps}
-              renderEventTip={jumpTip}
-            />
-            {jumps.length > 0 && (
-              <ChartLegend
-                items={[{ label: t('jumps.legend'), swatch: { kind: 'event', type: 'mark' } }]}
+          heroState !== 'none' ? (
+            <>
+              <MoonyLineChart<JumpEvent>
+                points={points}
+                zeroBaseline={selectedPeriod === 'All'}
+                height={220}
+                className="mt-[18px] -mx-1"
+                formatValue={money}
+                renderTip={(p) => ({ title: money(p.value), lines: [fmt.day(p.t)] })}
+                events={jumps}
+                renderEventTip={jumpTip}
               />
-            )}
-          </>
+              {jumps.length > 0 && (
+                <ChartLegend
+                  items={[{ label: t('jumps.legend'), swatch: { kind: 'event', type: 'mark' } }]}
+                />
+              )}
+              {statementHistory && (
+                <p className="m-0 mt-2 text-micro text-ink-3">
+                  {t('statementHistory', {
+                    from: fmt.day(statementHistory.from),
+                    to: fmt.day(statementHistory.to),
+                  })}
+                </p>
+              )}
+            </>
+          ) : (
+            <NoHistoryNote importHref={importHref} />
+          )
         }
       >
         <HeroValue
@@ -243,7 +288,7 @@ export default function Dashboard() {
               ? undefined
               : hasHistory
                 ? `${signedMoney(netWorthDelta)} ${changeLabel}`
-                : t('stats.noHistory')
+                : undefined
           }
         />
       </HeroCard>
@@ -299,7 +344,7 @@ export default function Dashboard() {
                   notation: 'compact',
                   maximumFractionDigits: 2,
                 })}
-                otherLabel={t('cards.other')}
+                fold={fold}
                 formatValue={money}
                 formatPercent={(r) => fmt.percent(r, 0)}
               />

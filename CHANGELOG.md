@@ -6,6 +6,26 @@ All notable changes to Moony are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Balance history from a statement.** The import's last step can record the statement's balance and, for a CSV with a balance column, the balance of every day the statement proves, so the Overview can start at the statement's first day. A day is written only when all its transactions came from this import, the file lists its days in order and the statement's next line confirms the day's closing balance. A skipped day leaves a gap; a wrong point is still possible in rare cases (lines the import did not store that cancel each other out across a day boundary, a file that sorts each day's lines the other way round), as ADR 0038 lists under its known limits. Importing the same statement again changes nothing, and taking an import back never leaves an account without a balance. Balances you entered by hand are never replaced; the result says how many days were written, whether your own balance of the closing day stayed and how many days were left out. On the phone the statement's part of an account's balance line is dashed.
+- **Unknown CSV files** open on a short summary of the recognised columns when Moony is sure of them; **the import ends** on one line and "See where the money went"; the file step says where to get a statement.
+
+### Changed
+
+- Undoing an import now also removes the balance records it wrote.
+- **Menu.** Projection sits right under Overview; stocks have their own group "Stocks & ETFs" with short labels; Cashflow planning moved to Money; the calculators have their own collapsed group.
+- **Charts open on a year** and remember the last range you picked on each screen of this device (desktop Overview; phone Overview, Assets, Finance, Stocks, Crypto, Other assets).
+- **Cashflow's running month** shows its figures "so far" with the days elapsed and no savings rate until it ends; the desktop links to the last full month. On the phone the sub-tab is now "Overview".
+- **Charts** have an even, light fill under the line instead of a fading gradient.
+- **A first day that leads somewhere.** Getting started now says what each step gives you and opens the task itself: the statement import over your account, the add-investment dialog, a first spending limit prefilled from what you usually spend. Protecting your data offers sync and a backup side by side. Empty Stocks and Bank accounts pages show a sample of what they will hold, and the Overview says how to fill in the past. On the phone, Getting started is the first thing on the Overview.
+
+### Fixed
+
+- **Allocation:** the folded slice is named by what it holds instead of "Other" next to "Other assets".
+- **Watchlist on a weekend** shows the last trading day's move with its date; the sample profile no longer shows 0.00 %.
+- **Phone:** "Free cash" uses the desktop's term.
+
 ## [1.5.1] - 2026-12-05
 
 ### Added

@@ -1,28 +1,27 @@
 import { useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Check, List, Scale, Sparkles } from 'lucide-react';
+import { BarChart3, Check, List, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CsvImportResult } from '@shared/schema';
+import { regionName } from '@/components/bank-accounts/csv-import/import-config';
 import {
-  nextStepsFor,
-  regionName,
-  type NextStepId,
-} from '@/components/bank-accounts/csv-import/import-config';
-import {
-  useEnableRulePack,
-  useRecordBalance,
-} from '@/components/bank-accounts/csv-import/use-csv-import-mutations';
+  ENDING_SEPARATOR,
+  endingPartText,
+  endingParts,
+  importEnding,
+} from '@/components/bank-accounts/csv-import/import-ending';
+import { useEnableRulePack } from '@/components/bank-accounts/csv-import/use-csv-import-mutations';
+import type { StatementBalanceChoice } from '@/components/bank-accounts/csv-import/use-statement-balance-choice';
 import { Button } from '@/components/ui/button';
 import { useBankAccount } from '@/hooks/use-bank-accounts';
 import { useFormat } from '@/lib/use-format';
 import { translateApiError } from '@/lib/translate-api-error';
 import { EntityRow, EntityRows, RowChip } from '@/mobile/components/EntityRow';
-import { FOOTER_GHOST, FOOTER_PRIMARY } from '@/mobile/components/import/styles';
-import { Sheet } from '@/mobile/components/Sheet';
-import { StatRow } from '@/mobile/components/StatRow';
+import { BalanceSwitches } from '@/mobile/components/import/BalanceSwitches';
+import { ImportNote } from '@/mobile/components/import/ImportNote';
 import { useAutoCategorize } from '@/mobile/hooks/use-auto-categorize';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
-import { exactMoneyText, importFacts } from '@/mobile/lib/import-flow';
+import { exactMoneyText } from '@/mobile/lib/import-flow';
 
 interface DoneStepProps {
   result: CsvImportResult;
@@ -31,29 +30,33 @@ interface DoneStepProps {
   fileName: string;
   /** This import saved (or replaced) the CSV layout as a learned format: one quiet line says so. */
   remembered: boolean;
+  /** The two balance switches; the sheet writes them when it is left. */
+  balance: StatementBalanceChoice;
+  /** "Podívat se, kam šly peníze": the sheet closes and Cashflow opens on the imported period. */
+  onCashflow: () => void;
   /** "Zařadit M plateb": the sheet closes and the categorize queue of the account opens. */
   onQueue: () => void;
   /** "Zobrazit importované": the sheet closes and the account opens. */
   onShow: () => void;
 }
 
-/** The rows under the primary: the desktop's next steps, without "review" (the primary is its way). */
-type ShownStep = Exclude<NextStepId, 'review'>;
-const STEP_ORDER: readonly ShownStep[] = ['show', 'rulePack', 'balance'];
+const BUTTON =
+  'h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-2 text-center text-m-row';
 
 /**
- * The done step (spec §8.6, README §13 "Import done"): the three stats, the statement's balance
- * and what the rules did with the payments, the one primary — "Zařadit M plateb", the categorize
- * queue — while any are left, and the desktop's next steps as rows: show what was imported, turn
- * the suggested rule pack on (then the rules run over the account's open payments), set the
- * account's balance to the statement's. A step that was carried out stays, ticked. A CSV layout
- * the import just learned is one more quiet sentence.
+ * The done step (spec C3 and C4, README §13 "Import done"): one sentence of what was imported
+ * (not three tiles), the statement's balance and what the rules did, the primary "Podívat se, kam
+ * šly peníze" (Cashflow on the newest month of the period), the categorize queue second while any
+ * payments are left, the two balance switches, and the rows: show what was imported and turn the
+ * suggested rule pack on. A CSV layout the import just learned is one more quiet sentence.
  */
 export function DoneStep({
   result,
   accountId,
   fileName,
   remembered,
+  balance,
+  onCashflow,
   onQueue,
   onShow,
 }: DoneStepProps) {
@@ -63,33 +66,20 @@ export function DoneStep({
   const fmt = useFormat();
   const moneyText = useMoneyText();
   const { account } = useBankAccount(accountId);
-  const recordBalance = useRecordBalance(accountId);
   const enableRulePack = useEnableRulePack();
   const autoCategorize = useAutoCategorize();
-  const [done, setDone] = useState<ReadonlySet<ShownStep>>(new Set());
-  const [confirmBalance, setConfirmBalance] = useState(false);
+  const [rulePackDone, setRulePackDone] = useState(false);
 
-  const facts = importFacts(result);
+  const ending = importEnding(result);
   const statement = result.statementBalance;
-  const suggested = nextStepsFor(result, {
-    canShowImported: true,
-    // The primary above is the way to the queue
-    canReviewUncategorized: false,
-    accountBalance: account?.balance ?? null,
-    accountBalanceAsOf: account?.balanceAsOf ?? null,
-  });
-  // A step that was just carried out stays on screen, ticked, though it no longer applies
-  const visible = STEP_ORDER.filter((id) => suggested.includes(id) || done.has(id));
-  const markDone = (id: ShownStep) => setDone((current) => new Set(current).add(id));
-
-  const balanceBlocked = !statement || !account || statement.currency !== account.currency;
-  // Older than the newest record: it goes into the history and the current balance stays
-  const olderThanCurrent =
-    statement !== null && account?.balanceAsOf != null && statement.asOf < account.balanceAsOf;
   const packId = result.suggestedRulePack;
   const country = packId ? regionName(packId, fmt.locale) : '';
   const balanceText = (amount: string, currency: string) =>
     exactMoneyText(moneyText, amount, currency);
+  // The shared ending (the desktop's too), booked pending payments included
+  const sentence = endingParts(result)
+    .map((part) => endingPartText(part, tb))
+    .join(ENDING_SEPARATOR);
 
   const handleRulePack = async () => {
     if (!packId || enableRulePack.isPending) return;
@@ -99,77 +89,52 @@ export function DoneStep({
       toast.error(tc('status.error'), { description: translateApiError(error as Error, tc) });
       return;
     }
-    markDone('rulePack');
+    setRulePackDone(true);
     toast(tb('csvImport.next.rulePackEnabled', { country }));
     // Reports itself in toasts and never throws
     await autoCategorize(accountId);
   };
 
-  const handleBalance = () => {
-    if (!account || !statement) return;
-    recordBalance.mutate(
-      {
-        amount: statement.amount,
-        currency: statement.currency,
-        asOf: statement.asOf,
-        sourceBatchId: statement.batchId,
-        confirmUnknownAsOf: account.balanceAsOf == null,
-      },
-      {
-        onSuccess: () => {
-          markDone('balance');
-          setConfirmBalance(false);
-        },
-        onError: (error) =>
-          toast.error(tc('status.error'), { description: translateApiError(error, tc) }),
-      }
-    );
-  };
-
-  const rows: Record<
-    ShownStep,
-    { label: string; hint?: string; icon: ReactNode; onClick: () => void; disabled?: boolean }
-  > = {
-    show: {
-      label: tb('csvImport.next.show'),
-      hint: tb('csvImport.nextRows.showHint', { count: result.importedCount, file: fileName }),
-      icon: <List strokeWidth={1.75} />,
-      onClick: onShow,
-    },
-    rulePack: {
-      label: tb('csvImport.next.rulePack', { country }),
-      hint: tb('csvImport.next.rulePackHint'),
-      icon: <Sparkles strokeWidth={1.75} />,
-      onClick: () => void handleRulePack(),
-    },
-    balance: {
-      label: tb('csvImport.next.setBalance', {
-        balance: balanceText(statement?.amount ?? '0', statement?.currency ?? ''),
-      }),
-      hint: balanceBlocked
-        ? tb('readiness.balanceBlocked')
-        : tb('readiness.statementAsOf', {
-            date: statement ? fmt.day(statement.asOf) : tb('readiness.unknownDate'),
-          }),
-      icon: <Scale strokeWidth={1.75} />,
-      onClick: () => setConfirmBalance(true),
-      disabled: balanceBlocked,
-    },
-  };
+  const rows: {
+    id: string;
+    label: string;
+    hint?: string;
+    icon: ReactNode;
+    onClick: () => void;
+    finished?: boolean;
+  }[] = [
+    ...(result.importedCount > 0
+      ? [
+          {
+            id: 'show',
+            label: tb('csvImport.next.show'),
+            hint: tb('csvImport.nextRows.showHint', {
+              count: result.importedCount,
+              file: fileName,
+            }),
+            icon: <List strokeWidth={1.75} />,
+            onClick: onShow,
+          },
+        ]
+      : []),
+    // A step that was just carried out stays on screen, ticked, though it no longer applies
+    ...(packId || rulePackDone
+      ? [
+          {
+            id: 'rulePack',
+            label: tb('csvImport.next.rulePack', { country }),
+            hint: tb('csvImport.next.rulePackHint'),
+            icon: <Sparkles strokeWidth={1.75} />,
+            onClick: () => void handleRulePack(),
+            finished: rulePackDone,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <>
-      <StatRow
-        stats={[
-          { label: t('stat.imported'), value: String(facts.imported) },
-          { label: t('stat.duplicates'), value: String(facts.duplicates) },
-          {
-            label: t('stat.errors'),
-            value: String(facts.errors),
-            tone: facts.errors > 0 ? 'loss' : undefined,
-          },
-        ]}
-      />
+      <ImportNote tone="ok">{sentence}</ImportNote>
 
       <div className="mx-1 mb-3.5 grid gap-1.5 text-m-sub text-ink-3">
         {statement ? (
@@ -197,95 +162,59 @@ export function DoneStep({
             </p>
           )
         )}
-        {facts.imported > 0 && (
+        {result.importedCount > 0 && (
           <p className="m-0">
             {[
-              facts.categorized > 0 && t('import.done.categorized', { count: facts.categorized }),
-              facts.uncategorized > 0
-                ? t('import.done.open', { count: facts.uncategorized })
+              ending.categorized > 0 && t('import.done.categorized', { count: ending.categorized }),
+              ending.uncategorized > 0
+                ? t('import.done.open', { count: ending.uncategorized })
                 : t('import.done.allSorted'),
             ]
               .filter(Boolean)
               .join(' ')}
           </p>
         )}
-        {result.promotedCount > 0 && (
-          <p className="m-0">{t('import.done.promoted', { count: result.promotedCount })}</p>
-        )}
         {remembered && <p className="m-0">{t('import.learned.remembered')}</p>}
       </div>
 
-      {facts.uncategorized > 0 && (
-        <Button
-          className="mb-3.5 h-auto min-h-12 whitespace-normal py-2 text-center w-full rounded-[10px] text-m-row"
-          onClick={onQueue}
-        >
-          {t('import.done.queue', { count: facts.uncategorized })}
+      {ending.cashflowDay !== null && (
+        <Button className={`mb-2.5 ${BUTTON}`} onClick={onCashflow}>
+          <BarChart3 aria-hidden strokeWidth={1.75} />
+          {tb('csvImport.ending.cashflow')}
+        </Button>
+      )}
+      {ending.uncategorized > 0 && (
+        <Button variant="secondary" className={`mb-3.5 ${BUTTON}`} onClick={onQueue}>
+          {t('import.done.queue', { count: ending.uncategorized })}
         </Button>
       )}
 
-      {visible.length > 0 && (
-        <EntityRows>
-          {visible.map((id) => {
-            const row = rows[id];
-            const finished = done.has(id);
-            return (
+      {statement && <BalanceSwitches balance={balance} result={result} />}
+
+      {rows.length > 0 && (
+        <>
+          <h3 className="m-0 mx-1 mt-1.5 mb-1 text-m-section text-ink">
+            {tb('csvImport.next.title')}
+          </h3>
+          <EntityRows>
+            {rows.map((row) => (
               <EntityRow
-                key={id}
+                key={row.id}
                 chip={
-                  <RowChip tone={finished ? 'gain' : 'default'}>
-                    {finished ? <Check strokeWidth={2} /> : row.icon}
+                  <RowChip tone={row.finished ? 'gain' : 'default'}>
+                    {row.finished ? <Check strokeWidth={2} /> : row.icon}
                   </RowChip>
                 }
                 title={row.label}
                 sub={row.hint}
                 chevron
-                muted={finished || row.disabled}
-                onClick={finished || row.disabled ? undefined : row.onClick}
+                muted={row.finished}
+                onClick={row.finished ? undefined : row.onClick}
               />
-            );
-          })}
-        </EntityRows>
+            ))}
+          </EntityRows>
+        </>
       )}
-
-      <Sheet
-        open={confirmBalance}
-        onOpenChange={setConfirmBalance}
-        title={tb('readiness.confirmBalance')}
-        description={tb(
-          olderThanCurrent
-            ? 'readiness.balanceOlderDescription'
-            : 'readiness.balanceConfirmDescription',
-          {
-            amount: balanceText(statement?.amount ?? '0', statement?.currency ?? ''),
-            date: statement ? fmt.day(statement.asOf) : tb('readiness.unknownDate'),
-            currentDate: account?.balanceAsOf
-              ? fmt.day(account.balanceAsOf)
-              : tb('readiness.unknownDate'),
-          }
-        )}
-        footer={
-          <>
-            <Button
-              variant="ghost"
-              className={FOOTER_GHOST}
-              onClick={() => setConfirmBalance(false)}
-            >
-              {tc('buttons.cancel')}
-            </Button>
-            <Button
-              className={FOOTER_PRIMARY}
-              disabled={balanceBlocked}
-              loading={recordBalance.isPending}
-              onClick={handleBalance}
-            >
-              {tb('readiness.confirmBalance')}
-            </Button>
-          </>
-        }
-      >
-        {null}
-      </Sheet>
     </>
   );
 }

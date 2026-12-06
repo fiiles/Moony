@@ -46,10 +46,13 @@ export default {
         s2: "var(--s2)",
         s3: "var(--s3)",
         s4: "var(--s4)",
+        "s2-tint": "var(--s2-tint)",
+        "s4-tint": "var(--s4-tint)",
         "s-other": "var(--s-other)",
         chart: {
           line: "var(--chart-line)",
           area: "var(--chart-area)",
+          fill: "var(--chart-fill)",
           grid: "var(--chart-grid)",
           cost: "var(--chart-cost)",
           axis: "var(--chart-axis)",

@@ -282,13 +282,9 @@
     "next": {
       "title": "Next steps",
       "show": "Show imported transactions",
-      "review": "Review {{count}} uncategorized",
-      "reviewHint": "Transactions the rules could not categorize yet.",
       "rulePack": "Enable the {{country}} rule pack",
       "rulePackHint": "Recognises local merchants and categorizes your transactions automatically.",
       "rulePackEnabled": "{{country}} rule pack enabled",
-      "setBalance": "Set account balance to {{balance}}",
-      "setBalanceHint": "Importing never changes the account balance; this applies the closing balance from the statement.",
       "done": "Done"
     },
     "steps": {
@@ -350,29 +346,87 @@
       "title": "Statement imported",
       "summary_one": "{{count}} transaction from {{from}} to {{to}}.",
       "summary_other": "{{count}} transactions from {{from}} to {{to}}.",
-      "nothing": "Nothing was imported.",
+      "nothing": "Nothing was imported",
       "statementBalance": "Statement balance as of {{date}}: <b>{{balance}}</b>.",
-      "imported": "Imported",
-      "duplicates": "Duplicates",
-      "errors": "Errors",
       "categorization": "{{rules}} categorized by the rules, {{manual}} by you in the preview, {{open}} still without a category.",
-      "learnedNote": "Your new manual picks became learned rules.",
-      "whatNext": "What next"
+      "learnedNote": "Your new manual picks became learned rules."
     },
     "nextRows": {
       "showHint": "{{count}} rows tagged with the batch \"{{file}}\"",
-      "showAction": "Show",
-      "reviewAction": "Categorize",
-      "rulePackAction": "Turn on",
-      "setBalanceHint": "From the last statement row · today {{current}}",
-      "setBalanceAction": "Set"
+      "rulePackAction": "Turn on"
     },
     "columnNone": "— not used —",
     "pendingPromoted": "Pending transaction will be booked",
     "editColumns": "Edit columns",
     "encoding": "Text encoding",
     "encodingAuto": "Auto-detect ({{encoding}})",
-    "encodingHint": "Change it when accents or non-Latin letters look wrong in the preview."
+    "encodingHint": "Change it when accents or non-Latin letters look wrong in the preview.",
+    "guess": {
+      "title": "We recognised the columns",
+      "lead": "Moony does not know this bank, but from the headers and the content of the file it looks like this. Check the few rows below.",
+      "fields": {
+        "date": "Date",
+        "amount": "Amount",
+        "debit": "Money out",
+        "credit": "Money in",
+        "counterparty": "Counterparty",
+        "counterpartyIban": "Counterparty account",
+        "description": "Message",
+        "balance": "Balance",
+        "currency": "Currency",
+        "transactionId": "Transaction ID"
+      },
+      "column": "“{{column}}”",
+      "rows": "The first few rows",
+      "looksRight": "Looks good"
+    },
+    "where": {
+      "summary": "Where do I get the file?",
+      "whereLabel": "Where",
+      "whereText": "In your online banking, open the payment history of your account",
+      "lookLabel": "What to look for",
+      "lookText": "A button called “Export”, “Download” or “Statement”",
+      "formatLabel": "Format",
+      "formatText": "CSV, otherwise CAMT.053, MT940, OFX or QIF",
+      "periodLabel": "Period",
+      "periodText": "As long as you can, a whole year is fine",
+      "tipLabel": "Tip",
+      "tipText": "Banking apps on phones often have no export; try your bank's website"
+    },
+    "ending": {
+      "imported_one": "Imported {{count}} transaction",
+      "imported_other": "Imported {{count}} transactions",
+      "period": "Period {{from}} – {{to}}",
+      "categorized_one": "{{count}} categorized",
+      "categorized_other": "{{count}} categorized",
+      "promoted_one": "{{count}} pending payment booked",
+      "promoted_other": "{{count}} pending payments booked",
+      "clean": "no duplicates or errors",
+      "duplicates_one": "{{count}} duplicate skipped",
+      "duplicates_other": "{{count}} duplicates skipped",
+      "errors_one": "{{count}} error",
+      "errors_other": "{{count}} errors",
+      "cashflow": "See where the money went",
+      "review_one": "Categorize {{count}} uncategorized",
+      "review_other": "Categorize {{count}} uncategorized"
+    },
+    "balance": {
+      "result": {
+        "written_one": "Balance recorded for {{count}} day.",
+        "written_other": "Balance recorded for {{count}} days.",
+        "closingKept": "The statement balance was not recorded: the balance you entered by hand for that day stayed.",
+        "leftOut_one": "{{count}} day left out (a balance you entered by hand, or an incomplete day).",
+        "leftOut_other": "{{count}} days left out (a balance you entered by hand, or an incomplete day)."
+      },
+      "title": "Account balance",
+      "closing": "Record the statement balance: {{balance}} as of {{date}}",
+      "closingCurrent": "It becomes the account's current balance.",
+      "closingHistory": "It goes into the account's history. The current balance of {{balance}} as of {{date}} stays.",
+      "closingKeptHint": "You entered the balance for {{date}} by hand; it stays.",
+      "closingReplacesUndated": "Replaces the balance of {{balance}}, which has no date.",
+      "history": "Also draw the balance for the whole statement period ({{from}} – {{to}})",
+      "historyHint": "The statement gives the balance after every payment: Moony records it for each day with payments. Nothing is estimated, and balances you enter by hand always win."
+    }
   },
   "statementImport": {
     "button": "Import statement",
@@ -651,7 +705,6 @@
     "foreignConverted": "Movements in {{currencies}} are converted to {{currency}} at the rate of their day in the totals and chart.",
     "foreignMissing": "Movements in {{currencies}} are left out of the totals and chart: no exchange rate for their day.",
     "promotions": "{{count}} pending entries will be booked",
-    "promoted": "Booked updates",
     "oneTimeChoices": "Preview choices apply to these rows only.",
     "amountMode": "Amount layout",
     "signedAmount": "One signed amount",
@@ -660,10 +713,6 @@
     "provenanceMappingHelp": "After the import we offer the statement's closing balance as the account's new balance. A bank transaction ID reliably identifies duplicates. Currency says what the amounts are in; without it the account currency applies. Counterparty account, bank code and country are optional; a missing bank code is never guessed.",
     "confirmDateFormat": "Confirm selected date format",
     "balanceBlocked": "The statement balance is in another currency and cannot be used.",
-    "statementAsOf": "Statement balance as of {{date}}",
-    "confirmBalance": "Set dated balance",
-    "balanceConfirmDescription": "Set {{amount}} as of {{date}}? Current balance date: {{currentDate}}. An unknown current date needs your explicit confirmation. The balance is separate from imported transactions.",
-    "balanceOlderDescription": "Record {{amount}} as of {{date}} into the balance history? It is older than the current balance ({{currentDate}}), which stays unchanged.",
     "detail": {
       "bookingDate": "Booking date",
       "valueDate": "Value date",
@@ -682,7 +731,6 @@
     "booked": "Booked",
     "retry": "Retry",
     "specificLearningScope": "This account · {{direction}} · {{identity}}. Reliable accounts match across payee names; otherwise only this payee.",
-    "resultCategorized": "{{count}} newly imported transactions have a category; {{open}} remain uncategorized.",
     "flowLoading": "Financial meaning is loading…",
     "flowUnavailable": "Financial meaning is unavailable.",
     "flowUnresolved": "Financial meaning has not been resolved.",
@@ -706,7 +754,9 @@
     "countryColumn": "Counterparty country",
     "countryHint": "Country of the counterparty account, e.g. CZ. Helps read domestic account numbers correctly.",
     "deleteBatchPromoted_one": "{{count}} pending entry from an earlier import that this import booked stays booked with this import's data.",
-    "deleteBatchPromoted_other": "{{count}} pending entries from earlier imports that this import booked stay booked with this import's data."
+    "deleteBatchPromoted_other": "{{count}} pending entries from earlier imports that this import booked stay booked with this import's data.",
+    "deleteBatchBalances_one": "The balance written from this statement goes too ({{count}} day).",
+    "deleteBatchBalances_other": "The balances written from this statement go too ({{count}} days)."
   },
   "recordDialog": {
     "title": "Record balance",
@@ -763,7 +813,8 @@
     "since": "since {{date}}",
     "firstRecord": "first record",
     "record": "Balance record",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "Balance from the statement"
   },
   "balanceStats": {
     "changeThisYear": "Change this year",
@@ -779,5 +830,19 @@
     "effectiveZoned": "{{rate}} effective · tiered interest",
     "simpleRate": "{{rate}} p.a.",
     "noInterest": "no interest"
+  },
+  "importPicker": {
+    "title": "Which account is the statement from?",
+    "description": "Pick the account the statement belongs to. Moony opens its import."
+  },
+  "emptyPreview": {
+    "title": "Your accounts will be here",
+    "description": "For each account you will see its balance, the change over the last 30 days and the latest movement. Above is a sample of how it looks.",
+    "addAndImport": "Add an account and import a statement",
+    "sample": {
+      "current": "Current account",
+      "savings": "Savings account",
+      "travel": "Travel account"
+    }
   }
 }

@@ -1554,6 +1554,30 @@ fn last_balance_follows_the_latest_date_in_either_file_order() {
 }
 
 #[test]
+fn row_balance_days_counts_the_days_whose_rows_carry_a_balance() {
+    let config = CsvImportConfig {
+        delimiter: ",".into(),
+        date_column: "Date".into(),
+        date_format: "%Y-%m-%d".into(),
+        amount_column: Some("Amount".into()),
+        balance_column: Some("Balance".into()),
+        ..Default::default()
+    };
+    let mut conn = setup_import_db();
+    let content = "Date,Amount,Balance\n2026-09-01,-1,99\n2026-09-01,-1,98\n2026-09-03,-1,\n2026-09-04,-1,96\n";
+    assert_eq!(import(&mut conn, content, &config).row_balance_days, 2);
+    let mut conn = setup_import_db();
+    let without = CsvImportConfig {
+        balance_column: None,
+        ..config
+    };
+    assert_eq!(
+        import(&mut conn, "Date,Amount\n2026-09-01,-1\n", &without).row_balance_days,
+        0
+    );
+}
+
+#[test]
 fn suggested_rule_pack_needs_a_disabled_existing_pack() {
     let conn = setup_import_db();
     let ibans = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();

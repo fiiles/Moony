@@ -43,7 +43,12 @@ import {
   recentWindowStart,
   summarizeFlow,
 } from '@/utils/bank-activity';
-import { averageMonthlyChange, changeThisYear, newestRecord } from '@/utils/balance-records';
+import {
+  averageMonthlyChange,
+  balancesRemovedByUndo,
+  changeThisYear,
+  newestRecord,
+} from '@/utils/balance-records';
 import { utcDayFloor } from '@/utils/chart-axis';
 import type { EventCluster } from '@/utils/chart-scale';
 import { completeAccountIdentifier } from '@/utils/iban-utils';
@@ -51,7 +56,7 @@ import { CHART_PERIODS, chartPeriodStart, type ChartPeriod } from '@/utils/perio
 import { BankAccountFormDialog } from '@/components/bank-accounts/BankAccountFormDialog';
 import { InterestDialog } from '@/components/bank-accounts/InterestDialog';
 import { MissingOrFailed } from '@/mobile/components/LoadError';
-import { ScaledEmptyState } from '@/mobile/components/Scaled';
+import { ScaledChartLegend, ScaledEmptyState } from '@/mobile/components/Scaled';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -88,6 +93,7 @@ import { useRowIntent } from '@/mobile/hooks/use-row-intent';
 import { hasUncategorized, showsInterest } from '@/mobile/lib/account-menu';
 import { accountDetailSub, hasMonthlyAverage } from '@/mobile/lib/account-detail';
 import { balanceLine } from '@/mobile/lib/balance-line';
+import { hasDashedSegment, splitDerived } from '@/mobile/lib/scrub';
 import { recentCategoryIds } from '@/mobile/lib/category-pick';
 import { cashChange } from '@/mobile/lib/finance-rows';
 import { transactionFromSearch } from '@/mobile/lib/move-path';
@@ -256,6 +262,8 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
   const undoLabel = tb(
     pendingUndo?.linkedCount ? 'readiness.deleteImported' : 'readiness.deleteRecord'
   );
+  // Balances the import being taken back wrote (the sentence says they go too)
+  const undoBalances = pendingUndo ? balancesRemovedByUndo(records, pendingUndo.id) : 0;
   const undoDescription = [
     tb('readiness.deleteBatchDescription', {
       count: pendingUndo?.linkedCount ?? 0,
@@ -267,6 +275,7 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
     pendingUndo?.promotedCount
       ? tb('readiness.deleteBatchPromoted', { count: pendingUndo.promotedCount })
       : null,
+    undoBalances > 0 ? tb('readiness.deleteBatchBalances', { count: undoBalances }) : null,
   ]
     .filter(Boolean)
     .join(' ');
@@ -704,7 +713,19 @@ function BalanceHero({
         renderEventTip: recordTip,
         chartLabel: tb('chart.balance'),
       })}
-    />
+    >
+      {charted && hasDashedSegment(splitDerived(line.points)) && (
+        <ScaledChartLegend
+          items={[
+            {
+              label: tb('balanceHero.fromStatement'),
+              swatch: { kind: 'dash', color: 'var(--chart-line)' },
+            },
+            { label: tb('balanceHero.record'), swatch: { kind: 'event', type: 'mark' } },
+          ]}
+        />
+      )}
+    </Hero>
   );
 }
 

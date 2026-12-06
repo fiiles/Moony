@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   Area,
   CartesianGrid,
@@ -148,7 +148,6 @@ export function MoonyLineChart<E extends ChartEvent = ChartEvent>({
 }: MoonyLineChartProps<E>) {
   const fmt = useFormat();
   const tk = useChartTokens();
-  const gradientId = useId().replace(/:/g, '');
   const [hover, setHover] = useState<{ cluster: EventCluster<E>; x: number; y: number } | null>(
     null
   );
@@ -216,12 +215,6 @@ export function MoonyLineChart<E extends ChartEvent = ChartEvent>({
       >
         <ResponsiveContainer width="100%" height="100%" onResize={(w) => setWidth(w)} debounce={50}>
           <ComposedChart data={data} margin={{ top: 14, right: 0, bottom: 6, left: 0 }}>
-            <defs>
-              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor={tk.area} stopOpacity={0.8} />
-                <stop offset="1" stopColor={tk.areaEnd} stopOpacity={0} />
-              </linearGradient>
-            </defs>
             <CartesianGrid vertical={false} stroke={tk.grid} strokeDasharray="0" />
             <XAxis
               dataKey="t"
@@ -259,7 +252,8 @@ export function MoonyLineChart<E extends ChartEvent = ChartEvent>({
               type={curve}
               dataKey="actual"
               stroke="none"
-              fill={`url(#${gradientId})`}
+              fill={tk.fill}
+              fillOpacity={1}
               isAnimationActive={false}
               activeDot={false}
               baseValue={domain[0]}

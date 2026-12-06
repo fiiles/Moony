@@ -63,6 +63,8 @@
     "hintPickCategory": "请先选择类别。",
     "averageHint": "最近 6 个月的平均值：{{amount}}。",
     "noAverage": "最近 6 个月没有支出。",
+    "prefilled_other": "根据你 {{count}} 个完整月份的平均值 {{amount}} 给出的建议。",
+    "refinePeriod": "设置期间",
     "saveLimit": "保存限额",
     "added": "预算已添加",
     "updated": "限额已保存"

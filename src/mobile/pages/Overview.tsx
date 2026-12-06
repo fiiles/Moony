@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFoldNaming } from '@/hooks/use-fold-naming';
 import { Link, useLocation } from 'wouter';
 import { Landmark, Settings, Wallet } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
+import { useChartRange } from '@/hooks/use-chart-range';
 import { useCategories, useCategoryName } from '@/hooks/use-categories';
 import { useDatedMainConvert } from '@/hooks/use-fx';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
@@ -15,7 +17,7 @@ import { useFormat } from '@/lib/use-format';
 import { utcDayFloor } from '@/utils/chart-axis';
 import { syncIsOn } from '@/utils/safe-copy';
 import { splitMilestones } from '@/utils/milestones';
-import { CHART_PERIODS, type ChartPeriod } from '@/utils/period';
+import { CHART_PERIODS } from '@/utils/period';
 import { Button } from '@/components/ui/button';
 import {
   ScaledChartLegend,
@@ -44,7 +46,9 @@ import { InstrumentChip } from '@/mobile/components/wealth/InstrumentChip';
 import { exactMoneyOptions, SIGNED_WHOLE, WHOLE } from '@/mobile/lib/money-rule';
 import { movePath } from '@/mobile/lib/move-path';
 import { LockButton } from '@/mobile/shell/LockButton';
-import { addAccountPath } from '@/mobile/lib/getting-started';
+import { addAccountThenImportPath, checklistPlacement } from '@/mobile/lib/getting-started';
+import { useStatementHistorySpan } from '@/hooks/use-statement-history';
+import { usePhoneChecklist } from '@/mobile/hooks/use-checklist';
 import { routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
 import { isCompactAmount, statMoneyOptions } from '@/mobile/lib/stat-money';
@@ -67,7 +71,7 @@ export default function Overview() {
   const fmt = useFormat();
   // Money as text (the hero and the stats size themselves to it); `<Money>` where an element will do
   const moneyText = useMoneyText();
-  const [period, setPeriod] = useState<ChartPeriod>('30D');
+  const [period, setPeriod] = useChartRange('overview');
   // A pull from the top reads again what Přehled shows (spec §8.8)
   const refetchShown = useRefetchShown();
 
@@ -77,6 +81,12 @@ export default function Overview() {
   });
   const overview = useNetWorthOverview(period);
   const { reportCurrency, display, unknown, hasHistory, shortHistoryBase } = overview;
+  const { items: checklist } = usePhoneChecklist();
+  const statementHistory = useStatementHistorySpan(
+    overview.points[0]?.t ?? null,
+    overview.points.length > 1
+  );
+  const checklistAtTop = checklist !== null && checklistPlacement(checklist) === 'top';
   const jumpTip = useNetWorthJumpTip(reportCurrency, moneyText);
   // The hero has loaded and the profile holds something: the sections under Údržba show
   const showContent =
@@ -129,7 +139,7 @@ export default function Overview() {
               : signedMoney(overview.liabilitiesDelta),
       },
       {
-        label: t('stat.freeCash'),
+        label: td('stats.freeCash'),
         value: statMoney(display.savings, false),
         note: t('stat.freeCashNote'),
       },
@@ -168,6 +178,9 @@ export default function Overview() {
       }
     >
       {isDemo && <DemoCard />}
+      {/* Začínáme is the first block while a core step is open (spec 2026-12-06 B1, open point 6);
+          with only the optional budget step left it goes back to the last block, below */}
+      {!isDemo && checklistAtTop && <GettingStartedCard />}
       {overview.isCheckingPortfolio ? (
         <OverviewSkeleton />
       ) : overview.metricsError ? (
@@ -217,6 +230,15 @@ export default function Overview() {
                 items={[{ label: td('jumps.legend'), swatch: { kind: 'event', type: 'mark' } }]}
               />
             )}
+            {/* Where the past comes from, when a bank statement drew it (C4) */}
+            {statementHistory && overview.points.length > 1 && (
+              <p className="mx-1 mb-0 mt-2 text-m-caption text-ink-3">
+                {td('statementHistory', {
+                  from: fmt.day(statementHistory.from),
+                  to: fmt.day(statementHistory.to),
+                })}
+              </p>
+            )}
           </Hero>
           <StatRow stats={stats} />
         </>
@@ -251,7 +273,9 @@ export default function Overview() {
         </>
       )}
       {(showContent || overview.isCheckingPortfolio) && <RecentMovesSection />}
-      {showContent && !isDemo && <GettingStartedCard />}
+      {!isDemo && !checklistAtTop && !overview.isCheckingPortfolio && !overview.metricsError && (
+        <GettingStartedCard />
+      )}
     </Screen>
   );
 }
@@ -291,6 +315,7 @@ function AllocationSection({
 }) {
   const { t } = useTranslation('mobile');
   const { t: td } = useTranslation('dashboard');
+  const fold = useFoldNaming();
   const fmt = useFormat();
   if (!values.some((v) => v.value > 0)) return null;
   return (
@@ -304,7 +329,7 @@ function AllocationSection({
           segments={values}
           // Its own short word (B3): the tab is Majetek, the tile Celková aktiva, the ring's centre Aktiva
           centerLabel={t('overview.ringCenter')}
-          otherLabel={td('cards.other')}
+          fold={fold}
           formatPercent={(ratio) => fmt.percent(ratio, 0)}
           formatValue={formatValue}
           formatTotal={formatTotal}
@@ -409,7 +434,7 @@ function MoveRows({ moves }: { moves: RecentMove[] }) {
 
 /**
  * A brand-new profile: the desktop's empty state with its first action, which opens the account
- * form on Finance at once (`?add=account`), and the Začínáme checklist under it (spec §8.3).
+ * form on Finance at once (`?add=account`); the Začínáme checklist is above it, first on Přehled.
  */
 function EmptyOverview() {
   const { t } = useTranslation('dashboard');
@@ -418,7 +443,6 @@ function EmptyOverview() {
   const syncFeature = useDeviceSyncFeature();
   const { data: syncStatus } = useDeviceSyncStatus();
   const syncOn = syncIsOn(syncFeature, syncStatus);
-  const { isDemo } = useAuth();
   return (
     <>
       <ScaledEmptyState
@@ -430,14 +454,13 @@ function EmptyOverview() {
         action={
           <Button
             className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
-            onClick={() => setLocation(addAccountPath)}
+            onClick={() => setLocation(addAccountThenImportPath)}
           >
             <Landmark aria-hidden />
             {t('empty.addAccount')}
           </Button>
         }
       />
-      {!isDemo && <GettingStartedCard />}
     </>
   );
 }

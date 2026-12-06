@@ -29,10 +29,17 @@ QIF (not covered yet, see below), and a new per-day table (records already carry
    in the statement's order (`statement_balances::newest_first`, the rule the import's closing
    balance uses), in the account's currency, `source = 'statement'`, `source_batch_id` = the
    batch. Nothing is computed from movements and nothing is interpolated. Days after the closing
-   day or after today are never written.
+   day or after today are never written. The history is written only when the stored lines' days
+   run one way in that order (`days_in_order`: non-decreasing oldest-first, non-increasing
+   newest-first); a file whose date column lists a day after a later one has no "day's last
+   balance" (the bank's balance follows posting order), so none of its days is written and they
+   count as `skippedUnproven`. The closing balance is not affected by this.
 2. **Who wins.** A hand-entered record is never replaced, neither by the history nor by the
-   closing balance. A record from an earlier statement for the same day is replaced. Editing a
-   record by hand makes it `manual`.
+   closing balance. A record from an earlier statement for the same day is replaced when its
+   amount differs; one that already holds the same amount (same currency, within 0.005) is left
+   alone, keeps its tie to the earlier import and is not counted as written, so importing the
+   same statement again ties nothing to the new import. Editing a record by hand makes it
+   `manual`.
 3. **The whole-day rule.** A day is written only when every transaction the account has on that
    day came from this import; a day shared with a hand-entered transaction or another import is
    left out.
@@ -48,10 +55,12 @@ QIF (not covered yet, see below), and a new per-day table (records already carry
    balance changes only through it. If a hand-entered record holds the closing day, the closing
    balance is not written (`closingKept`).
 6. **Undo.** Undoing an import deletes the records it wrote that are still marked `statement`,
-   including a day it had taken over from an earlier statement (the earlier value is not
-   restored; import the earlier statement again to get it back). A record edited by hand survives.
-   The account is re-mirrored from the newest remaining record and the history is rebuilt from
-   the earliest removed day.
+   including a day it had taken over from an earlier statement with another amount (the earlier
+   value is not restored; import the earlier statement again to get it back). A record edited by
+   hand survives. Undo never leaves an account that had records with none: when the import's
+   records are all the account has, the newest of them stays, untied from the import, and the
+   current balance stays at its value instead of falling to 0. The account is re-mirrored from
+   the newest remaining record and the history is rebuilt from the earliest removed day.
 7. **Rebuild.** Both commands queue the history rebuild from the first day written or removed
    (`history_plan::balance_record_job`, read as for a single record) and return without waiting.
 8. **Not yet covered:** statements that state only an opening and a closing balance (CAMT.053,
@@ -70,6 +79,8 @@ QIF (not covered yet, see below), and a new per-day table (records already carry
 - An older statement imported after a newer one may replace the newer import's record for the
   older statement's last day with the older statement's closing balance (allowed by rule 2; wrong
   only if the older statement was exported mid-day).
+- The closing balance of a file whose days are out of order is still its last line in posting
+  order, dated by that line's date column, which need not be the day the bank stated it on.
 - Correct days can be skipped before a fee line, a promoted pending line or a same-date
   duplicate that the import did not store. These are gaps, never wrong points.
 

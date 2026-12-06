@@ -470,7 +470,8 @@ impl InsertStatementBalances {
 pub struct StatementBalancesOutcome {
     /// The account with its balance mirrored from the newest record.
     pub account: BankAccount,
-    /// Records written or replaced (earlier statements' ones).
+    /// Records written or replaced (earlier statements' ones); a day a statement already holds
+    /// with the same balance is left alone and not counted.
     pub written: usize,
     /// Days a hand-entered record kept (the closing day included).
     #[serde(rename = "keptManual")]
@@ -478,8 +479,9 @@ pub struct StatementBalancesOutcome {
     /// The closing balance itself was not written: a hand-entered record holds its day.
     #[serde(rename = "closingKept")]
     pub closing_kept: bool,
-    /// History days left out because the next stored line does not chain to the day's last
-    /// balance (a line of that stretch was skipped, errored or filtered out).
+    /// History days left out as not proven: the next stored line does not chain to the day's
+    /// last balance (a line of that stretch was skipped, errored or filtered out), no stored line
+    /// follows the day, or the file's days are out of order (every day but the closing's own).
     #[serde(rename = "skippedUnproven")]
     pub skipped_unproven: usize,
     /// The earliest day written; `None` when nothing was.

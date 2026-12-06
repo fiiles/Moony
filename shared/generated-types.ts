@@ -2654,7 +2654,8 @@ export type StatementBalancesOutcome = {
  */
 account: BankAccount; 
 /**
- * Records written or replaced (earlier statements' ones).
+ * Records written or replaced (earlier statements' ones); a day a statement already holds
+ * with the same balance is left alone and not counted.
  */
 written: number; 
 /**
@@ -2666,8 +2667,9 @@ keptManual: number;
  */
 closingKept: boolean; 
 /**
- * History days left out because the next stored line does not chain to the day's last
- * balance (a line of that stretch was skipped, errored or filtered out).
+ * History days left out as not proven: the next stored line does not chain to the day's
+ * last balance (a line of that stretch was skipped, errored or filtered out), no stored line
+ * follows the day, or the file's days are out of order (every day but the closing's own).
  */
 skippedUnproven: number; 
 /**

@@ -3800,13 +3800,16 @@ export interface InsertStatementBalances {
 export interface StatementBalancesOutcome {
   /** The account with its balance mirrored from the newest record. */
   account: BankAccount;
-  /** Records written or replaced (earlier statements' ones). */
+  /** Records written or replaced; a day a statement already holds with the same balance is not counted. */
   written: number;
   /** Days a hand-entered record kept (the closing day included). */
   keptManual: number;
   /** The closing balance itself was not written: a hand-entered record holds its day. */
   closingKept: boolean;
-  /** History days left out because the next stored line does not chain to the day's closing balance. */
+  /**
+   * History days left out as not proven: the next stored line does not chain to the day's closing
+   * balance, no stored line follows the day, or the file's days are out of order.
+   */
   skippedUnproven: number;
   /** The earliest day written (UTC day start); null when nothing was. */
   firstDay: number | null;

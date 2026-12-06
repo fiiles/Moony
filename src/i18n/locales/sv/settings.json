@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Synlighet i menyn",
-    "description": "Dölj de tillgångstyper du inte använder."
+    "description": "Dölj de tillgångstyper du inte använder.",
+    "lastArea": "Minst ett område måste vara påslaget."
   },
   "dashboardPreferences": {
     "title": "Inställningar för översikten",

@@ -732,6 +732,7 @@
       "lead": "Moonyで追跡したい項目を選びます。",
       "hideOnly": "非表示にした項目は表示されないだけで、データは残ります。",
       "all": "すべて",
+      "accounts": "口座",
       "investments": "投資",
       "realEstate": "不動産",
       "liabilities": "負債",

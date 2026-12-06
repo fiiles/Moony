@@ -21,7 +21,7 @@ import {
   regionFromLocale,
 } from '@/utils/locale-defaults';
 import { BIOMETRIC_STATUS_KEY } from '@/lib/biometrics';
-import { preferencesWithAreas, type TrackedAreas } from '@/mobile/lib/tracked-areas';
+import { ALL_AREAS, preferencesWithAreas, type TrackedAreas } from '@/utils/tracked-areas';
 import { exportsOnThisDevice } from '@/mobile/lib/export-file';
 import {
   firstRunSteps,
@@ -104,11 +104,7 @@ export function useFirstRun({
   const [country, setCountry] = useState<string | null>(() =>
     packIdForRegion(systemRegion, [...RULE_PACK_COUNTRY_IDS])
   );
-  const [areas, setAreas] = useState<FirstRunAreas>({
-    investments: true,
-    realEstate: true,
-    liabilities: true,
-  });
+  const [areas, setAreas] = useState<FirstRunAreas>({ ...ALL_AREAS });
   // The form's values survive a trip back from the recovery key (the desktop wizard keeps its form)
   const [accountDraft, setAccountDraft] = useState<SetupFormValues | null>(null);
   const [savingAreas, setSavingAreas] = useState(false);

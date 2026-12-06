@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Viditelnost v menu",
-    "description": "Skryjte typy majetku, které nepoužíváte."
+    "description": "Skryjte typy majetku, které nepoužíváte.",
+    "lastArea": "Aspoň jedna oblast musí zůstat zapnutá."
   },
   "dashboardPreferences": {
     "title": "Preference přehledu",

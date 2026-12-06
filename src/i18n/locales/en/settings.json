@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Menu visibility",
-    "description": "Hide the asset types you do not use."
+    "description": "Hide the asset types you do not use.",
+    "lastArea": "At least one area has to stay on."
   },
   "dashboardPreferences": {
     "title": "Dashboard Preferences",

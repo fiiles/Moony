@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Visibilità del menu",
-    "description": "Nascondi i tipi di bene che non usi."
+    "description": "Nascondi i tipi di bene che non usi.",
+    "lastArea": "Almeno un'area deve restare attiva."
   },
   "dashboardPreferences": {
     "title": "Preferenze della dashboard",

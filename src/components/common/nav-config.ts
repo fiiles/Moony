@@ -47,6 +47,8 @@ export interface NavItem {
    * "Akcie a ETF"). Page headings, the breadcrumb and Settings keep `labelKey` (spec A1).
    */
   menuLabelKey?: string;
+  /** Settings → menu visibility label when the flag covers more than this page. */
+  toggleLabelKey?: string;
 }
 
 export interface NavGroup {
@@ -77,19 +79,34 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'money',
     labelKey: 'nav.groupMoney',
     items: [
-      { id: 'bankAccounts', labelKey: 'nav.bankAccounts', url: '/bank-accounts', icon: Landmark },
-      { id: 'cashflow', labelKey: 'nav.cashflow', url: '/reports/cashflow', icon: BarChart3 },
+      {
+        id: 'bankAccounts',
+        labelKey: 'nav.bankAccounts',
+        url: '/bank-accounts',
+        icon: Landmark,
+        prefKey: 'bankAccounts',
+        toggleLabelKey: 'nav.areaAccounts',
+      },
+      {
+        id: 'cashflow',
+        labelKey: 'nav.cashflow',
+        url: '/reports/cashflow',
+        icon: BarChart3,
+        prefKey: 'bankAccounts',
+      },
       {
         id: 'spendingPlans',
         labelKey: 'nav.spendingPlans',
         url: '/spending-plans',
         icon: ClipboardList,
+        prefKey: 'bankAccounts',
       },
       {
         id: 'cashflowPlanning',
         labelKey: 'nav.cashflowPlanning',
         url: '/reports/cashflow-planning',
         icon: Repeat,
+        prefKey: 'bankAccounts',
       },
     ],
   },
@@ -237,7 +254,8 @@ export function visibleGroups(prefs: Partial<MenuPreferences> | null | undefined
 
 /**
  * One Settings toggle per flag, in sidebar order: the first item carrying a
- * flag names the toggle (Stocks also hides Stock analysis, Stock transactions and Stock monitor).
+ * flag names the toggle (Stocks also hides Stock analysis, Stock transactions and Stock monitor;
+ * the money pages hide together under "Účty a cashflow").
  */
 export function menuToggleItems(): (NavItem & { prefKey: MenuPrefKey })[] {
   const seen = new Set<MenuPrefKey>();

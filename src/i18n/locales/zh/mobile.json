@@ -732,6 +732,7 @@
       "lead": "选择要在 Moony 中跟踪的内容。",
       "hideOnly": "隐藏的领域只是不再显示,数据仍会保留。",
       "all": "全部",
+      "accounts": "账户",
       "investments": "投资",
       "realEstate": "房产",
       "liabilities": "负债",

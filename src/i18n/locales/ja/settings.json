@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "メニューの表示",
-    "description": "使わない資産の種類を非表示にします。"
+    "description": "使わない資産の種類を非表示にします。",
+    "lastArea": "少なくとも1つの領域はオンのままにしてください。"
   },
   "dashboardPreferences": {
     "title": "ダッシュボードの設定",

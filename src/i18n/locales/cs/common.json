@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Bankovní účty",
+    "areaAccounts": "Účty a cashflow",
     "projection": "Projekce",
     "loans": "Úvěry",
     "insurance": "Pojištění",

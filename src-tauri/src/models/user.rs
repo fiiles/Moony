@@ -22,6 +22,10 @@ pub struct MenuPreferences {
     pub crypto: bool,
     #[serde(rename = "otherAssets", default = "default_true")]
     pub other_assets: bool,
+    /// "Účty a cashflow" (spec 2026-12-06 D2): bank accounts, cashflow, spending plans and
+    /// cashflow planning. On for every stored profile without the key.
+    #[serde(rename = "bankAccounts", default = "default_true")]
+    pub bank_accounts: bool,
 }
 
 impl MenuPreferences {
@@ -34,6 +38,7 @@ impl MenuPreferences {
             real_estate: true,
             crypto: true,
             other_assets: true,
+            bank_accounts: true,
         }
     }
 }
@@ -171,6 +176,25 @@ pub struct UpdateUserProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stored_profile_without_the_bank_accounts_flag_keeps_accounts_on() {
+        let stored = r#"{"loans":true,"insurance":true,"investments":true,"bonds":true,
+            "realEstate":true,"crypto":true,"otherAssets":true}"#;
+        let prefs: MenuPreferences = serde_json::from_str(stored).expect("parses");
+        assert!(prefs.bank_accounts);
+        let written = serde_json::to_string(&prefs).expect("serializes");
+        assert!(written.contains(r#""bankAccounts":true"#));
+    }
+
+    #[test]
+    fn bank_accounts_can_be_switched_off() {
+        let stored = r#"{"loans":true,"insurance":true,"investments":true,"bonds":true,
+            "realEstate":true,"bankAccounts":false}"#;
+        let prefs: MenuPreferences = serde_json::from_str(stored).expect("parses");
+        assert!(!prefs.bank_accounts);
+        assert!(MenuPreferences::all_enabled().bank_accounts);
+    }
 
     #[test]
     fn menu_preferences_ignore_the_retired_savings_flag() {

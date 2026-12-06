@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "銀行口座",
+    "areaAccounts": "口座とキャッシュフロー",
     "projection": "予測",
     "loans": "ローン",
     "insurance": "保険",

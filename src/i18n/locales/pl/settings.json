@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Widoczność menu",
-    "description": "Ukryj typy aktywów, których nie używasz."
+    "description": "Ukryj typy aktywów, których nie używasz.",
+    "lastArea": "Co najmniej jeden obszar musi pozostać włączony."
   },
   "dashboardPreferences": {
     "title": "Preferencje przeglądu",

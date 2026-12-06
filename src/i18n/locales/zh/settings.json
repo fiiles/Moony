@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "菜单显示",
-    "description": "隐藏您不使用的资产类型。"
+    "description": "隐藏您不使用的资产类型。",
+    "lastArea": "至少要保持开启一个领域。"
   },
   "dashboardPreferences": {
     "title": "概览偏好",

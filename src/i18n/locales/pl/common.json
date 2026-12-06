@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Konta bankowe",
+    "areaAccounts": "Konta i przepływy pieniężne",
     "projection": "Prognoza",
     "loans": "Kredyty",
     "insurance": "Ubezpieczenia",

@@ -48,7 +48,7 @@ import { isDemoLockedSection } from '@/mobile/lib/demo';
 import { readBackgroundLockMinutes } from '@/mobile/lib/background-lock';
 import { BIOMETRIC_STATUS_KEY } from '@/lib/biometrics';
 import { clearQuietLock, requestQuietLock } from '@/mobile/lib/quiet-lock';
-import { areasFromPreferences } from '@/mobile/lib/tracked-areas';
+import { areasFromPreferences } from '@/utils/tracked-areas';
 import { serverOutOfReach, syncAge, syncState } from '@/utils/sync-state';
 import {
   categorizationSummary,
@@ -239,12 +239,13 @@ export default function Settings() {
   // "Vše", or the groups that are shown
   const areas = areasFromPreferences(user?.menuPreferences);
   const shownAreas = [
+    areas.accounts && t('settings.tracking.accounts'),
     areas.investments && t('settings.tracking.investments'),
     areas.realEstate && t('settings.tracking.realEstate'),
     areas.liabilities && t('settings.tracking.liabilities'),
   ].filter(Boolean);
   const trackingSub =
-    shownAreas.length === 3
+    shownAreas.length === 4
       ? t('settings.tracking.all')
       : list(shownAreas as string[]) || t('settings.tracking.none');
 

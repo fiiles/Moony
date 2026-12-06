@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Synlighet i menyen",
-    "description": "Skjul eiendelstypene du ikke bruker."
+    "description": "Skjul eiendelstypene du ikke bruker.",
+    "lastArea": "Minst ett område må stå på."
   },
   "dashboardPreferences": {
     "title": "Innstillinger for oversikten",

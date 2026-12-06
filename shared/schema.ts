@@ -602,6 +602,8 @@ export interface MenuPreferences {
   /** Serialized by Rust with `default = true`; optional on input. */
   crypto?: boolean;
   otherAssets?: boolean;
+  /** "Účty a cashflow"; serialized by Rust with `default = true`. */
+  bankAccounts?: boolean;
 }
 
 // Bank account interest-rate zones (tiers)

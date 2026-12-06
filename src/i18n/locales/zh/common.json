@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "银行账户",
+    "areaAccounts": "账户与现金流",
     "projection": "预测",
     "loans": "贷款",
     "insurance": "保险",

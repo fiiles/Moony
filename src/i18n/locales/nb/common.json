@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Bankkontoer",
+    "areaAccounts": "Kontoer og kontantstrøm",
     "projection": "Prognose",
     "loans": "Lån",
     "insurance": "Forsikringer",

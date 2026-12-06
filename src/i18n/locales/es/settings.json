@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Visibilidad del menú",
-    "description": "Oculta los tipos de activo que no uses."
+    "description": "Oculta los tipos de activo que no uses.",
+    "lastArea": "Al menos un área tiene que seguir activada."
   },
   "dashboardPreferences": {
     "title": "Preferencias del panel",

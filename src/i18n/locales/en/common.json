@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Bank accounts",
+    "areaAccounts": "Accounts & cashflow",
     "projection": "Projection",
     "loans": "Loans",
     "insurance": "Insurance",

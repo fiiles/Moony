@@ -1719,7 +1719,12 @@ export type McpServerStatus = { running: boolean; port: number; url: string; tok
 /**
  * Menu preferences for sidebar visibility
  */
-export type MenuPreferences = { loans: boolean; insurance: boolean; investments: boolean; bonds: boolean; realEstate: boolean; crypto?: boolean; otherAssets?: boolean }
+export type MenuPreferences = { loans: boolean; insurance: boolean; investments: boolean; bonds: boolean; realEstate: boolean; crypto?: boolean; otherAssets?: boolean; 
+/**
+ * "Účty a cashflow" (spec 2026-12-06 D2): bank accounts, cashflow, spending plans and
+ * cashflow planning. On for every stored profile without the key.
+ */
+bankAccounts?: boolean }
 
 /**
  * One occurrence of something the user should act on or know about.

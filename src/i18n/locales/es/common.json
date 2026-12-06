@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Cuentas bancarias",
+    "areaAccounts": "Cuentas y flujo de caja",
     "projection": "Proyección",
     "loans": "Préstamos",
     "insurance": "Seguros",

@@ -3197,7 +3197,7 @@ targetDirection: string | null; notes: string; shortName: string | null; longNam
 trailingDividendYield: string | null; exchange: string | null; priceFetchedAt: number | null; 
 /**
  * When the market set `current_price` (unix seconds); the fetch time for a quote stored
- * before 1.6; None without a cached quote.
+ * before the market time was kept; None without a cached quote.
  */
 priceDate: number | null; heldInvestmentId: string | null; isHeld: boolean; 
 /**
@@ -4468,7 +4468,7 @@ export type WatchedStockRow = { id: string; ticker: string; targetPrice: string 
 targetDirection: string | null; notes: string; shortName: string | null; longName: string | null; currency: string | null; currentPrice: string | null; previousClose: string | null; fiftyTwoWeekLow: string | null; fiftyTwoWeekHigh: string | null; exchange: string | null; priceFetchedAt: number | null; 
 /**
  * When the market set `current_price` (unix seconds); the fetch time for a quote stored
- * before 1.6; None without a cached quote.
+ * before the market time was kept; None without a cached quote.
  */
 priceDate: number | null; heldInvestmentId: string | null; isHeld: boolean; 
 /**

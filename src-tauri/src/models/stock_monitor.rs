@@ -51,7 +51,7 @@ pub struct WatchedStockRow {
     #[serde(rename = "priceFetchedAt")]
     pub price_fetched_at: Option<i64>,
     /// When the market set `current_price` (unix seconds); the fetch time for a quote stored
-    /// before 1.6; None without a cached quote.
+    /// before the market time was kept; None without a cached quote.
     #[serde(rename = "priceDate")]
     pub price_date: Option<i64>,
     #[serde(rename = "heldInvestmentId")]
@@ -100,7 +100,7 @@ pub struct StockMonitorDetail {
     #[serde(rename = "priceFetchedAt")]
     pub price_fetched_at: Option<i64>,
     /// When the market set `current_price` (unix seconds); the fetch time for a quote stored
-    /// before 1.6; None without a cached quote.
+    /// before the market time was kept; None without a cached quote.
     #[serde(rename = "priceDate")]
     pub price_date: Option<i64>,
     #[serde(rename = "heldInvestmentId")]

@@ -29,9 +29,9 @@
     "inclFx": "incl. cambio"
   },
   "cashflow": {
+    "reportTab": "Panoramica",
     "shareOfExpenses": "{{share}} delle uscite",
     "shareOfIncome": "{{share}} delle entrate",
-    "partial": "Il periodo non è ancora concluso; i numeri si completeranno con il prossimo estratto conto.",
     "empty": {
       "title": "Ancora nessun movimento",
       "description": "Il flusso di cassa viene calcolato dai pagamenti sui tuoi conti. Aggiungi un conto e importa un estratto conto.",

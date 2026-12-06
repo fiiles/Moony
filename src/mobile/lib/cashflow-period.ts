@@ -72,11 +72,6 @@ export function selectMonth(
   return { timeframe: 'monthly', offset: monthOffsetOf(monthStart, now) };
 }
 
-/** The period is not over yet: its last second (`periodEnd`, inclusive) is still ahead of `nowSeconds`. */
-export function isPartialPeriod(periodEnd: number, nowSeconds: number): boolean {
-  return periodEnd > nowSeconds;
-}
-
 /**
  * True when the search names a period (a timeframe or an offset): the person picked it, or the
  * tab was opened on the month of the newest transaction already. A plain tab (or one with only

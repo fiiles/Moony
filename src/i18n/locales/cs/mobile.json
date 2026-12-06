@@ -29,9 +29,9 @@
     "inclFx": "vč. kurzu"
   },
   "cashflow": {
+    "reportTab": "Přehled",
     "shareOfExpenses": "{{share}} výdajů",
     "shareOfIncome": "{{share}} příjmů",
-    "partial": "Období ještě neskončilo, čísla se doplní s dalším výpisem.",
     "empty": {
       "title": "Zatím žádné transakce",
       "description": "Cashflow se počítá z plateb na vašich účtech. Přidejte účet a naimportujte výpis.",

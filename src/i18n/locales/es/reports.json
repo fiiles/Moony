@@ -621,6 +621,16 @@
       "perMonth": "⌀ {{amount}} / mes",
       "savingsRate": "tasa de ahorro {{rate}}"
     },
+    "running": {
+      "income": "Ingresos hasta ahora",
+      "expenses": "Gastos hasta ahora",
+      "savings": "Ahorro hasta ahora",
+      "elapsed_one": "{{count}} día de {{days}}",
+      "elapsed_many": "{{count}} días de {{days}}",
+      "elapsed_other": "{{count}} días de {{days}}",
+      "note": "El periodo aún no ha terminado; las cifras se completarán con el próximo extracto.",
+      "lastFullMonth": "Último mes completo"
+    },
     "chart": {
       "title": "Ingresos y gastos por mes",
       "sub": "El periodo elegido aparece resaltado. Pasa el ratón por una barra para ver el saldo del mes.",

@@ -97,11 +97,6 @@ export function barsFor(
   }));
 }
 
-/** The part of the income that was kept (`net / totalIncome`); `null` without income. */
-export function savingsRate(totalIncome: number, net: number): number | null {
-  return totalIncome > 0 ? net / totalIncome : null;
-}
-
 /** What the body of the Cashflow tab shows under the period bar. */
 export type BodyKind = 'skeleton' | 'error' | 'noAccounts' | 'emptyPeriod' | 'report';
 

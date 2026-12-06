@@ -16,12 +16,18 @@ import {
 } from '@/utils/cashflow-budget-rows';
 import { budgetOverview, currentMonthStart } from '@/utils/budget-goal-versions';
 import { periodPace } from '@/utils/budget-pace';
+import {
+  cashflowStatKeys,
+  newestFinishedMonth,
+  runningPeriod,
+  shownSavingsRate,
+} from '@/utils/cashflow-running';
 import { monthOffsetOf, type PeriodTimeframe } from '@/utils/period';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import { Landmark } from 'lucide-react';
+import { Info, Landmark } from 'lucide-react';
 import type {
   BudgetGoal,
   BudgetingReport,
@@ -468,6 +474,11 @@ export default function Cashflow() {
       ? t('actuals.stats.perMonth', { amount: money(amount(average)) })
       : undefined;
   const pace = periodPace(actuals.periodStart, actuals.periodEnd);
+  const running = runningPeriod(actuals.periodStart, actuals.periodEnd);
+  const statKeys = cashflowStatKeys(running !== null);
+  const rate = shownSavingsRate(totalIncome, net, running !== null);
+  // Only the monthly view jumps to a month; a running quarter or year has no such link
+  const lastFull = running && timeframe === 'monthly' ? newestFinishedMonth(actuals.months) : null;
   const evaluated = tBudget('settings.evaluationNote', { period: period.labelInSentence });
   const evaluationNote = pace.isCurrent
     ? `${evaluated} · ${t('actuals.expenses.pace', { percent: fmt.percent(pace.elapsed, 0) })}`
@@ -492,26 +503,46 @@ export default function Cashflow() {
           fxRevision={fxRevision}
           onClose={() => setTxTarget(null)}
         />
+        {running && (
+          <div
+            role="note"
+            className="mb-[17px] flex flex-wrap items-center gap-x-[9px] gap-y-1 rounded-r2 border border-line bg-well px-[14px] py-[10px] text-table text-ink-2"
+          >
+            <Info className="size-[15px] shrink-0 text-ink-3" aria-hidden />
+            <span className="min-w-0 flex-1">{t('actuals.running.note')}</span>
+            {lastFull !== null && (
+              <Button
+                variant="link"
+                className="h-auto shrink-0 px-0 text-table font-650 text-ink"
+                onClick={() => openMonth(lastFull)}
+              >
+                {t('actuals.running.lastFullMonth')}
+              </Button>
+            )}
+          </div>
+        )}
         <Stats columns={3}>
           <Stat
-            label={t('actuals.stats.income')}
+            label={t(statKeys.income)}
             value={money(totalIncome)}
             note={perMonth(actuals.averageIncome)}
           />
           <Stat
-            label={t('actuals.stats.expenses')}
+            label={t(statKeys.expenses)}
             value={money(totalExpenses)}
             note={perMonth(actuals.averageExpenses)}
           />
           <Stat
-            label={t('actuals.stats.savings')}
+            label={t(statKeys.savings)}
             value={signedMoney(net)}
             tone={net > 0 ? 'gain' : net < 0 ? 'loss' : 'neutral'}
             noteTone="neutral"
             note={
-              totalIncome > 0
-                ? t('actuals.stats.savingsRate', { rate: fmt.percent(net / totalIncome, 0) })
-                : undefined
+              running
+                ? t('actuals.running.elapsed', { count: running.elapsedDays, days: running.days })
+                : rate !== null
+                  ? t('actuals.stats.savingsRate', { rate: fmt.percent(rate, 0) })
+                  : undefined
             }
           />
         </Stats>

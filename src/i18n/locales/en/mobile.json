@@ -29,9 +29,9 @@
     "inclFx": "incl. FX"
   },
   "cashflow": {
+    "reportTab": "Overview",
     "shareOfExpenses": "{{share}} of expenses",
     "shareOfIncome": "{{share}} of income",
-    "partial": "This period has not ended yet; the numbers will fill in with the next statement.",
     "empty": {
       "title": "No transactions yet",
       "description": "Cashflow is calculated from the payments on your accounts. Add an account and import a statement.",

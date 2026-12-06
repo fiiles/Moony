@@ -29,9 +29,9 @@
     "inclFx": "為替込み"
   },
   "cashflow": {
+    "reportTab": "概要",
     "shareOfExpenses": "支出の{{share}}",
     "shareOfIncome": "収入の{{share}}",
-    "partial": "この期間はまだ終わっていません。次の明細で数値が補完されます。",
     "empty": {
       "title": "取引はまだありません",
       "description": "キャッシュフローは口座の入出金から計算されます。口座を追加して明細を取り込んでください。",

@@ -29,9 +29,9 @@
     "inclFx": "含汇率"
   },
   "cashflow": {
+    "reportTab": "概览",
     "shareOfExpenses": "占支出的 {{share}}",
     "shareOfIncome": "占收入的 {{share}}",
-    "partial": "本期尚未结束，数据将随下一份对账单补全。",
     "empty": {
       "title": "还没有交易",
       "description": "现金流根据您账户中的付款计算。请添加账户并导入对账单。",

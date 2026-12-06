@@ -29,9 +29,9 @@
     "inclFx": "z kursami walut"
   },
   "cashflow": {
+    "reportTab": "Przegląd",
     "shareOfExpenses": "{{share}} wydatków",
     "shareOfIncome": "{{share}} przychodów",
-    "partial": "Okres jeszcze się nie skończył; liczby uzupełnią się wraz z następnym wyciągiem.",
     "empty": {
       "title": "Jeszcze brak transakcji",
       "description": "Przepływy są liczone z płatności na twoich kontach. Dodaj konto i zaimportuj wyciąg.",

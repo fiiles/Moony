@@ -29,9 +29,9 @@
     "inclFx": "inkl. Wechselkurs"
   },
   "cashflow": {
+    "reportTab": "Übersicht",
     "shareOfExpenses": "{{share}} der Ausgaben",
     "shareOfIncome": "{{share}} der Einnahmen",
-    "partial": "Der Zeitraum ist noch nicht zu Ende, die Zahlen vervollständigen sich mit dem nächsten Auszug.",
     "empty": {
       "title": "Noch keine Transaktionen",
       "description": "Der Cashflow wird aus den Zahlungen auf Ihren Konten berechnet. Fügen Sie ein Konto hinzu und importieren Sie einen Auszug.",

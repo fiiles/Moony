@@ -599,6 +599,15 @@
       "perMonth": "⌀ {{amount}} / Monat",
       "savingsRate": "Sparquote {{rate}}"
     },
+    "running": {
+      "income": "Einnahmen bisher",
+      "expenses": "Ausgaben bisher",
+      "savings": "Ersparnis bisher",
+      "elapsed_one": "{{count}} Tag von {{days}}",
+      "elapsed_other": "{{count}} Tage von {{days}}",
+      "note": "Der Zeitraum ist noch nicht zu Ende, die Zahlen vervollständigen sich mit dem nächsten Auszug.",
+      "lastFullMonth": "Letzter voller Monat"
+    },
     "chart": {
       "title": "Einnahmen und Ausgaben nach Monat",
       "sub": "Der gewählte Zeitraum ist hervorgehoben. Fahren Sie über einen Balken, um den Monatssaldo zu sehen.",

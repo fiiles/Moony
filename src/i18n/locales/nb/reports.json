@@ -599,6 +599,15 @@
       "perMonth": "⌀ {{amount}} / mnd.",
       "savingsRate": "sparerate {{rate}}"
     },
+    "running": {
+      "income": "Inntekter så langt",
+      "expenses": "Utgifter så langt",
+      "savings": "Sparing så langt",
+      "elapsed_one": "{{count}} dag av {{days}}",
+      "elapsed_other": "{{count}} dager av {{days}}",
+      "note": "Perioden er ikke over ennå; tallene fylles ut med neste kontoutskrift.",
+      "lastFullMonth": "Siste hele måned"
+    },
     "chart": {
       "title": "Inntekter og utgifter per måned",
       "sub": "Den valgte perioden er uthevet. Hold musepekeren over en stolpe for å se månedens saldo.",

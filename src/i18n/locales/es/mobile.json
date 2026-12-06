@@ -29,9 +29,9 @@
     "inclFx": "incl. divisas"
   },
   "cashflow": {
+    "reportTab": "Resumen",
     "shareOfExpenses": "{{share}} de los gastos",
     "shareOfIncome": "{{share}} de los ingresos",
-    "partial": "El periodo aún no ha terminado; las cifras se completarán con el próximo extracto.",
     "empty": {
       "title": "Aún no hay movimientos",
       "description": "El flujo de caja se calcula a partir de los pagos de tus cuentas. Añade una cuenta e importa un extracto.",

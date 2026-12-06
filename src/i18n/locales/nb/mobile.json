@@ -29,9 +29,9 @@
     "inclFx": "inkl. valuta"
   },
   "cashflow": {
+    "reportTab": "Oversikt",
     "shareOfExpenses": "{{share}} av utgiftene",
     "shareOfIncome": "{{share}} av inntektene",
-    "partial": "Perioden er ikke over ennå; tallene fylles ut med neste kontoutskrift.",
     "empty": {
       "title": "Ingen transaksjoner ennå",
       "description": "Kontantstrømmen beregnes ut fra betalingene på kontoene dine. Legg til en konto og importer en kontoutskrift.",

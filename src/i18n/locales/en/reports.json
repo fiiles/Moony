@@ -599,6 +599,15 @@
       "perMonth": "⌀ {{amount}} / month",
       "savingsRate": "savings rate {{rate}}"
     },
+    "running": {
+      "income": "Income so far",
+      "expenses": "Expenses so far",
+      "savings": "Savings so far",
+      "elapsed_one": "{{count}} day of {{days}}",
+      "elapsed_other": "{{count}} days of {{days}}",
+      "note": "This period has not ended yet; the numbers will fill in with the next statement.",
+      "lastFullMonth": "Last full month"
+    },
     "chart": {
       "title": "Income and expenses by month",
       "sub": "The chosen period is highlighted. Hover a bar to see the month balance.",

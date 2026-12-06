@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   cashflowSearch,
   DEFAULT_CASHFLOW_STATE,
-  isPartialPeriod,
   openingState,
   parseCashflowSearch,
   periodChosen,
@@ -100,18 +99,6 @@ describe('selectMonth', () => {
       timeframe: 'monthly',
       offset: -12,
     });
-  });
-});
-
-describe('isPartialPeriod', () => {
-  const now = Date.UTC(2026, 9, 17) / 1000;
-
-  it('is true while the last second of the period is still ahead', () => {
-    expect(isPartialPeriod(Date.UTC(2026, 9, 31, 23, 59, 59) / 1000, now)).toBe(true);
-  });
-
-  it('is false for a period that is over', () => {
-    expect(isPartialPeriod(Date.UTC(2026, 8, 30, 23, 59, 59) / 1000, now)).toBe(false);
   });
 });
 

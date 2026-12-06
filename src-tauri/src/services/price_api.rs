@@ -65,6 +65,9 @@ struct ChartQuote {
     previous_close: Option<f64>,
     /// `meta.currency` as Yahoo reported it (`GBp`, `USD`); `None` when the response names none.
     currency: Option<String>,
+    /// When the market set the price (Yahoo's regularMarketTime, unix seconds); None when the
+    /// response names none.
+    market_time: Option<i64>,
 }
 
 /// The latest price (the metadata's regular market price, else the last quote's close), the
@@ -89,10 +92,16 @@ fn read_chart_quote(response: &YResponse) -> Option<ChartQuote> {
         .as_ref()
         .and_then(|m| m.previous_close.or(m.chart_previous_close))
         .filter(|&p| p > 0.0);
+    let market_time = meta
+        .as_ref()
+        .and_then(|m| m.regular_market_time)
+        .map(i64::from)
+        .filter(|&t| t > 0);
     Some(ChartQuote {
         price,
         previous_close,
         currency: reported_currency(response),
+        market_time,
     })
 }
 
@@ -316,6 +325,7 @@ struct StoredQuote {
 
 /// Store a ticker's latest quote: the price and previous close in the unit the response
 /// reported, the raw code beside them, and whether the unit differs from the stored history's.
+/// `price_date` is the market's time of the price (never ahead of `now`), `fetched_at` the fetch.
 ///
 /// A response without a currency keeps the unit recorded at the last refresh instead of falling
 /// back to the suffix guess, so one thin answer cannot turn a pence quote into pounds. When the
@@ -344,12 +354,13 @@ fn store_stock_quote(
     let unit_changed = quote_unit_changed(recorded.as_deref(), &unit, ticker);
     let price = unit.apply(quote.price);
     let previous_close = quote.previous_close.map(|p| unit.price_text(unit.apply(p)));
+    let price_date = quote.market_time.map_or(now, |t| t.min(now));
 
     tx.execute(
         "INSERT INTO stock_data (id, ticker, original_price, currency, price_date, fetched_at, previous_close, quote_currency)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6, ?7)
+         VALUES (?1, ?2, ?3, ?4, ?9, ?5, ?6, ?7)
          ON CONFLICT(ticker) DO UPDATE SET
-           original_price = ?3, currency = ?4, price_date = ?5, fetched_at = ?5,
+           original_price = ?3, currency = ?4, price_date = ?9, fetched_at = ?5,
            previous_close = CASE WHEN ?8 THEN ?6 ELSE COALESCE(?6, previous_close) END,
            quote_currency = ?7",
         rusqlite::params![
@@ -361,6 +372,7 @@ fn store_stock_quote(
             previous_close,
             reported,
             unit_changed,
+            price_date,
         ],
     )?;
     if unit_changed {
@@ -2273,7 +2285,22 @@ mod tests {
                 price: 443.65,
                 previous_close: Some(438.95),
                 currency: Some("GBp".to_string()),
+                market_time: None,
             })
+        );
+    }
+
+    #[test]
+    fn the_time_of_the_market_price_is_read() {
+        let response = chart(
+            Some("USD"),
+            &[100.0],
+            &[],
+            json!({ "regularMarketPrice": 101.0, "regularMarketTime": 1_789_950_000 }),
+        );
+        assert_eq!(
+            read_chart_quote(&response).expect("a quote").market_time,
+            Some(1_789_950_000)
         );
     }
 
@@ -2492,6 +2519,7 @@ mod tests {
             price,
             previous_close,
             currency: currency.map(str::to_string),
+            market_time: None,
         }
     }
 
@@ -2506,6 +2534,35 @@ mod tests {
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
         .expect("a stored quote")
+    }
+
+    fn dates(conn: &rusqlite::Connection, ticker: &str) -> (i64, i64) {
+        conn.query_row(
+            "SELECT price_date, fetched_at FROM stock_data WHERE ticker = ?1",
+            [ticker],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .expect("a stored quote")
+    }
+
+    #[test]
+    fn the_price_is_dated_by_the_market_and_the_fetch_by_now() {
+        let conn = quotes_db();
+        store(&conn, "AAPL", &quote(101.0, Some(100.0), Some("USD")));
+        assert_eq!(dates(&conn, "AAPL"), (1_790_000_000, 1_790_000_000));
+        let mut timed = quote(102.0, Some(101.0), Some("USD"));
+        timed.market_time = Some(1_789_950_000);
+        store(&conn, "AAPL", &timed);
+        assert_eq!(dates(&conn, "AAPL"), (1_789_950_000, 1_790_000_000));
+    }
+
+    #[test]
+    fn a_market_time_ahead_of_the_clock_is_held_at_now() {
+        let conn = quotes_db();
+        let mut early = quote(101.0, Some(100.0), Some("USD"));
+        early.market_time = Some(1_790_000_600);
+        store(&conn, "AAPL", &early);
+        assert_eq!(dates(&conn, "AAPL"), (1_790_000_000, 1_790_000_000));
     }
 
     #[test]

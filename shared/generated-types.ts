@@ -3194,7 +3194,12 @@ targetDirection: string | null; notes: string; shortName: string | null; longNam
 /**
  * Raw Yahoo fraction (0.0044 = 0.44 %); multiply by 100 for display.
  */
-trailingDividendYield: string | null; exchange: string | null; priceFetchedAt: number | null; heldInvestmentId: string | null; isHeld: boolean; 
+trailingDividendYield: string | null; exchange: string | null; priceFetchedAt: number | null; 
+/**
+ * When the market set `current_price` (unix seconds); the fetch time for a quote stored
+ * before 1.6; None without a cached quote.
+ */
+priceDate: number | null; heldInvestmentId: string | null; isHeld: boolean; 
 /**
  * When the stock was added to the watchlist (unix seconds); None when not followed.
  */
@@ -4460,7 +4465,12 @@ export type WatchedStockRow = { id: string; ticker: string; targetPrice: string 
 /**
  * `below` (waiting for a dip) or `above` (waiting for a rise); None without a target.
  */
-targetDirection: string | null; notes: string; shortName: string | null; longName: string | null; currency: string | null; currentPrice: string | null; previousClose: string | null; fiftyTwoWeekLow: string | null; fiftyTwoWeekHigh: string | null; exchange: string | null; priceFetchedAt: number | null; heldInvestmentId: string | null; isHeld: boolean; 
+targetDirection: string | null; notes: string; shortName: string | null; longName: string | null; currency: string | null; currentPrice: string | null; previousClose: string | null; fiftyTwoWeekLow: string | null; fiftyTwoWeekHigh: string | null; exchange: string | null; priceFetchedAt: number | null; 
+/**
+ * When the market set `current_price` (unix seconds); the fetch time for a quote stored
+ * before 1.6; None without a cached quote.
+ */
+priceDate: number | null; heldInvestmentId: string | null; isHeld: boolean; 
 /**
  * When the stock was added to the watchlist (unix seconds).
  */

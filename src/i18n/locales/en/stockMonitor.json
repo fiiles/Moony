@@ -25,7 +25,7 @@
       "title": "Nothing found",
       "description": "Try another name or ticker."
     },
-    "changeToday": "Change today",
+    "changeToday": "Day change",
     "range": "52W range",
     "target": "Target",
     "setTarget": "Set target",
@@ -102,6 +102,7 @@
     "kv": {
       "previousClose": "Previous close",
       "changeToday": "Change today",
+      "changeOn": "Change on {{day}}",
       "low": "52W low",
       "high": "52W high",
       "marketCap": "Market cap",
@@ -192,6 +193,7 @@
     "toTarget": "{{pct}} to target",
     "noTargets": "no target prices yet",
     "topToday": "Most today",
+    "topOn": "Most on {{day}}",
     "worstNote": "least {{name}} {{change}}",
     "noChanges": "no change today"
   }

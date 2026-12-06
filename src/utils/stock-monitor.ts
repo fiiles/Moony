@@ -11,6 +11,30 @@ import { matchesSearch } from '@/utils/holdings-search';
 export const CHART_PERIODS = ['1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y', 'MAX'] as const;
 export type ChartPeriod = (typeof CHART_PERIODS)[number];
 
+const DAY = 86_400;
+
+/** How a session's day is written beside its move: "pá 4. 12.", "Fri, 12/4". */
+export const SESSION_DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'numeric',
+};
+
+/**
+ * The UTC day (midnight, unix seconds) of the session a price comes from when that is before
+ * today: the day change is then that session's move and is labelled with its date (spec A5).
+ * `null` for a price set today or without a usable time.
+ */
+export function sessionDayBeforeToday(
+  priceDate: number | null | undefined,
+  now: Date = new Date()
+): number | null {
+  if (priceDate == null || !Number.isFinite(priceDate) || priceDate <= 0) return null;
+  const day = Math.floor(priceDate / DAY) * DAY;
+  const today = Math.floor(now.getTime() / 1000 / DAY) * DAY;
+  return day < today ? day : null;
+}
+
 export interface DayChange {
   abs: number;
   pct: number;

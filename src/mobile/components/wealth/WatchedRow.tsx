@@ -3,7 +3,7 @@ import { InstrumentChip } from './InstrumentChip';
 import { Plus, Target } from 'lucide-react';
 import type { WatchedStockRow } from '@shared/schema';
 import { useFormat } from '@/lib/use-format';
-import { dayChange } from '@/utils/stock-monitor';
+import { dayChange, SESSION_DAY_FORMAT, sessionDayBeforeToday } from '@/utils/stock-monitor';
 import { EntityRow } from '@/mobile/components/EntityRow';
 import { RowMenuItem } from '@/mobile/components/RowMenu';
 import { useOpenWithIntent } from '@/mobile/hooks/use-row-intent';
@@ -32,7 +32,8 @@ export function WatchedRow({ row }: { row: WatchedStockRow }) {
 
   const current = priceOf(row.currentPrice);
   const target = priceOf(row.targetPrice);
-  const day = dayChange(row.currentPrice, row.previousClose);
+  const move = dayChange(row.currentPrice, row.previousClose);
+  const day = sessionDayBeforeToday(row.priceDate);
   const targetState = watchTargetState(current, target, row.targetDirection);
   const targetText =
     target === null || targetState === 'none'
@@ -53,11 +54,11 @@ export function WatchedRow({ row }: { row: WatchedStockRow }) {
       sub={row.shortName ?? row.longName ?? ''}
       value={current === null ? '—' : watchPriceText(fmt, current, currency)}
       valueSub={
-        day !== null ? (
+        move !== null ? (
           <ChangeLine
-            change={{ delta: day.abs, ratio: day.pct / 100 }}
+            change={{ delta: move.abs, ratio: move.pct / 100 }}
             currency={currency}
-            trail={t('wealth.stocks.dayChange')}
+            trail={day === null ? t('wealth.stocks.dayChange') : fmt.day(day, SESSION_DAY_FORMAT)}
           />
         ) : undefined
       }

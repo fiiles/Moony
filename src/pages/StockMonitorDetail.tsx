@@ -19,6 +19,8 @@ import {
   formatMarketCap,
   formatNativePrice,
   percentFromFraction,
+  SESSION_DAY_FORMAT,
+  sessionDayBeforeToday,
   targetDistance,
   targetReached,
   type ChartPeriod,
@@ -235,6 +237,7 @@ export default function StockMonitorDetail() {
       ? changeFromReference(current, periodStart)
       : null;
   const today = dayChange(detail?.currentPrice ?? null, detail?.previousClose ?? null);
+  const sessionDay = sessionDayBeforeToday(detail?.priceDate);
   const distance = targetDistance(detail?.currentPrice ?? null, detail?.targetPrice ?? null);
 
   const periodLabel = (p: ChartPeriod) =>
@@ -353,7 +356,10 @@ export default function StockMonitorDetail() {
   const kv: { label: string; value: string | null }[] = [
     { label: t('detail.kv.previousClose'), value: isFinite(prevClose) ? price(prevClose) : null },
     {
-      label: t('detail.kv.changeToday'),
+      label:
+        sessionDay === null
+          ? t('detail.kv.changeToday')
+          : t('detail.kv.changeOn', { day: fmt.day(sessionDay, SESSION_DAY_FORMAT) }),
       value: today
         ? formatNativePrice(today.abs, currency, locale, currencyCode, undefined, true)
         : null,

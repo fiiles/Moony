@@ -25,7 +25,7 @@
       "title": "未找到结果",
       "description": "请尝试其他名称或代码。"
     },
-    "changeToday": "今日涨跌",
+    "changeToday": "单日涨跌",
     "range": "52 周区间",
     "target": "目标价",
     "setTarget": "设置目标价",
@@ -101,6 +101,7 @@
     "kv": {
       "previousClose": "前收盘价",
       "changeToday": "今日涨跌",
+      "changeOn": "{{day}}涨跌",
       "low": "52 周最低",
       "high": "52 周最高",
       "marketCap": "市值",
@@ -187,6 +188,7 @@
     "toTarget": "距目标价 {{pct}}",
     "noTargets": "尚未设置目标价",
     "topToday": "今日涨幅最大",
+    "topOn": "{{day}}涨幅最大",
     "worstNote": "最小：{{name}} {{change}}",
     "noChanges": "今日无变动"
   }

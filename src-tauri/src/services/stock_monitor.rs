@@ -211,7 +211,7 @@ pub fn list_watched_stocks(conn: &Connection) -> Result<Vec<WatchedStockRow>> {
                 sd.previous_close, sd.fifty_two_week_low, sd.fifty_two_week_high,
                 sd.exchange, sd.fetched_at,
                 (SELECT si.id FROM stock_investments si WHERE si.ticker = w.ticker) AS held_investment_id,
-                w.created_at
+                w.created_at, sd.price_date
          FROM watched_stocks w
          LEFT JOIN stock_data sd ON sd.ticker = w.ticker
          ORDER BY w.ticker",
@@ -237,6 +237,7 @@ pub fn list_watched_stocks(conn: &Connection) -> Result<Vec<WatchedStockRow>> {
                 is_held: held_investment_id.is_some(),
                 held_investment_id,
                 followed_at: r.get(15)?,
+                price_date: r.get(16)?,
             })
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -269,12 +270,13 @@ pub fn get_stock_monitor_detail(conn: &Connection, ticker: &str) -> Result<Stock
         Option<String>, // trailing_dividend_yield
         Option<String>, // exchange
         Option<i64>,    // fetched_at
+        Option<i64>,    // price_date
     );
     let data: Option<DataTuple> = conn
         .query_row(
             "SELECT short_name, long_name, currency, original_price, previous_close,
                     fifty_two_week_low, fifty_two_week_high, market_cap, pe_ratio,
-                    trailing_dividend_yield, exchange, fetched_at
+                    trailing_dividend_yield, exchange, fetched_at, price_date
              FROM stock_data WHERE ticker = ?1",
             [&ticker],
             |r| {
@@ -291,13 +293,14 @@ pub fn get_stock_monitor_detail(conn: &Connection, ticker: &str) -> Result<Stock
                     r.get(9)?,
                     r.get(10)?,
                     r.get(11)?,
+                    r.get(12)?,
                 ))
             },
         )
         .optional()?;
 
     let d = data.unwrap_or((
-        None, None, None, None, None, None, None, None, None, None, None, None,
+        None, None, None, None, None, None, None, None, None, None, None, None, None,
     ));
     Ok(StockMonitorDetail {
         ticker,
@@ -318,6 +321,7 @@ pub fn get_stock_monitor_detail(conn: &Connection, ticker: &str) -> Result<Stock
         trailing_dividend_yield: d.9,
         exchange: d.10,
         price_fetched_at: d.11,
+        price_date: d.12,
         held_investment_id,
         is_held,
     })
@@ -622,6 +626,22 @@ mod tests {
         assert!(bmw.current_price.is_none());
         assert!(!bmw.is_held);
         assert!(bmw.held_investment_id.is_none());
+    }
+
+    #[test]
+    fn list_and_detail_carry_the_price_date() {
+        let conn = setup_test_db();
+        follow(&conn, "AAPL");
+        conn.execute(
+            "INSERT INTO stock_data (id, ticker, original_price, currency, price_date, fetched_at)
+             VALUES ('sd1', 'AAPL', '230.10', 'USD', 1789950000, 1790000000)",
+            [],
+        )
+        .unwrap();
+        let rows = list_watched_stocks(&conn).expect("list");
+        assert_eq!(rows[0].price_date, Some(1_789_950_000));
+        let detail = get_stock_monitor_detail(&conn, "AAPL").expect("detail");
+        assert_eq!(detail.price_date, Some(1_789_950_000));
     }
 
     #[test]

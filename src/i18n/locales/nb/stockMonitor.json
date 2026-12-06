@@ -25,7 +25,7 @@
       "title": "Ingenting funnet",
       "description": "Prøv et annet navn eller en annen ticker."
     },
-    "changeToday": "Endring i dag",
+    "changeToday": "Dagsendring",
     "range": "52-ukers spenn",
     "target": "Mål",
     "setTarget": "Sett mål",
@@ -102,6 +102,7 @@
     "kv": {
       "previousClose": "Forrige sluttkurs",
       "changeToday": "Endring i dag",
+      "changeOn": "Endring {{day}}",
       "low": "52-ukers lav",
       "high": "52-ukers høy",
       "marketCap": "Markedsverdi",
@@ -192,6 +193,7 @@
     "toTarget": "{{pct}} til målet",
     "noTargets": "ingen målkurser ennå",
     "topToday": "Mest i dag",
+    "topOn": "Mest {{day}}",
     "worstNote": "minst {{name}} {{change}}",
     "noChanges": "ingen endring i dag"
   }

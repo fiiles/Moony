@@ -2963,6 +2963,8 @@ export interface WatchedStockRow {
   fiftyTwoWeekHigh: string | null;
   exchange: string | null;
   priceFetchedAt: number | null;
+  /** When the market set the price (unix seconds); the fetch time for a quote stored before 1.6. */
+  priceDate: number | null;
   heldInvestmentId: string | null;
   isHeld: boolean;
   /** When the stock was added to the watchlist (unix seconds). */
@@ -2987,6 +2989,8 @@ export interface StockMonitorDetail {
   trailingDividendYield: string | null; // Raw Yahoo fraction (0.0044 = 0.44%); multiply by 100 for display.
   exchange: string | null;
   priceFetchedAt: number | null;
+  /** When the market set the price (unix seconds); the fetch time for a quote stored before 1.6. */
+  priceDate: number | null;
   heldInvestmentId: string | null;
   isHeld: boolean;
   /** When the stock was added to the watchlist (unix seconds); null when not followed. */

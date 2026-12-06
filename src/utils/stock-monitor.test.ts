@@ -9,6 +9,7 @@ import {
   inferTargetDirection,
   latestFetchedAt,
   percentFromFraction,
+  sessionDayBeforeToday,
   sortWatchedRows,
   targetDistance,
   targetReached,
@@ -86,6 +87,27 @@ describe('latestFetchedAt', () => {
   it('returns null when nothing has been fetched', () => {
     expect(latestFetchedAt([])).toBeNull();
     expect(latestFetchedAt([{ priceFetchedAt: null }])).toBeNull();
+  });
+});
+
+describe('sessionDayBeforeToday', () => {
+  const sunday = new Date(Date.UTC(2026, 11, 6, 10));
+
+  it('is the UTC day of a price from an earlier session', () => {
+    expect(sessionDayBeforeToday(Date.UTC(2026, 11, 4, 21) / 1000, sunday)).toBe(
+      Date.UTC(2026, 11, 4) / 1000
+    );
+  });
+
+  it('is null for a price set today', () => {
+    expect(sessionDayBeforeToday(Date.UTC(2026, 11, 6, 9) / 1000, sunday)).toBeNull();
+  });
+
+  it('is null without a usable time', () => {
+    expect(sessionDayBeforeToday(null, sunday)).toBeNull();
+    expect(sessionDayBeforeToday(undefined, sunday)).toBeNull();
+    expect(sessionDayBeforeToday(0, sunday)).toBeNull();
+    expect(sessionDayBeforeToday(Number.NaN, sunday)).toBeNull();
   });
 });
 
@@ -229,6 +251,7 @@ describe('watchlist search and sort', () => {
     fiftyTwoWeekHigh: '150',
     exchange: null,
     priceFetchedAt: null,
+    priceDate: null,
     heldInvestmentId: null,
     isHeld: false,
     followedAt: 0,

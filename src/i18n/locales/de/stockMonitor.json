@@ -25,7 +25,7 @@
       "title": "Nichts gefunden",
       "description": "Versuchen Sie einen anderen Namen oder Ticker."
     },
-    "changeToday": "Änderung heute",
+    "changeToday": "Tagesänderung",
     "range": "52-W-Spanne",
     "target": "Ziel",
     "setTarget": "Ziel festlegen",
@@ -102,6 +102,7 @@
     "kv": {
       "previousClose": "Vortagesschluss",
       "changeToday": "Änderung heute",
+      "changeOn": "Änderung am {{day}}",
       "low": "52-W-Tief",
       "high": "52-W-Hoch",
       "marketCap": "Marktkapitalisierung",
@@ -192,6 +193,7 @@
     "toTarget": "{{pct}} bis zum Ziel",
     "noTargets": "noch keine Kursziele",
     "topToday": "Stärkster heute",
+    "topOn": "Stärkster am {{day}}",
     "worstNote": "schwächster {{name}} {{change}}",
     "noChanges": "heute keine Änderung"
   }

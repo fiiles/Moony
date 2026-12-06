@@ -11,6 +11,7 @@ import {
   oldestMonthWithRows,
   recentWindowStart,
   summarizeFlow,
+  thisMonthFlow,
   type FlowTransaction,
 } from './bank-activity';
 
@@ -232,5 +233,35 @@ describe('recentWindowStart', () => {
   it('starts at the UTC midnight 30 days before today', () => {
     expect(recentWindowStart(D0 + 15 * 3600)).toBe(D0 - 30 * DAY);
     expect(recentWindowStart(D0)).toBe(D0 - 30 * DAY);
+  });
+});
+
+describe('thisMonthFlow', () => {
+  const monthTx = (id: string, iso: string, type: 'credit' | 'debit', amount: string) => ({
+    id,
+    currency: 'EUR',
+    status: 'booked',
+    type,
+    amount,
+    bookingDate: at(iso),
+  });
+
+  it('sums only the current UTC month', () => {
+    const flow = thisMonthFlow(
+      [
+        monthTx('a', '2026-11-30', 'credit', '900'),
+        monthTx('b', '2026-12-01', 'credit', '4195'),
+        monthTx('c', '2026-12-05', 'debit', '344'),
+      ],
+      'EUR',
+      at('2026-12-06') + 3600
+    );
+    expect(flow).toMatchObject({ income: 4195, expense: 344, count: 2 });
+  });
+
+  it('is always covered by the 30-day window the list reads', () => {
+    for (let day = at('2026-12-01'); day <= at('2027-03-31'); day += 86_400) {
+      expect(recentWindowStart(day + 86_399)).toBeLessThanOrEqual(monthStart(monthOf(day)));
+    }
   });
 });

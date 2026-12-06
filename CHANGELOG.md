@@ -12,6 +12,7 @@ All notable changes to Moony are documented in this file. The format follows
 - **Charts open on a year** and remember the last range you picked on each screen of this device (desktop Overview; phone Overview, Assets, Finance, Stocks, Crypto, Other assets).
 - **Cashflow's running month** shows its figures "so far" with the days elapsed and no savings rate until it ends; the desktop links to the last full month. On the phone the sub-tab is now "Overview".
 - **Charts** have an even, light fill under the line instead of a fading gradient.
+- **A first day that leads somewhere.** Getting started now says what each step gives you and opens the task itself: the statement import over your account, the add-investment dialog, a first spending limit prefilled from what you usually spend. Protecting your data offers sync and a backup side by side. Empty Stocks and Bank accounts pages show a sample of what they will hold, and the Overview says how to fill in the past. On the phone, Getting started is the first thing on the Overview.
 
 ### Fixed
 

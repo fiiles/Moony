@@ -613,18 +613,7 @@ pub fn record_balance(
             "validation.balanceCurrencyMismatch".into(),
         ));
     }
-    let has_dated: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM bank_balance_records WHERE bank_account_id = ?1)",
-        [account_id],
-        |r| r.get(0),
-    )?;
-    let undated_nonzero = existing.balance_as_of.is_none()
-        && super::dedup::canonical_amount(&existing.balance) != super::dedup::canonical_amount("0");
-    if !has_dated && undated_nonzero && !data.confirm_unknown_as_of {
-        return Err(AppError::Validation(
-            "validation.balanceAnchorUnknown".into(),
-        ));
-    }
+    ensure_balance_anchor(&tx, &existing, data.confirm_unknown_as_of)?;
     if let Some(batch) = &data.source_batch_id {
         let belongs: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM csv_import_batches WHERE id = ?1 AND bank_account_id = ?2)",
@@ -665,6 +654,28 @@ pub fn record_balance(
     let account = get_account_by_id(&tx, account_id)?;
     tx.commit()?;
     Ok(account)
+}
+
+/// A first dated record replaces an undated nonzero balance only when the person confirmed it
+/// (`confirm_unknown_as_of`); an account that has records, or a zero balance, needs nothing.
+pub(crate) fn ensure_balance_anchor(
+    conn: &rusqlite::Connection,
+    account: &BankAccount,
+    confirmed: bool,
+) -> Result<()> {
+    let has_dated: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM bank_balance_records WHERE bank_account_id = ?1)",
+        [&account.id],
+        |r| r.get(0),
+    )?;
+    let undated_nonzero = account.balance_as_of.is_none()
+        && super::dedup::canonical_amount(&account.balance) != super::dedup::canonical_amount("0");
+    if !has_dated && undated_nonzero && !confirmed {
+        return Err(AppError::Validation(
+            "validation.balanceAnchorUnknown".into(),
+        ));
+    }
+    Ok(())
 }
 
 /// The id of an account's balance record of `as_of` (§7.3 U1). There is no key edit: a record

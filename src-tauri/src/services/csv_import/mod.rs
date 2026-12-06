@@ -36,6 +36,7 @@ use crate::error::{AppError, Result};
 use crate::models::InsertBankTransaction;
 use crate::services::categorization::{packs, CategorizationEngine};
 use crate::services::dedup;
+use crate::services::statement_balances::{self, StatementLine};
 
 pub use amounts::{clean_and_parse_amount, detect_decimal_separator, AmountError};
 pub use columns::{normalize_header, suggest_column_mappings};
@@ -428,59 +429,32 @@ fn last_balance(rows: &[ParsedRow]) -> Option<String> {
         .map(|b| b.to_string())
 }
 
-/// Newest booking day; descending statements select the first row on that day,
-/// ascending statements select the last.
+/// Newest booking day's closing row, by `statement_balances::newest_first`: newest-first files
+/// take the first row of that day, oldest-first files the last.
 fn statement_balance_row(rows: &[ParsedRow]) -> Option<&ParsedRow> {
-    let dated: Vec<_> = rows
+    let dated: Vec<(&ParsedRow, StatementLine)> = rows
         .iter()
-        .filter(|r| {
-            r.booking_date.is_some()
-                && matches!(r.state, RowState::Candidate(_) | RowState::SkippedZero(_))
+        .filter(|r| matches!(r.state, RowState::Candidate(_) | RowState::SkippedZero(_)))
+        .filter_map(|r| {
+            Some((
+                r,
+                StatementLine {
+                    line: r.line as i64,
+                    day: r.booking_date?,
+                    amount: r
+                        .signed_amount
+                        .as_deref()
+                        .and_then(|a| a.parse::<f64>().ok()),
+                    balance: r.balance,
+                },
+            ))
         })
         .collect();
-    let latest = dated.iter().filter_map(|r| r.booking_date).max()?;
-    let first_day = dated.first().and_then(|r| r.booking_date);
-    let last_day = dated.last().and_then(|r| r.booking_date);
-    let latest_rows: Vec<&ParsedRow> = dated
-        .into_iter()
-        .filter(|r| r.booking_date == Some(latest))
-        .collect();
-    let newest_first = if first_day == last_day {
-        // One booking day: the dates prove no order. Only the running
-        // balance chain can; without it no statement balance is offered.
-        if latest_rows.len() == 1 {
-            false
-        } else {
-            balance_chain_newest_first(&latest_rows)?
-        }
-    } else {
-        first_day > last_day
-    };
-    if newest_first {
-        latest_rows.first().copied()
-    } else {
-        latest_rows.last().copied()
-    }
-}
-
-/// File order proven by the row balances: `Some(false)` when each balance is
-/// the previous one plus the row's amount (oldest first), `Some(true)` when
-/// it is the next one plus the row's amount (newest first), `None` when the
-/// balances prove neither.
-fn balance_chain_newest_first(rows: &[&ParsedRow]) -> Option<bool> {
-    let mut values = Vec::with_capacity(rows.len());
-    for row in rows {
-        let amount = row.signed_amount.as_deref()?.parse::<f64>().ok()?;
-        values.push((amount, row.balance?));
-    }
-    let close = |a: f64, b: f64| (a - b).abs() < 0.005;
-    let oldest_first = values.windows(2).all(|w| close(w[1].1, w[0].1 + w[1].0));
-    let newest_first = values.windows(2).all(|w| close(w[0].1, w[1].1 + w[0].0));
-    match (oldest_first, newest_first) {
-        (true, _) => Some(false),
-        (false, true) => Some(true),
-        (false, false) => None,
-    }
+    let lines: Vec<StatementLine> = dated.iter().map(|(_, line)| *line).collect();
+    let latest = lines.iter().map(|l| l.day).max()?;
+    let order = statement_balances::newest_first(&lines)?;
+    let index = statement_balances::closing_line_of_day(&lines, latest, order)?;
+    dated.get(index).map(|(row, _)| *row)
 }
 
 /// Import bank transactions from decoded CSV content (one write path, ADR 0007).

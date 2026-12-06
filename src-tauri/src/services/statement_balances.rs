@@ -1,0 +1,586 @@
+//! Balance records from a statement's own balances (spec 2026-12-06 C4, ADR 0038).
+//!
+//! A statement that carries the balance after each line (a CSV balance column, stored per row in
+//! `bank_transactions.row_balance`) states the balance at the end of every day it has lines. These
+//! are written as balance records marked `statement` and tied to the import batch: the day's last
+//! line in the statement's own order (`newest_first`, the rule the import's closing balance uses),
+//! never computed from movements, never interpolated, never over a hand-entered record. The
+//! closing balance of the first checkbox goes through the same write; undoing the import removes
+//! the records it wrote that are still marked `statement` (`remove_batch_records`).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use rusqlite::{params, Connection, OptionalExtension};
+
+use crate::error::{AppError, Result};
+use crate::models::bank_accounts::{InsertStatementBalances, StatementBalancesOutcome};
+use crate::services::bank_accounts::{
+    balance_record_id, ensure_balance_anchor, get_account_by_id, refresh_balance_columns,
+};
+
+/// One statement line as the closing-balance rule reads it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StatementLine {
+    /// Position in the file (the CSV line, or the stored `import_line`).
+    pub line: i64,
+    /// UTC day start of the booking date.
+    pub day: i64,
+    /// Signed amount; `None` when it could not be read.
+    pub amount: Option<f64>,
+    /// Balance after the line; `None` when the file gave none.
+    pub balance: Option<f64>,
+}
+
+/// Whether the lines (in file order) list the newest first. Statements come oldest-first
+/// (Revolut) or newest-first (most Czech banks): over several days the first line's day after the
+/// last line's decides; on one day a single line reads as oldest-first and several need the
+/// running balance to prove an order (`None` when it proves neither).
+pub fn newest_first(lines: &[StatementLine]) -> Option<bool> {
+    let (first, last) = (lines.first()?, lines.last()?);
+    if first.day != last.day {
+        return Some(first.day > last.day);
+    }
+    if lines.len() == 1 {
+        return Some(false);
+    }
+    balance_chain_newest_first(lines)
+}
+
+/// `Some(false)` when each balance is the previous one plus the line's amount, `Some(true)` when
+/// it is the next one plus the line's amount, `None` when the balances prove neither.
+fn balance_chain_newest_first(lines: &[StatementLine]) -> Option<bool> {
+    let mut values = Vec::with_capacity(lines.len());
+    for line in lines {
+        values.push((line.amount?, line.balance?));
+    }
+    let close = |a: f64, b: f64| (a - b).abs() < 0.005;
+    let oldest_first = values.windows(2).all(|w| close(w[1].1, w[0].1 + w[1].0));
+    let newest_first = values.windows(2).all(|w| close(w[0].1, w[1].1 + w[0].0));
+    match (oldest_first, newest_first) {
+        (true, _) => Some(false),
+        (false, true) => Some(true),
+        (false, false) => None,
+    }
+}
+
+/// Index of the line that closes `day`: its first line in a newest-first statement, its last
+/// otherwise; `None` when the day has no line.
+pub fn closing_line_of_day(lines: &[StatementLine], day: i64, newest_first: bool) -> Option<usize> {
+    let mut of_day = lines
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.day == day)
+        .map(|(i, _)| i);
+    if newest_first {
+        of_day.next()
+    } else {
+        of_day.next_back()
+    }
+}
+
+/// One record the write would put down.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlannedRecord {
+    pub as_of: i64,
+    pub amount: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct StatementBalancePlan {
+    /// Oldest first; days a hand-entered record holds are left out.
+    pub records: Vec<PlannedRecord>,
+    pub kept_manual: usize,
+}
+
+/// A stored row of the batch, in file order.
+struct StoredLine {
+    line: StatementLine,
+    balance_text: Option<String>,
+    currency: String,
+}
+
+fn stored_lines(conn: &Connection, account_id: &str, batch_id: &str) -> Result<Vec<StoredLine>> {
+    let mut stmt = conn.prepare(
+        "SELECT import_line, booking_date, tx_type, amount, currency, row_balance
+         FROM bank_transactions
+         WHERE import_batch_id = ?1 AND bank_account_id = ?2 AND import_line IS NOT NULL
+         ORDER BY import_line",
+    )?;
+    let rows = stmt.query_map(params![batch_id, account_id], |r| {
+        let tx_type: String = r.get(2)?;
+        let amount: String = r.get(3)?;
+        let balance_text: Option<String> = r.get(5)?;
+        let magnitude = amount.parse::<f64>().ok().map(f64::abs);
+        let signed = magnitude.map(|a| {
+            if tx_type.eq_ignore_ascii_case("debit") {
+                -a
+            } else {
+                a
+            }
+        });
+        Ok(StoredLine {
+            line: StatementLine {
+                line: r.get(0)?,
+                day: r.get(1)?,
+                amount: signed,
+                balance: balance_text.as_deref().and_then(|b| b.parse::<f64>().ok()),
+            },
+            balance_text,
+            currency: r.get(4)?,
+        })
+    })?;
+    Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+}
+
+/// Whether the account has a transaction on `day` that this batch did not write (a duplicate it
+/// skipped, a promoted pending payment, a payment entered by hand): the batch's rows are then not
+/// the whole day, and its last stored line need not be the day's last.
+fn day_has_other_rows(
+    conn: &Connection,
+    account_id: &str,
+    batch_id: &str,
+    day: i64,
+) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM bank_transactions
+           WHERE bank_account_id = ?1 AND booking_date = ?2
+             AND (import_batch_id IS NULL OR import_batch_id <> ?3))",
+        params![account_id, day, batch_id],
+        |r| r.get(0),
+    )?)
+}
+
+/// The balance after each day of the batch's stored rows, oldest first.
+fn daily_records(
+    conn: &Connection,
+    account_id: &str,
+    batch_id: &str,
+    account_currency: &str,
+    today: i64,
+) -> Result<Vec<PlannedRecord>> {
+    let stored = stored_lines(conn, account_id, batch_id)?;
+    let lines: Vec<StatementLine> = stored.iter().map(|s| s.line).collect();
+    let Some(order) = newest_first(&lines) else {
+        return Ok(Vec::new());
+    };
+    let days: BTreeSet<i64> = lines.iter().map(|l| l.day).collect();
+    let mut out = Vec::new();
+    for day in days {
+        if day > today || day_has_other_rows(conn, account_id, batch_id, day)? {
+            continue;
+        }
+        let Some(closing) = closing_line_of_day(&lines, day, order).and_then(|i| stored.get(i))
+        else {
+            continue;
+        };
+        let (Some(text), Some(_)) = (&closing.balance_text, closing.line.balance) else {
+            continue;
+        };
+        if !closing.currency.eq_ignore_ascii_case(account_currency) {
+            continue;
+        }
+        out.push(PlannedRecord {
+            as_of: day,
+            amount: text.clone(),
+        });
+    }
+    Ok(out)
+}
+
+/// What `record_statement_balances` would write: the history's days (when asked), then the
+/// closing balance on its day (it wins there), without the days a hand-entered record holds.
+pub fn plan_statement_balances(
+    conn: &Connection,
+    account_id: &str,
+    data: &InsertStatementBalances,
+    today: i64,
+) -> Result<StatementBalancePlan> {
+    let account = get_account_by_id(conn, account_id)?;
+    let mut by_day: BTreeMap<i64, String> = BTreeMap::new();
+    if data.history {
+        for record in daily_records(conn, account_id, &data.batch_id, &account.currency, today)? {
+            by_day.insert(record.as_of, record.amount);
+        }
+    }
+    if let Some(closing) = &data.closing {
+        by_day.insert(closing.as_of, closing.amount.clone());
+    }
+    let mut plan = StatementBalancePlan::default();
+    for (as_of, amount) in by_day {
+        let source: Option<String> = conn
+            .query_row(
+                "SELECT source FROM bank_balance_records WHERE bank_account_id = ?1 AND as_of = ?2",
+                params![account_id, as_of],
+                |r| r.get(0),
+            )
+            .optional()?;
+        match source.as_deref() {
+            Some(source) if source != "statement" => plan.kept_manual += 1,
+            _ => plan.records.push(PlannedRecord { as_of, amount }),
+        }
+    }
+    Ok(plan)
+}
+
+/// Write the planned records in one transaction and mirror the newest record into the account.
+pub fn record_statement_balances(
+    conn: &Connection,
+    account_id: &str,
+    data: &InsertStatementBalances,
+    today: i64,
+) -> Result<StatementBalancesOutcome> {
+    data.validate()?;
+    let tx = conn.unchecked_transaction()?;
+    let account = get_account_by_id(&tx, account_id)?;
+    let belongs: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM csv_import_batches WHERE id = ?1 AND bank_account_id = ?2)",
+        params![data.batch_id, account_id],
+        |r| r.get(0),
+    )?;
+    if !belongs {
+        return Err(AppError::Validation(
+            "validation.balanceBatchMismatch".into(),
+        ));
+    }
+    if let Some(closing) = &data.closing {
+        if !account.currency.eq_ignore_ascii_case(&closing.currency) {
+            return Err(AppError::Validation(
+                "validation.balanceCurrencyMismatch".into(),
+            ));
+        }
+        ensure_balance_anchor(&tx, &account, closing.confirm_unknown_as_of)?;
+    }
+    let plan = plan_statement_balances(&tx, account_id, data, today)?;
+    for record in &plan.records {
+        // Same natural id and same-day upsert as a single record (§7.3 U1); the WHERE keeps a
+        // hand-entered record even if one appeared between the plan and the write
+        tx.execute(
+            "INSERT INTO bank_balance_records
+                (id, bank_account_id, amount, currency, as_of, source, source_batch_id, recorded_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, 'statement', ?6, unixepoch())
+             ON CONFLICT(bank_account_id, as_of) DO UPDATE SET
+                amount = excluded.amount, currency = excluded.currency, source = 'statement',
+                source_batch_id = excluded.source_batch_id, recorded_at = unixepoch()
+             WHERE bank_balance_records.source = 'statement'",
+            params![
+                balance_record_id(account_id, record.as_of),
+                account_id,
+                record.amount,
+                account.currency,
+                record.as_of,
+                data.batch_id,
+            ],
+        )?;
+    }
+    refresh_balance_columns(&tx, account_id)?;
+    let account = get_account_by_id(&tx, account_id)?;
+    tx.commit()?;
+    Ok(StatementBalancesOutcome {
+        account,
+        written: plan.records.len(),
+        kept_manual: plan.kept_manual,
+        first_day: plan.records.first().map(|r| r.as_of),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::bank_accounts::{InsertBalanceRecord, StatementClosingBalance};
+    use crate::services::bank_accounts::record_balance;
+    use crate::services::csv_import::{
+        self, test_support::setup_import_db, CsvImportConfig, CsvImportResult,
+    };
+    use rusqlite::Connection;
+
+    const DAY: i64 = 86_400;
+    const D1: i64 = 1_764_547_200; // 2025-12-01
+    const TODAY: i64 = 1_796_515_200; // 2026-12-06
+
+    const OLDEST_FIRST: &str = "Date,Amount,Balance,Note\n\
+        2025-12-01,-100,900,Albert\n2025-12-01,-50,850,Lidl\n\
+        2025-12-03,2000,2850,Mzda\n2025-12-04,-30,2820,Kava\n";
+    const NEWEST_FIRST: &str = "Date,Amount,Balance,Note\n\
+        2025-12-04,-30,2820,Kava\n2025-12-03,2000,2850,Mzda\n\
+        2025-12-01,-50,850,Lidl\n2025-12-01,-100,900,Albert\n";
+
+    fn config() -> CsvImportConfig {
+        CsvImportConfig {
+            delimiter: ",".into(),
+            date_column: "Date".into(),
+            date_format: "%Y-%m-%d".into(),
+            amount_column: Some("Amount".into()),
+            balance_column: Some("Balance".into()),
+            description_columns: Some(vec!["Note".into()]),
+            ..Default::default()
+        }
+    }
+
+    fn import(conn: &mut Connection, content: &str) -> CsvImportResult {
+        csv_import::import_transactions(conn, "acc-1", "statement.csv", content, &config(), None)
+            .expect("import")
+    }
+
+    fn input(result: &CsvImportResult, history: bool) -> InsertStatementBalances {
+        let closing = result.statement_balance.as_ref().expect("closing balance");
+        InsertStatementBalances {
+            batch_id: closing.batch_id.clone(),
+            closing: Some(StatementClosingBalance {
+                amount: closing.amount.clone(),
+                currency: closing.currency.clone(),
+                as_of: closing.as_of,
+                confirm_unknown_as_of: false,
+            }),
+            history,
+        }
+    }
+
+    /// (day, amount, source) of acc-1's records, oldest first.
+    fn records(conn: &Connection) -> Vec<(i64, String, String)> {
+        let mut stmt = conn
+            .prepare("SELECT as_of, amount, source FROM bank_balance_records WHERE bank_account_id = 'acc-1' ORDER BY as_of")
+            .unwrap();
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .collect::<std::result::Result<_, _>>()
+            .unwrap()
+    }
+
+    fn manual(conn: &Connection, as_of: i64, amount: &str) {
+        let data = InsertBalanceRecord {
+            amount: amount.into(),
+            currency: "CZK".into(),
+            as_of,
+            confirm_unknown_as_of: false,
+            source_batch_id: None,
+        };
+        record_balance(conn, "acc-1", &data).expect("manual record");
+    }
+
+    fn line(line: i64, day: i64, amount: f64, balance: f64) -> StatementLine {
+        StatementLine {
+            line,
+            day,
+            amount: Some(amount),
+            balance: Some(balance),
+        }
+    }
+
+    fn st(day: i64, amount: &str) -> (i64, String, String) {
+        (day, amount.to_string(), "statement".to_string())
+    }
+
+    #[test]
+    fn the_order_comes_from_the_dates_then_from_the_balance_chain() {
+        assert_eq!(
+            newest_first(&[line(1, D1, -1.0, 99.0), line(2, D1 + DAY, -1.0, 98.0)]),
+            Some(false)
+        );
+        assert_eq!(
+            newest_first(&[line(1, D1 + DAY, -1.0, 98.0), line(2, D1, -1.0, 99.0)]),
+            Some(true)
+        );
+        assert_eq!(newest_first(&[line(1, D1, -1.0, 99.0)]), Some(false));
+        // One day: only the running balance tells the order
+        assert_eq!(
+            newest_first(&[line(1, D1, -1.0, 99.0), line(2, D1, -2.0, 97.0)]),
+            Some(false)
+        );
+        assert_eq!(
+            newest_first(&[line(1, D1, -2.0, 97.0), line(2, D1, -1.0, 99.0)]),
+            Some(true)
+        );
+        assert_eq!(
+            newest_first(&[line(1, D1, -1.0, 50.0), line(2, D1, -2.0, 10.0)]),
+            None
+        );
+        assert_eq!(newest_first(&[]), None);
+        let lines = [
+            line(1, D1, -1.0, 9.0),
+            line(2, D1, -1.0, 8.0),
+            line(3, D1 + DAY, -1.0, 7.0),
+        ];
+        assert_eq!(closing_line_of_day(&lines, D1, false), Some(1));
+        assert_eq!(closing_line_of_day(&lines, D1, true), Some(0));
+        assert_eq!(closing_line_of_day(&lines, D1 + 5 * DAY, false), None);
+    }
+
+    #[test]
+    fn history_writes_each_days_last_balance_in_an_oldest_first_file() {
+        let mut conn = setup_import_db();
+        let result = import(&mut conn, OLDEST_FIRST);
+        let outcome =
+            record_statement_balances(&conn, "acc-1", &input(&result, true), TODAY).unwrap();
+        // 2 December has no rows: no record
+        assert_eq!(
+            records(&conn),
+            vec![
+                st(D1, "850"),
+                st(D1 + 2 * DAY, "2850"),
+                st(D1 + 3 * DAY, "2820")
+            ]
+        );
+        assert_eq!(
+            (outcome.written, outcome.kept_manual, outcome.first_day),
+            (3, 0, Some(D1))
+        );
+        assert_eq!(outcome.account.balance, "2820");
+        let batch: Option<String> = conn
+            .query_row(
+                "SELECT DISTINCT source_batch_id FROM bank_balance_records",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            batch.as_deref(),
+            Some(result.statement_balance.unwrap().batch_id.as_str())
+        );
+    }
+
+    #[test]
+    fn history_follows_a_newest_first_file() {
+        let mut conn = setup_import_db();
+        let result = import(&mut conn, NEWEST_FIRST);
+        record_statement_balances(&conn, "acc-1", &input(&result, true), TODAY).unwrap();
+        assert_eq!(
+            records(&conn),
+            vec![
+                st(D1, "850"),
+                st(D1 + 2 * DAY, "2850"),
+                st(D1 + 3 * DAY, "2820")
+            ]
+        );
+    }
+
+    #[test]
+    fn the_closing_alone_writes_one_record() {
+        let mut conn = setup_import_db();
+        let result = import(&mut conn, OLDEST_FIRST);
+        let outcome =
+            record_statement_balances(&conn, "acc-1", &input(&result, false), TODAY).unwrap();
+        assert_eq!(records(&conn), vec![st(D1 + 3 * DAY, "2820")]);
+        assert_eq!(outcome.first_day, Some(D1 + 3 * DAY));
+    }
+
+    #[test]
+    fn a_hand_entered_record_is_never_replaced_and_keeps_the_current_balance() {
+        let mut conn = setup_import_db();
+        manual(&conn, D1 + 2 * DAY, "3000");
+        manual(&conn, TODAY - 5 * DAY, "5000");
+        let result = import(&mut conn, OLDEST_FIRST);
+        let outcome =
+            record_statement_balances(&conn, "acc-1", &input(&result, true), TODAY).unwrap();
+        assert_eq!(
+            records(&conn),
+            vec![
+                st(D1, "850"),
+                (D1 + 2 * DAY, "3000".into(), "manual".into()),
+                st(D1 + 3 * DAY, "2820"),
+                (TODAY - 5 * DAY, "5000".into(), "manual".into()),
+            ]
+        );
+        assert_eq!((outcome.written, outcome.kept_manual), (2, 1));
+        assert_eq!(outcome.account.balance, "5000");
+    }
+
+    #[test]
+    fn an_earlier_statements_record_of_the_same_day_is_replaced() {
+        let mut conn = setup_import_db();
+        conn.execute_batch(
+            "INSERT INTO csv_import_batches (id, bank_account_id, file_name) VALUES ('old', 'acc-1', 'old.xml');
+             INSERT INTO bank_balance_records (id, bank_account_id, amount, currency, as_of, source, source_batch_id)
+               VALUES ('r-old', 'acc-1', '2700', 'CZK', 1764720000, 'statement', 'old');",
+        )
+        .unwrap();
+        let result = import(&mut conn, OLDEST_FIRST);
+        let outcome =
+            record_statement_balances(&conn, "acc-1", &input(&result, true), TODAY).unwrap();
+        assert_eq!(records(&conn)[1], st(D1 + 2 * DAY, "2850"));
+        assert_eq!(outcome.kept_manual, 0);
+    }
+
+    #[test]
+    fn a_day_that_holds_rows_of_another_import_is_left_alone() {
+        let mut conn = setup_import_db();
+        let first = import(&mut conn, OLDEST_FIRST);
+        record_statement_balances(&conn, "acc-1", &input(&first, true), TODAY).unwrap();
+        // 4 December: "Kava" is a duplicate of the first file (skipped, not in this batch), so the
+        // second file's rows do not show that day whole
+        let second = import(
+            &mut conn,
+            "Date,Amount,Balance,Note\n2025-12-04,-30,2820,Kava\n2025-12-04,-20,2800,Pekarna\n2025-12-05,-10,2790,Trafika\n",
+        );
+        let outcome =
+            record_statement_balances(&conn, "acc-1", &input(&second, true), TODAY).unwrap();
+        let all = records(&conn);
+        assert_eq!(
+            all[2],
+            st(D1 + 3 * DAY, "2820"),
+            "the first import's 4 December stays"
+        );
+        assert_eq!(all[3], st(D1 + 4 * DAY, "2790"));
+        assert_eq!(outcome.written, 1);
+    }
+
+    #[test]
+    fn a_day_whose_closing_line_has_no_balance_or_another_currency_is_skipped() {
+        let mut conn = setup_import_db();
+        let result = import(
+            &mut conn,
+            "Date,Amount,Balance,Note\n2025-12-01,-100,900,A\n2025-12-01,-50,,B\n2025-12-02,-10,840,C\n2025-12-03,-10,830,D\n",
+        );
+        conn.execute(
+            "UPDATE bank_transactions SET currency = 'EUR' WHERE description = 'D'",
+            [],
+        )
+        .unwrap();
+        let data = InsertStatementBalances {
+            closing: None,
+            ..input(&result, true)
+        };
+        let plan = plan_statement_balances(&conn, "acc-1", &data, TODAY).unwrap();
+        assert_eq!(
+            plan.records,
+            vec![PlannedRecord {
+                as_of: D1 + DAY,
+                amount: "840".into()
+            }]
+        );
+    }
+
+    #[test]
+    fn no_day_after_today_is_planned() {
+        let mut conn = setup_import_db();
+        let result = import(&mut conn, OLDEST_FIRST);
+        let data = InsertStatementBalances {
+            closing: None,
+            ..input(&result, true)
+        };
+        let plan = plan_statement_balances(&conn, "acc-1", &data, D1 + 2 * DAY).unwrap();
+        assert_eq!(
+            plan.records.iter().map(|r| r.as_of).collect::<Vec<_>>(),
+            vec![D1, D1 + 2 * DAY]
+        );
+    }
+
+    #[test]
+    fn a_foreign_batch_or_a_history_without_closing_writes_nothing() {
+        let mut conn = setup_import_db();
+        let result = import(&mut conn, OLDEST_FIRST);
+        let history_only = InsertStatementBalances {
+            closing: None,
+            ..input(&result, true)
+        };
+        assert!(matches!(
+            record_statement_balances(&conn, "acc-1", &history_only, TODAY),
+            Err(AppError::Validation(k)) if k == "validation.statementHistoryNeedsClosing"
+        ));
+        // The batch belongs to acc-1, not to the euro account
+        assert!(matches!(
+            record_statement_balances(&conn, "acc-eur", &input(&result, true), TODAY),
+            Err(AppError::Validation(k)) if k == "validation.balanceBatchMismatch"
+        ));
+        assert!(records(&conn).is_empty());
+    }
+}

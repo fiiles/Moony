@@ -15,6 +15,7 @@ import { MonthField } from '@/mobile/components/cashflow/MonthField';
 import { EntityRow, EntityRows } from '@/mobile/components/EntityRow';
 import { Sheet } from '@/mobile/components/Sheet';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
+import { amountInputText } from '@/mobile/lib/amount-input';
 import { exactMoneyOptions, WHOLE } from '@/mobile/lib/money-rule';
 import {
   limitDefaults,
@@ -28,11 +29,12 @@ import {
   currentMonthStart,
   intervalLastMonth,
   isUnchangedGoalEdit,
+  monthStartFromInput,
   overwrittenPeriods,
   scheduledVersions,
   versionInEffect,
 } from '@/utils/budget-goal-versions';
-import type { LimitAverage } from '@/utils/limit-prefill';
+import { periodStartsFolded, prefillLimitAmount, type LimitAverage } from '@/utils/limit-prefill';
 import { preserveMoneyText } from '@/utils/money-flows';
 
 export type { LimitMode };
@@ -50,6 +52,15 @@ interface BudgetLimitSheetProps {
   averages: ReadonlyMap<string, LimitAverage>;
   /** The currency the averages are in. */
   averageCurrency: string;
+}
+
+/** Whether a form's period opens folded: it starts this month and has no end. */
+function foldedPeriod(defaults: LimitFormInput, nowMonth: number): boolean {
+  return periodStartsFolded({
+    from: monthStartFromInput(defaults.from),
+    until: defaults.until === '' ? null : monthStartFromInput(defaults.until),
+    nowMonth,
+  });
 }
 
 /** The category the sheet starts on: the edited one, the preselected one, or none (the pick step). */
@@ -108,6 +119,13 @@ function LimitSheet({
   const [confirming, setConfirming] = useState(false);
   // An empty amount is only called missing once the field has been left
   const [amountTouched, setAmountTouched] = useState(false);
+  // Until the person types, a new limit follows the chosen category's suggested amount
+  const [amountTyped, setAmountTyped] = useState(false);
+  // The period starts folded under "Upřesnit období" when it says nothing the person must read
+  const [periodShown, setPeriodShown] = useState(() => {
+    const defaults = limitDefaults(goal, mode.effectiveMonth, nowMonth, locale);
+    return !foldedPeriod(defaults, nowMonth);
+  });
 
   // Every opening starts over
   const [openedFor, setOpenedFor] = useState(open);
@@ -115,9 +133,12 @@ function LimitSheet({
     setOpenedFor(open);
     if (open) {
       setCategoryId(initialCategoryId(mode));
-      setInput(limitDefaults(goal, mode.effectiveMonth, nowMonth, locale));
+      const defaults = limitDefaults(goal, mode.effectiveMonth, nowMonth, locale);
+      setInput(defaults);
+      setPeriodShown(!foldedPeriod(defaults, nowMonth));
       setConfirming(false);
       setAmountTouched(false);
+      setAmountTyped(false);
     }
   }
 
@@ -137,6 +158,18 @@ function LimitSheet({
     history.find((g) => g.categoryId === categoryId && g.timeframe === timeframe)?.versions ??
     goal?.versions ??
     [];
+
+  const observed = categoryId === null ? undefined : averages.get(categoryId);
+  const prefill =
+    !editing && categoryId !== null
+      ? prefillLimitAmount(observed, averageCurrency, editorCurrency)
+      : null;
+  const prefillText = prefill === null ? '' : amountInputText(prefill, locale);
+  // A new limit follows the chosen category's suggestion until the person types (the render-time
+  // reset pattern of `openedFor`)
+  if (open && !editing && !amountTyped && input.amountText !== prefillText) {
+    setInput((current) => ({ ...current, amountText: prefillText }));
+  }
 
   const form = limitFormState(input);
   // The save replaces everything in its range; without an end nothing later stays
@@ -222,15 +255,19 @@ function LimitSheet({
   const name = category ? categoryName(category) : (categoryId ?? '');
 
   // What the person usually spends, in one plain sentence (audit D21)
-  const observed = categoryId === null ? undefined : averages.get(categoryId);
   const averageHint =
     averages.size === 0
       ? undefined
-      : observed && observed.average > 0
-        ? t('cashflow.limitSheet.usual', {
+      : prefill !== null && observed
+        ? tb('dialog.prefilled', {
             amount: money(observed.average, averageCurrency, WHOLE),
+            count: observed.months,
           })
-        : tb('dialog.noAverage');
+        : observed && observed.average > 0
+          ? t('cashflow.limitSheet.usual', {
+              amount: money(observed.average, averageCurrency, WHOLE),
+            })
+          : tb('dialog.noAverage');
 
   const amountError =
     form.errors.amount === undefined || (form.errors.amount === 'required' && !amountTouched)
@@ -328,37 +365,52 @@ function LimitSheet({
               placeholder="0"
               error={amountError}
               hint={averageHint}
-              onChange={(event) => edit({ amountText: event.target.value })}
+              onChange={(event) => {
+                setAmountTyped(true);
+                edit({ amountText: event.target.value });
+              }}
               onBlur={() => setAmountTouched(true)}
             />
-            <div className="mb-2 grid grid-cols-2 gap-3">
-              <MonthField
-                label={tb('readiness.effectiveMonth')}
-                value={input.from}
-                emptyText={t('fields.pickMonth')}
-                onChange={(from) => edit({ from })}
-                error={fromError}
-              />
-              <MonthField
-                label={tb('readiness.effectiveUntil')}
-                value={input.until}
-                emptyText={tb('readiness.openEnded')}
-                onChange={(until) => edit({ until })}
-                error={untilError}
-                action={
-                  input.until !== ''
-                    ? { label: tb('readiness.openEnded'), onClick: () => edit({ until: '' }) }
-                    : undefined
-                }
-              />
-            </div>
-            <p className="mx-0.5 mb-3 text-m-caption text-ink-3">
-              {t(
-                form.until === null
-                  ? 'cashflow.limitSheet.openHelp'
-                  : 'cashflow.limitSheet.closedHelp'
-              )}
-            </p>
+            {periodShown || form.errors.from || form.errors.until ? (
+              <>
+                <div className="mb-2 grid grid-cols-2 gap-3">
+                  <MonthField
+                    label={tb('readiness.effectiveMonth')}
+                    value={input.from}
+                    emptyText={t('fields.pickMonth')}
+                    onChange={(from) => edit({ from })}
+                    error={fromError}
+                  />
+                  <MonthField
+                    label={tb('readiness.effectiveUntil')}
+                    value={input.until}
+                    emptyText={tb('readiness.openEnded')}
+                    onChange={(until) => edit({ until })}
+                    error={untilError}
+                    action={
+                      input.until !== ''
+                        ? { label: tb('readiness.openEnded'), onClick: () => edit({ until: '' }) }
+                        : undefined
+                    }
+                  />
+                </div>
+                <p className="mx-0.5 mb-3 text-m-caption text-ink-3">
+                  {t(
+                    form.until === null
+                      ? 'cashflow.limitSheet.openHelp'
+                      : 'cashflow.limitSheet.closedHelp'
+                  )}
+                </p>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPeriodShown(true)}
+                className="mb-3 inline-flex min-h-11 items-center px-0.5 text-m-sub font-semibold text-ink-2 active:text-ink"
+              >
+                {tb('dialog.refinePeriod')}
+              </button>
+            )}
             {scheduled.length > 0 && (
               <div className="mb-3 rounded-r2 border border-line bg-well px-3 py-2.5 text-m-sub text-ink-3">
                 <p className="m-0 mb-1 font-semibold text-ink-2">

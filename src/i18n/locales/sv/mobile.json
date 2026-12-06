@@ -436,6 +436,7 @@
     "importing": "Skriver betalningarna…",
     "pick": {
       "lead": "Välj filen du laddade ner från din bank.",
+      "share": "Eller öppna kontoutdraget i din bankapp och dela det med Moony.",
       "choose": "Välj fil",
       "chooseOther": "Välj en annan fil"
     },

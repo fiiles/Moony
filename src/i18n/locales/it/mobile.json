@@ -465,6 +465,7 @@
     "importing": "Scrittura dei pagamenti…",
     "pick": {
       "lead": "Scegli il file che hai scaricato dalla tua banca.",
+      "share": "Oppure apri l'estratto conto nella tua app bancaria e condividilo con Moony.",
       "choose": "Scegli file",
       "chooseOther": "Scegli un altro file"
     },

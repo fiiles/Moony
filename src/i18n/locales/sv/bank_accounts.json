@@ -391,6 +391,19 @@
       "column": "”{{column}}”",
       "rows": "De första raderna",
       "looksRight": "Ser bra ut"
+    },
+    "where": {
+      "summary": "Var hittar jag filen?",
+      "whereLabel": "Var",
+      "whereText": "Öppna betalningshistoriken för ditt konto i internetbanken",
+      "lookLabel": "Vad du ska leta efter",
+      "lookText": "En knapp som heter ”Exportera”, ”Ladda ner” eller ”Kontoutdrag”",
+      "formatLabel": "Format",
+      "formatText": "CSV, annars CAMT.053, MT940, OFX eller QIF",
+      "periodLabel": "Period",
+      "periodText": "Så lång som möjligt, ett helt år går bra",
+      "tipLabel": "Tips",
+      "tipText": "Bankappar i mobilen saknar ofta export; prova bankens webbplats"
     }
   },
   "statementImport": {

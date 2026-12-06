@@ -465,6 +465,7 @@
     "importing": "Guardando los pagos…",
     "pick": {
       "lead": "Elige el archivo que descargaste de tu banco.",
+      "share": "O abre el extracto en tu app bancaria y compártelo con Moony.",
       "choose": "Elegir archivo",
       "chooseOther": "Elegir otro archivo"
     },

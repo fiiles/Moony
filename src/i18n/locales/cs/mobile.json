@@ -465,6 +465,7 @@
     "importing": "Zapisuji platby…",
     "pick": {
       "lead": "Vyberte soubor, který jste si stáhli z banky.",
+      "share": "Nebo otevřete výpis v bankovní aplikaci a nasdílejte ho do Moony.",
       "choose": "Vybrat soubor",
       "chooseOther": "Vybrat jiný soubor"
     },

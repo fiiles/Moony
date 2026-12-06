@@ -436,6 +436,7 @@
     "importing": "Zahlungen werden geschrieben…",
     "pick": {
       "lead": "Wählen Sie die Datei, die Sie bei Ihrer Bank heruntergeladen haben.",
+      "share": "Oder öffnen Sie den Kontoauszug in Ihrer Banking-App und teilen Sie ihn mit Moony.",
       "choose": "Datei wählen",
       "chooseOther": "Andere Datei wählen"
     },

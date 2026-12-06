@@ -380,6 +380,19 @@
       "column": "“{{column}}”",
       "rows": "前几行",
       "looksRight": "看起来没问题"
+    },
+    "where": {
+      "summary": "在哪里获取文件？",
+      "whereLabel": "位置",
+      "whereText": "在网上银行中，打开账户的交易记录",
+      "lookLabel": "查找什么",
+      "lookText": "名为“导出”“下载”或“对账单”的按钮",
+      "formatLabel": "格式",
+      "formatText": "CSV，否则为 CAMT.053、MT940、OFX 或 QIF",
+      "periodLabel": "时间段",
+      "periodText": "尽可能长，整年也可以",
+      "tipLabel": "提示",
+      "tipText": "手机银行应用通常没有导出功能；请试试银行的网站"
     }
   },
   "statementImport": {

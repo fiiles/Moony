@@ -407,6 +407,7 @@
     "importing": "正在写入付款…",
     "pick": {
       "lead": "请选择您从银行下载的文件。",
+      "share": "或者在银行应用中打开对账单，并分享给 Moony。",
       "choose": "选择文件",
       "chooseOther": "选择其他文件"
     },

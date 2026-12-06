@@ -402,6 +402,19 @@
       "column": "«{{column}}»",
       "rows": "Le prime righe",
       "looksRight": "Sembra giusto"
+    },
+    "where": {
+      "summary": "Dove trovo il file?",
+      "whereLabel": "Dove",
+      "whereText": "Nell'home banking, apri la cronologia dei pagamenti del tuo conto",
+      "lookLabel": "Cosa cercare",
+      "lookText": "Un pulsante chiamato «Esporta», «Scarica» o «Estratto conto»",
+      "formatLabel": "Formato",
+      "formatText": "CSV, altrimenti CAMT.053, MT940, OFX o QIF",
+      "periodLabel": "Periodo",
+      "periodText": "Il più lungo possibile, un anno intero va bene",
+      "tipLabel": "Consiglio",
+      "tipText": "Le app bancarie sul telefono spesso non hanno l'esportazione; prova il sito della banca"
     }
   },
   "statementImport": {

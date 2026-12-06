@@ -402,6 +402,19 @@
       "column": "«{{column}}»",
       "rows": "Las primeras filas",
       "looksRight": "Todo bien"
+    },
+    "where": {
+      "summary": "¿Dónde consigo el archivo?",
+      "whereLabel": "Dónde",
+      "whereText": "En la banca online, abre el historial de pagos de tu cuenta",
+      "lookLabel": "Qué buscar",
+      "lookText": "Un botón llamado «Exportar», «Descargar» o «Extracto»",
+      "formatLabel": "Formato",
+      "formatText": "CSV; si no, CAMT.053, MT940, OFX o QIF",
+      "periodLabel": "Periodo",
+      "periodText": "Lo más largo posible, un año entero está bien",
+      "tipLabel": "Consejo",
+      "tipText": "Las apps bancarias del móvil suelen no tener exportación; prueba la web del banco"
     }
   },
   "statementImport": {

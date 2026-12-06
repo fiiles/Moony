@@ -380,6 +380,19 @@
       "column": "「{{column}}」",
       "rows": "最初の数行",
       "looksRight": "問題なし"
+    },
+    "where": {
+      "summary": "ファイルはどこで入手できますか？",
+      "whereLabel": "場所",
+      "whereText": "インターネットバンキングで、口座の入出金履歴を開きます",
+      "lookLabel": "探すもの",
+      "lookText": "「エクスポート」「ダウンロード」「明細書」というボタン",
+      "formatLabel": "形式",
+      "formatText": "CSV、なければ CAMT.053、MT940、OFX、QIF",
+      "periodLabel": "期間",
+      "periodText": "できるだけ長く、1年分でも構いません",
+      "tipLabel": "ヒント",
+      "tipText": "スマホの銀行アプリにはエクスポートがないことが多いので、銀行のウェブサイトをお試しください"
     }
   },
   "statementImport": {

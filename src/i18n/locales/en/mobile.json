@@ -436,6 +436,7 @@
     "importing": "Writing the payments…",
     "pick": {
       "lead": "Choose the file you downloaded from your bank.",
+      "share": "Or open the statement in your banking app and share it to Moony.",
       "choose": "Choose file",
       "chooseOther": "Choose another file"
     },

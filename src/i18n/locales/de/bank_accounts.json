@@ -391,6 +391,19 @@
       "column": "„{{column}}“",
       "rows": "Die ersten Zeilen",
       "looksRight": "Sieht gut aus"
+    },
+    "where": {
+      "summary": "Wo bekomme ich die Datei?",
+      "whereLabel": "Wo",
+      "whereText": "Öffnen Sie im Online-Banking den Zahlungsverlauf Ihres Kontos",
+      "lookLabel": "Wonach suchen",
+      "lookText": "Eine Schaltfläche „Export“, „Herunterladen“ oder „Kontoauszug“",
+      "formatLabel": "Format",
+      "formatText": "CSV, sonst CAMT.053, MT940, OFX oder QIF",
+      "periodLabel": "Zeitraum",
+      "periodText": "So lang wie möglich, ein ganzes Jahr ist gut",
+      "tipLabel": "Tipp",
+      "tipText": "Banking-Apps auf dem Handy haben oft keinen Export; probieren Sie die Website Ihrer Bank"
     }
   },
   "statementImport": {

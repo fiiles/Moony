@@ -391,6 +391,19 @@
       "column": "“{{column}}”",
       "rows": "The first few rows",
       "looksRight": "Looks good"
+    },
+    "where": {
+      "summary": "Where do I get the file?",
+      "whereLabel": "Where",
+      "whereText": "In your online banking, open the payment history of your account",
+      "lookLabel": "What to look for",
+      "lookText": "A button called “Export”, “Download” or “Statement”",
+      "formatLabel": "Format",
+      "formatText": "CSV, otherwise CAMT.053, MT940, OFX or QIF",
+      "periodLabel": "Period",
+      "periodText": "As long as you can, a whole year is fine",
+      "tipLabel": "Tip",
+      "tipText": "Banking apps on phones often have no export; try your bank's website"
     }
   },
   "statementImport": {

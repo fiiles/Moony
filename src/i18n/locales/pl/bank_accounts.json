@@ -413,6 +413,19 @@
       "column": "„{{column}}”",
       "rows": "Pierwsze wiersze",
       "looksRight": "Wygląda dobrze"
+    },
+    "where": {
+      "summary": "Skąd wziąć plik?",
+      "whereLabel": "Gdzie",
+      "whereText": "W bankowości internetowej otwórz historię płatności swojego konta",
+      "lookLabel": "Czego szukać",
+      "lookText": "Przycisk „Eksport”, „Pobierz” lub „Wyciąg”",
+      "formatLabel": "Format",
+      "formatText": "CSV, ewentualnie CAMT.053, MT940, OFX lub QIF",
+      "periodLabel": "Okres",
+      "periodText": "Jak najdłuższy, może być cały rok",
+      "tipLabel": "Wskazówka",
+      "tipText": "Aplikacje bankowe na telefonie często nie mają eksportu; spróbuj strony internetowej banku"
     }
   },
   "statementImport": {

@@ -494,6 +494,7 @@
     "importing": "Zapisuję płatności…",
     "pick": {
       "lead": "Wybierz plik pobrany z twojego banku.",
+      "share": "Albo otwórz wyciąg w aplikacji bankowej i udostępnij go Moony.",
       "choose": "Wybierz plik",
       "chooseOther": "Wybierz inny plik"
     },

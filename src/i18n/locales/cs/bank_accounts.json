@@ -406,6 +406,19 @@
       "column": "„{{column}}“",
       "rows": "Prvních pár řádků",
       "looksRight": "Vypadá to dobře"
+    },
+    "where": {
+      "summary": "Kde ten soubor vezmu?",
+      "whereLabel": "Kde",
+      "whereText": "V internetovém bankovnictví otevřete historii plateb svého účtu",
+      "lookLabel": "Co hledat",
+      "lookText": "Tlačítko „Export“, „Stáhnout“ nebo „Výpis“",
+      "formatLabel": "Formát",
+      "formatText": "CSV, případně CAMT.053, MT940, OFX nebo QIF",
+      "periodLabel": "Období",
+      "periodText": "Co nejdelší, klidně celý rok",
+      "tipLabel": "Tip",
+      "tipText": "Mobilní aplikace bank export často nemají; zkuste web banky"
     }
   },
   "statementImport": {

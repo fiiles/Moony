@@ -391,6 +391,19 @@
       "column": "«{{column}}»",
       "rows": "De første radene",
       "looksRight": "Ser bra ut"
+    },
+    "where": {
+      "summary": "Hvor finner jeg filen?",
+      "whereLabel": "Hvor",
+      "whereText": "Åpne betalingshistorikken for kontoen din i nettbanken",
+      "lookLabel": "Hva du skal lete etter",
+      "lookText": "En knapp som heter «Eksporter», «Last ned» eller «Kontoutskrift»",
+      "formatLabel": "Format",
+      "formatText": "CSV, ellers CAMT.053, MT940, OFX eller QIF",
+      "periodLabel": "Periode",
+      "periodText": "Så lang som mulig, et helt år er fint",
+      "tipLabel": "Tips",
+      "tipText": "Bankapper på mobil har ofte ikke eksport; prøv bankens nettside"
     }
   },
   "statementImport": {

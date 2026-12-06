@@ -170,6 +170,8 @@ export default function Overview() {
       }
     >
       {isDemo && <DemoCard />}
+      {/* Začínáme is the first block (spec 2026-12-06 B1); it hides itself when done or hidden */}
+      {!isDemo && <GettingStartedCard />}
       {overview.isCheckingPortfolio ? (
         <OverviewSkeleton />
       ) : overview.metricsError ? (
@@ -253,7 +255,6 @@ export default function Overview() {
         </>
       )}
       {(showContent || overview.isCheckingPortfolio) && <RecentMovesSection />}
-      {showContent && !isDemo && <GettingStartedCard />}
     </Screen>
   );
 }
@@ -412,7 +413,7 @@ function MoveRows({ moves }: { moves: RecentMove[] }) {
 
 /**
  * A brand-new profile: the desktop's empty state with its first action, which opens the account
- * form on Finance at once (`?add=account`), and the Začínáme checklist under it (spec §8.3).
+ * form on Finance at once (`?add=account`); the Začínáme checklist is above it, first on Přehled.
  */
 function EmptyOverview() {
   const { t } = useTranslation('dashboard');
@@ -421,7 +422,6 @@ function EmptyOverview() {
   const syncFeature = useDeviceSyncFeature();
   const { data: syncStatus } = useDeviceSyncStatus();
   const syncOn = syncIsOn(syncFeature, syncStatus);
-  const { isDemo } = useAuth();
   return (
     <>
       <ScaledEmptyState
@@ -440,7 +440,6 @@ function EmptyOverview() {
           </Button>
         }
       />
-      {!isDemo && <GettingStartedCard />}
     </>
   );
 }

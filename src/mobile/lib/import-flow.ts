@@ -33,8 +33,11 @@ export type ImportStage =
   | 'done'
   | 'unreadable';
 
-/** Where an import was asked for: an account's button, the Údržba card, Nastavení, a shared file. */
-export type ImportSource = 'account' | 'upkeep' | 'settings' | 'shared';
+/**
+ * Where an import was asked for: an account's button, the Údržba card, Nastavení, a shared file;
+ * `checklist`: Začínáme on Přehled.
+ */
+export type ImportSource = 'account' | 'upkeep' | 'settings' | 'shared' | 'checklist';
 
 export interface ImportRequest {
   /** The account the file goes to, when the entry point knows it. */

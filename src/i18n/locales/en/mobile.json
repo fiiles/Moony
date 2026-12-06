@@ -844,7 +844,6 @@
     "syncLeadNoFiles": "Moony saves a backup before sync replaces data on this phone. You can restore or delete them here.",
     "syncNoCopy": "Saving a copy outside Moony is not available on this phone yet. A backup can be restored from this list. It is lost if Moony's data is removed from the phone.",
     "leadSync": "Sync keeps your devices in step. A backup is one encrypted file for a one-off move or a copy to keep: the database, the keys and the documents and photos on this phone. Only your password opens it.",
-    "leadOffer": "Sync looks after your data best: an end-to-end encrypted copy stays on your sync server and your other devices.",
     "instead": "Don't want sync? Save a backup: one encrypted file with the database, the keys and the attachments. Only your password opens it.",
     "restoreLeadSync": "Restore a backup from this phone, or move a profile once from Moony on the computer: choose the backup file and, after the restore, unlock with the password that was in use when it was created. Sync keeps your devices in step.",
     "osBackupNoteSync": "The profile is not saved in the phone's own backup (iCloud or a computer). Outside this phone, your data is on the sync server and your other devices once it has synced, and in any Moony backup you save yourself.",
@@ -887,9 +886,6 @@
     },
     "backupTitle": "Back up your data",
     "protectTitle": "Protect your data",
-    "protectLead": "Your data stays only on this phone and is not in the phone's own backup (iCloud or a computer). Sync keeps an end-to-end encrypted copy on your sync server and your other devices.",
-    "protectLeadAndroid": "Your data stays only on this phone and is not in the phone's own backup (Google or a computer). Sync keeps an end-to-end encrypted copy on your sync server and your other devices.",
-    "backupInstead": "No sync server, or don't want sync? Once you have added some data, save an encrypted backup in Settings → Backup and transfer. The Overview will remind you.",
     "backupLead": "Your data stays only on this phone and is not in the phone's own backup (iCloud or a computer). Once you have added some, save an encrypted backup to iCloud Drive or a folder you choose, in Settings → Backup and transfer. Moony never sees it, and the Overview will remind you.",
     "backupLeadAndroid": "Your data stays only on this phone and is not in the phone's own backup (Google or a computer). Once you have added some, save an encrypted backup to Google Drive or a folder you choose, in Settings → Backup and transfer. Moony never sees it, and the Overview will remind you.",
     "currencyPick": "Main currency",
@@ -992,8 +988,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "One encrypted file with everything, in Settings → Backup and transfer.",
-    "protectDataHint": "Turn on sync in Settings → Sync, so a copy is on your other devices too."
+    "makeBackupHint": "One encrypted file with everything, in Settings → Backup and transfer."
   },
   "sheet": {
     "discard": {
@@ -1087,5 +1082,13 @@
     "notRented": "not rented",
     "returns": "returns {{amount}}",
     "average": "⌀ {{price}}"
+  },
+  "protect": {
+    "alone": {
+      "title": "Your data is only on this phone for now",
+      "text": "It is not in the iPhone's own backup (iCloud or a computer). If you lose the phone, you lose the data.",
+      "textAndroid": "It is not in the phone's own backup (Google or a computer). If you lose the phone, you lose the data."
+    },
+    "sync": "Sync keeps an encrypted copy on your other devices. For now it needs your own sync server; Moony Cloud is on its way."
   }
 }

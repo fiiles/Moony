@@ -7,7 +7,6 @@ import {
   gettingStartedItems,
   importStatementHref,
   importTarget,
-  offerBackupLink,
   readChecklistQuery,
   tracksMoney,
 } from './getting-started';
@@ -51,7 +50,10 @@ describe('gettingStartedItems', () => {
 
   it('keeps the investment step for crypto only and links to it', () => {
     const items = gettingStartedItems(nothingDone, prefs({ investments: false, bonds: false }));
-    expect(items.find((i) => i.key === 'addInvestment')?.href).toBe('/crypto');
+    expect(items.some((i) => i.key === 'addInvestment')).toBe(true);
+    expect(addInvestmentHref(prefs({ investments: false, bonds: false }))).toBe(
+      '/crypto?add=investment'
+    );
   });
 
   it('treats a missing crypto flag as shown and missing preferences as everything on', () => {
@@ -81,7 +83,6 @@ describe('gettingStartedItems', () => {
       expect(item).toEqual({
         key: 'makeBackup',
         done: false,
-        href: '/settings/data',
         optional: false,
       });
     }
@@ -98,31 +99,10 @@ describe('gettingStartedItems', () => {
     expect(last(null, false)).toEqual({
       key: 'protectData',
       done: false,
-      href: '/settings/sync',
       optional: false,
     });
     expect(last(null, true).done).toBe(true);
     expect(last(1, false).done).toBe(true);
-  });
-});
-
-describe('offerBackupLink', () => {
-  const items = (sync: { featureOn: boolean; syncOn: boolean }) =>
-    gettingStartedItems(nothingDone, prefs(), sync);
-  const offered = (sync: { featureOn: boolean; syncOn: boolean }) =>
-    items(sync)
-      .filter((i) => offerBackupLink(i, sync))
-      .map((i) => i.key);
-
-  it('offers the backup as the alternative on "Protect your data" while the flag is on and sync is off', () => {
-    expect(offered({ featureOn: true, syncOn: false })).toEqual(['protectData']);
-  });
-  it('offers nothing with the flag off, with sync on, or once the item is done', () => {
-    expect(offered({ featureOn: false, syncOn: false })).toEqual([]);
-    expect(offered({ featureOn: true, syncOn: true })).toEqual([]);
-    const sync = { featureOn: true, syncOn: false };
-    const done = gettingStartedItems({ ...nothingDone, lastBackupAt: 1 }, prefs(), sync);
-    expect(done.some((i) => offerBackupLink(i, sync))).toBe(false);
   });
 });
 

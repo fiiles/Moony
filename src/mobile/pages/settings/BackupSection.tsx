@@ -89,7 +89,7 @@ export default function BackupSection() {
         mode === 'synced'
           ? 'backup.leadSync'
           : mode === 'offerSync'
-            ? 'backup.leadOffer'
+            ? 'protect.sync'
             : 'backup.lead'
       )}
     >

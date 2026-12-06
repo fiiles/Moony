@@ -95,7 +95,6 @@
     "makeBackup": "Spara en säkerhetskopia",
     "makeBackupHint": "Dina data finns än så länge bara på den här datorn. En säkerhetskopia är en krypterad fil som du sparar var du vill.",
     "protectData": "Skydda dina data",
-    "backupInstead": "Eller gör en säkerhetskopia",
     "dismiss": "Avfärda",
     "done": "Klart",
     "optional": "Valfritt",

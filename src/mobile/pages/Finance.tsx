@@ -75,6 +75,7 @@ import {
 import { queuePath } from '@/mobile/lib/categorize-queue';
 import { shortDayOptions } from '@/mobile/lib/format-day';
 import { opensAddAccount } from '@/mobile/lib/getting-started';
+import { readChecklistQuery } from '@/utils/getting-started';
 import { effectiveType, policyTypes } from '@/mobile/lib/upcoming-premiums';
 import { NavIconButton } from '@/mobile/shell/NavBar';
 import { accountPath, loanPath, policyPath, routes } from '@/mobile/shell/routes';
@@ -160,6 +161,9 @@ export default function Finance() {
   const [addKind, setAddKind] = useState<AddKind | null>(() =>
     opensAddAccount(search) ? 'account' : null
   );
+  // `&then=import` (Začínáme with no account yet): the import opens over the new account
+  const [thenImport, setThenImport] = useState(() => readChecklistQuery(search).thenImport);
+  const { openImport } = useImportSheet();
   useEffect(() => {
     if (new URLSearchParams(search).has('add')) {
       setLocation(routes.finance, { replace: true, state: window.history.state });
@@ -246,7 +250,10 @@ export default function Finance() {
     accounts.length === 0 &&
     (!showLoans || loans.rows.length === 0) &&
     (!showInsurance || insurance.rows.length === 0);
-  const close = () => setAddKind(null);
+  const close = () => {
+    setAddKind(null);
+    setThenImport(false);
+  };
 
   return (
     <Screen
@@ -449,7 +456,15 @@ export default function Finance() {
         open={addKind === 'account'}
         onOpenChange={(open) => !open && close()}
         onSubmit={(data, zones) =>
-          createAccount.mutate({ data: data as InsertBankAccount, zones }, { onSuccess: close })
+          createAccount.mutate(
+            { data: data as InsertBankAccount, zones },
+            {
+              onSuccess: (account) => {
+                close();
+                if (thenImport) openImport({ accountId: account.id, source: 'checklist' });
+              },
+            }
+          )
         }
         isLoading={createAccount.isPending}
       />

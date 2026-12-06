@@ -95,7 +95,6 @@
     "makeBackup": "保存备份",
     "makeBackupHint": "您的数据目前只在这台电脑上。备份是一个加密文件，可保存在任何您喜欢的位置。",
     "protectData": "保护您的数据",
-    "backupInstead": "或创建备份",
     "dismiss": "关闭",
     "done": "已完成",
     "optional": "可选",

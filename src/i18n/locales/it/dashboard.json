@@ -95,7 +95,6 @@
     "makeBackup": "Salva un backup",
     "makeBackupHint": "Per ora i tuoi dati sono solo su questo computer. Un backup è un file cifrato che conservi dove preferisci.",
     "protectData": "Proteggi i tuoi dati",
-    "backupInstead": "Oppure fai un backup",
     "dismiss": "Chiudi",
     "done": "Fatto",
     "optional": "Facoltativo",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readChecklistQuery } from '@/utils/getting-started';
+import { investmentPage, readChecklistQuery } from '@/utils/getting-started';
 import {
   addAccountPath,
   addAccountThenImportPath,
@@ -15,21 +15,20 @@ const progress = {
 };
 
 describe('phoneGettingStartedItems', () => {
-  it('keeps the desktop items and sends each to its phone page', () => {
-    expect(phoneGettingStartedItems(progress, undefined).map((i) => [i.key, i.href])).toEqual([
-      ['importStatement', '/finance'],
-      ['addInvestment', '/wealth/stocks'],
-      ['setBudget', '/cashflow/budgets'],
-      ['makeBackup', '/settings/backup'],
+  it('keeps the desktop items', () => {
+    expect(phoneGettingStartedItems(progress, undefined).map((i) => i.key)).toEqual([
+      'importStatement',
+      'addInvestment',
+      'setBudget',
+      'makeBackup',
     ]);
   });
 
-  it('sends the investment to Krypto when stocks are not tracked', () => {
-    const items = phoneGettingStartedItems(progress, {
-      investments: false,
-      crypto: true,
-    } as never);
-    expect(items.find((i) => i.key === 'addInvestment')?.href).toBe('/wealth/crypto');
+  it('keeps the investment step for Krypto when stocks are not tracked', () => {
+    const prefs = { investments: false, crypto: true } as never;
+    const items = phoneGettingStartedItems(progress, prefs);
+    expect(items.some((i) => i.key === 'addInvestment')).toBe(true);
+    expect(investmentPage(prefs)).toBe('/crypto');
   });
 
   it('leaves the investment out when neither is tracked, and keeps the done flags', () => {
@@ -61,14 +60,14 @@ describe('opensAddAccount', () => {
 });
 
 describe('phoneGettingStartedItems with sync', () => {
-  it('leads "Protect your data" to Synchronizace, and keeps it where backups cannot be made', () => {
+  it('has "Protect your data" instead of the backup, and keeps it where backups cannot be made', () => {
     const sync = { featureOn: true, syncOn: false };
     const items = phoneGettingStartedItems(progress, undefined, true, sync);
-    expect(items.find((i) => i.key === 'protectData')?.href).toBe('/settings/sync');
+    expect(items.some((i) => i.key === 'protectData')).toBe(true);
     expect(items.some((i) => i.key === 'makeBackup')).toBe(false);
     // Sync works without backups (Android for now): the item stays, done by sync alone
     const noBackup = phoneGettingStartedItems(progress, undefined, false, sync);
-    expect(noBackup.find((i) => i.key === 'protectData')?.href).toBe('/settings/sync');
+    expect(noBackup.some((i) => i.key === 'protectData')).toBe(true);
     expect(noBackup.some((i) => i.key === 'makeBackup')).toBe(false);
   });
 

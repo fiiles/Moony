@@ -10,8 +10,8 @@ export type GettingStartedKey =
 
 /**
  * With the sync flag on, the last core item is "Ochránit data", done by a backup or by sync on
- * (spec 2026-11-14 §7.3). It leads to Settings → Sync: sync is the first way to look after the
- * data, a backup the alternative (owner, 2026-11-17). Without the flag it is "Udělat zálohu".
+ * (spec 2026-11-14 §7.3). Sync is the first way to look after the data, a backup the
+ * alternative (owner, 2026-11-17); the cards offer both side by side. Without the flag it is "Udělat zálohu".
  */
 export interface GettingStartedSync {
   featureOn: boolean;
@@ -21,7 +21,6 @@ export interface GettingStartedSync {
 export interface GettingStartedItem {
   key: GettingStartedKey;
   done: boolean;
-  href: string;
   optional: boolean;
 }
 
@@ -116,7 +115,6 @@ export function gettingStartedItems(
     items.push({
       key: 'importStatement',
       done: progress.hasTransactions,
-      href: '/bank-accounts',
       optional: false,
     });
   }
@@ -126,7 +124,6 @@ export function gettingStartedItems(
     items.push({
       key: 'addInvestment',
       done: progress.hasInvestment,
-      href: investmentHref,
       optional: false,
     });
   }
@@ -134,7 +131,6 @@ export function gettingStartedItems(
     items.push({
       key: 'setBudget',
       done: progress.hasBudget,
-      href: '/reports/cashflow',
       optional: true,
     });
   }
@@ -143,27 +139,13 @@ export function gettingStartedItems(
       ? {
           key: 'protectData',
           done: progress.lastBackupAt !== null || sync.syncOn,
-          href: '/settings/sync',
           optional: false,
         }
       : {
           key: 'makeBackup',
           done: progress.lastBackupAt !== null,
-          href: '/settings/data',
           optional: false,
         }
   );
   return items;
-}
-
-/**
- * Whether the checklist item offers a second link, to the backup ("Nebo si uložte zálohu"): only
- * "Protect your data" (its own link leads to sync), while the flag is on, sync is off and the item
- * is not done.
- */
-export function offerBackupLink(
-  item: Pick<GettingStartedItem, 'key' | 'done'>,
-  sync: GettingStartedSync
-): boolean {
-  return item.key === 'protectData' && sync.featureOn && !sync.syncOn && !item.done;
 }

@@ -95,7 +95,6 @@
     "makeBackup": "Sichern Sie Ihre Daten",
     "makeBackupHint": "Ihre Daten liegen vorerst nur auf diesem Computer. Eine Sicherung ist eine verschlüsselte Datei, die Sie ablegen, wo Sie möchten.",
     "protectData": "Schützen Sie Ihre Daten",
-    "backupInstead": "Oder eine Sicherung erstellen",
     "dismiss": "Ausblenden",
     "done": "Erledigt",
     "optional": "Optional",

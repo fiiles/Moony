@@ -1,11 +1,14 @@
 import { useTranslation } from 'react-i18next';
+import { Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
 import { cn } from '@/lib/utils';
 import type { FirstRunFlow } from '@/mobile/hooks/use-first-run';
+import { InlineAlert } from '@/mobile/components/InlineAlert';
+import { useBackup } from '@/mobile/hooks/use-backup';
 import { exportsOnThisDevice } from '@/mobile/lib/export-file';
 import { StepHead } from './StepHead';
-import { caption, primaryButton, textLink } from './styles';
+import { primaryButton, textLink } from './styles';
 import { phoneCopyKey } from '@/mobile/lib/platform-copy';
 
 /**
@@ -24,6 +27,8 @@ export function BackupStep({ flow }: { flow: FirstRunFlow }) {
   const { t: tSync } = useTranslation('deviceSync');
   const syncFeature = useDeviceSyncFeature();
   const canBackup = exportsOnThisDevice(import.meta.env.TAURI_ENV_PLATFORM ?? '');
+  const { t: td } = useTranslation('dashboard');
+  const { createBackup, busy } = useBackup();
   const finishing = flow.pending.finishing;
 
   if (!syncFeature) {
@@ -44,7 +49,10 @@ export function BackupStep({ flow }: { flow: FirstRunFlow }) {
 
   return (
     <div data-testid="first-run-backup">
-      <StepHead title={t('firstRun.protectTitle')} lead={t(phoneCopyKey('firstRun.protectLead'))} />
+      <StepHead title={t('firstRun.protectTitle')} lead={t('protect.sync')} />
+      <InlineAlert icon={Smartphone} title={t('protect.alone.title')}>
+        {t(phoneCopyKey('protect.alone.text'))}
+      </InlineAlert>
       <Button
         className={primaryButton}
         loading={finishing}
@@ -54,7 +62,19 @@ export function BackupStep({ flow }: { flow: FirstRunFlow }) {
       >
         {tSync('intro.start')}
       </Button>
-      {canBackup && <p className={cn(caption, 'mt-4')}>{t('firstRun.backupInstead')}</p>}
+      {canBackup && (
+        <Button
+          variant="secondary"
+          className={cn(primaryButton, 'mt-2.5')}
+          loading={busy === 'backup'}
+          disabled={finishing || busy !== null}
+          onClick={async () => {
+            if ((await createBackup()) === 'saved') void flow.finish();
+          }}
+        >
+          {td('gettingStarted.saveBackup')}
+        </Button>
+      )}
       <button
         type="button"
         className={cn(textLink, 'mt-3')}

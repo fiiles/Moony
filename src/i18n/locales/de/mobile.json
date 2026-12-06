@@ -844,7 +844,6 @@
     "syncLeadNoFiles": "Moony legt eine Sicherung an, bevor die Synchronisierung Daten auf diesem Telefon ersetzt. Hier können Sie sie wiederherstellen oder löschen.",
     "syncNoCopy": "Eine Kopie außerhalb von Moony zu speichern ist auf diesem Telefon noch nicht möglich. Eine Sicherung lässt sich aus dieser Liste wiederherstellen. Sie geht verloren, wenn die Daten von Moony vom Telefon entfernt werden.",
     "leadSync": "Die Synchronisierung hält Ihre Geräte auf demselben Stand. Eine Sicherung ist eine verschlüsselte Datei für einen einmaligen Umzug oder eine Kopie zum Aufbewahren: die Datenbank, die Schlüssel sowie die Dokumente und Fotos auf diesem Telefon. Nur Ihr Passwort öffnet sie.",
-    "leadOffer": "Am besten schützt die Synchronisierung Ihre Daten: Eine Ende-zu-Ende-verschlüsselte Kopie liegt auf Ihrem Synchronisierungsserver und Ihren anderen Geräten.",
     "instead": "Keine Synchronisierung gewünscht? Speichern Sie eine Sicherung: eine verschlüsselte Datei mit Datenbank, Schlüsseln und Anhängen. Nur Ihr Passwort öffnet sie.",
     "restoreLeadSync": "Stellen Sie eine Sicherung von diesem Telefon wieder her oder übertragen Sie ein Profil einmalig aus Moony auf dem Computer: Wählen Sie die Sicherungsdatei und entsperren Sie nach der Wiederherstellung mit dem Passwort, das bei ihrer Erstellung galt. Die Geräte hält die Synchronisierung auf demselben Stand.",
     "osBackupNoteSync": "Das Profil wird nicht in der eigenen Sicherung des Telefons gespeichert (iCloud oder Computer). Außerhalb dieses Telefons liegen Ihre Daten, sobald sie synchronisiert sind, auf dem Synchronisierungsserver und auf Ihren anderen Geräten sowie in jeder Moony-Sicherung, die Sie selbst speichern.",
@@ -887,9 +886,6 @@
     },
     "backupTitle": "Sichern Sie Ihre Daten",
     "protectTitle": "Schützen Sie Ihre Daten",
-    "protectLead": "Ihre Daten liegen nur auf diesem Telefon und sind nicht in seiner eigenen Sicherung (iCloud oder ein Computer). Die Synchronisierung hält eine Ende-zu-Ende-verschlüsselte Kopie auf Ihrem Synchronisierungsserver und Ihren anderen Geräten.",
-    "protectLeadAndroid": "Ihre Daten liegen nur auf diesem Telefon und sind nicht in seiner eigenen Sicherung (Google oder ein Computer). Die Synchronisierung hält eine Ende-zu-Ende-verschlüsselte Kopie auf Ihrem Synchronisierungsserver und Ihren anderen Geräten.",
-    "backupInstead": "Kein Synchronisierungsserver oder keine Synchronisierung gewünscht? Sobald Sie Daten erfasst haben, speichern Sie unter Einstellungen → Sicherung und Übertragung eine verschlüsselte Sicherung. Die Übersicht erinnert Sie daran.",
     "backupLead": "Ihre Daten liegen nur auf diesem Telefon und sind nicht in seiner eigenen Sicherung (iCloud oder ein Computer). Sobald Sie welche erfasst haben, speichern Sie unter Einstellungen → Sicherung und Übertragung eine verschlüsselte Sicherung in iCloud Drive oder einem Ordner Ihrer Wahl. Moony sieht sie nie, und die Übersicht erinnert Sie daran.",
     "backupLeadAndroid": "Ihre Daten liegen nur auf diesem Telefon und sind nicht in seiner eigenen Sicherung (Google oder ein Computer). Sobald Sie welche erfasst haben, speichern Sie unter Einstellungen → Sicherung und Übertragung eine verschlüsselte Sicherung in Google Drive oder einem Ordner Ihrer Wahl. Moony sieht sie nie, und die Übersicht erinnert Sie daran.",
     "currencyPick": "Hauptwährung",
@@ -992,8 +988,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "Eine verschlüsselte Datei mit allem, unter Einstellungen → Sicherung und Übertragung.",
-    "protectDataHint": "Schalten Sie die Synchronisierung unter Einstellungen → Synchronisierung ein, dann liegt eine Kopie auch auf Ihren anderen Geräten."
+    "makeBackupHint": "Eine verschlüsselte Datei mit allem, unter Einstellungen → Sicherung und Übertragung."
   },
   "sheet": {
     "discard": {
@@ -1087,5 +1082,13 @@
     "notRented": "nicht vermietet",
     "returns": "zahlt {{amount}}",
     "average": "⌀ {{price}}"
+  },
+  "protect": {
+    "alone": {
+      "title": "Ihre Daten liegen vorerst nur auf diesem Telefon",
+      "text": "Sie sind nicht im Backup des iPhones (iCloud oder Computer) enthalten. Wenn Sie das Telefon verlieren, verlieren Sie auch die Daten.",
+      "textAndroid": "Sie sind nicht im Backup des Telefons (Google oder Computer) enthalten. Wenn Sie das Telefon verlieren, verlieren Sie auch die Daten."
+    },
+    "sync": "Die Synchronisierung hält eine verschlüsselte Kopie auf Ihren anderen Geräten. Dafür brauchen Sie vorerst einen eigenen Sync-Server; Moony Cloud ist in Vorbereitung."
   }
 }

@@ -95,7 +95,6 @@
     "makeBackup": "Lagre en sikkerhetskopi",
     "makeBackupHint": "Dataene dine ligger foreløpig bare på denne datamaskinen. En sikkerhetskopi er én kryptert fil som du lagrer der du vil.",
     "protectData": "Beskytt dataene dine",
-    "backupInstead": "Eller ta en sikkerhetskopi",
     "dismiss": "Lukk",
     "done": "Ferdig",
     "optional": "Valgfritt",

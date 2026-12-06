@@ -844,7 +844,6 @@
     "syncLeadNoFiles": "Moony lagrer en sikkerhetskopi før synkroniseringen erstatter data på denne telefonen. Her kan du gjenopprette eller slette dem.",
     "syncNoCopy": "Å lagre en kopi utenfor Moony er ikke tilgjengelig på denne telefonen ennå. En sikkerhetskopi kan gjenopprettes fra denne listen. Den går tapt hvis Moonys data fjernes fra telefonen.",
     "leadSync": "Synkroniseringen holder enhetene dine oppdatert. En sikkerhetskopi er én kryptert fil for en engangsflytting eller en kopi å ta vare på: databasen, nøklene og dokumentene og bildene på denne telefonen. Bare passordet ditt åpner den.",
-    "leadOffer": "Synkronisering beskytter dataene dine best: en ende-til-ende-kryptert kopi ligger på synkroniseringsserveren din og de andre enhetene dine.",
     "instead": "Vil du ikke synkronisere? Lagre en sikkerhetskopi: én kryptert fil med databasen, nøklene og vedleggene. Bare passordet ditt åpner den.",
     "restoreLeadSync": "Gjenopprett en sikkerhetskopi fra denne telefonen, eller flytt en profil én gang fra Moony på datamaskinen: velg sikkerhetskopifilen og lås opp etter gjenopprettingen med passordet som gjaldt da den ble laget. Synkroniseringen holder enhetene oppdatert.",
     "osBackupNoteSync": "Profilen lagres ikke i telefonens egen sikkerhetskopi (iCloud eller en datamaskin). Utenfor denne telefonen ligger dataene dine, så snart de er synkronisert, på synkroniseringsserveren og på de andre enhetene dine, og i alle Moony-sikkerhetskopier du lagrer selv.",
@@ -887,9 +886,6 @@
     },
     "backupTitle": "Ta sikkerhetskopi av dataene dine",
     "protectTitle": "Beskytt dataene dine",
-    "protectLead": "Dataene dine ligger bare på denne telefonen og er ikke med i telefonens egen sikkerhetskopi (iCloud eller en datamaskin). Synkroniseringen holder en ende-til-ende-kryptert kopi på synkroniseringsserveren din og de andre enhetene dine.",
-    "protectLeadAndroid": "Dataene dine ligger bare på denne telefonen og er ikke med i telefonens egen sikkerhetskopi (Google eller en datamaskin). Synkroniseringen holder en ende-til-ende-kryptert kopi på synkroniseringsserveren din og de andre enhetene dine.",
-    "backupInstead": "Har du ingen synkroniseringsserver, eller vil du ikke synkronisere? Når du har lagt inn noe, lagrer du en kryptert sikkerhetskopi under Innstillinger → Sikkerhetskopi og overføring. Oversikt minner deg på det.",
     "backupLead": "Dataene dine ligger bare på denne telefonen og er ikke med i telefonens egen sikkerhetskopi (iCloud eller en datamaskin). Når du har lagt inn noe, lagrer du en kryptert sikkerhetskopi i iCloud Drive eller en mappe du velger, under Innstillinger → Sikkerhetskopi og overføring. Moony ser den aldri, og Oversikt minner deg på det.",
     "backupLeadAndroid": "Dataene dine ligger bare på denne telefonen og er ikke med i telefonens egen sikkerhetskopi (Google eller en datamaskin). Når du har lagt inn noe, lagrer du en kryptert sikkerhetskopi i Google Disk eller en mappe du velger, under Innstillinger → Sikkerhetskopi og overføring. Moony ser den aldri, og Oversikt minner deg på det.",
     "currencyPick": "Hovedvaluta",
@@ -992,8 +988,7 @@
     }
   },
   "gettingStarted": {
-    "makeBackupHint": "Én kryptert fil med alt, under Innstillinger → Sikkerhetskopi og overføring.",
-    "protectDataHint": "Slå på synkronisering under Innstillinger → Synkronisering, så ligger en kopi også på de andre enhetene dine."
+    "makeBackupHint": "Én kryptert fil med alt, under Innstillinger → Sikkerhetskopi og overføring."
   },
   "sheet": {
     "discard": {
@@ -1087,5 +1082,13 @@
     "notRented": "ikke utleid",
     "returns": "gir {{amount}}",
     "average": "⌀ {{price}}"
+  },
+  "protect": {
+    "alone": {
+      "title": "Dataene dine er foreløpig bare på denne telefonen",
+      "text": "De kommer ikke med i iPhonens egen sikkerhetskopi (iCloud eller datamaskin). Mister du telefonen, mister du dataene.",
+      "textAndroid": "De kommer ikke med i telefonens egen sikkerhetskopi (Google eller datamaskin). Mister du telefonen, mister du dataene."
+    },
+    "sync": "Synkronisering holder en kryptert kopi på de andre enhetene dine. Foreløpig trenger den din egen synkroniseringsserver; Moony Cloud er på vei."
   }
 }

@@ -95,7 +95,6 @@
     "makeBackup": "Save a backup",
     "makeBackupHint": "Your data is only on this computer for now. A backup is one encrypted file you keep wherever you like.",
     "protectData": "Protect your data",
-    "backupInstead": "Or make a backup",
     "dismiss": "Dismiss",
     "done": "Done",
     "optional": "Optional",

@@ -95,7 +95,6 @@
     "makeBackup": "Guarda una copia de seguridad",
     "makeBackupHint": "Por ahora tus datos solo están en este ordenador. Una copia de seguridad es un archivo cifrado que guardas donde quieras.",
     "protectData": "Protege tus datos",
-    "backupInstead": "O haz una copia de seguridad",
     "dismiss": "Descartar",
     "done": "Hecho",
     "optional": "Opcional",

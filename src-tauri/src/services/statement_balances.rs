@@ -283,6 +283,45 @@ pub fn record_statement_balances(
     })
 }
 
+/// What undoing an import removed besides its transactions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemovedStatementRecords {
+    pub account_id: String,
+    /// The earliest removed day: the history is rebuilt from it.
+    pub earliest_day: i64,
+    pub count: usize,
+}
+
+/// Delete the batch's records that are still marked `statement` (a record the person edited is
+/// `manual` now and stays) and mirror the newest remaining record into the account. Runs before
+/// the batch row goes: its `ON DELETE SET NULL` would otherwise cut the link first.
+pub fn remove_batch_records(
+    conn: &Connection,
+    batch_id: &str,
+) -> Result<Option<RemovedStatementRecords>> {
+    let found: Option<(String, i64, i64)> = conn
+        .query_row(
+            "SELECT bank_account_id, MIN(as_of), COUNT(*) FROM bank_balance_records
+             WHERE source_batch_id = ?1 AND source = 'statement' GROUP BY bank_account_id",
+            [batch_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
+    let Some((account_id, earliest_day, count)) = found else {
+        return Ok(None);
+    };
+    conn.execute(
+        "DELETE FROM bank_balance_records WHERE source_batch_id = ?1 AND source = 'statement'",
+        [batch_id],
+    )?;
+    refresh_balance_columns(conn, &account_id)?;
+    Ok(Some(RemovedStatementRecords {
+        account_id,
+        earliest_day,
+        count: count as usize,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -582,5 +621,67 @@ mod tests {
             Err(AppError::Validation(k)) if k == "validation.balanceBatchMismatch"
         ));
         assert!(records(&conn).is_empty());
+    }
+
+    #[test]
+    fn undo_removes_exactly_the_imports_records_and_refreshes_the_balance() {
+        let mut conn = setup_import_db();
+        manual(&conn, D1 - 10 * DAY, "700");
+        let result = import(&mut conn, OLDEST_FIRST);
+        let batch = result.statement_balance.as_ref().unwrap().batch_id.clone();
+        record_statement_balances(&conn, "acc-1", &input(&result, true), TODAY).unwrap();
+        let undo = csv_import::undo_import_batch(&conn, &batch).unwrap();
+        assert_eq!(undo.transactions, 4);
+        let removed = undo.records.expect("records removed");
+        assert_eq!(
+            (
+                removed.account_id.as_str(),
+                removed.earliest_day,
+                removed.count
+            ),
+            ("acc-1", D1, 3)
+        );
+        assert_eq!(
+            records(&conn),
+            vec![(D1 - 10 * DAY, "700".into(), "manual".into())]
+        );
+        let balance: (String, Option<i64>) = conn
+            .query_row(
+                "SELECT balance, balance_as_of FROM bank_accounts WHERE id = 'acc-1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(balance, ("700".into(), Some(D1 - 10 * DAY)));
+    }
+
+    #[test]
+    fn an_edited_record_survives_the_undo() {
+        let mut conn = setup_import_db();
+        let result = import(&mut conn, OLDEST_FIRST);
+        let batch = result.statement_balance.as_ref().unwrap().batch_id.clone();
+        record_statement_balances(&conn, "acc-1", &input(&result, true), TODAY).unwrap();
+        // Editing a record is recording its day again by hand: it becomes hand-entered
+        manual(&conn, D1 + 2 * DAY, "2900");
+        let undo = csv_import::undo_import_batch(&conn, &batch).unwrap();
+        assert_eq!(undo.records.map(|r| r.count), Some(2));
+        assert_eq!(
+            records(&conn),
+            vec![(D1 + 2 * DAY, "2900".into(), "manual".into())]
+        );
+    }
+
+    #[test]
+    fn undo_of_an_import_without_records_removes_only_its_rows() {
+        let mut conn = setup_import_db();
+        let result = import(&mut conn, OLDEST_FIRST);
+        let batch = result.statement_balance.as_ref().unwrap().batch_id.clone();
+        let undo = csv_import::undo_import_batch(&conn, &batch).unwrap();
+        assert_eq!((undo.transactions, undo.records.is_none()), (4, true));
+        assert_eq!(
+            csv_import::delete_import_batch(&conn, &batch).ok(),
+            None,
+            "gone"
+        );
     }
 }

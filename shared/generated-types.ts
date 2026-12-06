@@ -616,7 +616,12 @@ lastBalance: string | null;
  * Rule-pack id (lowercase ISO country) the counterparty IBANs point to
  * when that pack is not enabled yet.
  */
-suggestedRulePack: string | null }
+suggestedRulePack: string | null; 
+/**
+ * Days of the statement whose written rows carry their balance (a CSV balance column);
+ * 0 = "Dokreslit i zůstatek za celé období výpisu" is not offered (ADR 0038).
+ */
+rowBalanceDays: number }
 
 /**
  * One bank's CSV format (wire type — TS `CsvPreset`). `schemaVersion: 1`.

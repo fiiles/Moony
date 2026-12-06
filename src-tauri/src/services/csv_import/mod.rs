@@ -27,7 +27,7 @@ pub mod learned;
 pub mod rows;
 pub mod types;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use rusqlite::{Connection, OptionalExtension};
 use uuid::Uuid;
@@ -48,9 +48,9 @@ pub use inspect::{decode_for_import, decode_for_import_in, inspect_csv, InspectO
 pub use rows::{parse_rows, ParsedImport, ParsedRow, RowState};
 pub use types::{
     CsvCategoryOverride, CsvDateRange, CsvImportConfig, CsvImportPreview, CsvImportResult,
-    CsvPreviewResult, CsvPreviewRow, CsvRowMessage, CsvRowStatus, DeclaredBalance, ImportOptions,
-    ImportOverlap, ImportOverlapBatch, InferredColumns, InferredField, InsertLearnedCsvFormat,
-    LearnedCsvFormat, LearnedCsvMapping, SignCheck, SourceCategoryMapping,
+    CsvPreviewResult, CsvPreviewRow, CsvRowMessage, CsvRowStatus, DeclaredBalance, ImportBatchUndo,
+    ImportOptions, ImportOverlap, ImportOverlapBatch, InferredColumns, InferredField,
+    InsertLearnedCsvFormat, LearnedCsvFormat, LearnedCsvMapping, SignCheck, SourceCategoryMapping,
 };
 
 /// Rows listed by a preview; counts always cover the whole file.
@@ -522,6 +522,7 @@ pub fn import_rows(
     let (mut skipped_zero, mut skipped_filtered) = (0usize, 0usize);
     let mut date_range: Option<CsvDateRange> = None;
     let mut imported_ibans: Vec<String> = Vec::new();
+    let mut balance_days: HashSet<i64> = HashSet::new();
 
     let mut statement_range = None;
     for row in &parsed.rows {
@@ -612,6 +613,9 @@ pub fn import_rows(
                 created.id
             ],
         )?;
+        if row.balance.is_some() {
+            balance_days.insert(insert.booking_date);
+        }
         imported_count += 1;
         if insert.category_id.is_none() {
             uncategorized_count += 1;
@@ -651,6 +655,7 @@ pub fn import_rows(
             .map(|b| b.amount.clone())
             .or_else(|| last_balance(&parsed.rows)),
         suggested_rule_pack: suggest_rule_pack(conn, &imported_ibans),
+        row_balance_days: balance_days.len(),
     })
 }
 
@@ -762,7 +767,9 @@ pub fn import_batches(conn: &Connection, account_id: &str) -> Result<Vec<types::
     })?;
     Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
 }
-pub fn delete_import_batch(conn: &Connection, batch_id: &str) -> Result<usize> {
+/// Take an import back: its transactions, the balance records it wrote that are still marked
+/// `statement` (ADR 0038), then the batch row; one transaction.
+pub fn undo_import_batch(conn: &Connection, batch_id: &str) -> Result<ImportBatchUndo> {
     let tx = conn.unchecked_transaction()?;
     let exists: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM csv_import_batches WHERE id=?1)",
@@ -774,11 +781,20 @@ pub fn delete_import_batch(conn: &Connection, batch_id: &str) -> Result<usize> {
             "Import batch not found: {batch_id}"
         )));
     }
-    let deleted = tx.execute(
+    let records = statement_balances::remove_batch_records(&tx, batch_id)?;
+    let transactions = tx.execute(
         "DELETE FROM bank_transactions WHERE import_batch_id=?1",
         [batch_id],
     )?;
     tx.execute("DELETE FROM csv_import_batches WHERE id=?1", [batch_id])?;
     tx.commit()?;
-    Ok(deleted)
+    Ok(ImportBatchUndo {
+        transactions,
+        records,
+    })
+}
+
+/// `undo_import_batch`, counting the transactions removed (the MCP and the sync convergence ops).
+pub fn delete_import_batch(conn: &Connection, batch_id: &str) -> Result<usize> {
+    undo_import_batch(conn, batch_id).map(|undo| undo.transactions)
 }

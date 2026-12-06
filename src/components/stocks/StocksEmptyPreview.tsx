@@ -47,9 +47,7 @@ export function StocksEmptyPreview() {
                   </span>
                   <div>
                     <div className="text-table font-650 text-ink">{p.name}</div>
-                    <div className="text-micro text-ink-4">
-                      {p.ticker} · {p.quantity}
-                    </div>
+                    <div className="text-micro text-ink-4">{p.ticker}</div>
                   </div>
                 </div>
               </TableCell>

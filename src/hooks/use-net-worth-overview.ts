@@ -161,6 +161,8 @@ export function useNetWorthOverview(period: ChartPeriod) {
   // history is shorter than the range — the oldest recorded day.
   const shortHistoryBase = shortHistoryBaseDay(periodStartSeconds, oldest?.recordedAt);
   const hasHistory = convertedHistory.length > 1;
+  // The history of this range, in the report currency, has arrived (hasHistory is false before it)
+  const historyReady = history !== undefined && historyCurrency === reportCurrency;
   const netWorthDelta = oldest ? display.netWorth - oldest.netWorth : 0;
   const netWorthPct =
     oldest && oldest.netWorth !== 0 ? netWorthDelta / Math.abs(oldest.netWorth) : 0;
@@ -237,6 +239,7 @@ export function useNetWorthOverview(period: ChartPeriod) {
     oldest,
     shortHistoryBase,
     hasHistory,
+    historyReady,
     netWorthDelta,
     netWorthPct,
     assetsDelta,

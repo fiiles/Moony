@@ -35,7 +35,10 @@ export function PreviewEmptyState({
         inert
         className="pointer-events-none relative select-none opacity-50 saturate-[.7]"
       >
-        <DemoBadge className="absolute right-4 top-3 z-[1]" />
+        {/* A strip of its own: over the table head the badge covered the last column header */}
+        <div className="flex justify-end px-4 pb-1 pt-2.5">
+          <DemoBadge />
+        </div>
         {preview}
       </div>
       <div className="relative -mt-[84px] grid place-items-center bg-[linear-gradient(180deg,transparent,var(--paper)_84px)] px-6 pb-[34px] pt-[84px] text-center">

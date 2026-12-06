@@ -26,6 +26,7 @@ import {
   importTarget,
   tracksMoney,
 } from '@/utils/getting-started';
+import { heroHistoryState } from '@/utils/hero-history';
 import { CHART_PERIODS } from '@/utils/period';
 import TimePeriodSelector from '@/components/cashflow/TimePeriodSelector';
 import { PageHead, SectionHead } from '@/components/shell/PageHead';
@@ -72,6 +73,7 @@ export default function Dashboard() {
     oldest,
     shortHistoryBase,
     hasHistory,
+    historyReady,
     netWorthDelta,
     netWorthPct,
     assetsDelta,
@@ -115,6 +117,9 @@ export default function Dashboard() {
     // display is rebuilt every render; its input is the metrics response
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [oldest, hasHistory, netWorthPct, t, portfolioMetrics, unknown.netWorth]);
+
+  // Loading keeps the hero as it always was; the note is only for a loaded, empty history
+  const heroState = heroHistoryState({ ready: historyReady, hasHistory });
 
   // The import button needs somewhere to land: only when money is tracked
   const importHref = tracksMoney(user?.menuPreferences)
@@ -228,14 +233,14 @@ export default function Dashboard() {
 
       <HeroCard
         aside={
-          hasHistory && (
+          heroState !== 'none' && (
             <p className="m-0 mt-0.5 max-w-[220px] text-right text-caption leading-[1.5] text-ink-4">
-              {insight}
+              {heroState === 'loading' ? t('insight.noHistory') : insight}
             </p>
           )
         }
         chart={
-          hasHistory ? (
+          heroState !== 'none' ? (
             <>
               <MoonyLineChart<JumpEvent>
                 points={points}

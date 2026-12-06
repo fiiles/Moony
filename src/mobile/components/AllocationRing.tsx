@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
-import { allocationSlices, type AllocationSegment } from '@/utils/allocation-percent';
+import {
+  allocationSlices,
+  type AllocationSegment,
+  type FoldNaming,
+} from '@/utils/allocation-percent';
 import { useListText } from '@/mobile/hooks/use-list-text';
 
 /** 110 pt ring (spec §10.4), 22 pt thick (prototype `.ring-m`). */
@@ -15,8 +19,8 @@ interface AllocationRingProps {
   segments: AllocationSegment[];
   /** Label inside the ring ("Aktiva"). */
   centerLabel: string;
-  /** Label of the folded bucket for the fifth and later classes ("Ostatní"). */
-  otherLabel: string;
+  /** How the folded slice is named. */
+  fold: FoldNaming;
   formatPercent: (ratio: number) => string;
   /** A class's amount, for the legend and the accessible name. */
   formatValue: (value: number) => string;
@@ -34,16 +38,13 @@ interface AllocationRingProps {
 export function AllocationRing({
   segments,
   centerLabel,
-  otherLabel,
+  fold,
   formatPercent,
   formatValue,
   formatTotal,
 }: AllocationRingProps) {
   const list = useListText();
-  const { slices, total } = useMemo(
-    () => allocationSlices(segments, { otherLabel }),
-    [segments, otherLabel]
-  );
+  const { slices, total } = useMemo(() => allocationSlices(segments, { fold }), [segments, fold]);
 
   const arcs = useMemo(() => {
     let start = 0;

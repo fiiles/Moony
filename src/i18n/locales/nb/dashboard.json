@@ -38,7 +38,8 @@
     "crypto": "Krypto",
     "realEstate": "Eiendom",
     "otherAssets": "Andre eiendeler",
-    "other": "Annet",
+    "foldPair": "{{first}} og {{second, lower}}",
+    "foldMany": "Andre klasser",
     "ofTotal": "{{percent}} av totalen"
   },
   "classes": {

@@ -6,6 +6,7 @@ import { useFormat } from '@/lib/use-format';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
 import { useChartRange } from '@/hooks/use-chart-range';
+import { useFoldNaming } from '@/hooks/use-fold-naming';
 import { useGreeting } from '@/hooks/use-greeting';
 import {
   ASSET_CLASSES,
@@ -36,6 +37,7 @@ import { ConversionQualityNote } from '@/components/reports/ReportQualityNote';
 
 export default function Dashboard() {
   const { t } = useTranslation('dashboard');
+  const fold = useFoldNaming();
   const syncFeature = useDeviceSyncFeature();
   const { data: syncStatus } = useDeviceSyncStatus();
   const syncOn = syncIsOn(syncFeature, syncStatus);
@@ -300,7 +302,7 @@ export default function Dashboard() {
                   notation: 'compact',
                   maximumFractionDigits: 2,
                 })}
-                otherLabel={t('cards.other')}
+                fold={fold}
                 formatValue={money}
                 formatPercent={(r) => fmt.percent(r, 0)}
               />

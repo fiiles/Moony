@@ -38,7 +38,8 @@
     "crypto": "Crypto",
     "realEstate": "Real estate",
     "otherAssets": "Other assets",
-    "other": "Other",
+    "foldPair": "{{first}} and {{second, lower}}",
+    "foldMany": "Other classes",
     "ofTotal": "{{percent}} of total"
   },
   "classes": {

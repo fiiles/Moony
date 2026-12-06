@@ -38,7 +38,8 @@
     "crypto": "Krypto",
     "realEstate": "Fastigheter",
     "otherAssets": "Övriga tillgångar",
-    "other": "Övrigt",
+    "foldPair": "{{first}} och {{second, lower}}",
+    "foldMany": "Övriga klasser",
     "ofTotal": "{{percent}} av totalen"
   },
   "classes": {

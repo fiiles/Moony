@@ -38,7 +38,8 @@
     "crypto": "加密货币",
     "realEstate": "房产",
     "otherAssets": "其他资产",
-    "other": "其他",
+    "foldPair": "{{first}}和{{second}}",
+    "foldMany": "其他类别",
     "ofTotal": "占总额的 {{percent}}"
   },
   "classes": {

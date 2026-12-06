@@ -38,7 +38,8 @@
     "crypto": "暗号資産",
     "realEstate": "不動産",
     "otherAssets": "その他の資産",
-    "other": "その他",
+    "foldPair": "{{first}}と{{second}}",
+    "foldMany": "その他の資産クラス",
     "ofTotal": "全体の{{percent}}"
   },
   "classes": {

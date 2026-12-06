@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFoldNaming } from '@/hooks/use-fold-naming';
 import { Link, useLocation } from 'wouter';
 import { Landmark, Settings, Wallet } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
@@ -292,6 +293,7 @@ function AllocationSection({
 }) {
   const { t } = useTranslation('mobile');
   const { t: td } = useTranslation('dashboard');
+  const fold = useFoldNaming();
   const fmt = useFormat();
   if (!values.some((v) => v.value > 0)) return null;
   return (
@@ -305,7 +307,7 @@ function AllocationSection({
           segments={values}
           // Its own short word (B3): the tab is Majetek, the tile Celková aktiva, the ring's centre Aktiva
           centerLabel={t('overview.ringCenter')}
-          otherLabel={td('cards.other')}
+          fold={fold}
           formatPercent={(ratio) => fmt.percent(ratio, 0)}
           formatValue={formatValue}
           formatTotal={formatTotal}

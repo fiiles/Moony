@@ -1,6 +1,10 @@
 import { useMemo, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { allocationSlices, type AllocationSegment } from '@/utils/allocation-percent';
+import {
+  allocationSlices,
+  type AllocationSegment,
+  type FoldNaming,
+} from '@/utils/allocation-percent';
 
 interface AllocationRingProps {
   segments: AllocationSegment[];
@@ -8,8 +12,8 @@ interface AllocationRingProps {
   centerLabel: ReactNode;
   /** Compact total inside the ring ("3,20 mil."). */
   centerValue: ReactNode;
-  /** Label of the folded bucket for the fifth and later classes. */
-  otherLabel: string;
+  /** How the folded slice is named. */
+  fold: FoldNaming;
   /** A bucket that always renders in the "other" shade (e.g. "Bez štítku"). */
   otherSegment?: AllocationSegment;
   formatValue: (value: number) => string;
@@ -61,7 +65,7 @@ export function AllocationRing({
   segments,
   centerLabel,
   centerValue,
-  otherLabel,
+  fold,
   otherSegment,
   formatValue,
   formatPercent,
@@ -70,7 +74,7 @@ export function AllocationRing({
 }: AllocationRingProps) {
   const sz = SIZES[size];
   const { slices, total } = useMemo(() => {
-    const { slices, total } = allocationSlices(segments, { otherLabel, otherSegment });
+    const { slices, total } = allocationSlices(segments, { fold, otherSegment });
     return {
       slices: slices.map((s) => ({
         ...s,
@@ -79,7 +83,7 @@ export function AllocationRing({
       })),
       total,
     };
-  }, [segments, otherLabel, otherSegment]);
+  }, [segments, fold, otherSegment]);
 
   const gradient = useMemo(() => {
     if (total <= 0) return `conic-gradient(${OTHER} 0% 100%)`;

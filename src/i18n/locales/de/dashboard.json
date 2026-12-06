@@ -38,7 +38,8 @@
     "crypto": "Krypto",
     "realEstate": "Immobilien",
     "otherAssets": "Sonstiges Vermögen",
-    "other": "Sonstiges",
+    "foldPair": "{{first}} und {{second}}",
+    "foldMany": "Weitere Klassen",
     "ofTotal": "{{percent}} vom Gesamtwert"
   },
   "classes": {

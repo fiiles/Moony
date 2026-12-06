@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFoldNaming } from '@/hooks/use-fold-naming';
 import {
   ArrowUp,
   Bitcoin,
@@ -77,6 +78,7 @@ const INVESTMENT_ROWS: Record<
 export default function Wealth() {
   const { t } = useTranslation('mobile');
   const { t: td } = useTranslation('dashboard');
+  const fold = useFoldNaming();
   const fmt = useFormat();
   // Money as text where a string is needed, <Money> elsewhere
   const moneyText = useMoneyText();
@@ -181,7 +183,7 @@ export default function Wealth() {
             <HistoryStatusNote />
             <AllocationBar
               segments={segments}
-              otherLabel={td('cards.other')}
+              fold={fold}
               formatPercent={(ratio) => fmt.percent(ratio, 0)}
               formatValue={money}
             />

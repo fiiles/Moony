@@ -115,7 +115,7 @@ and follow the dark block, which also sets `color-scheme: dark`. Both value sets
 | `--s2` | `#454a73` | `#a2a7ec` | series 2 |
 | `--s3` | `#7176a0` | `#7b7ea5` | series 3 (expense bars) |
 | `--s4` | `#a6a9c8` | `#4f508e` | series 4 (2.0:1 — legend mandatory) |
-| `--s-other` | `#ebe9e3` | `#3a3935` | "Ostatní" bucket, always labeled |
+| `--s-other` | `#ebe9e3` | `#3a3935` | the folded remainder, named by what it holds ("Krypto a dluhopisy", three or more "Další třídy"), always labeled |
 | `--chart-line` | `#3c3f67` | `#b5b9eb` | value line |
 | `--chart-area` | `#e1e1ee` | `#393b52` | drawdown area of the stock analysis (75 %) |
 | `--chart-fill` | `rgba(60, 63, 103, .08)` | `rgba(181, 185, 235, .12)` | even fill under a value line |
@@ -339,7 +339,7 @@ Charts use Recharts with these rules (`charts.js` draws the same shapes by hand 
   Projection's scenario band (`s4` at 38 %) and the analysis drawdown area (`chart-area`) are not value fills and keep their own colours.
   "Vloženo" (cost basis) is a dashed step line in `chart-cost`; the gap between lines is the return.
 - Bars: income `s1`, expense `s3`, 3 px rounded ends, 2 px gap, no borders, zero baseline.
-- Allocation ring: `s1`–`s4` + `s-other`, legend with amounts and percentages, never color alone.
+- Allocation ring: `s1`–`s4` + `s-other` (the four largest keep their slice, the rest fold into one named by its classes), legend with amounts and percentages, never color alone.
 - Hover always: crosshair + tooltip on lines, tooltip on bars. Tooltip is `.tip`. Value charts offer the horizons 30 dní · 3 měsíce · Letos · Rok · Vše, bounded on UTC days. Net-worth style charts (Přehled on both platforms, Majetek, Finance, the Akcie, Krypto and Ostatní aktiva class pages) open on Rok and remember the last pick per screen on the device (`moony-chart-range.<screen>`, `src/utils/chart-range-memory.ts`); position, watchlist and item details keep 30 dní.
 - Baseline: zero for "Vše" and bars; truncated for short periods with 15 % headroom below.
 - Only one hue family per chart: the indigo series `s1`–`s4` (decision 2026-10-10: the warm greys read

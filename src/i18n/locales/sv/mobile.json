@@ -850,7 +850,12 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "En krypterad databas på den här telefonen som bara ditt lösenord öppnar. Guiden tar ungefär tre minuter."
+      "ownText": "En krypterad databas på den här telefonen som bara ditt lösenord öppnar. Guiden tar ungefär tre minuter.",
+      "peek": {
+        "assets": "Tillgångar",
+        "stocks": "Aktier",
+        "cashflow": "Kassaflöde"
+      }
     },
     "privacyLead": "Moony lagrar allt i en krypterad databas på den här telefonen. Inget moln, inget konto hos oss.",
     "points": {

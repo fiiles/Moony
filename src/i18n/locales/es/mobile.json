@@ -897,7 +897,12 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Una base de datos cifrada en este teléfono que solo abre tu contraseña. El asistente lleva unos tres minutos."
+      "ownText": "Una base de datos cifrada en este teléfono que solo abre tu contraseña. El asistente lleva unos tres minutos.",
+      "peek": {
+        "assets": "Activos",
+        "stocks": "Acciones",
+        "cashflow": "Flujo de caja"
+      }
     },
     "privacyLead": "Moony guarda todo en una base de datos cifrada en este teléfono. Sin nube y sin cuenta con nosotros.",
     "points": {

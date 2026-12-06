@@ -944,7 +944,12 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Zaszyfrowana baza danych na tym telefonie, którą otwiera tylko Twoje hasło. Kreator zajmuje około trzech minut."
+      "ownText": "Zaszyfrowana baza danych na tym telefonie, którą otwiera tylko Twoje hasło. Kreator zajmuje około trzech minut.",
+      "peek": {
+        "assets": "Aktywa",
+        "stocks": "Akcje",
+        "cashflow": "Przepływy"
+      }
     },
     "privacyLead": "Moony przechowuje wszystko w zaszyfrowanej bazie danych na tym telefonie. Bez chmury, bez konta u nas.",
     "points": {

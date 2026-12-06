@@ -905,7 +905,12 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Šifrovaná databáze v tomto telefonu, kterou otevře jen vaše heslo. Průvodce zabere asi tři minuty."
+      "ownText": "Šifrovaná databáze v tomto telefonu, kterou otevře jen vaše heslo. Průvodce zabere asi tři minuty.",
+      "peek": {
+        "assets": "Aktiva",
+        "stocks": "Akcie",
+        "cashflow": "Cashflow"
+      }
     },
     "privacyLead": "Moony ukládá vše do šifrované databáze v tomto telefonu. Žádný cloud, žádný účet u nás.",
     "points": {

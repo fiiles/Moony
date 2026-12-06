@@ -850,7 +850,12 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Eine verschlüsselte Datenbank auf diesem Telefon, die nur Ihr Passwort öffnet. Der Assistent dauert etwa drei Minuten."
+      "ownText": "Eine verschlüsselte Datenbank auf diesem Telefon, die nur Ihr Passwort öffnet. Der Assistent dauert etwa drei Minuten.",
+      "peek": {
+        "assets": "Vermögen",
+        "stocks": "Aktien",
+        "cashflow": "Cashflow"
+      }
     },
     "privacyLead": "Moony speichert alles in einer verschlüsselten Datenbank auf diesem Telefon. Keine Cloud, kein Konto bei uns.",
     "points": {

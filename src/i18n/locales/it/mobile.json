@@ -897,7 +897,12 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Un database cifrato su questo telefono che si apre solo con la tua password. La procedura guidata richiede circa tre minuti."
+      "ownText": "Un database cifrato su questo telefono che si apre solo con la tua password. La procedura guidata richiede circa tre minuti.",
+      "peek": {
+        "assets": "Attività",
+        "stocks": "Azioni",
+        "cashflow": "Flusso di cassa"
+      }
     },
     "privacyLead": "Moony conserva tutto in un database cifrato su questo telefono. Nessun cloud, nessun account presso di noi.",
     "points": {

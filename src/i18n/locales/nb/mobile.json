@@ -850,7 +850,12 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "En kryptert database på denne telefonen som bare passordet ditt åpner. Veiviseren tar omtrent tre minutter."
+      "ownText": "En kryptert database på denne telefonen som bare passordet ditt åpner. Veiviseren tar omtrent tre minutter.",
+      "peek": {
+        "assets": "Eiendeler",
+        "stocks": "Aksjer",
+        "cashflow": "Kontantstrøm"
+      }
     },
     "privacyLead": "Moony lagrer alt i en kryptert database på denne telefonen. Ingen sky, ingen konto hos oss.",
     "points": {

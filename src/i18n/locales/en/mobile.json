@@ -850,7 +850,12 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "An encrypted database on this phone that only your password opens. The guide takes about three minutes."
+      "ownText": "An encrypted database on this phone that only your password opens. The guide takes about three minutes.",
+      "peek": {
+        "assets": "Assets",
+        "stocks": "Stocks",
+        "cashflow": "Cashflow"
+      }
     },
     "privacyLead": "Moony stores everything in an encrypted database on this phone. No cloud, no account with us.",
     "points": {

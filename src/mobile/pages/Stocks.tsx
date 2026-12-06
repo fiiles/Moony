@@ -194,7 +194,7 @@ export default function Stocks() {
                 currency={reportCurrency}
                 trades={trades}
                 convertAt={convertAt}
-                rememberKey="stocks"
+                rangeScreen="stocks"
               />
               <PortfolioStats positions={positions} currency={reportCurrency} />
             </>

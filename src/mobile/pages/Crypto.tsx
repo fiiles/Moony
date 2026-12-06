@@ -133,7 +133,7 @@ export default function Crypto() {
             currency={reportCurrency}
             trades={trades}
             convertAt={convertAt}
-            rememberKey="crypto"
+            rangeScreen="crypto"
           />
           <CryptoStats
             positions={positions}

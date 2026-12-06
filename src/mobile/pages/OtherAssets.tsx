@@ -114,7 +114,7 @@ export default function OtherAssets() {
             totalValue={total}
             invested={invested}
             currency={reportCurrency}
-            rememberKey="otherAssets"
+            rangeScreen="otherAssets"
           />
           {/* Says once what the badge of every row measures (the class rows say 30 days) */}
           <p className="mx-0.5 mb-2 text-right text-m-note text-ink-3">

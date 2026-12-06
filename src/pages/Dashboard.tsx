@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { Landmark, Plus, Target, Wallet } from 'lucide-react';
 import { useFormat } from '@/lib/use-format';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
+import { useChartRange } from '@/hooks/use-chart-range';
 import { useGreeting } from '@/hooks/use-greeting';
 import {
   ASSET_CLASSES,
@@ -17,7 +18,7 @@ import type { JumpEvent } from '@/utils/net-worth-jumps';
 import { syncIsOn } from '@/utils/safe-copy';
 import { investmentPage } from '@/utils/getting-started';
 import { CHART_PERIODS } from '@/utils/period';
-import TimePeriodSelector, { type Period } from '@/components/cashflow/TimePeriodSelector';
+import TimePeriodSelector from '@/components/cashflow/TimePeriodSelector';
 import { PageHead, SectionHead } from '@/components/shell/PageHead';
 import { HeroCard, HeroValue } from '@/components/common/HeroCard';
 import { MoonyLineChart } from '@/components/charts/MoonyLineChart';
@@ -41,7 +42,7 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
   const fmt = useFormat();
-  const [selectedPeriod, setSelectedPeriod] = useState<Period>('30D');
+  const [selectedPeriod, setSelectedPeriod] = useChartRange('overview');
 
   const greeting = useGreeting();
   const asOf = t('asOf', {

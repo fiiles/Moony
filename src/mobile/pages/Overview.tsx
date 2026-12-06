@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'wouter';
 import { Landmark, Settings, Wallet } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
+import { useChartRange } from '@/hooks/use-chart-range';
 import { useCategories, useCategoryName } from '@/hooks/use-categories';
 import { useDatedMainConvert } from '@/hooks/use-fx';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
@@ -15,7 +16,7 @@ import { useFormat } from '@/lib/use-format';
 import { utcDayFloor } from '@/utils/chart-axis';
 import { syncIsOn } from '@/utils/safe-copy';
 import { splitMilestones } from '@/utils/milestones';
-import { CHART_PERIODS, type ChartPeriod } from '@/utils/period';
+import { CHART_PERIODS } from '@/utils/period';
 import { Button } from '@/components/ui/button';
 import {
   ScaledChartLegend,
@@ -67,7 +68,7 @@ export default function Overview() {
   const fmt = useFormat();
   // Money as text (the hero and the stats size themselves to it); `<Money>` where an element will do
   const moneyText = useMoneyText();
-  const [period, setPeriod] = useState<ChartPeriod>('30D');
+  const [period, setPeriod] = useChartRange('overview');
   // A pull from the top reads again what Přehled shows (spec §8.8)
   const refetchShown = useRefetchShown();
 

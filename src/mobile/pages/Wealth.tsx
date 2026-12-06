@@ -16,7 +16,7 @@ import { recordCurrency } from '@shared/currencies';
 import { useAuth } from '@/hooks/use-auth';
 import { useNetWorthOverview } from '@/hooks/use-net-worth-overview';
 import { useFormat } from '@/lib/use-format';
-import { CHART_PERIODS, type ChartPeriod } from '@/utils/period';
+import { CHART_PERIODS } from '@/utils/period';
 import { amountOf } from '@/utils/positions';
 import { Button } from '@/components/ui/button';
 import { LoadError } from '@/mobile/components/LoadError';
@@ -35,7 +35,7 @@ import { ChangeLine } from '@/mobile/components/wealth/ChangeLine';
 import { useApprox } from '@/mobile/hooks/use-approx';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
 import { useRefetchShown } from '@/mobile/hooks/use-refetch-shown';
-import { useRemembered } from '@/mobile/hooks/use-remembered';
+import { useChartRange } from '@/hooks/use-chart-range';
 import { useOpenWithIntent } from '@/mobile/hooks/use-row-intent';
 import { useWealth, type WealthData } from '@/mobile/hooks/use-wealth';
 import { changeSinceDayOptions, periodChange } from '@/mobile/lib/change';
@@ -85,8 +85,8 @@ export default function Wealth() {
   const refetchShown = useRefetchShown();
   const [addKind, setAddKind] = useState<AddKind | null>(null);
   const { overview, reportCurrency, classes, isLoading } = wealth;
-  const [period, setPeriod] = useRemembered<ChartPeriod>('wealth.period', '30D');
-  // The hero's own period (the rows stay on 30 days); at 30 days it is the same query as theirs
+  const [period, setPeriod] = useChartRange('wealth');
+  // The hero's own period (the rows keep their 30-day change); at 30 days it is the same query as theirs
   const hero = useNetWorthOverview(period);
   const { display, unknown } = overview;
 

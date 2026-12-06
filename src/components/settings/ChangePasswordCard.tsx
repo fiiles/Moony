@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { AlertTriangle, Check, Copy } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { changePasswordSchema } from '@shared/schema';
 import {
   Form,
@@ -16,6 +16,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Dialog,
@@ -26,6 +27,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { PasswordInput } from '@/components/auth/PasswordInput';
+import { RecoveryKeyBox } from '@/components/auth/RecoveryKeyBox';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { authApi } from '@/lib/tauri-api';
 import { translateApiError } from '@/lib/translate-api-error';
@@ -44,7 +46,7 @@ function ChangePasswordForm() {
   const { t: tc } = useTranslation('common');
   const [step, setStep] = useState<'form' | 'confirm'>('form');
   const [pendingData, setPendingData] = useState<PendingPasswordChange | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [keySaved, setKeySaved] = useState(false);
 
   const form = useForm<PasswordData>({
     resolver: zodResolver(changePasswordSchema),
@@ -90,6 +92,7 @@ function ChangePasswordForm() {
       toast(t('toast.passwordChanged'));
       setStep('form');
       setPendingData(null);
+      setKeySaved(false);
       form.reset();
     },
     onError: (error: Error) => {
@@ -100,15 +103,7 @@ function ChangePasswordForm() {
   const handleCancel = () => {
     setStep('form');
     setPendingData(null);
-    setCopied(false);
-  };
-
-  const copyRecoveryKey = async () => {
-    if (pendingData?.recoveryKey) {
-      await navigator.clipboard.writeText(pendingData.recoveryKey);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    setKeySaved(false);
   };
 
   return (
@@ -176,23 +171,28 @@ function ChangePasswordForm() {
               <AlertTriangle />
               <AlertDescription>{t('password.oldKeyInvalid')}</AlertDescription>
             </Alert>
-            <div className="break-all rounded-r3 bg-well px-4 py-[14px] text-center font-mono text-[15px] tracking-wider text-ink">
-              {pendingData?.recoveryKey}
-            </div>
-            <Button onClick={copyRecoveryKey} className="w-full" variant="outline">
-              {copied ? <Check /> : <Copy />}
-              {copied ? t('auth:recoveryKey.copied') : t('auth:recoveryKey.copy')}
-            </Button>
-            <p className="text-center text-micro font-500 text-ink-4">
-              {t('password.confirmHint')}
-            </p>
+            {pendingData && <RecoveryKeyBox recoveryKey={pendingData.recoveryKey} />}
+            <label className="flex cursor-pointer items-start gap-[9px] text-table font-500 text-ink-2">
+              <Checkbox
+                className="mt-0.5"
+                checked={keySaved}
+                onCheckedChange={(v) => setKeySaved(v === true)}
+                data-testid="recovery-key-saved"
+              />
+              {t('auth:recoveryKey.savedElsewhere')}
+            </label>
+            <p className="text-micro font-500 text-ink-4">{t('password.confirmHint')}</p>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={handleCancel} disabled={confirmMutation.isPending}>
               {tc('buttons.cancel')}
             </Button>
-            <Button onClick={() => confirmMutation.mutate()} loading={confirmMutation.isPending}>
-              {t('auth:recoveryKey.savedElsewhere')}
+            <Button
+              onClick={() => confirmMutation.mutate()}
+              disabled={!keySaved || confirmMutation.isPending}
+              loading={confirmMutation.isPending}
+            >
+              {t('password.confirmChange')}
             </Button>
           </DialogFooter>
         </DialogContent>

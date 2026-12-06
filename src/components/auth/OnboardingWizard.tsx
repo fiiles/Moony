@@ -74,11 +74,6 @@ import {
   packIdForRegion,
   regionFromLocale,
 } from '@/utils/locale-defaults';
-import {
-  pickVerificationGroups,
-  recoveryKeyGroups,
-  verifyGroups,
-} from '@/utils/recovery-key-check';
 import { StatementImportDialog } from '@/components/bank-accounts/StatementImportDialog';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { RecoveryKeyBox } from '@/components/auth/RecoveryKeyBox';
@@ -199,21 +194,14 @@ export function OnboardingWizard({
   }, [recoveryKey, step]);
 
   // ---------------- Step 3: recovery key ----------------
-  const verifyIndexes = useMemo<[number, number]>(
-    () => pickVerificationGroups(recoveryKey ? recoveryKeyGroups(recoveryKey).length : 6),
-    [recoveryKey]
-  );
-  const [typed, setTyped] = useState<[string, string]>(['', '']);
-  const verified = recoveryKey ? verifyGroups(recoveryKey, verifyIndexes, typed) : false;
-  const showMismatch =
-    !verified && typed[0].length >= 4 && typed[1].length >= 4 && recoveryKey !== null;
+  const [keySaved, setKeySaved] = useState(false);
 
   const backToAccount = () => {
     joinPassword.current = null;
     clearRecoveryKey();
     // The prepared setup (password and key) lives on in the mutation's variables and data
     setupMutation.reset();
-    setTyped(['', '']);
+    setKeySaved(false);
     setStep('account');
     toast(t('onboarding.recovery.discarded'));
   };
@@ -662,47 +650,16 @@ export function OnboardingWizard({
                 lead={t('onboarding.recovery.subtitle')}
               />
               <RecoveryKeyBox recoveryKey={recoveryKey} touch={touch} />
-              <div className="mt-[18px] space-y-1.5">
-                <Label>
-                  {t('onboarding.recovery.verifyLabel', {
-                    a: verifyIndexes[0] + 1,
-                    b: verifyIndexes[1] + 1,
-                  })}
-                </Label>
-                <div className="grid grid-cols-2 gap-3">
-                  {verifyIndexes.map((groupIndex, i) => (
-                    <Input
-                      key={groupIndex}
-                      aria-label={t('onboarding.recovery.groupLabel', { n: groupIndex + 1 })}
-                      value={typed[i]}
-                      maxLength={6}
-                      autoCapitalize="characters"
-                      autoComplete="off"
-                      className="uppercase tracking-[0.06em] num"
-                      onChange={(e) => {
-                        const next: [string, string] = [typed[0], typed[1]];
-                        next[i] = e.target.value;
-                        setTyped(next);
-                      }}
-                      data-testid={`recovery-verify-${i}`}
-                    />
-                  ))}
-                </div>
-                <p
-                  className={cn(
-                    'text-micro font-500 text-ink-4',
-                    showMismatch && 'font-650 text-loss',
-                    verified && 'font-650 text-gain'
-                  )}
-                >
-                  {verified
-                    ? t('onboarding.recovery.verified')
-                    : showMismatch
-                      ? t('onboarding.recovery.mismatch')
-                      : t('onboarding.recovery.verifyHint')}
-                </p>
-              </div>
-              <p className="mb-2 mt-4 text-micro font-500 text-ink-4">
+              <label className="mt-4 flex cursor-pointer items-start gap-[9px] text-table font-500 text-ink-2">
+                <Checkbox
+                  className="mt-0.5"
+                  checked={keySaved}
+                  onCheckedChange={(v) => setKeySaved(v === true)}
+                  data-testid="recovery-key-saved"
+                />
+                {t('recoveryKey.savedElsewhere')}
+              </label>
+              <p className="mb-2 mt-3 text-micro font-500 text-ink-4">
                 {t('recoveryKey.folderNote')}
               </p>
               {nav(
@@ -714,7 +671,7 @@ export function OnboardingWizard({
                   </span>
                 ) : (
                   <Button
-                    disabled={!verified}
+                    disabled={!keySaved}
                     onClick={createAccountNow}
                     data-testid="onboarding-create-account"
                   >

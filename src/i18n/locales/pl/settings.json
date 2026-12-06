@@ -45,7 +45,8 @@
     "recoveryKeyTitle": "Zapisz nowy klucz odzyskiwania",
     "recoveryKeyDescription": "Twoje hasło zostanie zmienione i wygenerowany zostanie nowy klucz odzyskiwania.",
     "oldKeyInvalid": "Twój stary klucz odzyskiwania przestanie działać!",
-    "confirmHint": "Upewnij się, że klucz odzyskiwania jest zapisany lub skopiowany, zanim potwierdzisz. Hasło zostanie zmienione dopiero po kliknięciu przycisku powyżej."
+    "confirmChange": "Zmień hasło",
+    "confirmHint": "Hasło zmieni się dopiero po kliknięciu Zmień hasło. Do tego czasu obowiązują obecne hasło i klucz."
   },
   "currency": {
     "title": "Waluta",

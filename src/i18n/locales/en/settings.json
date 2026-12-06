@@ -45,7 +45,8 @@
     "recoveryKeyTitle": "Save Your New Recovery Key",
     "recoveryKeyDescription": "Your password will be changed and a new recovery key will be generated.",
     "oldKeyInvalid": "Your old recovery key will no longer work!",
-    "confirmHint": "Make sure you've written down or copied your recovery key before confirming. The password change will only happen after you click the button above."
+    "confirmChange": "Change password",
+    "confirmHint": "The password changes only when you click Change password. Until then the current password and key stay valid."
   },
   "currency": {
     "title": "Currency",

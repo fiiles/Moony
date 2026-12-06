@@ -1,30 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Download, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { RecoveryKeyBox } from '@/components/auth/RecoveryKeyBox';
 import { translateApiError } from '@/lib/translate-api-error';
 import { cn } from '@/lib/utils';
-import {
-  pickVerificationGroups,
-  recoveryKeyFileContents,
-  recoveryKeyGroups,
-  verifyGroups,
-} from '@/utils/recovery-key-check';
+import { recoveryKeyFileContents } from '@/utils/recovery-key-check';
 import type { FirstRunFlow } from '@/mobile/hooks/use-first-run';
 import { useExportTextFile } from '@/mobile/hooks/use-export-text-file';
 import { RECOVERY_KEY_FILE, exportsOnThisDevice } from '@/mobile/lib/export-file';
 import { StepHead } from './StepHead';
-import { caption, field48, primaryButton, textLink } from './styles';
+import { caption, primaryButton, textLink } from './styles';
 import { phoneCopyKey } from '@/mobile/lib/platform-copy';
 
 /**
  * Klíč: the recovery key as the dark box with "Zkopírovat" and, on iOS, "Uložit do Souborů" (the
- * key as a text file through the Files picker, staged in Rust), then the two groups the person
- * retypes from their copy. The encrypted database is created only once both match. The way back
+ * key as a text file through the Files picker, staged in Rust), then the checkbox that the key is saved
+ * off this phone. The encrypted database is created only once it is ticked. The way back
  * discards the prepared key (the next "Pokračovat" prepares a new one), as on the desktop.
  */
 export function RecoveryStep({ flow, recoveryKey }: { flow: FirstRunFlow; recoveryKey: string }) {
@@ -35,13 +29,7 @@ export function RecoveryStep({ flow, recoveryKey }: { flow: FirstRunFlow; recove
   const [saving, setSaving] = useState(false);
   const confirming = flow.pending.confirm;
 
-  const verifyIndexes = useMemo<[number, number]>(
-    () => pickVerificationGroups(recoveryKeyGroups(recoveryKey).length),
-    [recoveryKey]
-  );
-  const [typed, setTyped] = useState<[string, string]>(['', '']);
-  const verified = verifyGroups(recoveryKey, verifyIndexes, typed);
-  const showMismatch = !verified && typed[0].length >= 4 && typed[1].length >= 4;
+  const [keySaved, setKeySaved] = useState(false);
 
   const saveToFiles = async () => {
     if (saving) return;
@@ -87,56 +75,21 @@ export function RecoveryStep({ flow, recoveryKey }: { flow: FirstRunFlow; recove
         </Button>
       )}
 
-      <div className="mt-5 space-y-1.5">
-        <Label>
-          {t('onboarding.recovery.verifyLabel', {
-            a: verifyIndexes[0] + 1,
-            b: verifyIndexes[1] + 1,
-          })}
-        </Label>
-        <div className="grid grid-cols-2 gap-3">
-          {verifyIndexes.map((groupIndex, i) => (
-            <Input
-              key={groupIndex}
-              aria-label={t('onboarding.recovery.groupLabel', { n: groupIndex + 1 })}
-              value={typed[i]}
-              maxLength={6}
-              inputMode="text"
-              autoCapitalize="characters"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint={i === 0 ? 'next' : 'done'}
-              readOnly={confirming}
-              className={cn(field48, 'uppercase tracking-[0.06em] num')}
-              onChange={(event) => {
-                const next: [string, string] = [typed[0], typed[1]];
-                next[i] = event.target.value;
-                setTyped(next);
-              }}
-            />
-          ))}
-        </div>
-        <p
-          role="status"
-          className={cn(
-            'm-0 px-0.5 pt-0.5 text-m-sub text-ink-4',
-            showMismatch && 'font-semibold text-loss',
-            verified && 'font-semibold text-gain'
-          )}
-        >
-          {verified
-            ? t('onboarding.recovery.verified')
-            : showMismatch
-              ? t('onboarding.recovery.mismatch')
-              : t('onboarding.recovery.verifyHint')}
-        </p>
-      </div>
+      {/* The whole row is the label, 44 pt tall at least */}
+      <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 py-1 text-m-body text-ink-2">
+        <Checkbox
+          className="mt-0.5 size-5"
+          checked={keySaved}
+          disabled={confirming}
+          onCheckedChange={(v) => setKeySaved(v === true)}
+        />
+        {tm('lock.keySaved')}
+      </label>
 
       <div className="mt-5">
         <Button
           className={primaryButton}
-          disabled={!verified || confirming}
+          disabled={!keySaved || confirming}
           loading={confirming}
           onClick={flow.createDatabase}
         >

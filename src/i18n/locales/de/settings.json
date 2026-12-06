@@ -45,7 +45,8 @@
     "recoveryKeyTitle": "Neuen Wiederherstellungsschlüssel speichern",
     "recoveryKeyDescription": "Ihr Passwort wird geändert und ein neuer Wiederherstellungsschlüssel erzeugt.",
     "oldKeyInvalid": "Ihr alter Wiederherstellungsschlüssel funktioniert nicht mehr",
-    "confirmHint": "Stellen Sie sicher, dass Sie Ihren Wiederherstellungsschlüssel notiert oder kopiert haben, bevor Sie bestätigen. Das Passwort wird erst geändert, wenn Sie auf die Schaltfläche oben klicken."
+    "confirmChange": "Passwort ändern",
+    "confirmHint": "Das Passwort ändert sich erst, wenn Sie auf Passwort ändern klicken. Bis dahin gelten das aktuelle Passwort und der Schlüssel weiter."
   },
   "currency": {
     "title": "Währung",

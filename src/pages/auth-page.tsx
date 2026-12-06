@@ -452,7 +452,7 @@ export default function AuthPage() {
                       <FormLabel>{t('recover.recoveryKey')}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX"
+                          placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
                           autoFocus
                           autoComplete="off"
                           className="uppercase tracking-[0.06em] num"

@@ -45,7 +45,8 @@
     "recoveryKeyTitle": "Lagre den nye gjenopprettingsnøkkelen",
     "recoveryKeyDescription": "Passordet ditt endres, og en ny gjenopprettingsnøkkel genereres.",
     "oldKeyInvalid": "Den gamle gjenopprettingsnøkkelen vil ikke lenger virke.",
-    "confirmHint": "Sørg for at du har skrevet ned eller kopiert gjenopprettingsnøkkelen før du bekrefter. Passordet endres først når du klikker på knappen ovenfor."
+    "confirmChange": "Endre passord",
+    "confirmHint": "Passordet endres først når du klikker Endre passord. Frem til da gjelder det nåværende passordet og nøkkelen."
   },
   "currency": {
     "title": "Valuta",

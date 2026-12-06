@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Check, Copy, Download } from 'lucide-react';
-import { recoveryKeyFileContents } from '@/utils/recovery-key-check';
+import { recoveryKeyFileContents, recoveryKeyGroups } from '@/utils/recovery-key-check';
 import { translateApiError } from '@/lib/translate-api-error';
 import { Button } from '@/components/ui/button';
 
@@ -64,10 +64,13 @@ export function RecoveryKeyBox({ recoveryKey, onSavedToFile, touch = false }: Re
   return (
     <div>
       <div
-        className="select-all text-balance rounded-r3 bg-dark px-4 py-[14px] text-center text-[17px] font-650 tracking-[0.06em] text-ink-inverse num"
+        className="grid select-all grid-cols-3 gap-x-4 gap-y-1.5 rounded-r3 bg-dark px-4 py-[14px] text-center text-[17px] font-650 tracking-[0.06em] text-ink-inverse num sm:grid-cols-6"
+        aria-label={recoveryKey}
         data-testid="recovery-key"
       >
-        {recoveryKey}
+        {recoveryKeyGroups(recoveryKey).map((group, index) => (
+          <span key={index}>{group}</span>
+        ))}
       </div>
       <div className={touch ? 'mt-3 grid grid-cols-1 gap-2.5' : 'mt-3 grid grid-cols-2 gap-3'}>
         <Button

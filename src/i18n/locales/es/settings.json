@@ -45,7 +45,8 @@
     "recoveryKeyTitle": "Guarda tu clave de recuperación nueva",
     "recoveryKeyDescription": "Se cambiará tu contraseña y se generará una clave de recuperación nueva.",
     "oldKeyInvalid": "Tu clave de recuperación anterior dejará de funcionar.",
-    "confirmHint": "Asegúrate de haber anotado o copiado tu clave de recuperación antes de confirmar. El cambio de contraseña solo se hará cuando pulses el botón de arriba."
+    "confirmChange": "Cambiar contraseña",
+    "confirmHint": "La contraseña solo cambia cuando pulses Cambiar contraseña. Hasta entonces siguen valiendo la contraseña actual y la clave."
   },
   "currency": {
     "title": "Moneda",

@@ -273,7 +273,7 @@ export function ImportSheet({ request, open, onOpenChange }: ImportSheetProps) {
   const toAccount = (accountId: string) =>
     void leave(() => setLocation(accountPath(accountId), { state }));
   const toCashflow = (day: number) =>
-    void leave(() => setLocation(routes.cashflow + monthCashflowSearch(day), { state }));
+    void leave(() => setLocation(routes.cashflow + monthCashflowSearch(day)));
 
   return (
     <>

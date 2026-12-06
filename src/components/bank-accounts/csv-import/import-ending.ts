@@ -36,6 +36,35 @@ export function importEnding(result: CsvImportResult): ImportEnding {
   };
 }
 
+/** One piece of the one-line ending; the caller turns each into its translated text. */
+export type EndingPart =
+  | { part: 'imported'; count: number }
+  | { part: 'nothing' }
+  | { part: 'clean' }
+  | { part: 'duplicates'; count: number }
+  | { part: 'errors'; count: number };
+
+/**
+ * The sentence of the ending in order (spec C3): what was imported ("nothing imported" when no row
+ * was), then "clean" when no duplicate and no error, else the duplicates skipped and the errors,
+ * each only when not zero — whatever was imported. Nothing to say gives `[]`.
+ */
+export function endingParts(
+  result: Pick<CsvImportResult, 'importedCount' | 'skippedDuplicates' | 'errorCount'>
+): EndingPart[] {
+  const duplicates = result.skippedDuplicates.length;
+  const errors = result.errorCount;
+  if (result.importedCount === 0 && duplicates === 0 && errors === 0) return [];
+  return [
+    result.importedCount > 0
+      ? { part: 'imported', count: result.importedCount }
+      : { part: 'nothing' },
+    ...(duplicates === 0 && errors === 0 ? [{ part: 'clean' as const }] : []),
+    ...(duplicates > 0 ? [{ part: 'duplicates' as const, count: duplicates }] : []),
+    ...(errors > 0 ? [{ part: 'errors' as const, count: errors }] : []),
+  ];
+}
+
 export interface BalanceOffer {
   /** The statement states a closing balance in the account's currency. */
   closing: boolean;

@@ -4,7 +4,7 @@ import { BarChart3, Check, List, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CsvImportResult } from '@shared/schema';
 import { regionName } from '@/components/bank-accounts/csv-import/import-config';
-import { importEnding } from '@/components/bank-accounts/csv-import/import-ending';
+import { endingParts, importEnding } from '@/components/bank-accounts/csv-import/import-ending';
 import { useEnableRulePack } from '@/components/bank-accounts/csv-import/use-csv-import-mutations';
 import type { StatementBalanceChoice } from '@/components/bank-accounts/csv-import/use-statement-balance-choice';
 import { Button } from '@/components/ui/button';
@@ -71,21 +71,22 @@ export function DoneStep({
   const country = packId ? regionName(packId, fmt.locale) : '';
   const balanceText = (amount: string, currency: string) =>
     exactMoneyText(moneyText, amount, currency);
-  const sentence =
-    result.importedCount > 0
-      ? [
-          tb('csvImport.ending.imported', { count: result.importedCount }),
-          ending.duplicates === 0 && ending.errors === 0
-            ? tb('csvImport.ending.clean')
-            : [
-                ending.duplicates > 0 &&
-                  tb('csvImport.ending.duplicates', { count: ending.duplicates }),
-                ending.errors > 0 && tb('csvImport.ending.errors', { count: ending.errors }),
-              ]
-                .filter(Boolean)
-                .join(', '),
-        ].join(', ')
-      : null;
+  const sentence = endingParts(result)
+    .map((part) => {
+      switch (part.part) {
+        case 'imported':
+          return tb('csvImport.ending.imported', { count: part.count });
+        case 'nothing':
+          return tb('csvImport.done.nothing');
+        case 'clean':
+          return tb('csvImport.ending.clean');
+        case 'duplicates':
+          return tb('csvImport.ending.duplicates', { count: part.count });
+        case 'errors':
+          return tb('csvImport.ending.errors', { count: part.count });
+      }
+    })
+    .join(', ');
 
   const handleRulePack = async () => {
     if (!packId || enableRulePack.isPending) return;
@@ -140,7 +141,7 @@ export function DoneStep({
 
   return (
     <>
-      {sentence && <ImportNote tone="ok">{sentence}</ImportNote>}
+      {sentence !== '' && <ImportNote tone="ok">{sentence}</ImportNote>}
 
       <div className="mx-1 mb-3.5 grid gap-1.5 text-m-sub text-ink-3">
         {statement ? (

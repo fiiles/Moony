@@ -5,6 +5,7 @@ import {
   balanceOutcomeParts,
   choiceToRemember,
   closingEffect,
+  endingParts,
   importEnding,
   initialBalanceChoice,
   statementBalancesInput,
@@ -192,5 +193,43 @@ describe('balanceOutcomeParts', () => {
       { part: 'written', count: 10 },
       { part: 'leftOut', count: 5 },
     ]);
+  });
+});
+
+describe('endingParts', () => {
+  const dup = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ line: i, key: 'csvImport.duplicate', detail: null }));
+  it('is clean when rows were written without duplicates or errors', () => {
+    expect(endingParts(result())).toEqual([{ part: 'imported', count: 453 }, { part: 'clean' }]);
+  });
+  it('names duplicates and errors next to written rows', () => {
+    expect(endingParts(result({ skippedDuplicates: dup(2) }))).toEqual([
+      { part: 'imported', count: 453 },
+      { part: 'duplicates', count: 2 },
+    ]);
+  });
+  it('names the duplicates of an import of only duplicates', () => {
+    expect(endingParts(result({ importedCount: 0, skippedDuplicates: dup(5) }))).toEqual([
+      { part: 'nothing' },
+      { part: 'duplicates', count: 5 },
+    ]);
+  });
+  it('names the errors of an import where every row failed', () => {
+    expect(endingParts(result({ importedCount: 0, errorCount: 4 }))).toEqual([
+      { part: 'nothing' },
+      { part: 'errors', count: 4 },
+    ]);
+  });
+  it('names both when nothing was written', () => {
+    expect(
+      endingParts(result({ importedCount: 0, skippedDuplicates: dup(1), errorCount: 2 }))
+    ).toEqual([
+      { part: 'nothing' },
+      { part: 'duplicates', count: 1 },
+      { part: 'errors', count: 2 },
+    ]);
+  });
+  it('has nothing to say for an empty import', () => {
+    expect(endingParts(result({ importedCount: 0 }))).toEqual([]);
   });
 });

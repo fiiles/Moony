@@ -77,6 +77,10 @@
     "hintPickCategory": "Nejdřív vyberte kategorii.",
     "averageHint": "Průměr za posledních 6 měsíců: {{amount}}.",
     "noAverage": "Za posledních 6 měsíců bez výdajů.",
+    "prefilled_one": "Navrženo podle vašeho průměru {{amount}} za {{count}} celý měsíc.",
+    "prefilled_few": "Navrženo podle vašeho průměru {{amount}} za {{count}} celé měsíce.",
+    "prefilled_other": "Navrženo podle vašeho průměru {{amount}} za {{count}} celých měsíců.",
+    "refinePeriod": "Upřesnit období",
     "saveLimit": "Uložit limit",
     "added": "Rozpočet přidán",
     "updated": "Limit uložen"

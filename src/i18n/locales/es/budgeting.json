@@ -77,6 +77,10 @@
     "hintPickCategory": "Elige primero una categoría.",
     "averageHint": "Media de los últimos 6 meses: {{amount}}.",
     "noAverage": "Sin gastos en los últimos 6 meses.",
+    "prefilled_one": "Sugerido según tu media de {{amount}} en {{count}} mes completo.",
+    "prefilled_many": "Sugerido según tu media de {{amount}} en {{count}} meses completos.",
+    "prefilled_other": "Sugerido según tu media de {{amount}} en {{count}} meses completos.",
+    "refinePeriod": "Ajustar el periodo",
     "saveLimit": "Guardar límite",
     "added": "Presupuesto añadido",
     "updated": "Límite guardado"

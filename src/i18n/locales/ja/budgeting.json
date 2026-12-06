@@ -63,6 +63,8 @@
     "hintPickCategory": "先にカテゴリを選択してください。",
     "averageHint": "過去6か月の平均：{{amount}}。",
     "noAverage": "過去6か月の支出はありません。",
+    "prefilled_other": "あなたの平均 {{amount}}（{{count}}か月分）をもとにした提案です。",
+    "refinePeriod": "期間を設定",
     "saveLimit": "上限を保存",
     "added": "予算を追加しました",
     "updated": "上限を保存しました"

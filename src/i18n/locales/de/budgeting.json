@@ -70,6 +70,9 @@
     "hintPickCategory": "Wählen Sie zuerst eine Kategorie.",
     "averageHint": "Durchschnitt der letzten 6 Monate: {{amount}}.",
     "noAverage": "Keine Ausgaben in den letzten 6 Monaten.",
+    "prefilled_one": "Vorschlag nach Ihrem Durchschnitt von {{amount}} über {{count}} vollen Monat.",
+    "prefilled_other": "Vorschlag nach Ihrem Durchschnitt von {{amount}} über {{count}} volle Monate.",
+    "refinePeriod": "Zeitraum festlegen",
     "saveLimit": "Limit speichern",
     "added": "Budget hinzugefügt",
     "updated": "Limit gespeichert"

@@ -23,8 +23,9 @@ import {
   shownSavingsRate,
 } from '@/utils/cashflow-running';
 import { monthOffsetOf, type PeriodTimeframe } from '@/utils/period';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'wouter';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useLocation, useSearch } from 'wouter';
+import { readChecklistQuery } from '@/utils/getting-started';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { Info, Landmark } from 'lucide-react';
@@ -86,6 +87,8 @@ interface GoalDialogState {
   goal: BudgetGoal | null;
   categoryId: string | null;
   effectiveMonth?: number;
+  /** Opened by the getting-started checklist: starts on the top-spending category. */
+  fromChecklist?: boolean;
 }
 
 const amount = (v: string | number) => Number(v) || 0;
@@ -104,11 +107,23 @@ export default function Cashflow() {
   const { currencyCode, fxRevision } = useCurrency();
   const [accountIds, setAccountIds] = useState<string[] | undefined>(undefined);
   const [txTarget, setTxTarget] = useState<ReportTarget | null>(null);
-  const [goalDialog, setGoalDialog] = useState<GoalDialogState>({
-    open: false,
-    goal: null,
-    categoryId: null,
-  });
+  const search = useSearch();
+  const [, setLocation] = useLocation();
+  const [goalDialog, setGoalDialog] = useState<GoalDialogState>(() =>
+    readChecklistQuery(search).topLimit
+      ? {
+          open: true,
+          goal: null,
+          categoryId: null,
+          effectiveMonth: currentMonthStart(),
+          fromChecklist: true,
+        }
+      : { open: false, goal: null, categoryId: null }
+  );
+  // The query only opens the dialog: dropped at once, so Back or a refresh does not reopen it
+  useEffect(() => {
+    if (readChecklistQuery(search).topLimit) setLocation('/reports/cashflow', { replace: true });
+  }, [search, setLocation]);
   const [manageOpen, setManageOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const fmt = useFormat();
@@ -408,6 +423,8 @@ export default function Cashflow() {
         initialEffectiveMonth={goalDialog.effectiveMonth}
         availableCategories={availableCategories}
         categories={categories}
+        preselectTopSpend={goalDialog.fromChecklist}
+        onSaved={goalDialog.fromChecklist ? () => setOffset(() => 0) : undefined}
       />
       <BudgetManageDialog
         open={manageOpen}

@@ -20,7 +20,6 @@ import {
   limitDefaults,
   limitFormState,
   limitSaveLabel,
-  type LimitAverage,
   type LimitFormInput,
   type LimitMode,
 } from '@/mobile/lib/budget-limit';
@@ -33,6 +32,7 @@ import {
   scheduledVersions,
   versionInEffect,
 } from '@/utils/budget-goal-versions';
+import type { LimitAverage } from '@/utils/limit-prefill';
 import { preserveMoneyText } from '@/utils/money-flows';
 
 export type { LimitMode };

@@ -5,7 +5,8 @@ import { useCategories } from '@/hooks/use-categories';
 import { useCurrency } from '@/lib/currency';
 import { budgetingApi } from '@/lib/tauri-api';
 import { currentMonthStart } from '@/utils/budget-goal-versions';
-import { averagesByCategory, averageWindow, type LimitMode } from '@/mobile/lib/budget-limit';
+import type { LimitMode } from '@/mobile/lib/budget-limit';
+import { averagesByCategory, averageWindow } from '@/utils/limit-prefill';
 import { budgetedCategoryIds } from '@/mobile/lib/budget-rows';
 
 const NO_GOALS: readonly BudgetGoal[] = [];

@@ -1,18 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  BudgetGoal,
-  BudgetingReport,
-  CategorySpendingSummary,
-  ReportQuality,
-} from '@shared/schema';
-import {
-  averageWindow,
-  averagesByCategory,
-  limitAmountText,
-  limitDefaults,
-  limitFormState,
-  limitSaveLabel,
-} from './budget-limit';
+import type { BudgetGoal } from '@shared/schema';
+import { limitAmountText, limitDefaults, limitFormState, limitSaveLabel } from './budget-limit';
 
 describe('limitFormState', () => {
   it('asks for an amount when the field is empty', () => {
@@ -93,103 +81,6 @@ describe('limitSaveLabel', () => {
     expect(limitSaveLabel(0, true, true)).toBe('save');
     expect(limitSaveLabel(0, true, false)).toBe('add');
     expect(limitSaveLabel(0, false, false)).toBe('add');
-  });
-});
-
-function quality(patch: Partial<ReportQuality> = {}): ReportQuality {
-  return {
-    missingFxCount: 0,
-    missingFxCurrencies: [],
-    estimatedFxCount: 0,
-    observedCompletedMonths: [1_790_000_000, 1_792_600_000],
-    partialMonthCount: 0,
-    unobservedMonthCount: 0,
-    invalidAmountCount: 0,
-    ...patch,
-  };
-}
-
-function category(categoryId: string, totalAmount: string): CategorySpendingSummary {
-  return {
-    budgetCurrency: null,
-    budgetSpent: null,
-    budgetLimitNative: null,
-    budgetLimit: null,
-    budgetLimitFxQuality: null,
-    categoryId,
-    categoryName: categoryId,
-    categoryIcon: null,
-    categoryColor: null,
-    totalAmount,
-    transactionCount: 1,
-    budgetGoal: null,
-    budgetPercentage: null,
-  };
-}
-
-function report(patch: Partial<BudgetingReport> = {}): BudgetingReport {
-  return {
-    reportCurrency: 'CZK',
-    bankCashMovement: '0',
-    quality: quality(),
-    nonconsumptionFlows: [],
-    periodStart: 0,
-    periodEnd: 0,
-    timeframe: 'monthly',
-    totalIncome: '0',
-    totalExpenses: '0',
-    netBalance: '0',
-    incomeCategories: [],
-    expenseCategories: [category('cat_groceries', '16000'), category('cat_fun', '0')],
-    uncategorizedIncome: '0',
-    uncategorizedExpenses: '0',
-    uncategorizedTransactionCount: 0,
-    uncategorizedExpenseTransactionCount: 0,
-    ...patch,
-  };
-}
-
-describe('averagesByCategory', () => {
-  it('is empty while the report is missing', () => {
-    expect(averagesByCategory(undefined).size).toBe(0);
-  });
-
-  it('is empty when a rate is missing, an amount is invalid or no month was observed', () => {
-    expect(averagesByCategory(report({ quality: quality({ missingFxCount: 1 }) })).size).toBe(0);
-    expect(averagesByCategory(report({ quality: quality({ invalidAmountCount: 2 }) })).size).toBe(
-      0
-    );
-    expect(
-      averagesByCategory(report({ quality: quality({ observedCompletedMonths: [] }) })).size
-    ).toBe(0);
-  });
-
-  it('divides each expense category by the months observed', () => {
-    const averages = averagesByCategory(report());
-    expect(averages.get('cat_groceries')).toEqual({ average: 8000, months: 2 });
-    expect(averages.get('cat_fun')).toEqual({ average: 0, months: 2 });
-    expect(averages.get('cat_unknown')).toBeUndefined();
-  });
-
-  it('reads an unreadable total as no spending', () => {
-    const averages = averagesByCategory(
-      report({ expenseCategories: [category('cat_groceries', 'n/a')] })
-    );
-    expect(averages.get('cat_groceries')).toEqual({ average: 0, months: 2 });
-  });
-});
-
-describe('averageWindow', () => {
-  it('spans the six completed months before this one', () => {
-    const window = averageWindow(new Date('2026-10-17T00:00:00Z'));
-    expect(window.start).toBe(Date.UTC(2026, 3, 1) / 1000);
-    expect(window.end).toBe(Date.UTC(2026, 8, 30, 23, 59, 59) / 1000);
-  });
-
-  it('crosses the year boundary', () => {
-    const window = averageWindow(new Date('2026-02-03T12:00:00Z'));
-    expect(window.start).toBe(Date.UTC(2025, 7, 1) / 1000);
-    expect(window.end).toBe(Date.UTC(2026, 0, 31, 23, 59, 59) / 1000);
   });
 });
 

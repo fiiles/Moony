@@ -12,7 +12,8 @@ import {
   type BudgetOverviewStatus,
 } from '@/utils/budget-goal-versions';
 import { storedLimitGoal, type ExpenseRow, type RowLimit } from '@/utils/cashflow-budget-rows';
-import type { LimitAverage, LimitMode } from './budget-limit';
+import type { LimitMode } from './budget-limit';
+import type { LimitAverage } from '@/utils/limit-prefill';
 
 /** One budget of the list: the limit that stands for it and what changes after it. */
 export interface BudgetRow {

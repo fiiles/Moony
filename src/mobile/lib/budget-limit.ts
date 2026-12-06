@@ -4,14 +4,13 @@
  * says, the average spending the hint quotes and the defaults a sheet opens with. The version
  * arithmetic (what a save replaces, what is unchanged) stays in `@/utils/budget-goal-versions`.
  */
-import type { BudgetGoal, BudgetingReport } from '@shared/schema';
+import type { BudgetGoal } from '@shared/schema';
 import {
   budgetEditSource,
   intervalLastMonth,
   monthInputValue,
   monthStartFromInput,
 } from '@/utils/budget-goal-versions';
-import { getUtcPeriodRange } from '@/utils/period';
 import { amountInputText, parseAmountInput } from './amount-input';
 
 /** What the limit sheet is opened for. */
@@ -91,45 +90,6 @@ export function limitSaveLabel(
 ): 'overwrite' | 'save' | 'add' {
   if (confirming && collisions > 0) return 'overwrite';
   return editing ? 'save' : 'add';
-}
-
-/** A category's average monthly spending over the months observed, and how many those were. */
-export interface LimitAverage {
-  average: number;
-  months: number;
-}
-
-/**
- * The hint's averages by category id (the dialog's `averages`): each expense category's total
- * over the completed months of the report. Empty — so that no hint claims anything — when the
- * report is missing or its numbers cannot be trusted (a missing rate, an invalid amount) or when
- * no completed month was observed.
- */
-export function averagesByCategory(
-  report: BudgetingReport | undefined
-): ReadonlyMap<string, LimitAverage> {
-  const averages = new Map<string, LimitAverage>();
-  if (!report) return averages;
-  const { missingFxCount, invalidAmountCount, observedCompletedMonths } = report.quality;
-  if (missingFxCount > 0 || invalidAmountCount > 0 || observedCompletedMonths.length === 0) {
-    return averages;
-  }
-  const months = observedCompletedMonths.length;
-  for (const category of report.expenseCategories) {
-    averages.set(category.categoryId, {
-      average: (parseFloat(category.totalAmount) || 0) / months,
-      months,
-    });
-  }
-  return averages;
-}
-
-/** The six completed months before this one: from the first second of the first to the last of the sixth. */
-export function averageWindow(now: Date = new Date()): { start: number; end: number } {
-  return {
-    start: getUtcPeriodRange('monthly', -6, now).start,
-    end: getUtcPeriodRange('monthly', -1, now).end,
-  };
 }
 
 /**

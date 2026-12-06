@@ -58,7 +58,7 @@
   --s-other: #ebe9e3;       /* "Ostatní" bucket, always labeled */
   --chart-line: #3c3f67;    /* primary value line */
   --chart-area: #e1e1ee;    /* drawdown area of the stock analysis */
-  --chart-fill: rgba(60, 63, 103, 0.08); /* even fill under a value line: chart-line at 8 % */
+  --chart-fill: rgba(60, 63, 103, 0.14); /* even fill under a value line: chart-line at 14 % */
   --chart-grid: #efeeea;
   --chart-cost: #a8a49b;    /* dashed "invested" step line */
   --chart-axis: #8a8882;
@@ -186,7 +186,7 @@
   --s-other: #3a3935;
   --chart-line: #b5b9eb;
   --chart-area: #393b52;
-  --chart-fill: rgba(181, 185, 235, 0.12);
+  --chart-fill: rgba(181, 185, 235, 0.16); /* chart-line at 16 % */
   --chart-grid: #302f2c;
   --chart-cost: #78756d;
   --chart-axis: #73716a;

@@ -118,7 +118,7 @@ and follow the dark block, which also sets `color-scheme: dark`. Both value sets
 | `--s-other` | `#ebe9e3` | `#3a3935` | the folded remainder, named by what it holds ("Krypto a dluhopisy", joined by `Intl.ListFormat` so the language picks the word, "Cripto e inmuebles"; the locale only decides whether the second name is lower-cased; three or more "Další třídy"), always labeled |
 | `--chart-line` | `#3c3f67` | `#b5b9eb` | value line |
 | `--chart-area` | `#e1e1ee` | `#393b52` | drawdown area of the stock analysis (75 %) |
-| `--chart-fill` | `rgba(60, 63, 103, .08)` | `rgba(181, 185, 235, .12)` | even fill under a value line |
+| `--chart-fill` | `rgba(60, 63, 103, .14)` | `rgba(181, 185, 235, .16)` | even fill under a value line |
 | `--chart-grid` | `#efeeea` | `#302f2c` | grid |
 | `--chart-cost` | `#a8a49b` | `#78756d` | dashed "Vloženo" |
 | `--chart-axis` | `#8a8882` | `#73716a` | axis ticks |

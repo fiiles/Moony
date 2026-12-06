@@ -267,6 +267,7 @@ export function ScrubChart<E extends ChartEvent>({
           dataKey="actual"
           stroke="none"
           fill={tk.fill}
+          fillOpacity={1}
           isAnimationActive={false}
           activeDot={false}
           baseValue={domain[0]}

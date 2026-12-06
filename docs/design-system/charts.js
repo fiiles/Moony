@@ -58,7 +58,7 @@
     var last = opts.splitAt && lastSolid ? lastSolid : points[points.length - 1];
     el.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" style="overflow:visible">' +
       '<path d="' + grid + '" stroke="var(--chart-grid)" fill="none"/>' + labs +
-      '<path d="' + area + '" fill="var(--chart-fill)"/>' +
+      '<path d="' + area + '" fill="var(--chart-fill)" fill-opacity="1"/>' +
       '<path d="' + line + '" fill="none" stroke="var(--chart-line)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>' +
       (dash ? '<path d="' + dash + '" fill="none" stroke="var(--chart-line)" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round" stroke-linejoin="round"/>' : "") +
       (cost ? '<path d="' + cost + '" fill="none" stroke="var(--chart-cost)" stroke-width="1.5" stroke-dasharray="3 4" stroke-linejoin="round"/>' : "") +

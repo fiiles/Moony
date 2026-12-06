@@ -66,8 +66,10 @@ export function useStatementBalanceChoice({
     picked && picked.batchId === batchId ? picked.choice : initialBalanceChoice(offer, stored);
   const write = useRecordStatementBalances(accountId);
   const committed = useRef<string | null>(null);
+  // Set before the first await: two exits fired before a re-render must not both write.
+  const inFlight = useRef<Promise<boolean> | null>(null);
 
-  const commit = async (): Promise<boolean> => {
+  const run = async (): Promise<boolean> => {
     if (!result || committed.current === (batchId ?? '')) return true;
     const input = statementBalancesInput(result, account?.balanceAsOf ?? null, offer, choice);
     if (input) {
@@ -92,6 +94,13 @@ export function useStatementBalanceChoice({
     if (!isDemo) rememberBalanceChoice(choiceToRemember(offer, choice));
     committed.current = batchId ?? '';
     return true;
+  };
+
+  const commit = (): Promise<boolean> => {
+    inFlight.current ??= run().finally(() => {
+      inFlight.current = null;
+    });
+    return inFlight.current;
   };
 
   return {

@@ -11,6 +11,8 @@ import type {
 import type { BalanceChoice, StoredBalanceChoice } from '@/utils/import-balance-choice';
 
 export interface ImportEnding {
+  /** Something was written: imported rows or booked pending ones. */
+  written: boolean;
   /** A day of the newest month of the imported period; null when nothing was written. */
   cashflowDay: number | null;
   uncategorized: number;
@@ -24,6 +26,7 @@ export interface ImportEnding {
 export function importEnding(result: CsvImportResult): ImportEnding {
   const written = result.importedCount + result.promotedCount > 0;
   return {
+    written,
     cashflowDay: written && result.dateRange ? result.dateRange.to : null,
     uncategorized: result.uncategorizedCount,
     categorized: Math.max(0, result.importedCount - result.uncategorizedCount),

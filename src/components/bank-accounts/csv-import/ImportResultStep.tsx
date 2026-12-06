@@ -103,7 +103,6 @@ export function ImportResultStep({
   // The page behind the dialog shows another account than the one imported into.
   const otherAccount = importedAccountId !== accountId;
   const ending = importEnding(result);
-  const written = result.importedCount > 0;
 
   const skippedDuplicates = useMemo(
     () => result.skippedDuplicates.map((message) => formatRowMessage(message, t, tc, kind)),
@@ -155,7 +154,7 @@ export function ImportResultStep({
         </div>
         <div className="min-w-0">
           <b className="block text-[18px] font-650 tracking-[-0.03em] text-ink">
-            {written
+            {ending.written
               ? t('csvImport.ending.imported', { count: result.importedCount })
               : t('csvImport.done.nothing')}
           </b>

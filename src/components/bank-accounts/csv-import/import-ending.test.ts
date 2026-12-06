@@ -34,6 +34,7 @@ const result = (patch: Partial<CsvImportResult> = {}): CsvImportResult => ({
 describe('importEnding', () => {
   it('leads to the newest month of the period and counts what is open', () => {
     expect(importEnding(result())).toEqual({
+      written: true,
       cashflowDay: D_TO,
       uncategorized: 27,
       categorized: 426,
@@ -41,6 +42,11 @@ describe('importEnding', () => {
       errors: 0,
       promoted: 0,
     });
+  });
+  it('counts a promotion-only import as written', () => {
+    const ending = importEnding(result({ importedCount: 0, promotedCount: 3 }));
+    expect(ending.written).toBe(true);
+    expect(ending.cashflowDay).toBe(D_TO);
   });
   it('has no Cashflow lead when nothing was written', () => {
     expect(importEnding(result({ importedCount: 0, dateRange: null })).cashflowDay).toBeNull();
@@ -167,6 +173,17 @@ describe('balanceOutcomeParts', () => {
     expect(balanceOutcomeParts(outcome({ written: 40, closingKept: true, keptManual: 3 }))).toEqual(
       [{ part: 'written', count: 40 }, { part: 'closingKept' }, { part: 'leftOut', count: 2 }]
     );
+  });
+  it('tells a mixed outcome in three parts', () => {
+    expect(
+      balanceOutcomeParts(
+        outcome({ written: 28, keptManual: 2, closingKept: true, skippedUnproven: 3 })
+      )
+    ).toEqual([
+      { part: 'written', count: 28 },
+      { part: 'closingKept' },
+      { part: 'leftOut', count: 4 },
+    ]);
   });
   it('counts hand-entered and unproven days as one number left out', () => {
     expect(

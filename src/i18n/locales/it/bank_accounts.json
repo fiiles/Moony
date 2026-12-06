@@ -809,5 +809,9 @@
     "effectiveZoned": "{{rate}} effettivo · interessi a scaglioni",
     "simpleRate": "{{rate}} annuo",
     "noInterest": "senza interessi"
+  },
+  "importPicker": {
+    "title": "Di quale conto è l'estratto?",
+    "description": "Scegli il conto a cui appartiene l'estratto. Moony apre la sua importazione."
   }
 }

@@ -749,5 +749,9 @@
     "effectiveZoned": "实际 {{rate}} · 分档计息",
     "simpleRate": "年化 {{rate}}",
     "noInterest": "无利息"
+  },
+  "importPicker": {
+    "title": "账单属于哪个账户？",
+    "description": "请选择账单所属的账户，Moony 会打开该账户的导入。"
   }
 }

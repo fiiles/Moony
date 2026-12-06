@@ -21,7 +21,7 @@ import { useBankAccountMutations } from '@/hooks/use-bank-account-mutations';
 import { useBankAccountActivity } from '@/hooks/use-bank-account-activity';
 import { useCurrency } from '@/lib/currency';
 import { useMainConvert } from '@/hooks/use-fx';
-import { readChecklistQuery } from '@/utils/getting-started';
+import { accountImportHref, readChecklistQuery } from '@/utils/getting-started';
 import { accountTotals } from '@/utils/bank-account-summary';
 import { compareConverted } from '@/utils/fx-totals';
 import { ConversionQualityNote } from '@/components/reports/ReportQualityNote';
@@ -56,6 +56,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ImportAccountPickerDialog } from '@/components/bank-accounts/ImportAccountPickerDialog';
 import { BankAccountFormDialog } from '@/components/bank-accounts/BankAccountFormDialog';
 import { BalanceRecordDialog } from '@/components/bank-accounts/BalanceRecordDialog';
 import { useBalanceRecords } from '@/hooks/use-balance-records';
@@ -115,8 +116,10 @@ export default function BankAccounts() {
   const [checklist] = useState(() => readChecklistQuery(locationSearch));
   const [addDialogOpen, setAddDialogOpen] = useState(checklist.add === 'account');
   const [thenImport, setThenImport] = useState(checklist.thenImport);
+  const [pickOpen, setPickOpen] = useState(checklist.importPick);
   useEffect(() => {
-    if (new URLSearchParams(locationSearch).has('add')) {
+    const params = new URLSearchParams(locationSearch);
+    if (params.has('add') || params.has('import')) {
       setLocation('/bank-accounts', { replace: true });
     }
   }, [locationSearch, setLocation]);
@@ -581,6 +584,15 @@ export default function BankAccounts() {
         </>
       )}
 
+      <ImportAccountPickerDialog
+        open={pickOpen}
+        onOpenChange={setPickOpen}
+        accounts={accounts}
+        onPick={(account) => {
+          setPickOpen(false);
+          setLocation(accountImportHref(account.id));
+        }}
+      />
       <BankAccountFormDialog
         open={addDialogOpen}
         onOpenChange={(next) => {
@@ -596,7 +608,7 @@ export default function BankAccounts() {
                 queryClient.invalidateQueries({ queryKey: ['portfolio-metrics'] });
                 if (thenImport) {
                   setThenImport(false);
-                  setLocation(`/bank-accounts/${account.id}?import=1`);
+                  setLocation(accountImportHref(account.id));
                 }
               },
             }

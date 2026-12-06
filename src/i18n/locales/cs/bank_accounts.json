@@ -818,5 +818,9 @@
     "effectiveZoned": "{{rate}} efektivně · pásmové úročení",
     "simpleRate": "{{rate}} p. a.",
     "noInterest": "bez úročení"
+  },
+  "importPicker": {
+    "title": "Z kterého účtu je výpis?",
+    "description": "Vyberte účet, ke kterému výpis patří. Moony otevře jeho import."
   }
 }

@@ -809,5 +809,9 @@
     "effectiveZoned": "{{rate}} efectivo · intereses por tramos",
     "simpleRate": "{{rate}} anual",
     "noInterest": "sin intereses"
+  },
+  "importPicker": {
+    "title": "¿De qué cuenta es el extracto?",
+    "description": "Elige la cuenta a la que pertenece el extracto. Moony abre su importación."
   }
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MenuPreferences } from '@shared/schema';
 import {
   ADD_ACCOUNT_THEN_IMPORT_HREF,
+  PICK_ACCOUNT_FOR_IMPORT_HREF,
   SET_LIMIT_HREF,
   addInvestmentHref,
   gettingStartedItems,
@@ -119,12 +120,13 @@ describe('importTarget', () => {
 });
 
 describe('checklist hrefs', () => {
-  it('opens the import over the account, after a new account, or on the list', () => {
+  it('opens the import over the account, after a new account, or the account choice', () => {
     expect(importStatementHref({ kind: 'account', accountId: 'acc_1' })).toBe(
       '/bank-accounts/acc_1?import=1'
     );
     expect(importStatementHref({ kind: 'addAccount' })).toBe(ADD_ACCOUNT_THEN_IMPORT_HREF);
-    expect(importStatementHref({ kind: 'pick' })).toBe('/bank-accounts');
+    expect(importStatementHref({ kind: 'pick' })).toBe(PICK_ACCOUNT_FOR_IMPORT_HREF);
+    expect(PICK_ACCOUNT_FOR_IMPORT_HREF).toBe('/bank-accounts?import=pick');
   });
   it('opens the add dialog of stocks, else crypto, else nothing', () => {
     expect(addInvestmentHref(prefs())).toBe('/stocks?add=investment');
@@ -140,20 +142,49 @@ describe('readChecklistQuery', () => {
       add: 'account',
       thenImport: true,
       topLimit: false,
+      importPick: false,
+      importOpen: false,
     });
     expect(query('/stocks?add=investment')).toEqual({
       add: 'investment',
       thenImport: false,
       topLimit: false,
+      importPick: false,
+      importOpen: false,
     });
-    expect(query(SET_LIMIT_HREF)).toEqual({ add: null, thenImport: false, topLimit: true });
+    expect(query(SET_LIMIT_HREF)).toEqual({
+      add: null,
+      thenImport: false,
+      topLimit: true,
+      importPick: false,
+      importOpen: false,
+    });
+  });
+  it('reads the account choice and the open import of an account', () => {
+    expect(readChecklistQuery('?import=pick')).toMatchObject({
+      importPick: true,
+      importOpen: false,
+    });
+    expect(readChecklistQuery('import=1')).toMatchObject({ importPick: false, importOpen: true });
+    expect(readChecklistQuery('import=yes')).toMatchObject({
+      importPick: false,
+      importOpen: false,
+    });
   });
   it('ignores anything else, with or without the question mark', () => {
-    expect(readChecklistQuery('')).toEqual({ add: null, thenImport: false, topLimit: false });
+    expect(readChecklistQuery('')).toEqual({
+      add: null,
+      thenImport: false,
+      topLimit: false,
+      importPick: false,
+      importOpen: false,
+    });
     expect(readChecklistQuery('add=loan&then=import')).toEqual({
       add: null,
       thenImport: false,
       topLimit: false,
+      importPick: false,
+      importOpen: false,
     });
     expect(readChecklistQuery('then=import').thenImport).toBe(false);
   });

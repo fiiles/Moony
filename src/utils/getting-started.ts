@@ -65,16 +65,23 @@ export const ADD_ACCOUNT_THEN_IMPORT_HREF = '/bank-accounts?add=account&then=imp
 /** Cashflow with a new limit open on the category with the highest spend (B4). */
 export const SET_LIMIT_HREF = '/reports/cashflow?limit=top';
 
-/** The desktop page that opens the import (`?import=1` is read by the account detail). */
+/** Bank accounts with the choice of account for the import open (several accounts). */
+export const PICK_ACCOUNT_FOR_IMPORT_HREF = '/bank-accounts?import=pick';
+
+/** The account page with its statement import open (`?import=1`, read once by the detail). */
+export function accountImportHref(accountId: string): string {
+  return `/bank-accounts/${accountId}?import=1`;
+}
+
+/** The desktop page that opens the import. */
 export function importStatementHref(target: ImportTarget): string {
   switch (target.kind) {
     case 'addAccount':
       return ADD_ACCOUNT_THEN_IMPORT_HREF;
     case 'account':
-      return `/bank-accounts/${target.accountId}?import=1`;
+      return accountImportHref(target.accountId);
     case 'pick':
-      // The list's "Importovat výpis" menu asks which account
-      return '/bank-accounts';
+      return PICK_ACCOUNT_FOR_IMPORT_HREF;
   }
 }
 
@@ -91,6 +98,10 @@ export interface ChecklistQuery {
   thenImport: boolean;
   /** Open a new limit on the category with the highest spend. */
   topLimit: boolean;
+  /** `?import=pick` on the account list: ask which account the statement goes to. */
+  importPick: boolean;
+  /** `?import=1` on an account page: open the statement import. */
+  importOpen: boolean;
 }
 
 export function readChecklistQuery(search: string): ChecklistQuery {
@@ -101,6 +112,8 @@ export function readChecklistQuery(search: string): ChecklistQuery {
     add,
     thenImport: add === 'account' && params.get('then') === 'import',
     topLimit: params.get('limit') === 'top',
+    importPick: params.get('import') === 'pick',
+    importOpen: params.get('import') === '1',
   };
 }
 

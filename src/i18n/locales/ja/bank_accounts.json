@@ -749,5 +749,9 @@
     "effectiveZoned": "実効{{rate}} · 段階金利",
     "simpleRate": "年率{{rate}}",
     "noInterest": "利息なし"
+  },
+  "importPicker": {
+    "title": "どの口座の明細ですか？",
+    "description": "明細が属する口座を選んでください。その口座のインポートが開きます。"
   }
 }

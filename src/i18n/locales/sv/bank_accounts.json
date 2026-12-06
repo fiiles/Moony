@@ -779,5 +779,9 @@
     "effectiveZoned": "{{rate}} effektivt · räntenivåer",
     "simpleRate": "{{rate}} per år",
     "noInterest": "ingen ränta"
+  },
+  "importPicker": {
+    "title": "Vilket konto är utdraget från?",
+    "description": "Välj kontot som utdraget tillhör. Moony öppnar importen för det."
   }
 }

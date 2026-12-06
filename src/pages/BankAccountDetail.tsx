@@ -12,6 +12,7 @@ import { bookedInAccountCurrency, rowFlowLabel, type AccountConvertAt } from '@/
 import { useDatedFx } from '@/hooks/use-fx';
 import { useBalanceRecords } from '@/hooks/use-balance-records';
 import { useState, useMemo, useEffect, useRef, useCallback, Fragment } from 'react';
+import { readChecklistQuery } from '@/utils/getting-started';
 import { useRoute, useLocation, useSearch } from 'wouter';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -155,8 +156,14 @@ function BankAccountDetailPage() {
   const [isCategorizingBatch, setIsCategorizingBatch] = useState(false);
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const deepLink = useMemo(() => new URLSearchParams(search), [search]);
-  const [csvImportOpen, setCsvImportOpen] = useState(() => deepLink.get('import') === '1');
+  // `?import=1` (checklist, add-account-then-import) opens the import once; the query is dropped so
+  // a reload or Back does not open it again
+  const [csvImportOpen, setCsvImportOpen] = useState(() => readChecklistQuery(search).importOpen);
+  useEffect(() => {
+    if (accountId && new URLSearchParams(search).has('import')) {
+      setLocation(`/bank-accounts/${accountId}`, { replace: true });
+    }
+  }, [accountId, search, setLocation]);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<BankTransaction | null>(null);
   const [pendingUndo, setPendingUndo] = useState<CsvImportBatch | null>(null);

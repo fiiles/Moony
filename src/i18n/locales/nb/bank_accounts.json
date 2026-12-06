@@ -779,5 +779,9 @@
     "effectiveZoned": "{{rate}} effektiv · trinnvis rente",
     "simpleRate": "{{rate}} p.a.",
     "noInterest": "ingen rente"
+  },
+  "importPicker": {
+    "title": "Hvilken konto er utskriften fra?",
+    "description": "Velg kontoen utskriften tilhører. Moony åpner importen for den."
   }
 }

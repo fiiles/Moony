@@ -839,5 +839,9 @@
     "effectiveZoned": "{{rate}} efektywnie · oprocentowanie progowe",
     "simpleRate": "{{rate}} rocznie",
     "noInterest": "bez oprocentowania"
+  },
+  "importPicker": {
+    "title": "Z którego konta jest wyciąg?",
+    "description": "Wybierz konto, do którego należy wyciąg. Moony otworzy jego import."
   }
 }

@@ -779,5 +779,9 @@
     "effectiveZoned": "{{rate}} effective · tiered interest",
     "simpleRate": "{{rate}} p.a.",
     "noInterest": "no interest"
+  },
+  "importPicker": {
+    "title": "Which account is the statement from?",
+    "description": "Pick the account the statement belongs to. Moony opens its import."
   }
 }

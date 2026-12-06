@@ -1004,10 +1004,7 @@
     "heldFor": "持有时长",
     "quantity": "数量",
     "avgPrice": "平均价格",
-    "yearlyYield": "年收益",
-    "imported": "已导入",
-    "duplicates": "重复",
-    "errors": "错误"
+    "yearlyYield": "年收益"
   },
   "statWide": {
     "interest": "已付利息",

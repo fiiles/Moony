@@ -285,7 +285,6 @@
       "rulePack": "Slå på regelpakken for {{country}}",
       "rulePackHint": "Gjenkjenner lokale forhandlere og kategoriserer transaksjonene dine automatisk.",
       "rulePackEnabled": "Regelpakken for {{country}} er slått på",
-      "setBalance": "Sett kontosaldoen til {{balance}}",
       "done": "Ferdig"
     },
     "steps": {
@@ -712,10 +711,6 @@
     "provenanceMappingHelp": "Etter importen tilbyr vi kontoutskriftens sluttsaldo som kontoens nye saldo. En banktransaksjons-ID identifiserer duplikater pålitelig. Valuta sier hvilken valuta beløpene er i; uten den gjelder kontoens valuta. Motpartens konto, bankkode og land er valgfrie; en manglende bankkode blir aldri gjettet.",
     "confirmDateFormat": "Bekreft valgt datoformat",
     "balanceBlocked": "Saldoen i kontoutskriften er i en annen valuta og kan ikke brukes.",
-    "statementAsOf": "Saldo ifølge kontoutskriften per {{date}}",
-    "confirmBalance": "Sett datert saldo",
-    "balanceConfirmDescription": "Sette {{amount}} per {{date}}? Gjeldende saldodato: {{currentDate}}. En ukjent gjeldende dato krever din eksplisitte bekreftelse. Saldoen er adskilt fra importerte transaksjoner.",
-    "balanceOlderDescription": "Registrere {{amount}} per {{date}} i saldohistorikken? Den er eldre enn gjeldende saldo ({{currentDate}}), som forblir uendret.",
     "detail": {
       "bookingDate": "Bokføringsdato",
       "valueDate": "Valørdato",

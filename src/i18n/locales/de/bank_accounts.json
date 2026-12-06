@@ -285,7 +285,6 @@
       "rulePack": "Regelpaket {{country}} aktivieren",
       "rulePackHint": "Erkennt lokale Händler und kategorisiert Ihre Transaktionen automatisch.",
       "rulePackEnabled": "Regelpaket {{country}} aktiviert",
-      "setBalance": "Kontostand auf {{balance}} setzen",
       "done": "Fertig"
     },
     "steps": {
@@ -712,10 +711,6 @@
     "provenanceMappingHelp": "Nach dem Import bieten wir den Schlusssaldo des Kontoauszugs als neuen Kontostand an. Eine Transaktions-ID der Bank erkennt Duplikate zuverlässig. Die Währung gibt an, in welcher Währung die Beträge stehen; ohne sie gilt die Kontowährung. Konto der Gegenpartei, Bankleitzahl und Land sind optional; eine fehlende Bankleitzahl wird nie geraten.",
     "confirmDateFormat": "Gewähltes Datumsformat bestätigen",
     "balanceBlocked": "Der Saldo des Kontoauszugs ist in einer anderen Währung und kann nicht verwendet werden.",
-    "statementAsOf": "Kontoauszugssaldo zum {{date}}",
-    "confirmBalance": "Datierten Saldo festlegen",
-    "balanceConfirmDescription": "{{amount}} zum {{date}} festlegen? Aktuelles Saldodatum: {{currentDate}}. Ein unbekanntes aktuelles Datum erfordert Ihre ausdrückliche Bestätigung. Der Saldo ist von den importierten Transaktionen getrennt.",
-    "balanceOlderDescription": "{{amount}} zum {{date}} in den Saldoverlauf eintragen? Er ist älter als der aktuelle Saldo ({{currentDate}}), der unverändert bleibt.",
     "detail": {
       "bookingDate": "Buchungsdatum",
       "valueDate": "Wertstellung",

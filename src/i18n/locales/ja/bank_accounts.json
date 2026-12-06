@@ -279,7 +279,6 @@
       "rulePack": "{{country}}のルールパックを有効にする",
       "rulePackHint": "地元の店舗を認識し、取引を自動で分類します。",
       "rulePackEnabled": "{{country}}のルールパックを有効にしました",
-      "setBalance": "口座残高を{{balance}}に設定",
       "done": "完了"
     },
     "steps": {
@@ -682,10 +681,6 @@
     "provenanceMappingHelp": "インポート後、明細の期末残高を口座の新しい残高として提案します。銀行の取引 ID により、重複を確実に識別できます。通貨は金額の単位を示し、ない場合は口座の通貨が適用されます。取引相手の口座、銀行コード、国は任意です。銀行コードがない場合に推測されることはありません。",
     "confirmDateFormat": "選択した日付の形式を確認",
     "balanceBlocked": "この明細の残高は別の通貨のため、使用できません。",
-    "statementAsOf": "{{date}}時点の明細の残高",
-    "confirmBalance": "日付付きの残高を設定",
-    "balanceConfirmDescription": "{{date}}時点で{{amount}}に設定しますか？現在の残高の日付：{{currentDate}}。現在の日付が不明な場合は、明示的な確認が必要です。この残高は、インポートした取引とは別です。",
-    "balanceOlderDescription": "{{date}}時点の{{amount}}を残高履歴に記録しますか？現在の残高（{{currentDate}}）より古い記録のため、現在の残高は変わりません。",
     "detail": {
       "bookingDate": "計上日",
       "valueDate": "起算日",

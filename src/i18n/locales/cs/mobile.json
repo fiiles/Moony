@@ -1116,10 +1116,7 @@
     "heldFor": "Držíte",
     "quantity": "Množství",
     "avgPrice": "Ø cena",
-    "yearlyYield": "Roční výnos",
-    "imported": "Importováno",
-    "duplicates": "Duplicity",
-    "errors": "Chyby"
+    "yearlyYield": "Roční výnos"
   },
   "statWide": {
     "interest": "Zaplacené úroky",

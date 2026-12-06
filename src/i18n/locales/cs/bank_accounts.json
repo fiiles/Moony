@@ -295,7 +295,6 @@
       "rulePack": "Zapnout balíček pravidel: {{country}}",
       "rulePackHint": "Pozná tamní obchodníky a transakce zařadí automaticky.",
       "rulePackEnabled": "Balíček pravidel zapnut: {{country}}",
-      "setBalance": "Nastavit zůstatek účtu na {{balance}}",
       "done": "Hotovo"
     },
     "steps": {
@@ -751,10 +750,6 @@
     "provenanceMappingHelp": "Konečný zůstatek výpisu vám po importu nabídneme jako nový zůstatek účtu. ID transakce spolehlivě pozná duplicity. Měna určuje, v čem jsou částky; bez ní platí měna účtu. Číslo účtu protistrany, kód banky a země jsou volitelné; chybějící kód banky se nedoplňuje odhadem.",
     "confirmDateFormat": "Potvrdit vybraný formát data",
     "balanceBlocked": "Zůstatek výpisu je v jiné měně a nelze jej použít.",
-    "statementAsOf": "Zůstatek výpisu k {{date}}",
-    "confirmBalance": "Nastavit datovaný zůstatek",
-    "balanceConfirmDescription": "Nastavit {{amount}} k {{date}}? Současné datum zůstatku: {{currentDate}}. Neznámé současné datum vyžaduje vaše výslovné potvrzení. Zůstatek je oddělený od importovaných transakcí.",
-    "balanceOlderDescription": "Zaznamenat {{amount}} k {{date}} do historie zůstatku? Je starší než současný zůstatek ({{currentDate}}), který zůstane beze změny.",
     "detail": {
       "bookingDate": "Datum zaúčtování",
       "valueDate": "Datum valuty",

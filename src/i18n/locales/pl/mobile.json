@@ -1160,10 +1160,7 @@
     "heldFor": "W portfelu",
     "quantity": "Ilość",
     "avgPrice": "Średnia cena",
-    "yearlyYield": "Dochód / rok",
-    "imported": "Dodano",
-    "duplicates": "Duplikaty",
-    "errors": "Błędy"
+    "yearlyYield": "Dochód / rok"
   },
   "statWide": {
     "interest": "Zapłacone odsetki",

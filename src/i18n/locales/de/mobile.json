@@ -1056,10 +1056,7 @@
     "heldFor": "Haltedauer",
     "quantity": "Menge",
     "avgPrice": "Ø Kurs",
-    "yearlyYield": "Jahresertrag",
-    "imported": "Importiert",
-    "duplicates": "Duplikate",
-    "errors": "Fehler"
+    "yearlyYield": "Jahresertrag"
   },
   "statWide": {
     "interest": "Gezahlte Zinsen",

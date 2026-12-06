@@ -291,7 +291,6 @@
       "rulePack": "Activar el paquete de reglas de {{country}}",
       "rulePackHint": "Reconoce comercios locales y categoriza tus movimientos automáticamente.",
       "rulePackEnabled": "Paquete de reglas de {{country}} activado",
-      "setBalance": "Fijar el saldo de la cuenta en {{balance}}",
       "done": "Hecho"
     },
     "steps": {
@@ -742,10 +741,6 @@
     "provenanceMappingHelp": "Tras la importación te ofrecemos el saldo final del extracto como nuevo saldo de la cuenta. El ID de un movimiento bancario identifica los duplicados de forma fiable. La moneda indica en qué están los importes; sin ella se aplica la moneda de la cuenta. La cuenta, el código de banco y el país de la contraparte son opcionales; un código de banco ausente nunca se adivina.",
     "confirmDateFormat": "Confirmar el formato de fecha seleccionado",
     "balanceBlocked": "El saldo del extracto está en otra moneda y no se puede usar.",
-    "statementAsOf": "Saldo del extracto a {{date}}",
-    "confirmBalance": "Fijar saldo fechado",
-    "balanceConfirmDescription": "¿Fijar {{amount}} a fecha de {{date}}? Fecha del saldo actual: {{currentDate}}. Una fecha actual desconocida requiere tu confirmación explícita. El saldo es independiente de los movimientos importados.",
-    "balanceOlderDescription": "¿Registrar {{amount}} a fecha de {{date}} en el historial de saldo? Es anterior al saldo actual ({{currentDate}}), que no cambia.",
     "detail": {
       "bookingDate": "Fecha de contabilización",
       "valueDate": "Fecha valor",

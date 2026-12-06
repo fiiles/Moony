@@ -1056,10 +1056,7 @@
     "heldFor": "Innehavstid",
     "quantity": "Antal",
     "avgPrice": "Snittpris",
-    "yearlyYield": "Årsavkastning",
-    "imported": "Importerade",
-    "duplicates": "Dubbletter",
-    "errors": "Fel"
+    "yearlyYield": "Årsavkastning"
   },
   "statWide": {
     "interest": "Betald ränta",

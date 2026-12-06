@@ -100,3 +100,11 @@ export function openingState(
   const offset = latest === null ? 0 : monthOffsetOf(latest, now);
   return offset === state.offset ? state : { ...state, offset };
 }
+
+/**
+ * The Cashflow tab on the month of `day` (the import's "Podívat se, kam šly peníze"): a chosen
+ * monthly period, so the tab's own opening rule does not move it.
+ */
+export function monthCashflowSearch(day: number, now?: Date): string {
+  return cashflowSearch({ ...DEFAULT_CASHFLOW_STATE, ...selectMonth(day, now) }, { chosen: true });
+}

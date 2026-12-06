@@ -1108,10 +1108,7 @@
     "heldFor": "Detenuta da",
     "quantity": "Quantità",
     "avgPrice": "Prezzo medio",
-    "yearlyYield": "Rendita annua",
-    "imported": "Importati",
-    "duplicates": "Duplicati",
-    "errors": "Errori"
+    "yearlyYield": "Rendita annua"
   },
   "statWide": {
     "interest": "Interessi pagati",

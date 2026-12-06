@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { CsvImportResult, CsvPreviewResult } from '@shared/schema';
+import type { CsvPreviewResult } from '@shared/schema';
 import {
   chooseAccount,
   csvRecognizable,
   exactMoneyText,
   fileKind,
-  importFacts,
   isOpenAccount,
   pickedFileStillWanted,
   presetReadable,
@@ -177,55 +176,6 @@ describe('chooseAccount', () => {
       reason: 'ask',
     });
     expect(chooseAccount({ accounts: [], todayDay: TODAY }).accountId).toBeNull();
-  });
-});
-
-describe('importFacts', () => {
-  const result = (patch: Partial<CsvImportResult>): CsvImportResult => ({
-    importedCount: 0,
-    duplicateCount: 0,
-    errorCount: 0,
-    errors: [],
-    duplicates: [],
-    skippedDuplicates: [],
-    skippedZero: 0,
-    skippedFiltered: 0,
-    dateRange: null,
-    uncategorizedCount: 0,
-    lastBalance: null,
-    suggestedRulePack: null,
-    promotedCount: 0,
-    statementBalance: null,
-    rowBalanceDays: 0,
-    ...patch,
-  });
-  const skipped = (line: number) => ({ line, key: 'csvImport.duplicate', detail: null });
-
-  it('counts imported, skipped duplicates, errors and what the rules left open', () => {
-    expect(
-      importFacts(
-        result({
-          importedCount: 48,
-          skippedDuplicates: [skipped(2), skipped(5), skipped(9)],
-          errorCount: 1,
-          uncategorizedCount: 12,
-        })
-      )
-    ).toEqual({ imported: 48, duplicates: 3, errors: 1, uncategorized: 12, categorized: 36 });
-  });
-
-  it('never reports a negative number of categorized payments', () => {
-    expect(importFacts(result({ importedCount: 2, uncategorizedCount: 5 })).categorized).toBe(0);
-  });
-
-  it('is all zero for an import that wrote nothing', () => {
-    expect(importFacts(result({}))).toEqual({
-      imported: 0,
-      duplicates: 0,
-      errors: 0,
-      uncategorized: 0,
-      categorized: 0,
-    });
   });
 });
 

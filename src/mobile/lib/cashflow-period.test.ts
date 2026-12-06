@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cashflowSearch,
   DEFAULT_CASHFLOW_STATE,
+  monthCashflowSearch,
   openingState,
   parseCashflowSearch,
   periodChosen,
@@ -150,5 +151,14 @@ describe('openingState', () => {
     expect(openingState(plain, false, null, now)).toEqual(plain);
     expect(openingState(plain, false, day(2026, 10, 2), now)).toEqual(plain);
     expect(openingState(plain, false, day(2027, 1), now)).toEqual(plain);
+  });
+});
+
+describe('monthCashflowSearch', () => {
+  it('opens the month of a day as a chosen period', () => {
+    const now = new Date(Date.UTC(2026, 11, 6));
+    expect(monthCashflowSearch(Date.UTC(2026, 10, 30) / 1000, now)).toBe('?o=-1');
+    expect(monthCashflowSearch(Date.UTC(2026, 11, 2) / 1000, now)).toBe('?o=0');
+    expect(periodChosen(monthCashflowSearch(Date.UTC(2026, 11, 2) / 1000, now))).toBe(true);
   });
 });

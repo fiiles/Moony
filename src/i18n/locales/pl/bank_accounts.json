@@ -297,7 +297,6 @@
       "rulePack": "Włącz pakiet reguł: {{country}}",
       "rulePackHint": "Rozpoznaje lokalnych sprzedawców i automatycznie kategoryzuje twoje transakcje.",
       "rulePackEnabled": "Pakiet reguł {{country}} włączony",
-      "setBalance": "Ustaw saldo konta na {{balance}}",
       "done": "Gotowe"
     },
     "steps": {
@@ -772,10 +771,6 @@
     "provenanceMappingHelp": "Po imporcie zaproponujemy saldo końcowe z wyciągu jako nowe saldo konta. Identyfikator transakcji bankowej niezawodnie wskazuje duplikaty. Waluta mówi, w czym są kwoty; bez niej obowiązuje waluta konta. Konto kontrahenta, kod banku i kraj są opcjonalne; brakujący kod banku nigdy nie jest zgadywany.",
     "confirmDateFormat": "Potwierdź wybrany format daty",
     "balanceBlocked": "Saldo z wyciągu jest w innej walucie i nie można go użyć.",
-    "statementAsOf": "Saldo z wyciągu na dzień {{date}}",
-    "confirmBalance": "Ustaw saldo z datą",
-    "balanceConfirmDescription": "Ustawić {{amount}} na dzień {{date}}? Obecna data salda: {{currentDate}}. Nieznana obecna data wymaga twojego jawnego potwierdzenia. Saldo jest oddzielne od zaimportowanych transakcji.",
-    "balanceOlderDescription": "Zapisać {{amount}} na dzień {{date}} w historii salda? To starszy zapis niż obecne saldo ({{currentDate}}), które pozostaje bez zmian.",
     "detail": {
       "bookingDate": "Data księgowania",
       "valueDate": "Data waluty",

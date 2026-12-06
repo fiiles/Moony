@@ -285,7 +285,6 @@
       "rulePack": "Aktivera regelpaketet för {{country}}",
       "rulePackHint": "Känner igen lokala handlare och kategoriserar dina transaktioner automatiskt.",
       "rulePackEnabled": "Regelpaketet för {{country}} är aktiverat",
-      "setBalance": "Sätt kontosaldot till {{balance}}",
       "done": "Klart"
     },
     "steps": {
@@ -712,10 +711,6 @@
     "provenanceMappingHelp": "Efter importen erbjuder vi kontoutdragets utgående saldo som kontots nya saldo. Bankens transaktions-ID identifierar dubbletter på ett tillförlitligt sätt. Valutan anger vilken valuta beloppen är i; utan den gäller kontots valuta. Motpartens konto, bankkod och land är valfria; en saknad bankkod gissas aldrig.",
     "confirmDateFormat": "Bekräfta valt datumformat",
     "balanceBlocked": "Saldot enligt kontoutdraget är i en annan valuta och kan inte användas.",
-    "statementAsOf": "Saldo enligt kontoutdraget per {{date}}",
-    "confirmBalance": "Sätt daterat saldo",
-    "balanceConfirmDescription": "Sätta {{amount}} per {{date}}? Nuvarande saldodatum: {{currentDate}}. Ett okänt nuvarande datum kräver din uttryckliga bekräftelse. Saldot är skilt från importerade transaktioner.",
-    "balanceOlderDescription": "Registrera {{amount}} per {{date}} i saldohistoriken? Det är äldre än nuvarande saldo ({{currentDate}}), som lämnas oförändrat.",
     "detail": {
       "bookingDate": "Bokföringsdatum",
       "valueDate": "Valutadatum",

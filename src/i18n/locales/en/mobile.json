@@ -1056,10 +1056,7 @@
     "heldFor": "Held for",
     "quantity": "Quantity",
     "avgPrice": "Average price",
-    "yearlyYield": "Yearly yield",
-    "imported": "Imported",
-    "duplicates": "Duplicates",
-    "errors": "Errors"
+    "yearlyYield": "Yearly yield"
   },
   "statWide": {
     "interest": "Interest paid",

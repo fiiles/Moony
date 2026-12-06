@@ -1108,10 +1108,7 @@
     "heldFor": "Tenencia",
     "quantity": "Cantidad",
     "avgPrice": "Precio medio",
-    "yearlyYield": "Renta anual",
-    "imported": "Importados",
-    "duplicates": "Duplicados",
-    "errors": "Errores"
+    "yearlyYield": "Renta anual"
   },
   "statWide": {
     "interest": "Intereses pagados",

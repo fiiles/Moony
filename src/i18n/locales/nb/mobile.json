@@ -1056,10 +1056,7 @@
     "heldFor": "Holdt i",
     "quantity": "Antall",
     "avgPrice": "Snittpris",
-    "yearlyYield": "Årsavkastning",
-    "imported": "Importert",
-    "duplicates": "Duplikater",
-    "errors": "Feil"
+    "yearlyYield": "Årsavkastning"
   },
   "statWide": {
     "interest": "Betalte renter",

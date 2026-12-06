@@ -1004,10 +1004,7 @@
     "heldFor": "保有期間",
     "quantity": "数量",
     "avgPrice": "平均取得単価",
-    "yearlyYield": "年間の収益",
-    "imported": "取込済み",
-    "duplicates": "重複",
-    "errors": "エラー"
+    "yearlyYield": "年間の収益"
   },
   "statWide": {
     "interest": "支払済みの利息",

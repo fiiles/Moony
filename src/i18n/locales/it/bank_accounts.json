@@ -291,7 +291,6 @@
       "rulePack": "Attiva il pacchetto di regole {{country}}",
       "rulePackHint": "Riconosce gli esercenti locali e categorizza automaticamente i tuoi movimenti.",
       "rulePackEnabled": "Pacchetto di regole {{country}} attivato",
-      "setBalance": "Imposta il saldo del conto a {{balance}}",
       "done": "Fatto"
     },
     "steps": {
@@ -742,10 +741,6 @@
     "provenanceMappingHelp": "Dopo l'import ti proponiamo il saldo finale dell'estratto conto come nuovo saldo del conto. L'ID del movimento bancario identifica i duplicati in modo affidabile. La valuta indica in quale valuta sono gli importi; senza di essa vale la valuta del conto. Conto, codice banca e paese della controparte sono facoltativi; un codice banca mancante non viene mai ipotizzato.",
     "confirmDateFormat": "Conferma il formato della data selezionato",
     "balanceBlocked": "Il saldo dell'estratto conto è in un'altra valuta e non può essere usato.",
-    "statementAsOf": "Saldo dell'estratto conto al {{date}}",
-    "confirmBalance": "Imposta il saldo datato",
-    "balanceConfirmDescription": "Impostare {{amount}} al {{date}}? Data del saldo attuale: {{currentDate}}. Una data attuale sconosciuta richiede la tua conferma esplicita. Il saldo è separato dai movimenti importati.",
-    "balanceOlderDescription": "Registrare {{amount}} al {{date}} nello storico del saldo? È più vecchio del saldo attuale ({{currentDate}}), che resta invariato.",
     "detail": {
       "bookingDate": "Data di contabilizzazione",
       "valueDate": "Data valuta",

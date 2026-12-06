@@ -88,6 +88,7 @@ import { useRowIntent } from '@/mobile/hooks/use-row-intent';
 import { hasUncategorized, showsInterest } from '@/mobile/lib/account-menu';
 import { accountDetailSub, hasMonthlyAverage } from '@/mobile/lib/account-detail';
 import { balanceLine } from '@/mobile/lib/balance-line';
+import { hasDashedSegment, splitDerived } from '@/mobile/lib/scrub';
 import { recentCategoryIds } from '@/mobile/lib/category-pick';
 import { cashChange } from '@/mobile/lib/finance-rows';
 import { transactionFromSearch } from '@/mobile/lib/move-path';
@@ -705,7 +706,7 @@ function BalanceHero({
         chartLabel: tb('chart.balance'),
       })}
     >
-      {charted && line.points.some((p) => p.fromStatement) && (
+      {charted && hasDashedSegment(splitDerived(line.points)) && (
         <ScaledChartLegend
           items={[
             {

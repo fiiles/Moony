@@ -20,6 +20,7 @@ import { PULL_START_EVENT } from '@/mobile/lib/pull-refresh';
 import type { CostPoint } from '@/mobile/lib/position-series';
 import {
   nearestPoint,
+  hasDashedSegment,
   splitDerived,
   splitProjected,
   stepValueAt,
@@ -144,7 +145,7 @@ export function ScrubChart<E extends ChartEvent>({
     [points, projectedFrom]
   );
   // Segments a bank statement wrote are dashed (`CostPoint.fromStatement`); a break in them is a gap
-  const hasDerived = rows.some((row) => row.derived !== undefined);
+  const hasDerived = hasDashedSegment(rows);
   const hasProjected = rows.some((row) => row.projected !== undefined);
   // A refetch can shorten the series under a finger; a new period remounts the chart (`key`).
   const point = active === null ? null : (points[active] ?? null);

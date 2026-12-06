@@ -37,9 +37,11 @@ QIF (not covered yet, see below), and a new per-day table (records already carry
    left out.
 4. **The chain check.** A day is written only when the next stored statement line satisfies
    `balance(next) = balance(day's closing line) + amount(next)` within 0.005, so a line that was
-   skipped, errored or filtered out between the two cannot hide behind a stated balance. The
-   statement's last day is the exception (nothing follows it). A skipped day leaves a gap, never a
-   wrong point; the outcome counts them (`skippedUnproven`).
+   skipped, errored or filtered out between the two cannot hide behind a stated balance. A day
+   with no stored line after it proves nothing (duplicates, zero lines or a later-dated closing
+   may follow it), so it is written from the history only when it is the closing balance's own
+   day, where the closing writes it anyway. A skipped day leaves a gap, never a wrong point; the
+   outcome counts them (`skippedUnproven`, the closing's own day excluded).
 5. **Together with the closing balance.** The history can be written only together with the
    statement's closing balance (`InsertStatementBalances.closing`), so the account's current
    balance changes only through it. If a hand-entered record holds the closing day, the closing
@@ -54,6 +56,15 @@ QIF (not covered yet, see below), and a new per-day table (records already carry
 8. **Not yet covered:** statements that state only an opening and a closing balance (CAMT.053,
    MT940, OFX, QIF), and statements imported before this feature (their rows carry no stored
    balances).
+
+## Known limits
+
+- The check passes by coincidence when unstored lines that sum to zero straddle a day boundary
+  (for example -100 at the end of a day and +100 on the next, both unstored); that day is then
+  written wrong by that amount. Closing this would need the import to record the unstored
+  movements per day, which this decision does not do.
+- Correct days can be skipped before a fee line, a promoted pending line or a same-date
+  duplicate that the import did not store. These are gaps, never wrong points.
 
 ## Consequences
 

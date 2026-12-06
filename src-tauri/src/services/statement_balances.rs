@@ -107,7 +107,7 @@ fn chains_to_next(lines: &[StatementLine], closing: usize, newest_first: bool) -
         Some(closing + 1).filter(|i| *i < lines.len())
     };
     let Some(next) = next.and_then(|i| lines.get(i)) else {
-        // Nothing follows: only the statement's last day is proven (by the caller)
+        // Nothing follows: not proven (the caller exempts the closing's own day)
         return None;
     };
     let (Some(closing_balance), Some(amount), Some(balance)) =
@@ -188,6 +188,7 @@ fn daily_records(
     batch_id: &str,
     account_currency: &str,
     last_day: i64,
+    closing_day: Option<i64>,
 ) -> Result<(Vec<PlannedRecord>, usize)> {
     let stored = stored_lines(conn, account_id, batch_id)?;
     let lines: Vec<StatementLine> = stored.iter().map(|s| s.line).collect();
@@ -195,11 +196,14 @@ fn daily_records(
         return Ok((Vec::new(), 0));
     };
     let days: BTreeSet<i64> = lines.iter().map(|l| l.day).collect();
-    let statement_end = days.iter().next_back().copied();
     let mut out = Vec::new();
     let mut skipped_unproven = 0;
     for day in days {
-        if day > last_day || day_has_other_rows(conn, account_id, batch_id, day)? {
+        // The closing balance writes its own day (and wins there): nothing to prove or count
+        if day > last_day
+            || Some(day) == closing_day
+            || day_has_other_rows(conn, account_id, batch_id, day)?
+        {
             continue;
         }
         let Some(index) = closing_line_of_day(&lines, day, order) else {
@@ -214,11 +218,9 @@ fn daily_records(
         if !closing.currency.eq_ignore_ascii_case(account_currency) {
             continue;
         }
-        let proven = match chains_to_next(&lines, index, order) {
-            Some(chains) => chains,
-            None => Some(day) == statement_end,
-        };
-        if !proven {
+        // No stored line after the day proves nothing: lines that were not stored (duplicates,
+        // zero lines, a closing dated later) may follow it. Only the closing's own day is exempt
+        if chains_to_next(&lines, index, order) != Some(true) {
             skipped_unproven += 1;
             continue;
         }
@@ -250,6 +252,7 @@ pub fn plan_statement_balances(
             &data.batch_id,
             &account.currency,
             last_day,
+            data.closing.as_ref().map(|c| c.as_of),
         )?;
         plan.skipped_unproven = skipped;
         for record in records {
@@ -888,5 +891,87 @@ mod tests {
             records(&conn),
             vec![st(D1, "850"), st(D1 + 3 * DAY, "2820")]
         );
+    }
+
+    #[test]
+    fn a_day_followed_only_by_unstored_days_is_not_written_without_proof() {
+        let mut conn = setup_import_db();
+        import_with_ids(
+            &mut conn,
+            "Date,Amount,Balance,Note,Id\n2025-12-04,-5,815,E,t5\n2025-12-04,-6,809,F,t6\n",
+        );
+        // 3 December: a stored line, then an unstored one (error) moving the balance; 4 December
+        // holds only duplicates of the earlier import
+        let second = import_with_ids(
+            &mut conn,
+            "Date,Amount,Balance,Note,Id\n2025-12-02,-50,850,B,t2\n2025-12-03,-20,830,C,t3\n\
+             2025-12-03,abc,820,D,t4\n2025-12-04,-5,815,E,t5\n2025-12-04,-6,809,F,t6\n",
+        );
+        let data = InsertStatementBalances {
+            closing: None,
+            ..history_input(&second)
+        };
+        let plan = plan_statement_balances(&conn, "acc-1", &data, TODAY).unwrap();
+        assert_eq!(
+            plan.records,
+            vec![PlannedRecord {
+                as_of: D1 + DAY,
+                amount: "850".into()
+            }]
+        );
+        assert_eq!(plan.skipped_unproven, 1);
+    }
+
+    #[test]
+    fn a_closing_dated_after_the_last_row_skips_that_day_and_writes_on_its_own_date() {
+        let mut conn = setup_import_db();
+        let result = import(&mut conn, OLDEST_FIRST);
+        let mut data = input(&result, true);
+        data.closing = Some(StatementClosingBalance {
+            amount: "2800".into(),
+            as_of: D1 + 6 * DAY,
+            ..data.closing.unwrap()
+        });
+        let outcome = record_statement_balances(&conn, "acc-1", &data, TODAY).unwrap();
+        assert_eq!(
+            records(&conn),
+            vec![
+                st(D1, "850"),
+                st(D1 + 2 * DAY, "2850"),
+                st(D1 + 6 * DAY, "2800")
+            ]
+        );
+        assert_eq!(
+            outcome.skipped_unproven, 1,
+            "4 December has no later line to prove it"
+        );
+    }
+
+    #[test]
+    fn the_closing_day_is_not_counted_as_skipped() {
+        let mut conn = setup_import_db();
+        let result = import(&mut conn, OLDEST_FIRST);
+        let mut data = input(&result, true);
+        data.closing = Some(StatementClosingBalance {
+            amount: "2850".into(),
+            as_of: D1 + 2 * DAY,
+            ..data.closing.unwrap()
+        });
+        let outcome = record_statement_balances(&conn, "acc-1", &data, TODAY).unwrap();
+        assert_eq!((outcome.written, outcome.skipped_unproven), (2, 0));
+    }
+
+    #[test]
+    fn a_bank_id_repeated_in_the_file_at_the_end_of_a_day_leaves_that_day_out() {
+        let mut conn = setup_import_db();
+        let result = import_with_ids(
+            &mut conn,
+            "Date,Amount,Balance,Note,Id\n2025-12-01,-100,900,A,t1\n2025-12-02,-50,850,B,t2\n\
+             2025-12-02,-10,840,C,t2\n2025-12-03,-5,835,D,t3\n",
+        );
+        let outcome =
+            record_statement_balances(&conn, "acc-1", &history_input(&result), TODAY).unwrap();
+        assert_eq!(records(&conn), vec![st(D1, "900"), st(D1 + 2 * DAY, "835")]);
+        assert_eq!(outcome.skipped_unproven, 1);
     }
 }

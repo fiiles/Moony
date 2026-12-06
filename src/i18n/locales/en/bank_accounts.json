@@ -372,7 +372,26 @@
     "editColumns": "Edit columns",
     "encoding": "Text encoding",
     "encodingAuto": "Auto-detect ({{encoding}})",
-    "encodingHint": "Change it when accents or non-Latin letters look wrong in the preview."
+    "encodingHint": "Change it when accents or non-Latin letters look wrong in the preview.",
+    "guess": {
+      "title": "We recognised the columns",
+      "lead": "Moony does not know this bank, but from the headers and the content of the file it looks like this. Check the few rows below.",
+      "fields": {
+        "date": "Date",
+        "amount": "Amount",
+        "debit": "Money out",
+        "credit": "Money in",
+        "counterparty": "Counterparty",
+        "counterpartyIban": "Counterparty account",
+        "description": "Message",
+        "balance": "Balance",
+        "currency": "Currency",
+        "transactionId": "Transaction ID"
+      },
+      "column": "“{{column}}”",
+      "rows": "The first few rows",
+      "looksRight": "Looks good"
+    }
   },
   "statementImport": {
     "button": "Import statement",

@@ -361,7 +361,26 @@
     "editColumns": "编辑列",
     "encoding": "文本编码",
     "encodingAuto": "自动识别（{{encoding}}）",
-    "encodingHint": "如果预览中重音字母或非拉丁字符显示不正确，请更改此项。"
+    "encodingHint": "如果预览中重音字母或非拉丁字符显示不正确，请更改此项。",
+    "guess": {
+      "title": "我们识别了这些列",
+      "lead": "Moony 不认识这家银行,但根据表头和文件内容,看起来是这样。请检查下面的几行。",
+      "fields": {
+        "date": "日期",
+        "amount": "金额",
+        "debit": "支出",
+        "credit": "收入",
+        "counterparty": "交易对方",
+        "counterpartyIban": "对方账户",
+        "description": "附言",
+        "balance": "余额",
+        "currency": "币种",
+        "transactionId": "交易ID"
+      },
+      "column": "“{{column}}”",
+      "rows": "前几行",
+      "looksRight": "看起来没问题"
+    }
   },
   "statementImport": {
     "button": "导入账单",

@@ -372,7 +372,26 @@
     "editColumns": "Rediger kolonner",
     "encoding": "Tegnkoding",
     "encodingAuto": "Gjenkjenn automatisk ({{encoding}})",
-    "encodingHint": "Endre den hvis aksenter eller ikke-latinske tegn ser feil ut i forhåndsvisningen."
+    "encodingHint": "Endre den hvis aksenter eller ikke-latinske tegn ser feil ut i forhåndsvisningen.",
+    "guess": {
+      "title": "Vi gjenkjente kolonnene",
+      "lead": "Moony kjenner ikke denne banken, men ut fra overskriftene og innholdet i filen ser det slik ut. Sjekk de første radene under.",
+      "fields": {
+        "date": "Dato",
+        "amount": "Beløp",
+        "debit": "Utgifter",
+        "credit": "Inntekter",
+        "counterparty": "Motpart",
+        "counterpartyIban": "Motpartens konto",
+        "description": "Melding",
+        "balance": "Saldo",
+        "currency": "Valuta",
+        "transactionId": "Transaksjons-ID"
+      },
+      "column": "«{{column}}»",
+      "rows": "De første radene",
+      "looksRight": "Ser bra ut"
+    }
   },
   "statementImport": {
     "button": "Importer kontoutskrift",

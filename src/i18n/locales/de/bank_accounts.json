@@ -372,7 +372,26 @@
     "editColumns": "Spalten bearbeiten",
     "encoding": "Zeichenkodierung",
     "encodingAuto": "Automatisch erkennen ({{encoding}})",
-    "encodingHint": "Ändern Sie es, wenn Umlaute oder nicht lateinische Zeichen in der Vorschau falsch aussehen."
+    "encodingHint": "Ändern Sie es, wenn Umlaute oder nicht lateinische Zeichen in der Vorschau falsch aussehen.",
+    "guess": {
+      "title": "Wir haben die Spalten erkannt",
+      "lead": "Moony kennt diese Bank nicht, aber anhand der Kopfzeile und des Inhalts der Datei sieht es so aus. Prüfen Sie die paar Zeilen darunter.",
+      "fields": {
+        "date": "Datum",
+        "amount": "Betrag",
+        "debit": "Ausgaben",
+        "credit": "Einnahmen",
+        "counterparty": "Gegenpartei",
+        "counterpartyIban": "Konto der Gegenpartei",
+        "description": "Mitteilung",
+        "balance": "Kontostand",
+        "currency": "Währung",
+        "transactionId": "Transaktions-ID"
+      },
+      "column": "„{{column}}“",
+      "rows": "Die ersten Zeilen",
+      "looksRight": "Sieht gut aus"
+    }
   },
   "statementImport": {
     "button": "Kontoauszug importieren",

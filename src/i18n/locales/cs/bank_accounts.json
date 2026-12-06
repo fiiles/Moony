@@ -387,7 +387,26 @@
     "editColumns": "Upravit sloupce",
     "encoding": "Kódování textu",
     "encodingAuto": "Automaticky ({{encoding}})",
-    "encodingHint": "Změňte, pokud jsou v náhledu špatně vidět diakritika nebo jiná písma."
+    "encodingHint": "Změňte, pokud jsou v náhledu špatně vidět diakritika nebo jiná písma.",
+    "guess": {
+      "title": "Sloupce jsme poznali",
+      "lead": "Tuhle banku Moony nezná, ale podle hlaviček a obsahu souboru to vypadá takhle. Zkontrolujte pár řádků pod tím.",
+      "fields": {
+        "date": "Datum",
+        "amount": "Částka",
+        "debit": "Výdaje",
+        "credit": "Příjmy",
+        "counterparty": "Protistrana",
+        "counterpartyIban": "Účet protistrany",
+        "description": "Zpráva",
+        "balance": "Zůstatek",
+        "currency": "Měna",
+        "transactionId": "ID pohybu"
+      },
+      "column": "„{{column}}“",
+      "rows": "Prvních pár řádků",
+      "looksRight": "Vypadá to dobře"
+    }
   },
   "statementImport": {
     "button": "Importovat výpis",

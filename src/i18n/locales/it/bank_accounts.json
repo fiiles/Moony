@@ -383,7 +383,26 @@
     "editColumns": "Modifica colonne",
     "encoding": "Codifica del testo",
     "encodingAuto": "Rilevamento automatico ({{encoding}})",
-    "encodingHint": "Cambiala se gli accenti o le lettere non latine appaiono errati nell'anteprima."
+    "encodingHint": "Cambiala se gli accenti o le lettere non latine appaiono errati nell'anteprima.",
+    "guess": {
+      "title": "Abbiamo riconosciuto le colonne",
+      "lead": "Moony non conosce questa banca, ma dalle intestazioni e dal contenuto del file sembra essere così. Controlli le poche righe qui sotto.",
+      "fields": {
+        "date": "Data",
+        "amount": "Importo",
+        "debit": "Uscite",
+        "credit": "Entrate",
+        "counterparty": "Controparte",
+        "counterpartyIban": "Conto della controparte",
+        "description": "Messaggio",
+        "balance": "Saldo",
+        "currency": "Valuta",
+        "transactionId": "ID movimento"
+      },
+      "column": "«{{column}}»",
+      "rows": "Le prime righe",
+      "looksRight": "Sembra giusto"
+    }
   },
   "statementImport": {
     "button": "Importa estratto conto",

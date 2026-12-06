@@ -22,6 +22,14 @@ import { translateApiError } from '@/lib/translate-api-error';
 import type { CsvCategoryOverride, CsvImportResult, CsvPreviewResult } from '@shared/schema';
 import { FileSelectStep } from './csv-import/FileSelectStep';
 import { ImportResultStep } from './csv-import/ImportResultStep';
+import { ColumnSummary } from './csv-import/ColumnSummary';
+import {
+  columnStepView,
+  guessColumns,
+  guessRows,
+  type ColumnGuess,
+  type ColumnStepView,
+} from './csv-import/column-guess';
 import { MappingStep } from './csv-import/MappingStep';
 import { PreviewStep } from './csv-import/PreviewStep';
 import { SourceCategoryPanel } from './csv-import/SourceCategoryPanel';
@@ -125,6 +133,9 @@ export function StatementImportDialog({
   const [previewPage, setPreviewPage] = useState(0);
   const [dateConfirmed, setDateConfirmed] = useState(false);
   const [manualCount, setManualCount] = useState(0);
+  // The columns step of an unknown CSV: the short summary of the content guess, or today's form.
+  const [columnView, setColumnView] = useState<ColumnStepView>('form');
+  const [guess, setGuess] = useState<ColumnGuess | null>(null);
   // Bumped per file read; a response that is no longer the latest is dropped.
   const inspectRequest = useRef(0);
 
@@ -169,7 +180,7 @@ export function StatementImportDialog({
       setInspection(null);
       setStep('preview');
     },
-    onCsvFile: (path) => void inspectFile(path, { presetId: explicitPresetId }),
+    onCsvFile: (path) => void inspectFile(path, { presetId: explicitPresetId }, { guess: true }),
   });
   const { kind, targetAccountId } = session;
   const { account } = useBankAccount(targetAccountId || undefined);
@@ -183,7 +194,9 @@ export function StatementImportDialog({
    */
   const inspectFile = async (
     path: string,
-    options: { presetId?: string; headerRow?: number; skipRows?: number; encoding?: string } = {}
+    options: { presetId?: string; headerRow?: number; skipRows?: number; encoding?: string } = {},
+    // Only the first read of a file guesses from its content; re-reads from the form keep the form.
+    { guess: guessFromContent = false }: { guess?: boolean } = {}
   ) => {
     const requestId = ++inspectRequest.current;
     setIsInspecting(true);
@@ -201,10 +214,33 @@ export function StatementImportDialog({
 
       setFilePath(path);
       setInspection(parsed);
-      const detectedMapping = mappingFromInspection(parsed);
+      let detectedMapping = mappingFromInspection(parsed);
+      let nextGuess: ColumnGuess | null = null;
+      let dateKnown = !parsed.dateFormatAmbiguous;
+      if (guessFromContent && !parsed.detectedPresetId) {
+        try {
+          const inferred = await bankAccountsApi.inferCsvColumns(path, {
+            delimiter: parsed.delimiter,
+            headerRow: parsed.headerRow,
+            encoding: parsed.encoding,
+            country,
+          });
+          if (requestId !== inspectRequest.current) return;
+          nextGuess = guessColumns(parsed, inferred);
+          detectedMapping = nextGuess.mapping;
+          dateKnown = nextGuess.fromContent.includes('date') || !parsed.dateFormatAmbiguous;
+          setColumnView(columnStepView(nextGuess, parsed, inferred));
+        } catch {
+          // No guess from the content: today's header mapping and the full form.
+          if (requestId !== inspectRequest.current) return;
+          nextGuess = null;
+        }
+      }
+      if (nextGuess === null) setColumnView('form');
+      setGuess(nextGuess);
       setMapping(detectedMapping);
       setPreviewPage(0);
-      setDateConfirmed(!parsed.dateFormatAmbiguous);
+      setDateConfirmed(dateKnown);
       setSkipRows(options.skipRows ?? 0);
       setImportAnywayLines([]);
       setOverrides([]);
@@ -373,6 +409,8 @@ export function StatementImportDialog({
     setResult(null);
     setImportedAccountId(null);
     setManualCount(0);
+    setColumnView('form');
+    setGuess(null);
   };
 
   const handleBack = () => {
@@ -499,7 +537,17 @@ export function StatementImportDialog({
             />
           )}
 
-          {step === 'mapping' && inspection && (
+          {step === 'mapping' && inspection && columnView === 'summary' && guess && (
+            <ColumnSummary
+              rows={guessRows(guess)}
+              previewRows={csvPreview.preview?.rows ?? []}
+              previewLoading={csvPreview.isLoadingFirst}
+              accountCurrency={account?.currency}
+              locale={getLocale()}
+            />
+          )}
+
+          {step === 'mapping' && inspection && !(columnView === 'summary' && guess) && (
             <MappingStep
               key={inspectRevision}
               filePath={filePath}
@@ -597,7 +645,24 @@ export function StatementImportDialog({
               {tc('buttons.cancel')}
             </Button>
           )}
-          {step === 'mapping' && (
+          {step === 'mapping' && columnView === 'summary' && guess && (
+            <>
+              <Button variant="ghost" className="mr-auto" onClick={() => setColumnView('form')}>
+                {t('csvImport.editColumns')}
+              </Button>
+              <Button variant="ghost" onClick={handleBack} disabled={isInspecting}>
+                {tc('buttons.back')}
+              </Button>
+              <Button
+                onClick={() => setStep('preview')}
+                disabled={!canPreview}
+                loading={isInspecting}
+              >
+                {t('csvImport.guess.looksRight')}
+              </Button>
+            </>
+          )}
+          {step === 'mapping' && !(columnView === 'summary' && guess) && (
             <>
               <Button variant="ghost" onClick={handleBack} disabled={isInspecting}>
                 {tc('buttons.back')}

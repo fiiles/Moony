@@ -394,7 +394,26 @@
     "editColumns": "Edytuj kolumny",
     "encoding": "Kodowanie tekstu",
     "encodingAuto": "Wykryj automatycznie ({{encoding}})",
-    "encodingHint": "Zmień, jeśli w podglądzie źle wyglądają znaki diakrytyczne lub litery spoza alfabetu łacińskiego."
+    "encodingHint": "Zmień, jeśli w podglądzie źle wyglądają znaki diakrytyczne lub litery spoza alfabetu łacińskiego.",
+    "guess": {
+      "title": "Rozpoznaliśmy kolumny",
+      "lead": "Moony nie zna tego banku, ale po nagłówkach i zawartości pliku wygląda to tak. Sprawdź kilka wierszy poniżej.",
+      "fields": {
+        "date": "Data",
+        "amount": "Kwota",
+        "debit": "Wydatki",
+        "credit": "Wpływy",
+        "counterparty": "Kontrahent",
+        "counterpartyIban": "Konto kontrahenta",
+        "description": "Wiadomość",
+        "balance": "Saldo",
+        "currency": "Waluta",
+        "transactionId": "ID transakcji"
+      },
+      "column": "„{{column}}”",
+      "rows": "Pierwsze wiersze",
+      "looksRight": "Wygląda dobrze"
+    }
   },
   "statementImport": {
     "button": "Importuj wyciąg",

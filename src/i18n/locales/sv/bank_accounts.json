@@ -372,7 +372,26 @@
     "editColumns": "Redigera kolumner",
     "encoding": "Teckenkodning",
     "encodingAuto": "Identifiera automatiskt ({{encoding}})",
-    "encodingHint": "Ändra om accenter eller icke-latinska tecken ser fel ut i förhandsgranskningen."
+    "encodingHint": "Ändra om accenter eller icke-latinska tecken ser fel ut i förhandsgranskningen.",
+    "guess": {
+      "title": "Vi kände igen kolumnerna",
+      "lead": "Moony känner inte till den här banken, men utifrån rubrikerna och filens innehåll ser det ut så här. Kontrollera de första raderna nedan.",
+      "fields": {
+        "date": "Datum",
+        "amount": "Belopp",
+        "debit": "Utgifter",
+        "credit": "Inkomster",
+        "counterparty": "Motpart",
+        "counterpartyIban": "Motpartens konto",
+        "description": "Meddelande",
+        "balance": "Saldo",
+        "currency": "Valuta",
+        "transactionId": "Transaktions-ID"
+      },
+      "column": "”{{column}}”",
+      "rows": "De första raderna",
+      "looksRight": "Ser bra ut"
+    }
   },
   "statementImport": {
     "button": "Importera kontoutdrag",

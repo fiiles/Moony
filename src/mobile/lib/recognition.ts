@@ -7,12 +7,11 @@
  * either is missing, or the day and month of the dates cannot be told, the recognition opens on
  * that field's correction (`recognitionStart`).
  */
-import type { CsvPreviewResult, InferredColumns, InferredField, SignCheck } from '@shared/schema';
+import type { CsvPreviewResult, InferredColumns, SignCheck } from '@shared/schema';
+import { mappingFromInferred } from '@/components/bank-accounts/csv-import/column-guess';
 import {
   AUTO_VALUE,
-  EMPTY_MAPPING,
   isMappingComplete,
-  mappingFromInspection,
   uniqueHeaders,
   usesDebitCredit,
   type MappingState,
@@ -42,43 +41,7 @@ export const SAMPLE_ROWS = 3;
 /** Sample values shown under a column's header in the correction. */
 const SAMPLES_PER_COLUMN = 2;
 
-/** The columns the content inference could name, `''` for the ones it left out. */
-export function mappingFromInferred(
-  inferred: InferredColumns,
-  inspection: CsvPreviewResult
-): MappingState {
-  const headers = new Set(uniqueHeaders(inspection.headers));
-  const column = (found: InferredField | null): string =>
-    found !== null && headers.has(found.column) ? found.column : '';
-
-  const date = column(inferred.date);
-  const amount = column(inferred.amount);
-  const debit = column(inferred.debit);
-  const credit = column(inferred.credit);
-  const pair = amount === '' && debit !== '' && credit !== '';
-  const account = column(inferred.counterpartyIban);
-  // The content knows nothing of a bank code; the headers' own names decide it, next to an account number
-  const bankCode = mappingFromInspection(inspection).counterpartyBankCodeColumn;
-
-  return {
-    ...EMPTY_MAPPING,
-    dateColumn: date,
-    dateFormat: date !== '' ? (inferred.dateFormat ?? AUTO_VALUE) : AUTO_VALUE,
-    amountColumn: amount,
-    debitColumn: pair ? debit : '',
-    creditColumn: pair ? credit : '',
-    balanceColumn: column(inferred.balance),
-    currencyColumn: column(inferred.currency),
-    counterpartyColumn: column(inferred.counterparty),
-    counterpartyIbanColumn: account,
-    counterpartyBankCodeColumn: account !== '' && headers.has(bankCode) ? bankCode : '',
-    transactionIdColumn: column(inferred.transactionId),
-    descriptionColumns: inferred.description.filter((name) => headers.has(name)),
-    // Left to detect, so another amount column picked later is read with its own separator
-    decimalSeparator: AUTO_VALUE,
-    rowFilterEnabled: false,
-  };
-}
+export { mappingFromInferred };
 
 /** A date and either one amount column or a whole debit and credit pair. */
 export function canImport(mapping: MappingState): boolean {

@@ -1038,7 +1038,6 @@
   "stat": {
     "assets": "Sum eiendeler",
     "liabilities": "Gjeld",
-    "freeCash": "Kontanter",
     "freeCashNote": "på konto",
     "unrealizedGain": "Urealisert",
     "unrealizedLoss": "Urealisert",

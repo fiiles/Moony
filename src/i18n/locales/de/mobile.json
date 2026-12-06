@@ -1038,7 +1038,6 @@
   "stat": {
     "assets": "Gesamtaktiva",
     "liabilities": "Schulden",
-    "freeCash": "Freies Geld",
     "freeCashNote": "auf Konten",
     "unrealizedGain": "Unrealisiert",
     "unrealizedLoss": "Unrealisiert",

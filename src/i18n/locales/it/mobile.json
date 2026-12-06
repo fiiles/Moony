@@ -1090,7 +1090,6 @@
   "stat": {
     "assets": "Attività totali",
     "liabilities": "Passività",
-    "freeCash": "Liquidità",
     "freeCashNote": "sui conti",
     "unrealizedGain": "Non realizzato",
     "unrealizedLoss": "Non realizzato",

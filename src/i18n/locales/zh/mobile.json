@@ -986,7 +986,6 @@
   "stat": {
     "assets": "总资产",
     "liabilities": "负债",
-    "freeCash": "可用现金",
     "freeCashNote": "账户中",
     "unrealizedGain": "未实现收益",
     "unrealizedLoss": "未实现亏损",

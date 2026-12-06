@@ -986,7 +986,6 @@
   "stat": {
     "assets": "総資産",
     "liabilities": "負債",
-    "freeCash": "使える現金",
     "freeCashNote": "口座の残高",
     "unrealizedGain": "含み益",
     "unrealizedLoss": "含み損",

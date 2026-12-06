@@ -1038,7 +1038,6 @@
   "stat": {
     "assets": "Total assets",
     "liabilities": "Liabilities",
-    "freeCash": "Free cash",
     "freeCashNote": "in accounts",
     "unrealizedGain": "Unrealized",
     "unrealizedLoss": "Unrealized",

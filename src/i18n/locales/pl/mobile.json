@@ -1142,7 +1142,6 @@
   "stat": {
     "assets": "Aktywa razem",
     "liabilities": "Zobowiązania",
-    "freeCash": "Gotówka",
     "freeCashNote": "na kontach",
     "unrealizedGain": "Wynik otwarty",
     "unrealizedLoss": "Wynik otwarty",

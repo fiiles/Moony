@@ -1038,7 +1038,6 @@
   "stat": {
     "assets": "Tillgångar",
     "liabilities": "Skulder",
-    "freeCash": "Fria medel",
     "freeCashNote": "på konton",
     "unrealizedGain": "Orealiserat",
     "unrealizedLoss": "Orealiserat",

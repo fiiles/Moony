@@ -131,7 +131,7 @@ export default function Overview() {
               : signedMoney(overview.liabilitiesDelta),
       },
       {
-        label: t('stat.freeCash'),
+        label: td('stats.freeCash'),
         value: statMoney(display.savings, false),
         note: t('stat.freeCashNote'),
       },

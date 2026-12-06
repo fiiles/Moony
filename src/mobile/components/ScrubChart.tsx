@@ -18,7 +18,14 @@ import type { LinePoint, LineTip } from '@/components/charts/MoonyLineChart';
 import { selectionTick } from '@/mobile/lib/haptics';
 import { PULL_START_EVENT } from '@/mobile/lib/pull-refresh';
 import type { CostPoint } from '@/mobile/lib/position-series';
-import { nearestPoint, splitProjected, stepValueAt, toPlotX, toPlotY } from '@/mobile/lib/scrub';
+import {
+  nearestPoint,
+  splitDerived,
+  splitProjected,
+  stepValueAt,
+  toPlotX,
+  toPlotY,
+} from '@/mobile/lib/scrub';
 
 /** Plot margins, shared by the Recharts layer and the scrub overlay that must sit on its line. */
 const MARGIN = { top: 14, right: 0, bottom: 6, left: 0 };
@@ -43,6 +50,11 @@ interface ScrubChartProps<E extends ChartEvent> {
    * scrub over the plan reports the planned value.
    */
   projectedFrom?: number;
+  /**
+   * Up to this time (unix seconds) the line comes from a statement and is drawn dashed; the area
+   * stays under the whole line. The solid and the dashed line share the reading at `dashedUntil`.
+   */
+  dashedUntil?: number;
   /** 160 pt in the hero (spec §10.4). */
   height?: number;
   /** Value ticks ("4,2 mil."); default the locale's compact number. */
@@ -86,6 +98,7 @@ export function ScrubChart<E extends ChartEvent>({
   step = false,
   cost = false,
   projectedFrom,
+  dashedUntil,
   height = 160,
   formatTick,
   events,
@@ -129,7 +142,14 @@ export function ScrubChart<E extends ChartEvent>({
   const plotWidth = Math.max(0, width - axisWidth);
   // The line as drawn: the solid part up to `projectedFrom`, the dashed plan from it (the scrub and
   // the marks keep to `points`, whose values are the same)
-  const rows = useMemo(() => splitProjected(points, projectedFrom), [points, projectedFrom]);
+  const rows = useMemo(
+    () =>
+      dashedUntil !== undefined
+        ? splitDerived(points, dashedUntil)
+        : splitProjected(points, projectedFrom),
+    [points, projectedFrom, dashedUntil]
+  );
+  const hasDerived = rows.some((row) => row.derived !== undefined);
   const hasProjected = rows.some((row) => row.projected !== undefined);
   // A refetch can shorten the series under a finger; a new period remounts the chart (`key`).
   const point = active === null ? null : (points[active] ?? null);
@@ -264,7 +284,7 @@ export function ScrubChart<E extends ChartEvent>({
         />
         <Area
           type={step ? 'stepAfter' : 'linear'}
-          dataKey="actual"
+          dataKey={hasDerived ? 'value' : 'actual'}
           stroke="none"
           fill={tk.fill}
           fillOpacity={1}
@@ -283,6 +303,18 @@ export function ScrubChart<E extends ChartEvent>({
             activeDot={false}
             isAnimationActive={false}
             connectNulls
+          />
+        )}
+        {hasDerived && (
+          <Line
+            type={step ? 'stepAfter' : 'linear'}
+            dataKey="derived"
+            stroke={tk.line}
+            strokeWidth={1.5}
+            strokeDasharray="4 4"
+            dot={false}
+            activeDot={false}
+            isAnimationActive={false}
           />
         )}
         {hasProjected && (
@@ -327,6 +359,7 @@ export function ScrubChart<E extends ChartEvent>({
     height,
     points,
     rows,
+    hasDerived,
     hasProjected,
     step,
     cost,

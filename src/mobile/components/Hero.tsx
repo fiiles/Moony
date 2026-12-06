@@ -49,6 +49,8 @@ interface HeroProps<E extends ChartEvent, P extends string> {
   cost?: boolean;
   /** From this time on the line is a plan, drawn dashed (a loan's schedule after today). */
   projectedFrom?: number;
+  /** Up to this time the line comes from a statement and is drawn dashed. */
+  dashedUntil?: number;
   events?: E[];
   renderEventTip?: (cluster: EventCluster<E>) => LineTip;
   /** A tap on a mark opened its callout: the events it stands for. */
@@ -86,6 +88,7 @@ export function Hero<E extends ChartEvent, P extends string = ChartPeriod>({
   step,
   cost,
   projectedFrom,
+  dashedUntil,
   events,
   renderEventTip,
   onMarkTap,
@@ -193,6 +196,7 @@ export function Hero<E extends ChartEvent, P extends string = ChartPeriod>({
           step={step}
           cost={cost}
           projectedFrom={projectedFrom}
+          dashedUntil={dashedUntil}
           events={events}
           renderEventTip={renderEventTip}
           onMarkTap={onMarkTap}

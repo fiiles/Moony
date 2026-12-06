@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
 import { useChartRange } from '@/hooks/use-chart-range';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
+import { useStatementHistorySpan } from '@/hooks/use-statement-history';
 import { useFoldNaming } from '@/hooks/use-fold-naming';
 import { useGreeting } from '@/hooks/use-greeting';
 import {
@@ -81,6 +82,8 @@ export default function Dashboard() {
     points,
     jumps,
   } = useNetWorthOverview(selectedPeriod);
+
+  const statementHistory = useStatementHistorySpan(points[0]?.t ?? null);
 
   // Everything below is in the report currency the backend valued it in (ADR 0011)
   const money = (value: number) => fmt.money(value, reportCurrency, { decimals: 0 });
@@ -257,6 +260,14 @@ export default function Dashboard() {
                 <ChartLegend
                   items={[{ label: t('jumps.legend'), swatch: { kind: 'event', type: 'mark' } }]}
                 />
+              )}
+              {statementHistory && (
+                <p className="m-0 mt-2 text-micro text-ink-4">
+                  {t('statementHistory', {
+                    from: fmt.day(statementHistory.from),
+                    to: fmt.day(statementHistory.to),
+                  })}
+                </p>
               )}
             </>
           ) : (

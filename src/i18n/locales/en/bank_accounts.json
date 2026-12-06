@@ -809,7 +809,8 @@
     "since": "since {{date}}",
     "firstRecord": "first record",
     "record": "Balance record",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "Balance from the statement"
   },
   "balanceStats": {
     "changeThisYear": "Change this year",

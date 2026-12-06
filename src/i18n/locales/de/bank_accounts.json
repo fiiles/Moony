@@ -809,7 +809,8 @@
     "since": "seit {{date}}",
     "firstRecord": "erster Eintrag",
     "record": "Saldoeintrag",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "Kontostand aus dem Kontoauszug"
   },
   "balanceStats": {
     "changeThisYear": "Änderung in diesem Jahr",

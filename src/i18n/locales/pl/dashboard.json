@@ -163,5 +163,6 @@
   "noHistory": {
     "title": "Wykres zaczyna się dzisiaj",
     "text": "Przeszłość uzupełnisz, importując wyciąg z kolumną salda albo zapisując wcześniejsze saldo na koncie."
-  }
+  },
+  "statementHistory": "Salda kont od {{from}} do {{to}} pochodzą z wyciągu bankowego."
 }

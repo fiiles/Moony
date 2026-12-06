@@ -162,5 +162,6 @@
   "noHistory": {
     "title": "Graf začíná dneškem",
     "text": "Minulost doplníte importem výpisu se sloupcem zůstatku, nebo zápisem dřívějšího zůstatku na účtu."
-  }
+  },
+  "statementHistory": "Zůstatky účtů od {{from}} do {{to}} pocházejí z výpisu z banky."
 }

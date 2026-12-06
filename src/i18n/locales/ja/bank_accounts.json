@@ -772,7 +772,8 @@
     "since": "{{date}}以降",
     "firstRecord": "最初の記録",
     "record": "残高の記録",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "明細からの残高"
   },
   "balanceStats": {
     "changeThisYear": "今年の増減",

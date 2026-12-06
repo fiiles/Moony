@@ -772,7 +772,8 @@
     "since": "自 {{date}} 起",
     "firstRecord": "首条记录",
     "record": "余额记录",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "来自对账单的余额"
   },
   "balanceStats": {
     "changeThisYear": "今年变动",

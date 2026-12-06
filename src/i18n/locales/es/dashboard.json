@@ -162,5 +162,6 @@
   "noHistory": {
     "title": "El gráfico empieza hoy",
     "text": "Completa el pasado importando un extracto con columna de saldo o registrando un saldo anterior en una cuenta."
-  }
+  },
+  "statementHistory": "Los saldos de las cuentas del {{from}} al {{to}} proceden de tu extracto bancario."
 }

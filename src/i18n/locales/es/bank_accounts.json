@@ -846,7 +846,8 @@
     "since": "desde {{date}}",
     "firstRecord": "primer registro",
     "record": "Registro de saldo",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "Saldo del extracto"
   },
   "balanceStats": {
     "changeThisYear": "Variación este año",

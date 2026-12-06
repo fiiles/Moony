@@ -47,6 +47,7 @@ import { exactMoneyOptions, SIGNED_WHOLE, WHOLE } from '@/mobile/lib/money-rule'
 import { movePath } from '@/mobile/lib/move-path';
 import { LockButton } from '@/mobile/shell/LockButton';
 import { addAccountThenImportPath, checklistPlacement } from '@/mobile/lib/getting-started';
+import { useStatementHistorySpan } from '@/hooks/use-statement-history';
 import { usePhoneChecklist } from '@/mobile/hooks/use-checklist';
 import { routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
@@ -81,6 +82,7 @@ export default function Overview() {
   const overview = useNetWorthOverview(period);
   const { reportCurrency, display, unknown, hasHistory, shortHistoryBase } = overview;
   const { items: checklist } = usePhoneChecklist();
+  const statementHistory = useStatementHistorySpan(overview.points[0]?.t ?? null);
   const checklistAtTop = checklist !== null && checklistPlacement(checklist) === 'top';
   const jumpTip = useNetWorthJumpTip(reportCurrency, moneyText);
   // The hero has loaded and the profile holds something: the sections under Údržba show
@@ -224,6 +226,15 @@ export default function Overview() {
               <ScaledChartLegend
                 items={[{ label: td('jumps.legend'), swatch: { kind: 'event', type: 'mark' } }]}
               />
+            )}
+            {/* Where the past comes from, when a bank statement drew it (C4) */}
+            {statementHistory && overview.points.length > 1 && (
+              <p className="mx-1 mb-0 mt-2 text-m-caption text-ink-3">
+                {td('statementHistory', {
+                  from: fmt.day(statementHistory.from),
+                  to: fmt.day(statementHistory.to),
+                })}
+              </p>
             )}
           </Hero>
           <StatRow stats={stats} />

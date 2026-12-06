@@ -34,4 +34,19 @@ describe('balanceLine', () => {
   it('does not duplicate today', () => {
     expect(balanceLine([rec(0, '7')], TODAY, undefined).points).toEqual([{ t: TODAY, value: 7 }]);
   });
+  it('draws the statement part dashed until a record by hand takes over, with one mark per import', () => {
+    const records = [
+      { ...rec(40, '100', 'a'), source: 'statement', sourceBatchId: 'b' },
+      { ...rec(30, '120', 'b'), source: 'statement', sourceBatchId: 'b' },
+      { ...rec(10, '150', 'c'), source: 'manual', sourceBatchId: null },
+    ];
+    const { marks, dashedUntil } = balanceLine(records, TODAY, undefined);
+    expect(dashedUntil).toBe(TODAY - 10 * DAY);
+    expect(marks.map((m) => m.id)).toEqual(['b', 'c']);
+  });
+  it('dashes to today when a statement is the newest and not at all without one', () => {
+    const newest = [{ ...rec(30, '120', 'b'), source: 'statement', sourceBatchId: 'b' }];
+    expect(balanceLine(newest, TODAY, undefined).dashedUntil).toBe(TODAY);
+    expect(balanceLine([rec(10, '150')], TODAY, undefined).dashedUntil).toBeUndefined();
+  });
 });

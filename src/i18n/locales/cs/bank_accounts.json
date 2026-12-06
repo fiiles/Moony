@@ -855,7 +855,8 @@
     "since": "od {{date}}",
     "firstRecord": "první záznam",
     "record": "Záznam zůstatku",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "Zůstatek z výpisu"
   },
   "balanceStats": {
     "changeThisYear": "Změna letos",

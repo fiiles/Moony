@@ -3,8 +3,10 @@ import {
   averageMonthlyChange,
   balanceSeries,
   changeThisYear,
+  markedRecords,
   newestRecord,
   previousRecord,
+  statementSpan,
   valueAt,
 } from './balance-records';
 
@@ -107,5 +109,40 @@ describe('averageMonthlyChange', () => {
       baseDay: day('2025-11-01'),
     });
     expect(averageMonthlyChange([r('2026-10-03', 1)])).toBeNull();
+  });
+});
+
+describe('markedRecords', () => {
+  const sr = (asOf: number, source: string, sourceBatchId: string | null = null) => ({
+    id: `${asOf}`,
+    asOf,
+    amount: '1',
+    source,
+    sourceBatchId,
+  });
+  it('marks every hand-entered record and the newest record of each import', () => {
+    const records = [
+      sr(1, 'statement', 'a'),
+      sr(2, 'statement', 'a'),
+      sr(3, 'manual'),
+      sr(4, 'statement', 'b'),
+      sr(5, 'statement', null),
+    ];
+    expect(markedRecords(records).map((x) => x.asOf)).toEqual([2, 3, 4, 5]);
+  });
+});
+
+describe('statementSpan', () => {
+  const s = (asOf: number, source = 'statement') => ({ asOf, source });
+  it('spans the statement records of every account', () => {
+    expect(statementSpan([[s(10), s(30), s(40, 'manual')], [s(20)]], null)).toEqual({
+      from: 10,
+      to: 30,
+    });
+  });
+  it('is null without a drawn statement or when it ends before the chart', () => {
+    expect(statementSpan([[s(40, 'manual')]], null)).toBeNull();
+    expect(statementSpan([[s(10)]], null)).toBeNull();
+    expect(statementSpan([[s(10), s(30)]], 31)).toBeNull();
   });
 });

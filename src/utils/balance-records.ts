@@ -112,3 +112,49 @@ export function averageMonthlyChange(
     baseDay: base.asOf,
   };
 }
+
+export interface MarkableRecord {
+  asOf: number;
+  source?: string;
+  sourceBatchId?: string | null;
+}
+
+/**
+ * The records a chart marks with a ○ (spec 2026-12-06 C4): every record entered by hand, and of
+ * the records a statement wrote (one per day with rows) only each import's newest, its closing
+ * balance. A year drawn from a statement is a line, not 365 rings.
+ */
+export function markedRecords<T extends MarkableRecord>(records: readonly T[]): T[] {
+  const newest = new Map<string, T>();
+  for (const r of records) {
+    if (r.source !== 'statement' || !r.sourceBatchId) continue;
+    const seen = newest.get(r.sourceBatchId);
+    if (!seen || r.asOf > seen.asOf) newest.set(r.sourceBatchId, r);
+  }
+  return records.filter(
+    (r) => r.source !== 'statement' || !r.sourceBatchId || newest.get(r.sourceBatchId) === r
+  );
+}
+
+/**
+ * The days the accounts' balances come from statements (the Overview's note): the first and last
+ * statement record over all accounts; null when no statement drew more than one day, or when the
+ * span ends before the chart starts.
+ */
+export function statementSpan(
+  recordLists: readonly (readonly { asOf: number; source?: string }[])[],
+  chartStart: number | null
+): { from: number; to: number } | null {
+  let from = Infinity;
+  let to = -Infinity;
+  for (const list of recordLists) {
+    for (const r of list) {
+      if (r.source !== 'statement') continue;
+      from = Math.min(from, r.asOf);
+      to = Math.max(to, r.asOf);
+    }
+  }
+  if (!Number.isFinite(from) || from === to) return null;
+  if (chartStart !== null && to < chartStart) return null;
+  return { from, to };
+}

@@ -161,5 +161,6 @@
   "noHistory": {
     "title": "Das Diagramm beginnt heute",
     "text": "Die Vergangenheit ergänzen Sie, indem Sie einen Kontoauszug mit Saldenspalte importieren oder einen früheren Kontostand erfassen."
-  }
+  },
+  "statementHistory": "Die Kontostände vom {{from}} bis {{to}} stammen aus Ihrem Kontoauszug."
 }

@@ -161,5 +161,6 @@
   "noHistory": {
     "title": "Diagrammet börjar i dag",
     "text": "Fyll i det förflutna genom att importera ett kontoutdrag med saldokolumn, eller genom att registrera ett tidigare saldo på ett konto."
-  }
+  },
+  "statementHistory": "Kontosaldona från {{from}} till {{to}} kommer från ditt kontoutdrag."
 }

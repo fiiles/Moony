@@ -161,5 +161,6 @@
   "noHistory": {
     "title": "The chart starts today",
     "text": "Fill in the past by importing a statement with a balance column, or by recording an earlier balance on an account."
-  }
+  },
+  "statementHistory": "Account balances from {{from}} to {{to}} come from your bank statement."
 }

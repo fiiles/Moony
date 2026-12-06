@@ -70,6 +70,8 @@ interface Reading {
 export interface SplitReading extends Reading {
   actual?: number;
   projected?: number;
+  /** The reading on the dashed line of a part that comes from a statement (`splitDerived`). */
+  derived?: number;
 }
 
 /**
@@ -99,5 +101,23 @@ export function splitProjected(
     ...p,
     actual: p.t <= projectedFrom ? p.value : undefined,
     projected: p.t >= projectedFrom ? p.value : undefined,
+  }));
+}
+
+/**
+ * The rows of a line whose first part comes from a statement (spec 2026-12-06 C4): readings at
+ * or before `dashedUntil` carry `derived` (drawn dashed), readings at or after it carry `actual`,
+ * so the two lines share the reading on the split. Without `dashedUntil` the whole line is
+ * `actual`. `dashedUntil` is a reading's `t` (a record's day or today), so no reading is added.
+ */
+export function splitDerived(
+  points: readonly Reading[],
+  dashedUntil: number | undefined
+): SplitReading[] {
+  if (dashedUntil === undefined) return points.map((p) => ({ ...p, actual: p.value }));
+  return points.map((p) => ({
+    ...p,
+    derived: p.t <= dashedUntil ? p.value : undefined,
+    actual: p.t >= dashedUntil ? p.value : undefined,
   }));
 }

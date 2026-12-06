@@ -809,7 +809,8 @@
     "since": "sedan {{date}}",
     "firstRecord": "första posten",
     "record": "Saldopost",
-    "recordTip": "{{date}} · {{source}}"
+    "recordTip": "{{date}} · {{source}}",
+    "fromStatement": "Saldo från kontoutdraget"
   },
   "balanceStats": {
     "changeThisYear": "Förändring i år",

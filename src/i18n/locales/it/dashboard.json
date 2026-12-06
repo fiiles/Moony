@@ -162,5 +162,6 @@
   "noHistory": {
     "title": "Il grafico parte da oggi",
     "text": "Completa il passato importando un estratto conto con la colonna del saldo o registrando un saldo precedente su un conto."
-  }
+  },
+  "statementHistory": "I saldi dei conti dal {{from}} al {{to}} provengono dal tuo estratto conto."
 }

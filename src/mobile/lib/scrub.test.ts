@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearestPoint, splitProjected, stepValueAt, toPlotX, toPlotY } from './scrub';
+import { nearestPoint, splitDerived, splitProjected, stepValueAt, toPlotX, toPlotY } from './scrub';
 
 describe('nearestPoint', () => {
   const points = [{ x: 0 }, { x: 10 }, { x: 20 }];
@@ -140,5 +140,25 @@ describe('splitProjected', () => {
 
   it('gives no rows for no points', () => {
     expect(splitProjected([], 5)).toEqual([]);
+  });
+});
+
+describe('splitDerived', () => {
+  const pts = [
+    { t: 0, value: 1 },
+    { t: 10, value: 2 },
+    { t: 20, value: 3 },
+  ];
+  it('puts the readings up to the split on the dashed line and the rest on the solid one', () => {
+    expect(splitDerived(pts, 10)).toEqual([
+      { t: 0, value: 1, derived: 1, actual: undefined },
+      { t: 10, value: 2, derived: 2, actual: 2 },
+      { t: 20, value: 3, derived: undefined, actual: 3 },
+    ]);
+  });
+  it('is all solid without a split', () => {
+    expect(
+      splitDerived(pts, undefined).every((p) => p.actual === p.value && p.derived === undefined)
+    ).toBe(true);
   });
 });

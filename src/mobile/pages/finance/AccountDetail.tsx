@@ -51,7 +51,7 @@ import { CHART_PERIODS, chartPeriodStart, type ChartPeriod } from '@/utils/perio
 import { BankAccountFormDialog } from '@/components/bank-accounts/BankAccountFormDialog';
 import { InterestDialog } from '@/components/bank-accounts/InterestDialog';
 import { MissingOrFailed } from '@/mobile/components/LoadError';
-import { ScaledEmptyState } from '@/mobile/components/Scaled';
+import { ScaledChartLegend, ScaledEmptyState } from '@/mobile/components/Scaled';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -700,11 +700,24 @@ function BalanceHero({
         onPeriodChange,
         points: line.points,
         step: true,
+        dashedUntil: line.dashedUntil,
         events,
         renderEventTip: recordTip,
         chartLabel: tb('chart.balance'),
       })}
-    />
+    >
+      {charted && line.dashedUntil !== undefined && (
+        <ScaledChartLegend
+          items={[
+            {
+              label: tb('balanceHero.fromStatement'),
+              swatch: { kind: 'dash', color: 'var(--chart-line)' },
+            },
+            { label: tb('balanceHero.record'), swatch: { kind: 'event', type: 'mark' } },
+          ]}
+        />
+      )}
+    </Hero>
   );
 }
 

@@ -1,3 +1,5 @@
+import { joinList } from '@/utils/projection-assumptions';
+
 /**
  * Whole-number (or fixed-decimal) shares of a total that add up to exactly 100.
  *
@@ -57,7 +59,7 @@ export interface FoldNaming {
 
 /** Two names joined by the language's own rule ("Cripto e inmuebles", "Krypto a dluhopisy"). */
 export function conjoin(lng: string, first: string, second: string): string {
-  return new Intl.ListFormat(lng, { style: 'long', type: 'conjunction' }).format([first, second]);
+  return joinList([first, second], lng);
 }
 
 /** One name keeps itself, two are joined, more get the general label. */

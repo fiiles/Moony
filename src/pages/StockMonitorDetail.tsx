@@ -19,7 +19,7 @@ import {
   formatMarketCap,
   formatNativePrice,
   percentFromFraction,
-  dayChangeStamp,
+  sessionDayBeforeToday,
   SESSION_DAY_FORMAT,
   targetDistance,
   targetReached,
@@ -237,8 +237,8 @@ export default function StockMonitorDetail() {
       ? changeFromReference(current, periodStart)
       : null;
   const today = dayChange(detail?.currentPrice ?? null, detail?.previousClose ?? null);
-  const stamp = dayChangeStamp(detail?.priceDate);
-  const sessionDay = stamp.kind === 'session' ? fmt.day(stamp.day, SESSION_DAY_FORMAT) : null;
+  const sessionDayStart = sessionDayBeforeToday(detail?.priceDate);
+  const sessionDay = sessionDayStart === null ? null : fmt.day(sessionDayStart, SESSION_DAY_FORMAT);
   const distance = targetDistance(detail?.currentPrice ?? null, detail?.targetPrice ?? null);
 
   const periodLabel = (p: ChartPeriod) =>

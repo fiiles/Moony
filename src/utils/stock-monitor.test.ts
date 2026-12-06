@@ -9,7 +9,6 @@ import {
   inferTargetDirection,
   latestFetchedAt,
   percentFromFraction,
-  dayChangeStamp,
   sessionDayBeforeToday,
   sortWatchedRows,
   targetDistance,
@@ -109,23 +108,6 @@ describe('sessionDayBeforeToday', () => {
     expect(sessionDayBeforeToday(undefined, sunday)).toBeNull();
     expect(sessionDayBeforeToday(0, sunday)).toBeNull();
     expect(sessionDayBeforeToday(Number.NaN, sunday)).toBeNull();
-  });
-});
-
-describe('dayChangeStamp', () => {
-  const sunday = new Date(Date.UTC(2026, 11, 6, 10));
-
-  it('is dated when the session is before today', () => {
-    expect(dayChangeStamp(Date.UTC(2026, 11, 4, 21) / 1000, sunday)).toEqual({
-      kind: 'session',
-      day: Date.UTC(2026, 11, 4) / 1000,
-    });
-  });
-
-  it('is today for a session today or without a price date', () => {
-    expect(dayChangeStamp(Date.UTC(2026, 11, 6, 9) / 1000, sunday)).toEqual({ kind: 'today' });
-    expect(dayChangeStamp(null, sunday)).toEqual({ kind: 'today' });
-    expect(dayChangeStamp(undefined, sunday)).toEqual({ kind: 'today' });
   });
 });
 

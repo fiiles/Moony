@@ -142,6 +142,18 @@ describe('foldedLabel', () => {
   });
 });
 
+describe('conjoin without Intl.ListFormat', () => {
+  it('falls back to a comma list instead of throwing', () => {
+    const original = Intl.ListFormat;
+    Object.defineProperty(Intl, 'ListFormat', { value: undefined, configurable: true });
+    try {
+      expect(conjoin('en', 'Crypto', 'bonds')).toBe('Crypto, bonds');
+    } finally {
+      Object.defineProperty(Intl, 'ListFormat', { value: original, configurable: true });
+    }
+  });
+});
+
 describe('conjoin', () => {
   it("joins two names by the language's own rule", () => {
     expect(conjoin('es', 'Cripto', 'inmuebles')).toBe('Cripto e inmuebles');

@@ -583,7 +583,7 @@
       "savings": "ここまでの貯蓄",
       "elapsed_other": "{{days}}日中{{count}}日目",
       "note": "この期間はまだ終わっていません。次の明細で数値が補完されます。",
-      "lastFullMonth": "直近の1か月分"
+      "lastFullMonth": "直近の完全な月"
     },
     "chart": {
       "title": "月別の収入と支出",

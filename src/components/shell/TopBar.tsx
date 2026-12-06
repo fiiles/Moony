@@ -23,7 +23,7 @@ interface Crumb {
 /**
  * Top bar (design system §5): breadcrumb left; right, what asks for the person (deadlines, an
  * update), a rule, then the one "Stav dat" indicator; 40 px below. List pages read
- * "Peníze / bankovní účty", details "Investice / Akcie / Běžný účet", settings
+ * "Peníze / bankovní účty", details "Akcie a ETF / Akcie / …", settings
  * "Nastavení / obecné". In the demo profile "Ukázková data" stands first (ADR 0037).
  */
 export function TopBar() {

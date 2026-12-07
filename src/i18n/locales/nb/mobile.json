@@ -566,18 +566,9 @@
   "wealth": {
     "subtitle": "Investeringer, eiendom og kontanter",
     "sections": {
-      "investments": "Investeringer",
-      "realEstate": "Eiendom",
-      "cash": "Kontanter"
-    },
-    "cash": {
-      "title": "På kontoer"
+      "realEstate": "Eiendom"
     },
     "bonds": {
-      "count_one": "{{count}} emisjon",
-      "count_other": "{{count}} emisjoner",
-      "nearest": "nærmeste forfall {{month, lower}}",
-      "coupon": "kupong {{amount}}",
       "upcoming": "Neste kuponger og forfall",
       "noUpcoming": "Ingen kuponger eller forfall det kommende året.",
       "allRepaid": "Alle emisjoner er innfridd. Slå på «{{action}}» i menyen ··· for å se dem.",
@@ -587,8 +578,6 @@
       "notGiven": "ikke oppgitt"
     },
     "otherAssets": {
-      "count_one": "{{count}} post",
-      "count_other": "{{count}} poster",
       "valuedOn": "verdsatt {{date}}",
       "moreDetails": "Flere opplysninger",
       "loadFailed": "Eiendelene kunne ikke lastes.",
@@ -691,7 +680,11 @@
       "notesEmpty": "Ingen notater ennå. Trykk på Rediger for å legge til analysenotater — markdown fungerer."
     },
     "assetsTrendLabel": "Diagram over eiendeler",
-    "changeCaption": "Endring de siste 30 dagene"
+    "cards": {
+      "maturity": "forfall {{years}}",
+      "maturityRange": "forfall {{from}}–{{to}}",
+      "ownShare": "din andel {{percent}}"
+    }
   },
   "settings": {
     "rows": {

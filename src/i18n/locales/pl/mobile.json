@@ -632,20 +632,9 @@
   "wealth": {
     "subtitle": "Inwestycje, nieruchomości i gotówka",
     "sections": {
-      "investments": "Inwestycje",
-      "realEstate": "Nieruchomości",
-      "cash": "Gotówka"
-    },
-    "cash": {
-      "title": "Na kontach"
+      "realEstate": "Nieruchomości"
     },
     "bonds": {
-      "count_one": "{{count}} emisja",
-      "count_few": "{{count}} emisje",
-      "count_many": "{{count}} emisji",
-      "count_other": "{{count}} emisji",
-      "nearest": "najbliższy wykup {{month, lower}}",
-      "coupon": "kupon {{amount}}",
       "upcoming": "Najbliższe kupony i terminy wykupu",
       "noUpcoming": "W najbliższym roku nie przypada żaden kupon ani termin wykupu.",
       "allRepaid": "Wszystkie emisje zostały wykupione. Włącz w menu ··· „{{action}}”, aby je zobaczyć.",
@@ -655,10 +644,6 @@
       "notGiven": "nie podano"
     },
     "otherAssets": {
-      "count_one": "{{count}} pozycja",
-      "count_few": "{{count}} pozycje",
-      "count_many": "{{count}} pozycji",
-      "count_other": "{{count}} pozycji",
       "valuedOn": "wycena z {{date}}",
       "moreDetails": "Więcej danych",
       "loadFailed": "Nie udało się wczytać aktywów.",
@@ -765,7 +750,11 @@
       "notesEmpty": "Brak notatek. Stuknij Edytuj, aby dodać notatki z analizy — markdown działa."
     },
     "assetsTrendLabel": "Wykres aktywów",
-    "changeCaption": "Zmiana w ostatnich 30 dniach"
+    "cards": {
+      "maturity": "wykup {{years}}",
+      "maturityRange": "wykup {{from}}–{{to}}",
+      "ownShare": "twój udział {{percent}}"
+    }
   },
   "settings": {
     "rows": {

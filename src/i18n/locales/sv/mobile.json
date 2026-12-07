@@ -566,18 +566,9 @@
   "wealth": {
     "subtitle": "Investeringar, fastigheter och kontanter",
     "sections": {
-      "investments": "Investeringar",
-      "realEstate": "Fastigheter",
-      "cash": "Kontanter"
-    },
-    "cash": {
-      "title": "På konton"
+      "realEstate": "Fastigheter"
     },
     "bonds": {
-      "count_one": "{{count}} emission",
-      "count_other": "{{count}} emissioner",
-      "nearest": "närmaste förfall {{month, lower}}",
-      "coupon": "kupong {{amount}}",
       "upcoming": "Nästa kuponger och förfall",
       "noUpcoming": "Inga kuponger eller förfall under det kommande året.",
       "allRepaid": "Alla emissioner är återbetalda. Slå på ”{{action}}” i menyn ··· för att se dem.",
@@ -587,8 +578,6 @@
       "notGiven": "inte angivet"
     },
     "otherAssets": {
-      "count_one": "{{count}} post",
-      "count_other": "{{count}} poster",
       "valuedOn": "värderad {{date}}",
       "moreDetails": "Fler uppgifter",
       "loadFailed": "Tillgångarna kunde inte läsas in.",
@@ -691,7 +680,11 @@
       "notesEmpty": "Inga anteckningar ännu. Tryck på Redigera för att lägga till analysanteckningar — markdown fungerar."
     },
     "assetsTrendLabel": "Diagram över tillgångar",
-    "changeCaption": "Förändring de senaste 30 dagarna"
+    "cards": {
+      "maturity": "förfall {{years}}",
+      "maturityRange": "förfall {{from}}–{{to}}",
+      "ownShare": "din andel {{percent}}"
+    }
   },
   "settings": {
     "rows": {

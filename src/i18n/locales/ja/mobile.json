@@ -533,17 +533,9 @@
   "wealth": {
     "subtitle": "投資、不動産、現金",
     "sections": {
-      "investments": "投資",
-      "realEstate": "不動産",
-      "cash": "現金"
-    },
-    "cash": {
-      "title": "口座残高"
+      "realEstate": "不動産"
     },
     "bonds": {
-      "count_other": "{{count}}銘柄",
-      "nearest": "直近の満期 {{month}}",
-      "coupon": "クーポン {{amount}}",
       "upcoming": "直近のクーポンと満期",
       "noUpcoming": "今後1年間にクーポンや満期はありません。",
       "allRepaid": "すべての銘柄が償還済みです。メニュー「···」の「{{action}}」をオンにすると表示されます。",
@@ -553,7 +545,6 @@
       "notGiven": "未入力"
     },
     "otherAssets": {
-      "count_other": "{{count}}件",
       "valuedOn": "{{date}}に評価",
       "moreDetails": "その他の項目",
       "loadFailed": "資産を読み込めませんでした。",
@@ -654,7 +645,11 @@
       "notesEmpty": "メモはまだありません。「編集」をタップしてリサーチメモを追加してください。Markdown が使えます。"
     },
     "assetsTrendLabel": "資産の推移グラフ",
-    "changeCaption": "過去30日間の変化"
+    "cards": {
+      "maturity": "満期 {{years}}",
+      "maturityRange": "満期 {{from}}–{{to}}",
+      "ownShare": "持分 {{percent}}"
+    }
   },
   "settings": {
     "rows": {

@@ -5,7 +5,7 @@ import { allocationPercents } from '@/utils/allocation-percent';
 import { propertyPath, routes } from '@/mobile/shell/routes';
 import type { PeriodChange } from './change';
 import { pointsChange } from './class-trend';
-import type { WealthClass } from './wealth-rows';
+import type { InvestmentClass, WealthClass } from './wealth-rows';
 
 /** The cards of Majetek in today's order (owner, 6. 12.): never sorted by value. */
 export const WEALTH_CARD_ORDER: readonly WealthClass[] = [
@@ -206,4 +206,30 @@ export function wealthCard(input: WealthCardInput): { graphic: CardGraphic; capt
 /** Where the Nemovitosti card leads: the one property itself, else the class page. */
 export function realEstateCardHref(propertyIds: readonly string[]): string {
   return propertyIds.length === 1 ? propertyPath(propertyIds[0]) : routes.realEstateList;
+}
+
+/**
+ * The cards Majetek shows, in `WEALTH_CARD_ORDER`: an investment class the menu preference leaves
+ * in; Nemovitosti when its preference is on and a property exists or the class has a value (or
+ * an unknown one, while the list is still read); Hotovost only when the accounts area is on. The
+ * bar above counts every class of the hero's total, so a class without a card has a segment only.
+ */
+export function shownWealthCards(input: {
+  visible: readonly InvestmentClass[];
+  realEstateOn: boolean;
+  hasProperty: boolean;
+  realEstateValue: number;
+  realEstateUnknown: boolean;
+  accountsOn: boolean;
+}): WealthClass[] {
+  return WEALTH_CARD_ORDER.filter((cls) => {
+    if (cls === 'realEstate') {
+      return (
+        input.realEstateOn &&
+        (input.hasProperty || input.realEstateValue > 0 || input.realEstateUnknown)
+      );
+    }
+    if (cls === 'savings') return input.accountsOn;
+    return input.visible.includes(cls);
+  });
 }

@@ -39,6 +39,7 @@ import PropertyDetail from '@/mobile/pages/PropertyDetail';
 import Settings from '@/mobile/pages/Settings';
 import SettingsSection from '@/mobile/pages/settings/SettingsSection';
 import Stocks from '@/mobile/pages/Stocks';
+import RealEstate from '@/mobile/pages/RealEstate';
 import Wealth from '@/mobile/pages/Wealth';
 import WatchDetail from '@/mobile/pages/WatchDetail';
 import { EnableBiometricsSheet } from '@/mobile/sheets/EnableBiometricsSheet';
@@ -102,6 +103,8 @@ function Routes() {
       {/* The Ostatní aktiva class page and an asset of it */}
       <ProtectedRoute path={routes.otherAssetsList} component={OtherAssets} />
       <ProtectedRoute path={routes.otherAssetDetail} component={OtherAssetDetail} />
+      {/* The Nemovitosti class page, before a property of it */}
+      <ProtectedRoute path={routes.realEstateList} component={RealEstate} />
       <ProtectedRoute path={routes.propertyDetail} component={PropertyDetail} />
       {/* Nastavení and the pages pushed on it (spec §8.9) */}
       <ProtectedRoute path={routes.settings} component={Settings} />

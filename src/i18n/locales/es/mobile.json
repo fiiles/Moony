@@ -599,19 +599,9 @@
   "wealth": {
     "subtitle": "Inversiones, inmuebles y efectivo",
     "sections": {
-      "investments": "Inversiones",
-      "realEstate": "Inmuebles",
-      "cash": "Efectivo"
-    },
-    "cash": {
-      "title": "En cuentas"
+      "realEstate": "Inmuebles"
     },
     "bonds": {
-      "count_one": "{{count}} emisión",
-      "count_many": "{{count}} emisiones",
-      "count_other": "{{count}} emisiones",
-      "nearest": "próximo vencimiento {{month, lower}}",
-      "coupon": "cupón {{amount}}",
       "upcoming": "Próximos cupones y vencimientos",
       "noUpcoming": "No hay cupones ni vencimientos en el próximo año.",
       "allRepaid": "Todas las emisiones están amortizadas. Activa «{{action}}» en el menú ··· para verlas.",
@@ -621,9 +611,6 @@
       "notGiven": "no indicada"
     },
     "otherAssets": {
-      "count_one": "{{count}} elemento",
-      "count_many": "{{count}} elementos",
-      "count_other": "{{count}} elementos",
       "valuedOn": "valorado el {{date}}",
       "moreDetails": "Más datos",
       "loadFailed": "No se pudieron cargar los activos.",
@@ -728,7 +715,11 @@
       "notesEmpty": "Aún no hay notas. Toca Editar para añadir notas de análisis — markdown funciona."
     },
     "assetsTrendLabel": "Gráfico de la evolución de los activos",
-    "changeCaption": "Cambio en los últimos 30 días"
+    "cards": {
+      "maturity": "vencimiento {{years}}",
+      "maturityRange": "vencimiento {{from}}–{{to}}",
+      "ownShare": "tu parte {{percent}}"
+    }
   },
   "settings": {
     "rows": {

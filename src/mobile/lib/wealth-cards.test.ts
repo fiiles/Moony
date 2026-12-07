@@ -6,6 +6,7 @@ import {
   maturityYears,
   realEstateCardHref,
   realEstateOwnShare,
+  shownWealthCards,
   wealthBarSegments,
   wealthCard,
   type WealthCardInput,
@@ -241,5 +242,47 @@ describe('realEstateCardHref', () => {
     expect(realEstateCardHref(['p1'])).toBe('/wealth/real-estate/p1');
     expect(realEstateCardHref(['p1', 'p2'])).toBe('/wealth/real-estate');
     expect(realEstateCardHref([])).toBe('/wealth/real-estate');
+  });
+});
+
+describe('shownWealthCards', () => {
+  const all = {
+    visible: ['investments', 'crypto', 'bonds', 'otherAssets'] as const,
+    realEstateOn: true,
+    hasProperty: true,
+    realEstateValue: 0,
+    realEstateUnknown: false,
+    accountsOn: true,
+  };
+
+  it('shows the six cards in the app order, not by value', () => {
+    expect(shownWealthCards(all)).toEqual([...WEALTH_CARD_ORDER]);
+  });
+
+  it('leaves out the investment classes the preference hides', () => {
+    expect(shownWealthCards({ ...all, visible: ['investments', 'bonds'] })).toEqual([
+      'investments',
+      'bonds',
+      'realEstate',
+      'savings',
+    ]);
+  });
+
+  it('leaves out Nemovitosti with its preference off, or with nothing in it', () => {
+    expect(shownWealthCards({ ...all, realEstateOn: false })).not.toContain('realEstate');
+    expect(shownWealthCards({ ...all, hasProperty: false })).not.toContain('realEstate');
+  });
+
+  it('keeps Nemovitosti for a value or an unknown one while the list is read', () => {
+    expect(shownWealthCards({ ...all, hasProperty: false, realEstateValue: 5 })).toContain(
+      'realEstate'
+    );
+    expect(shownWealthCards({ ...all, hasProperty: false, realEstateUnknown: true })).toContain(
+      'realEstate'
+    );
+  });
+
+  it('leaves out Hotovost with the accounts area off', () => {
+    expect(shownWealthCards({ ...all, accountsOn: false })).not.toContain('savings');
   });
 });

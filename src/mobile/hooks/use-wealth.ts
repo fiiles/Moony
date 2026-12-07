@@ -1,18 +1,26 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { todayUtcDay } from '@shared/calculations/loan-amortization';
 import type { AssetValuation, CryptoPositions, OtherAsset, RealEstate } from '@shared/schema';
 import { useAuth } from '@/hooks/use-auth';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { useBonds } from '@/hooks/use-bonds';
 import { useNetWorthOverview } from '@/hooks/use-net-worth-overview';
+import { useMainConvert } from '@/hooks/use-fx';
+import { usePortfolioHistory } from '@/hooks/use-portfolio';
 import { useAllRealEstateValuations } from '@/hooks/use-real-estate';
 import { useCurrency } from '@/lib/currency';
 import { cryptoApi, otherAssetsApi, realEstateApi } from '@/lib/tauri-api';
+import { isMatured } from '@/utils/bonds';
+import { chartPeriodStart } from '@/utils/period';
 import { toCryptoRow } from '@/utils/positions';
 import { tickerSummary } from '@/utils/trade-events';
 import { useValuedDays } from '@/mobile/hooks/use-other-asset';
 import { useStockPositions } from '@/mobile/hooks/use-stock-positions';
+import type { LinePoint } from '@/components/charts/MoonyLineChart';
 import { periodChange, type PeriodChange } from '@/mobile/lib/change';
+import { classTrendPoints } from '@/mobile/lib/class-trend';
+import { realEstateOwnShare } from '@/mobile/lib/wealth-cards';
 import {
   propertyChange,
   topTickers,
@@ -61,6 +69,8 @@ export interface WealthData {
     records: number;
     nearestMaturity: number | null;
     yearlyCoupon: number;
+    /** The maturity day of every issue still ahead (unix seconds): the bonds card's axis. */
+    maturities: number[];
     loading: boolean;
   };
   otherAssets: {
@@ -71,6 +81,10 @@ export interface WealthData {
     loading: boolean;
   };
   properties: { property: RealEstate; change: { ratio: number | null; day: number } | null }[];
+  /** The last year of the two classes that draw a sparkline, today's value last. */
+  trends: { investments: LinePoint[]; crypto: LinePoint[] };
+  /** The properties card: the owner's share (`null` without a linked loan) and the ids it leads to. */
+  realEstate: { ownShare: number | null; propertyIds: string[] };
   /** Something is held in another currency than the report's: the total moves with rates (A8). */
   movesWithRates: boolean;
   /** The properties' list is still being read: the section stands in outline, never missing (E1). */
@@ -84,8 +98,9 @@ export interface WealthData {
  * Everything Majetek shows (spec §8.8), from the queries the desktop pages use so the cache is
  * shared: the class totals and their 30-day base from `useNetWorthOverview('30D')`, the list
  * queries for the counts and names under each class row, the revaluations behind a property's
- * change. The values are the backend's, in the report currency; a class it could not convert is
- * `unknown`, never 0.
+ * change, the classes' last year (the cards' sparklines), the live maturities, the owner's share
+ * from the linked loans. The values are the backend's, in the report currency; a class it could
+ * not convert is `unknown`, never 0.
  */
 export function useWealth(): WealthData {
   const { user } = useAuth();
@@ -131,6 +146,52 @@ export function useWealth(): WealthData {
       ];
     })
   ) as WealthData['classes'];
+
+  // One year of history for the sparklines: the hero's query and cache entry at "1 rok"
+  const yearStart = chartPeriodStart('1Y', Date.now() / 1000);
+  const { data: yearHistory } = usePortfolioHistory(yearStart);
+  const investmentsValue = classes.investments.unknown ? null : classes.investments.value;
+  const cryptoValue = classes.crypto.unknown ? null : classes.crypto.value;
+  const trends = useMemo(
+    () => ({
+      investments: classTrendPoints(
+        yearHistory,
+        'investments',
+        reportCurrency,
+        investmentsValue,
+        Date.now() / 1000
+      ),
+      crypto: classTrendPoints(
+        yearHistory,
+        'crypto',
+        reportCurrency,
+        cryptoValue,
+        Date.now() / 1000
+      ),
+    }),
+    [yearHistory, reportCurrency, investmentsValue, cryptoValue]
+  );
+
+  // The linked loans: the desktop Nemovitosti page's key, so the loan mutations reach it
+  const loanLists = useQueries({
+    queries: properties.map((p) => ({
+      queryKey: ['real-estate-loans', p.id],
+      queryFn: () => realEstateApi.getLoans(p.id),
+      staleTime: 60 * 1000,
+    })),
+    combine: (results) => results.map((r) => r.data ?? []),
+  });
+  const convert = useMainConvert();
+  const ownShare = realEstateOwnShare(
+    properties.map((p, i) => ({
+      marketPrice: p.marketPrice,
+      marketPriceCurrency: p.marketPriceCurrency,
+      personal: p.type === 'personal',
+      loans: loanLists[i] ?? [],
+    })),
+    user?.excludePersonalRealEstate ?? false,
+    convert
+  );
 
   const cryptoRows = useMemo(
     () => (cryptoPositions?.items ?? []).map(toCryptoRow),
@@ -194,6 +255,9 @@ export function useWealth(): WealthData {
       records: bondRecords.length,
       nearestMaturity: bondMetrics.nearest?.maturityDate ?? null,
       yearlyCoupon: bondMetrics.projectedYearlyIncome,
+      maturities: bondRecords
+        .filter((b) => b.maturityDate !== null && !isMatured(b, todayUtcDay()))
+        .map((b) => b.maturityDate as number),
       loading: bondsLoading,
     },
     otherAssets: {
@@ -207,6 +271,8 @@ export function useWealth(): WealthData {
       loading: otherLoading,
     },
     properties: propertyRows,
+    trends,
+    realEstate: { ownShare, propertyIds: properties.map((p) => p.id) },
     movesWithRates: movesWithRates(
       [
         ...accounts.filter((account) => !account.excludeFromBalance).map((a) => a.currency),

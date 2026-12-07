@@ -599,19 +599,9 @@
   "wealth": {
     "subtitle": "Investimenti, immobili e liquidità",
     "sections": {
-      "investments": "Investimenti",
-      "realEstate": "Immobili",
-      "cash": "Liquidità"
-    },
-    "cash": {
-      "title": "Sui conti"
+      "realEstate": "Immobili"
     },
     "bonds": {
-      "count_one": "{{count}} emissione",
-      "count_many": "{{count}} emissioni",
-      "count_other": "{{count}} emissioni",
-      "nearest": "prossima scadenza {{month, lower}}",
-      "coupon": "cedola {{amount}}",
       "upcoming": "Prossime cedole e scadenze",
       "noUpcoming": "Nel prossimo anno non sono previste cedole né scadenze.",
       "allRepaid": "Tutte le emissioni sono rimborsate. Attiva «{{action}}» nel menu ··· per vederle.",
@@ -621,9 +611,6 @@
       "notGiven": "non indicata"
     },
     "otherAssets": {
-      "count_one": "{{count}} voce",
-      "count_many": "{{count}} voci",
-      "count_other": "{{count}} voci",
       "valuedOn": "valutato il {{date}}",
       "moreDetails": "Altri dati",
       "loadFailed": "Impossibile caricare i beni.",
@@ -728,7 +715,11 @@
       "notesEmpty": "Ancora nessuna nota. Tocca Modifica per aggiungere note di ricerca — il markdown funziona."
     },
     "assetsTrendLabel": "Grafico dell’andamento degli attivi",
-    "changeCaption": "Variazione negli ultimi 30 giorni"
+    "cards": {
+      "maturity": "scadenza {{years}}",
+      "maturityRange": "scadenza {{from}}–{{to}}",
+      "ownShare": "la tua quota {{percent}}"
+    }
   },
   "settings": {
     "rows": {

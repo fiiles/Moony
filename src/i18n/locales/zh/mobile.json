@@ -533,17 +533,9 @@
   "wealth": {
     "subtitle": "投资、房产和现金",
     "sections": {
-      "investments": "投资",
-      "realEstate": "房产",
-      "cash": "现金"
-    },
-    "cash": {
-      "title": "账户余额"
+      "realEstate": "房产"
     },
     "bonds": {
-      "count_other": "{{count}} 只债券",
-      "nearest": "最近到期 {{month}}",
-      "coupon": "票息 {{amount}}",
       "upcoming": "近期票息与到期",
       "noUpcoming": "未来一年内没有票息或到期。",
       "allRepaid": "所有债券均已兑付。在“···”菜单中开启“{{action}}”即可查看。",
@@ -553,7 +545,6 @@
       "notGiven": "未填写"
     },
     "otherAssets": {
-      "count_other": "{{count}} 项",
       "valuedOn": "{{date}} 估值",
       "moreDetails": "更多信息",
       "loadFailed": "无法加载资产。",
@@ -654,7 +645,11 @@
       "notesEmpty": "还没有笔记。点按“编辑”添加研究笔记，支持 Markdown。"
     },
     "assetsTrendLabel": "资产走势图",
-    "changeCaption": "过去 30 天的变化"
+    "cards": {
+      "maturity": "到期 {{years}}",
+      "maturityRange": "到期 {{from}}–{{to}}",
+      "ownShare": "您的份额 {{percent}}"
+    }
   },
   "settings": {
     "rows": {

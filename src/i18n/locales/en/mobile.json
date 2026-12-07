@@ -566,18 +566,9 @@
   "wealth": {
     "subtitle": "Investments, property and cash",
     "sections": {
-      "investments": "Investments",
-      "realEstate": "Property",
-      "cash": "Cash"
-    },
-    "cash": {
-      "title": "On accounts"
+      "realEstate": "Property"
     },
     "bonds": {
-      "count_one": "{{count}} issue",
-      "count_other": "{{count}} issues",
-      "nearest": "nearest maturity {{month}}",
-      "coupon": "coupon {{amount}}",
       "upcoming": "Next coupons and maturities",
       "noUpcoming": "No coupon or maturity in the coming year.",
       "allRepaid": "Every issue is repaid. Turn on “{{action}}” in the ··· menu to see them.",
@@ -587,8 +578,6 @@
       "notGiven": "not given"
     },
     "otherAssets": {
-      "count_one": "{{count}} item",
-      "count_other": "{{count}} items",
       "valuedOn": "valued {{date}}",
       "moreDetails": "More details",
       "loadFailed": "Assets could not be loaded.",
@@ -691,7 +680,11 @@
       "notesEmpty": "No notes yet. Tap Edit to add research notes — markdown works."
     },
     "assetsTrendLabel": "Assets trend chart",
-    "changeCaption": "Change over the last 30 days"
+    "cards": {
+      "maturity": "maturing {{years}}",
+      "maturityRange": "maturing {{from}}–{{to}}",
+      "ownShare": "your share {{percent}}"
+    }
   },
   "settings": {
     "rows": {

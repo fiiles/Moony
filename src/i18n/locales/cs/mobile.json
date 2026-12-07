@@ -599,19 +599,9 @@
   "wealth": {
     "subtitle": "Investice, nemovitosti a hotovost",
     "sections": {
-      "investments": "Investice",
-      "realEstate": "Nemovitosti",
-      "cash": "Hotovost"
-    },
-    "cash": {
-      "title": "Na účtech"
+      "realEstate": "Nemovitosti"
     },
     "bonds": {
-      "count_one": "{{count}} emise",
-      "count_few": "{{count}} emise",
-      "count_other": "{{count}} emisí",
-      "nearest": "nejbližší splatnost {{month}}",
-      "coupon": "kupón {{amount}}",
       "upcoming": "Nejbližší kupóny a splatnosti",
       "noUpcoming": "V nejbližším roce nepřipadá žádný kupón ani splatnost.",
       "allRepaid": "Všechny emise jsou splacené. Zapněte v nabídce ··· „{{action}}“, abyste je viděli.",
@@ -621,9 +611,6 @@
       "notGiven": "neuvedeno"
     },
     "otherAssets": {
-      "count_one": "{{count}} položka",
-      "count_few": "{{count}} položky",
-      "count_other": "{{count}} položek",
       "valuedOn": "oceněno {{date}}",
       "moreDetails": "Další údaje",
       "loadFailed": "Aktiva se nepodařilo načíst.",
@@ -728,7 +715,11 @@
       "notesEmpty": "Zatím žádné poznámky. Klepněte na Upravit a přidejte poznámky — markdown funguje."
     },
     "assetsTrendLabel": "Graf vývoje aktiv",
-    "changeCaption": "Změna za posledních 30 dní"
+    "cards": {
+      "maturity": "splatnost {{years}}",
+      "maturityRange": "splatnost {{from}}–{{to}}",
+      "ownShare": "vlastní podíl {{percent}}"
+    }
   },
   "settings": {
     "rows": {

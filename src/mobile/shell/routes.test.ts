@@ -167,6 +167,7 @@ describe('isShellPath', () => {
     expect(isShellPath('/cashflow?view=plans')).toBe(true);
     expect(isShellPath(settingsPath('backup'))).toBe(true);
     expect(isShellPath('/settings')).toBe(true);
+    expect(isShellPath('/wealth/real-estate')).toBe(true);
   });
 
   it('refuses the lock, unknown pages, other origins and anything not a path', () => {

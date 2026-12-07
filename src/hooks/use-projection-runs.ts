@@ -36,6 +36,8 @@ export interface ProjectionRunsState {
   isLoading: boolean;
   /** The runs shown were calculated from the draft. */
   fromDraft: boolean;
+  /** The draft could not be calculated: the runs shown are the stored ones, not the draft's. */
+  draftFailed: boolean;
 }
 
 interface DraftRequest {
@@ -48,7 +50,8 @@ interface DraftRequest {
  * The projection band of the stored parameters (React Query), or of the stored parameters with a
  * draft over them while one exists (spec 2026-12-06 F and H3). Draft runs go through a latest-wins
  * runner: one request in flight, the newest draft next, the last result on screen meanwhile.
- * A draft run that fails (a rejected input, a failed call) is dropped: the last good runs stay.
+ * A draft run that fails (a rejected input, a failed call) is logged, drops the draft's stale
+ * result and sets `draftFailed` until the next result arrives or the draft ends.
  */
 export function useProjectionRuns({
   years,
@@ -85,13 +88,20 @@ export function useProjectionRuns({
   const [draftResult, setDraftResult] = useState<{ key: string; runs: ProjectionRuns } | null>(
     null
   );
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const [runner] = useState(() =>
     createLatestRunner<DraftRequest, ProjectionRuns>(
       (request) => fetchProjectionRuns(request.input, request.currency),
       {
-        onResult: (runs, request) => setDraftResult({ key: request.key, runs }),
-        // A failed draft run keeps the last result on screen; the stored runs stay the truth
-        onError: () => {},
+        onResult: (runs, request) => {
+          setDraftResult({ key: request.key, runs });
+          setFailedKey(null);
+        },
+        onError: (error, request) => {
+          console.error('Projection draft run failed:', error);
+          setDraftResult(null);
+          setFailedKey(request.key);
+        },
       }
     )
   );
@@ -100,7 +110,10 @@ export function useProjectionRuns({
   const [hadDraft, setHadDraft] = useState(draft.length > 0);
   if (hadDraft !== draft.length > 0) {
     setHadDraft(draft.length > 0);
-    if (draft.length === 0) setDraftResult(null);
+    if (draft.length === 0) {
+      setDraftResult(null);
+      setFailedKey(null);
+    }
   }
 
   useEffect(() => {
@@ -120,11 +133,12 @@ export function useProjectionRuns({
   // Nothing is delivered after unmount
   useEffect(() => () => runner.reset(), [runner]);
 
-  const { runs, fromDraft } = pickRuns({
+  const { runs, fromDraft, draftFailed } = pickRuns({
     draftActive: draft.length > 0,
     draftResult,
+    failedKey,
     baseKey,
     stored: stored.data,
   });
-  return { runs, isLoading: stored.isLoading, fromDraft };
+  return { runs, isLoading: stored.isLoading, fromDraft, draftFailed };
 }

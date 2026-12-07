@@ -6,6 +6,10 @@ import {
   EMPTY_DRAFT,
   contributionRange,
   contributionScale,
+  contributionSlider,
+  draftAfterChange,
+  resolveOpenClass,
+  saveOutcome,
   contributionStart,
   controlClasses,
   draftChanged,
@@ -16,6 +20,7 @@ import {
   promptClass,
   rateRange,
   sliderRow,
+  stepDecimals,
   type Convert,
 } from './projection-controls';
 
@@ -235,5 +240,125 @@ describe('draftChanged and draftSettled', () => {
     });
     const newer = draftChanged(draft, row('crypto'));
     expect(draftSettled(newer, draft.generation)).toBe(newer);
+  });
+});
+
+describe('sliderRow wire values', () => {
+  it('stores money and rates without an exponent or a float tail', () => {
+    const at = (value: number) =>
+      sliderRow(undefined, 'savings', { field: 'contribution', value, currency: 'EUR' }, 'EUR');
+    expect(at(0.1 + 0.2).monthlyContribution).toBe('0.3');
+    expect(at(1234.5).monthlyContribution).toBe('1234.5');
+    expect(at(60 * 0.1).monthlyContribution).toBe('6');
+    expect(at(1e-9).monthlyContribution).toBe('0');
+    expect(at(-5).monthlyContribution).toBe('0');
+    const rate = sliderRow(undefined, 'savings', { field: 'rate', value: 7 * 0.15 }, 'EUR');
+    expect(rate.yearlyGrowthRate).toBe('1.05');
+  });
+});
+
+describe('draftAfterChange', () => {
+  const stored = [row('crypto', { yearlyGrowthRate: '9' })];
+
+  it('turns a change into the class row over the stored one and counts it', () => {
+    const next = draftAfterChange(
+      stored,
+      EMPTY_DRAFT,
+      'crypto',
+      { field: 'rate', value: 4 },
+      'EUR'
+    );
+    expect(next.rows).toEqual([row('crypto', { yearlyGrowthRate: '4' })]);
+    expect(next.generation).toBe(1);
+  });
+  it('builds on the unsaved row of the same class, so one field keeps the other', () => {
+    const first = draftAfterChange(
+      stored,
+      EMPTY_DRAFT,
+      'crypto',
+      { field: 'contribution', value: 50, currency: 'EUR' },
+      'EUR'
+    );
+    const second = draftAfterChange(stored, first, 'crypto', { field: 'rate', value: 4 }, 'EUR');
+    expect(second.rows).toEqual([
+      row('crypto', { yearlyGrowthRate: '4', monthlyContribution: '50' }),
+    ]);
+  });
+  it('keeps the other classes’ rows', () => {
+    const first = draftAfterChange(
+      stored,
+      EMPTY_DRAFT,
+      'savings',
+      { field: 'rate', value: 2 },
+      'EUR'
+    );
+    const second = draftAfterChange(stored, first, 'crypto', { field: 'rate', value: 4 }, 'EUR');
+    expect(second.rows.map((r) => r.assetType).sort()).toEqual(['crypto', 'savings']);
+  });
+});
+
+describe('contributionSlider', () => {
+  const p = resolveClassParams(
+    [row('savings', { monthlyContribution: '4000', contributionCurrency: 'CZK' })],
+    derived
+  )[0];
+
+  it('starts in the report currency on its scale', () => {
+    const slider = contributionSlider(p, 'CZK', convert);
+    expect(slider?.start).toEqual({ value: 4000, currency: 'CZK' });
+    expect(slider?.range).toEqual({ min: 0, max: 30000, step: 500 });
+  });
+  it('is null when the scale has no rate', () => {
+    const kwd = resolveClassParams(
+      [row('savings', { monthlyContribution: '40', contributionCurrency: 'KWD' })],
+      derived
+    )[0];
+    expect(contributionSlider(kwd, 'CZK', convert)).toBeNull();
+    // A rate-less report currency keeps the stored amount in its own currency, on that scale
+    expect(contributionSlider(p, 'KWD', convert)?.start.currency).toBe('CZK');
+  });
+});
+
+describe('resolveOpenClass', () => {
+  const params = resolveClassParams([], derived);
+  const today = { ...zeroPoint, savings: 100, investments: 100 };
+
+  it('opens stocks until the person chooses, and honours closing all', () => {
+    expect(resolveOpenClass(undefined, params, today)).toBe('investments');
+    expect(resolveOpenClass(null, params, today)).toBeNull();
+    expect(resolveOpenClass('savings', params, today)).toBe('savings');
+  });
+});
+
+describe('saveOutcome', () => {
+  const one = draftChanged(EMPTY_DRAFT, row('savings'));
+
+  it('clears the draft and shows the mark when the newest save landed', () => {
+    const out = saveOutcome(one, one.generation, 'saved');
+    expect(out.draft.rows).toEqual([]);
+    expect(out).toMatchObject({ showSaved: true, notifyFailure: false });
+  });
+  it('rolls back and tells the person when the newest save failed', () => {
+    const out = saveOutcome(one, one.generation, 'failed');
+    expect(out.draft.rows).toEqual([]);
+    expect(out.draft.generation).toBe(one.generation);
+    expect(out).toMatchObject({ showSaved: false, notifyFailure: true });
+  });
+  it('leaves a newer draft alone, whichever way an older save ended', () => {
+    const newer = draftChanged(one, row('crypto'));
+    for (const result of ['saved', 'failed'] as const) {
+      const out = saveOutcome(newer, one.generation, result);
+      expect(out.draft).toBe(newer);
+      expect(out).toMatchObject({ showSaved: false, notifyFailure: false });
+    }
+  });
+});
+
+describe('stepDecimals', () => {
+  it('shows cents only for a fractional step', () => {
+    expect(stepDecimals(500)).toBe(0);
+    expect(stepDecimals(1)).toBe(0);
+    expect(stepDecimals(0.5)).toBe(2);
+    expect(stepDecimals(0.2)).toBe(2);
   });
 });

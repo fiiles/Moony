@@ -110,7 +110,7 @@
     },
     "table": {
       "title": "Aktivaklasser",
-      "sub": "Juster parameterne med knappen Prognoseparametere",
+      "sub": "Juster dem med glidebryterne ved siden av grafen eller i Prognoseparametere",
       "class": "Klasse",
       "today": "I dag",
       "growth": "Vekst per år",
@@ -149,6 +149,19 @@
       "save": "Lagre parametere",
       "saved": "Prognoseparameterne er lagret",
       "blankHint": "Tom vekst beholder standardverdien: for bankkontoer og obligasjoner den vektede renten på dine egne kontoer og obligasjoner."
+    },
+    "controls": {
+      "title": "Prøv selv",
+      "sub": "Hver formuesklasse for seg. Endringer lagres som prognoseparametere.",
+      "saved": "Lagret",
+      "saveFailed": "Endringen kunne ikke lagres. Glidebryteren er tilbake på den lagrede verdien.",
+      "rowLine": "{{value}} · {{rate}} per år · {{contribution}} per måned",
+      "rowLineGrowthOnly": "{{value}} · {{rate}} per år",
+      "derivedSavings": "Standard: det vektede rentenivået på kontoene dine",
+      "derivedBonds": "Standard: den vektede avkastningen på obligasjonene dine",
+      "noRate": "Uten valutakurs kan innskuddet ikke flyttes. Legg den inn i Prognoseparametere.",
+      "noneActive": "Ingen klasse er med i prognosen. Slå dem på i Prognoseparametere.",
+      "draftFailed": "Prognosen kunne ikke beregnes med disse verdiene."
     },
     "categories": {
       "savings": "Bankkontoer",

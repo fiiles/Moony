@@ -115,7 +115,7 @@
     },
     "table": {
       "title": "Třídy aktiv",
-      "sub": "Parametry upravíte tlačítkem Parametry projekce",
+      "sub": "Parametry upravíte táhly u grafu nebo v Parametrech projekce",
       "class": "Třída",
       "today": "Dnes",
       "growth": "Růst ročně",
@@ -159,6 +159,19 @@
       "save": "Uložit parametry",
       "saved": "Parametry projekce uloženy",
       "blankHint": "Prázdné tempo růstu znamená výchozí hodnotu: u bankovních účtů a dluhopisů vážený úrok z vašich účtů a dluhopisů."
+    },
+    "controls": {
+      "title": "Zkuste si to",
+      "sub": "Každý typ majetku zvlášť. Změny se ukládají jako parametry projekce.",
+      "saved": "Uloženo",
+      "saveFailed": "Změnu se nepodařilo uložit. Táhlo je zpět na uložené hodnotě.",
+      "rowLine": "{{value}} · {{rate}} ročně · {{contribution}} měsíčně",
+      "rowLineGrowthOnly": "{{value}} · {{rate}} ročně",
+      "derivedSavings": "Výchozí: vážený úrok vašich účtů",
+      "derivedBonds": "Výchozí: vážený výnos vašich dluhopisů",
+      "noRate": "Bez kurzu měny vklad posunout nejde. Zadejte ho v Parametrech projekce.",
+      "noneActive": "Žádná třída není v projekci. Zapněte je v Parametrech projekce.",
+      "draftFailed": "Projekci se s těmito hodnotami nepodařilo spočítat."
     },
     "categories": {
       "savings": "Bankovní účty",

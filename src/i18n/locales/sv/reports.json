@@ -110,7 +110,7 @@
     },
     "table": {
       "title": "Tillgångsslag",
-      "sub": "Justera parametrarna med knappen Prognosparametrar",
+      "sub": "Justera dem med reglagen vid diagrammet eller i Prognosparametrar",
       "class": "Slag",
       "today": "I dag",
       "growth": "Tillväxt per år",
@@ -149,6 +149,19 @@
       "save": "Spara parametrar",
       "saved": "Prognosparametrarna har sparats",
       "blankHint": "Tom tillväxt behåller standardvärdet: för bankkonton och obligationer den viktade räntan på dina egna konton och obligationer."
+    },
+    "controls": {
+      "title": "Testa själv",
+      "sub": "Varje tillgångsslag för sig. Ändringar sparas som prognosparametrar.",
+      "saved": "Sparat",
+      "saveFailed": "Ändringen kunde inte sparas. Reglaget är tillbaka på det sparade värdet.",
+      "rowLine": "{{value}} · {{rate}} per år · {{contribution}} per månad",
+      "rowLineGrowthOnly": "{{value}} · {{rate}} per år",
+      "derivedSavings": "Standard: den viktade räntan på dina konton",
+      "derivedBonds": "Standard: den viktade avkastningen på dina obligationer",
+      "noRate": "Utan växelkurs går insättningen inte att flytta. Ange den i Prognosparametrar.",
+      "noneActive": "Inget tillgångsslag ingår i prognosen. Slå på dem i Prognosparametrar.",
+      "draftFailed": "Prognosen kunde inte beräknas med dessa värden."
     },
     "categories": {
       "savings": "Bankkonton",

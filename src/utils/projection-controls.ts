@@ -184,3 +184,77 @@ export function draftChanged(draft: ProjectionDraft, row: ProjectionSettings): P
 export function draftSettled(draft: ProjectionDraft, generation: number): ProjectionDraft {
   return draft.generation === generation ? { rows: [], generation } : draft;
 }
+
+/**
+ * The draft after a slider moved: the class's current row (stored with the unsaved ones over it)
+ * turned into the row the change stores, added to the draft.
+ */
+export function draftAfterChange(
+  stored: readonly ProjectionSettings[],
+  draft: ProjectionDraft,
+  key: ControlClassKey,
+  change: SliderChange,
+  fallbackCurrency: string
+): ProjectionDraft {
+  const current = overlaySettings(stored, draft.rows).find((s) => s.assetType === key);
+  return draftChanged(draft, sliderRow(current, key, change, fallbackCurrency));
+}
+
+/** A contribution slider: where it starts and its range; null without a rate for its scale. */
+export interface ContributionSlider {
+  start: ContributionStart;
+  range: SliderRange;
+}
+
+export function contributionSlider(
+  p: ClassParams,
+  reportCurrency: string,
+  convert: Convert
+): ContributionSlider | null {
+  const start = contributionStart(p, reportCurrency, convert);
+  const scale = contributionScale(start.currency, convert);
+  return scale ? { start, range: contributionRange(scale, start.value) } : null;
+}
+
+/** The row that is open: the person's choice (null = all closed), else the initial one. */
+export function resolveOpenClass(
+  choice: ControlClassKey | null | undefined,
+  params: readonly ClassParams[],
+  today: ProjectionPoint | undefined
+): ControlClassKey | null {
+  return choice === undefined ? initialOpenClass(controlClasses(params, today, null)) : choice;
+}
+
+export interface SaveOutcome {
+  draft: ProjectionDraft;
+  /** The quiet "Uloženo" mark. */
+  showSaved: boolean;
+  /** Tell the person the change was not saved (the draft is gone, so the sliders are back). */
+  notifyFailure: boolean;
+}
+
+/**
+ * What a finished slider save means. A save that is not the newest generation changes nothing:
+ * the newer save carries every unsaved row, shows its own mark and reports its own failure.
+ * The newest one clears the draft (its values are stored, or the sliders go back to the stored
+ * ones) and so leaves a draft that began after it alone.
+ */
+export function saveOutcome(
+  draft: ProjectionDraft,
+  generation: number,
+  result: 'saved' | 'failed'
+): SaveOutcome {
+  if (draft.generation !== generation) {
+    return { draft, showSaved: false, notifyFailure: false };
+  }
+  return {
+    draft: draftSettled(draft, generation),
+    showSaved: result === 'saved',
+    notifyFailure: result === 'failed',
+  };
+}
+
+/** Decimals that show a slider's step: whole units unless the step is a fraction of one. */
+export function stepDecimals(step: number): 0 | 2 {
+  return Math.abs(step - Math.round(step)) < 1e-9 ? 0 : 2;
+}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,11 @@ import { useShellPage } from '@/components/shell/shell-context';
 import { horizonAxisLabels, payoffIndex, roundMilestones } from '@/utils/projection-milestones';
 import { isEmptyProjection, toBand, weightedRate } from '@/utils/projection-band';
 import { useProjectionRuns } from '@/hooks/use-projection-runs';
-import { useSaveProjectionSettings } from '@/hooks/use-projection-mutations';
+import {
+  useProjectionSliderSave,
+  useSaveProjectionSettings,
+} from '@/hooks/use-projection-mutations';
+import { translateApiError } from '@/lib/translate-api-error';
 import { projectionEmptyOffers, type ProjectionOffer } from '@/utils/getting-started';
 import { PageHead } from '@/components/shell/PageHead';
 import { Button } from '@/components/ui/button';
@@ -43,6 +47,17 @@ import { MoonyBandChart, type BandMilestone } from '@/components/charts/MoonyBan
 import { ChartLegend } from '@/components/charts/ChartLegend';
 import { ProjectionParamsDialog } from '@/components/projection/ProjectionParamsDialog';
 import { resolveClassParams } from '@/utils/projection-classes';
+import { ProjectionControls } from '@/components/projection/ProjectionControls';
+import {
+  EMPTY_DRAFT,
+  draftAfterChange,
+  overlaySettings,
+  resolveOpenClass,
+  saveOutcome,
+  type ControlClassKey,
+  type ProjectionDraft,
+  type SliderChange,
+} from '@/utils/projection-controls';
 import { ConversionQualityNote } from '@/components/reports/ReportQualityNote';
 import { cn } from '@/lib/utils';
 
@@ -72,10 +87,18 @@ export default function Projection() {
   });
 
   // Three runs of the same model: expected, and every active rate ± 2 p.p.
-  const { runs, isLoading } = useProjectionRuns({
+  // The unsaved slider rows. The ref is the source of truth for the handlers: Radix fires
+  // `onValueChange` and `onValueCommit` in the same event for a key step.
+  const draftRef = useRef<ProjectionDraft>(EMPTY_DRAFT);
+  const [draft, setDraftState] = useState<ProjectionDraft>(EMPTY_DRAFT);
+  const setDraft = (next: ProjectionDraft) => {
+    draftRef.current = next;
+    setDraftState(next);
+  };
+  const { runs, isLoading, draftFailed } = useProjectionRuns({
     years,
     excludePersonalRealEstate: excludePersonalRE,
-    draft: [],
+    draft: draft.rows,
   });
   const band = useMemo(() => (runs ? toBand(runs) : undefined), [runs]);
   const saveSettings = useSaveProjectionSettings();
@@ -84,17 +107,54 @@ export default function Projection() {
     status: { text: t('projection.status', { date: fmt.date(new Date()) }), tone: 'neutral' },
   });
 
+  // The dialog and the sliders both read the stored parameters with the unsaved rows over them
   const params = useMemo(
     () =>
       resolveClassParams(
-        settings,
+        overlaySettings(settings, draft.rows),
         runs?.mid.calculatedDefaults ?? { savingsRate: 0, bondsRate: 0 }
       ),
-    [settings, runs]
+    [settings, draft.rows, runs]
   );
 
   // Everything below is in the report currency the backend valued the projection in
   const reportCurrency = runs?.mid.currency ?? currencyCode;
+
+  const [openChoice, setOpenChoice] = useState<ControlClassKey | null | undefined>(undefined);
+  const [saved, setSaved] = useState(false);
+  const savedTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(savedTimer.current), []);
+
+  const saveSlider = useProjectionSliderSave({
+    onSaved: (save) => {
+      const outcome = saveOutcome(draftRef.current, save.generation, 'saved');
+      setDraft(outcome.draft);
+      if (!outcome.showSaved) return;
+      setSaved(true);
+      window.clearTimeout(savedTimer.current);
+      savedTimer.current = window.setTimeout(() => setSaved(false), 1600);
+    },
+    onFailed: (save, error) => {
+      const outcome = saveOutcome(draftRef.current, save.generation, 'failed');
+      setDraft(outcome.draft);
+      if (!outcome.notifyFailure) return;
+      toast.error(t('projection.controls.saveFailed'), {
+        description:
+          error instanceof Error || typeof error === 'string'
+            ? translateApiError(error, tc)
+            : undefined,
+      });
+    },
+  });
+  const applyChange = (key: ControlClassKey, change: SliderChange): ProjectionDraft => {
+    const next = draftAfterChange(settings, draftRef.current, key, change, reportCurrency);
+    setDraft(next);
+    return next;
+  };
+  const commitChange = (key: ControlClassKey, change: SliderChange) => {
+    const next = applyChange(key, change);
+    saveSlider({ rows: next.rows, generation: next.generation });
+  };
   const money = (v: number) => fmt.money(v, reportCurrency, { decimals: 0 });
   const short = (v: number) => fmt.money(v, reportCurrency, { compact: true });
   const signed = (v: number) => fmt.money(v, reportCurrency, { decimals: 0, signed: true });
@@ -266,63 +326,76 @@ export default function Projection() {
       {head}
       <ConversionQualityNote quality={runs.mid.fxQuality} currency={reportCurrency} />
 
-      <HeroCard
-        aside={
-          <HeroValue
-            compact
-            label={t('projection.hero.today')}
-            value={money(today)}
-            deltaNote={t('projection.hero.weightedReturn', {
-              rate: fmt.percent(expectedReturn / 100, 1),
-            })}
-          />
-        }
-        chart={
-          <>
-            <MoonyBandChart
-              className="-mx-1 mt-[18px]"
-              points={points}
-              height={230}
-              formatValue={money}
-              axisLabels={horizonAxisLabels(startYear, years, tc('charts.today'))}
-              milestones={milestones}
-              renderTip={(p) => ({
-                title: money(p.value),
-                lines: [
-                  t('projection.tip.scenarios', {
-                    year: yearOf(p.x),
-                    lo: short(p.lo),
-                    hi: short(p.hi),
-                  }),
-                  t('projection.tip.assetsLiabilities', {
-                    assets: short(timeline[p.x]?.totalAssets ?? 0),
-                    liabilities: short(timeline[p.x]?.totalLiabilities ?? 0),
-                  }),
-                ],
+      <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1fr)_320px]">
+        <HeroCard
+          aside={
+            <HeroValue
+              compact
+              label={t('projection.hero.today')}
+              value={money(today)}
+              deltaNote={t('projection.hero.weightedReturn', {
+                rate: fmt.percent(expectedReturn / 100, 1),
               })}
             />
-            <ChartLegend
-              items={[
-                { label: t('projection.legend.expected'), swatch: { kind: 'line' } },
-                {
-                  label: t('projection.legend.band'),
-                  swatch: { kind: 'block', color: 'var(--s4)' },
-                },
-                { label: t('projection.legend.base'), swatch: { kind: 'dash' } },
-                { label: t('projection.legend.milestone'), swatch: { kind: 'ring' } },
-              ]}
-            />
-          </>
-        }
-      >
-        <HeroValue
-          label={t('projection.hero.label', { count: years })}
-          value={money(projected)}
-          tone={delta >= 0 ? 'gain' : 'loss'}
-          delta={`${delta >= 0 ? '↗' : '↘'} ${signed(delta)}`}
-          deltaNote={t('projection.hero.deltaNote', { lo: short(lastLo), hi: short(lastHi) })}
+          }
+          chart={
+            <>
+              <MoonyBandChart
+                className="-mx-1 mt-[18px]"
+                points={points}
+                height={230}
+                formatValue={money}
+                axisLabels={horizonAxisLabels(startYear, years, tc('charts.today'))}
+                milestones={milestones}
+                renderTip={(p) => ({
+                  title: money(p.value),
+                  lines: [
+                    t('projection.tip.scenarios', {
+                      year: yearOf(p.x),
+                      lo: short(p.lo),
+                      hi: short(p.hi),
+                    }),
+                    t('projection.tip.assetsLiabilities', {
+                      assets: short(timeline[p.x]?.totalAssets ?? 0),
+                      liabilities: short(timeline[p.x]?.totalLiabilities ?? 0),
+                    }),
+                  ],
+                })}
+              />
+              <ChartLegend
+                items={[
+                  { label: t('projection.legend.expected'), swatch: { kind: 'line' } },
+                  {
+                    label: t('projection.legend.band'),
+                    swatch: { kind: 'block', color: 'var(--s4)' },
+                  },
+                  { label: t('projection.legend.base'), swatch: { kind: 'dash' } },
+                  { label: t('projection.legend.milestone'), swatch: { kind: 'ring' } },
+                ]}
+              />
+            </>
+          }
+        >
+          <HeroValue
+            label={t('projection.hero.label', { count: years })}
+            value={money(projected)}
+            tone={delta >= 0 ? 'gain' : 'loss'}
+            delta={`${delta >= 0 ? '↗' : '↘'} ${signed(delta)}`}
+            deltaNote={t('projection.hero.deltaNote', { lo: short(lastLo), hi: short(lastHi) })}
+          />
+        </HeroCard>
+        <ProjectionControls
+          params={params}
+          today={first}
+          reportCurrency={reportCurrency}
+          open={resolveOpenClass(openChoice, params, first)}
+          onOpenChange={setOpenChoice}
+          onChange={applyChange}
+          onCommit={commitChange}
+          saved={saved}
+          draftFailed={draftFailed}
         />
-      </HeroCard>
+      </div>
 
       <Stats columns={4} className="mt-[17px]">
         <Stat

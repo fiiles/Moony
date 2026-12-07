@@ -110,7 +110,7 @@
     },
     "table": {
       "title": "Anlageklassen",
-      "sub": "Parameter über die Schaltfläche „Prognoseparameter“ anpassen",
+      "sub": "Passen Sie sie mit den Reglern neben dem Diagramm oder in „Prognoseparameter“ an",
       "class": "Klasse",
       "today": "Heute",
       "growth": "Wachstum pro Jahr",
@@ -149,6 +149,19 @@
       "save": "Parameter speichern",
       "saved": "Prognoseparameter gespeichert",
       "blankHint": "Ein leeres Wachstum behält den Standard: bei Bankkonten und Anleihen den gewichteten Zinssatz Ihrer eigenen Konten und Anleihen."
+    },
+    "controls": {
+      "title": "Ausprobieren",
+      "sub": "Jede Anlageklasse für sich. Änderungen werden als Prognoseparameter gespeichert.",
+      "saved": "Gespeichert",
+      "saveFailed": "Die Änderung konnte nicht gespeichert werden. Der Regler steht wieder auf dem gespeicherten Wert.",
+      "rowLine": "{{value}} · {{rate}} pro Jahr · {{contribution}} pro Monat",
+      "rowLineGrowthOnly": "{{value}} · {{rate}} pro Jahr",
+      "derivedSavings": "Standard: der gewichtete Zins Ihrer Konten",
+      "derivedBonds": "Standard: die gewichtete Rendite Ihrer Anleihen",
+      "noRate": "Ohne Wechselkurs lässt sich die Einzahlung nicht verschieben. Geben Sie ihn unter „Prognoseparameter“ ein.",
+      "noneActive": "Keine Klasse ist in der Prognose. Schalten Sie sie unter „Prognoseparameter“ ein.",
+      "draftFailed": "Die Prognose konnte mit diesen Werten nicht berechnet werden."
     },
     "categories": {
       "savings": "Bankkonten",

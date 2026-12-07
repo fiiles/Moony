@@ -230,38 +230,63 @@ describe('pickRuns', () => {
     const shown = pickRuns({
       draftActive: true,
       draftResult: { key: 'a', runs: drafted },
+      failedKey: null,
       baseKey: 'a',
       stored,
     });
-    expect(shown).toEqual({ runs: drafted, fromDraft: true });
+    expect(shown).toEqual({ runs: drafted, fromDraft: true, draftFailed: false });
   });
 
   it('shows the stored runs without a draft, without a result or after the base key moved', () => {
-    const fallback = { runs: stored, fromDraft: false };
+    const fallback = { runs: stored, fromDraft: false, draftFailed: false };
+    const base = { failedKey: null, stored };
     expect(
       pickRuns({
+        ...base,
         draftActive: false,
         draftResult: { key: 'a', runs: drafted },
         baseKey: 'a',
-        stored,
       })
     ).toEqual(fallback);
-    expect(pickRuns({ draftActive: true, draftResult: null, baseKey: 'a', stored })).toEqual(
+    expect(pickRuns({ ...base, draftActive: true, draftResult: null, baseKey: 'a' })).toEqual(
       fallback
     );
     expect(
       pickRuns({
+        ...base,
         draftActive: true,
         draftResult: { key: 'a', runs: drafted },
         baseKey: 'b',
-        stored,
       })
     ).toEqual(fallback);
   });
 
   it('shows nothing while the stored runs are still loading', () => {
     expect(
-      pickRuns({ draftActive: false, draftResult: null, baseKey: 'a', stored: undefined })
-    ).toEqual({ runs: undefined, fromDraft: false });
+      pickRuns({
+        draftActive: false,
+        draftResult: null,
+        failedKey: null,
+        baseKey: 'a',
+        stored: undefined,
+      })
+    ).toEqual({ runs: undefined, fromDraft: false, draftFailed: false });
+  });
+
+  it('reports a failed draft for the current base key and shows the stored runs', () => {
+    const shown = pickRuns({
+      draftActive: true,
+      draftResult: { key: 'a', runs: drafted },
+      failedKey: 'a',
+      baseKey: 'a',
+      stored,
+    });
+    expect(shown).toEqual({ runs: stored, fromDraft: false, draftFailed: true });
+  });
+
+  it('forgets a failure of another base key or of a draft that ended', () => {
+    const base = { draftResult: null, baseKey: 'b', stored };
+    expect(pickRuns({ ...base, draftActive: true, failedKey: 'a' }).draftFailed).toBe(false);
+    expect(pickRuns({ ...base, draftActive: false, failedKey: 'b' }).draftFailed).toBe(false);
   });
 });

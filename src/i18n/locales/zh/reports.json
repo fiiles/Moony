@@ -105,7 +105,7 @@
     },
     "table": {
       "title": "资产类别",
-      "sub": "可通过“预测参数”按钮调整参数",
+      "sub": "可使用图表旁的滑块或“预测参数”进行调整",
       "class": "类别",
       "today": "今天",
       "growth": "年增长",
@@ -139,6 +139,19 @@
       "save": "保存参数",
       "saved": "预测参数已保存",
       "blankHint": "增长率留空则使用默认值：银行账户和债券采用您自己账户和债券的加权利率。"
+    },
+    "controls": {
+      "title": "试一试",
+      "sub": "每类资产单独设置。更改会保存为预测参数。",
+      "saved": "已保存",
+      "saveFailed": "无法保存更改。滑块已回到已保存的值。",
+      "rowLine": "{{value}} · 年{{rate}} · 每月{{contribution}}",
+      "rowLineGrowthOnly": "{{value}} · 年{{rate}}",
+      "derivedSavings": "默认：您各账户的加权利率",
+      "derivedBonds": "默认：您各债券的加权收益率",
+      "noRate": "没有汇率就无法调整投入。请在“预测参数”中填写。",
+      "noneActive": "没有任何类别参与预测。请在“预测参数”中开启。",
+      "draftFailed": "无法用这些数值计算预测。"
     },
     "categories": {
       "savings": "银行账户",

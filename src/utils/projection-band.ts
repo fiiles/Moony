@@ -167,18 +167,23 @@ export function projectionBaseKey(base: {
 }
 
 /**
- * Which runs the screen shows: the draft's latest result while a draft exists and that result was
- * calculated for the current base key; otherwise the stored runs.
+ * Which runs the screen shows, and whether the draft could not be calculated. The draft's latest
+ * result is shown while a draft exists and that result was calculated for the current base key.
+ * A draft run that failed for the current base key (`failedKey`) shows the stored runs and says
+ * so, so the person never reads stale numbers as the draft's; a base key that moved since the
+ * failure forgets it (the draft is calculated again for the new base).
  */
 export function pickRuns(args: {
   draftActive: boolean;
   draftResult: { key: string; runs: ProjectionRuns } | null;
+  failedKey: string | null;
   baseKey: string;
   stored: ProjectionRuns | undefined;
-}): { runs: ProjectionRuns | undefined; fromDraft: boolean } {
-  const { draftActive, draftResult, baseKey, stored } = args;
-  if (draftActive && draftResult !== null && draftResult.key === baseKey) {
-    return { runs: draftResult.runs, fromDraft: true };
+}): { runs: ProjectionRuns | undefined; fromDraft: boolean; draftFailed: boolean } {
+  const { draftActive, draftResult, failedKey, baseKey, stored } = args;
+  const draftFailed = draftActive && failedKey !== null && failedKey === baseKey;
+  if (!draftFailed && draftActive && draftResult !== null && draftResult.key === baseKey) {
+    return { runs: draftResult.runs, fromDraft: true, draftFailed: false };
   }
-  return { runs: stored, fromDraft: false };
+  return { runs: stored, fromDraft: false, draftFailed };
 }

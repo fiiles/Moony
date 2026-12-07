@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   accountCard,
   loanCard,
+  loanRate,
   policyCard,
   sectionLayout,
   type AccountCardInput,
@@ -94,6 +95,30 @@ describe('loanCard', () => {
   it('says a matured loan is repaid and draws nothing without a principal', () => {
     expect(loanCard({ ...loan, matured: true })).toEqual({ kind: 'matured' });
     expect(loanCard({ ...loan, principal: 0 })).toEqual({ kind: 'none' });
+  });
+
+  it('keeps the bar inside 0-100 % whatever the share says', () => {
+    expect(loanCard({ ...loan, repaidShare: 1.2 })).toMatchObject({ ratio: 1 });
+    expect(loanCard({ ...loan, repaidShare: -0.3 })).toMatchObject({ ratio: 0 });
+    expect(loanCard({ ...loan, repaidShare: Number.NaN })).toMatchObject({ ratio: 0 });
+  });
+
+  it('a matured loan is matured even with no principal', () => {
+    expect(loanCard({ ...loan, matured: true, principal: 0 })).toEqual({ kind: 'matured' });
+  });
+});
+
+describe('loanRate', () => {
+  it('reads the contract rate in percent', () => {
+    expect(loanRate('2.9')).toBe(2.9);
+    expect(loanRate('0')).toBe(0);
+  });
+
+  it('is nothing for a rate that is not a number, so no "NaN %" is said', () => {
+    expect(loanRate('')).toBeNull();
+    expect(loanRate('abc')).toBeNull();
+    expect(loanRate(null)).toBeNull();
+    expect(loanRate(undefined)).toBeNull();
   });
 });
 

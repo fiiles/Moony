@@ -131,20 +131,23 @@
     "accounts_other": "{{count}} 个账户",
     "loans_other": "{{count}} 笔贷款",
     "policies_other": "{{count}} 份保单",
-    "total": "账户总额",
     "change30": "30 天内 {{amount}}",
     "noMovements": "30 天内没有交易",
     "sections": {
       "accounts": "账户",
       "loans": "贷款",
-      "insurance": "保险"
+      "insurance": "保险",
+      "cashTrend": "现金走势"
+    },
+    "cards": {
+      "accountsTotal": "合计 {{amount}}",
+      "rate": "年利率 {{rate}}",
+      "flowLabel": "本月：收入 {{income}}，支出 {{expense}}",
+      "repaid": "已还 {{percent}} · 至 {{year}} 年",
+      "repaidNoEnd": "已还 {{percent}}",
+      "anniversary": "{{date}} 续保"
     },
     "manual": "手动",
-    "trail": {
-      "change": "{{amount}} · 30 天",
-      "staleStatement_other": "对账单 {{count}} 天前",
-      "staleBalance_other": "余额 {{count}} 天前"
-    },
     "nextPayment": "下次付款 {{date}}",
     "menu": {
       "sort": "排序",

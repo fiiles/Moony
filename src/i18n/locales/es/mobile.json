@@ -155,24 +155,23 @@
     "policies_one": "{{count}} póliza",
     "policies_many": "{{count}} pólizas",
     "policies_other": "{{count}} pólizas",
-    "total": "Total en cuentas",
     "change30": "{{amount}} en 30 días",
     "noMovements": "sin movimientos en 30 días",
     "sections": {
       "accounts": "Cuentas",
       "loans": "Préstamos",
-      "insurance": "Seguros"
+      "insurance": "Seguros",
+      "cashTrend": "Evolución del efectivo"
+    },
+    "cards": {
+      "accountsTotal": "total {{amount}}",
+      "rate": "{{rate}} anual",
+      "flowLabel": "Este mes: entradas {{income}}, salidas {{expense}}",
+      "repaid": "{{percent}} amortizado · hasta {{year}}",
+      "repaidNoEnd": "{{percent}} amortizado",
+      "anniversary": "se renueva {{date}}"
     },
     "manual": "manual",
-    "trail": {
-      "change": "{{amount}} · 30 días",
-      "staleStatement_one": "extracto de hace {{count}} día",
-      "staleStatement_many": "extracto de hace {{count}} días",
-      "staleStatement_other": "extracto de hace {{count}} días",
-      "staleBalance_one": "saldo de hace {{count}} día",
-      "staleBalance_many": "saldo de hace {{count}} días",
-      "staleBalance_other": "saldo de hace {{count}} días"
-    },
     "nextPayment": "próximo pago {{date}}",
     "menu": {
       "sort": "Ordenar",

@@ -143,22 +143,23 @@
     "loans_other": "{{count}} lån",
     "policies_one": "{{count}} forsikring",
     "policies_other": "{{count}} forsikringer",
-    "total": "Totalt på kontoer",
     "change30": "{{amount}} på 30 dager",
     "noMovements": "ingen transaksjoner på 30 dager",
     "sections": {
       "accounts": "Kontoer",
       "loans": "Lån",
-      "insurance": "Forsikringer"
+      "insurance": "Forsikringer",
+      "cashTrend": "Kontantutvikling"
+    },
+    "cards": {
+      "accountsTotal": "totalt {{amount}}",
+      "rate": "{{rate}} p.a.",
+      "flowLabel": "Denne måneden: inn {{income}}, ut {{expense}}",
+      "repaid": "{{percent}} nedbetalt · til {{year}}",
+      "repaidNoEnd": "{{percent}} nedbetalt",
+      "anniversary": "fornyes {{date}}"
     },
     "manual": "manuelt",
-    "trail": {
-      "change": "{{amount}} · 30 dager",
-      "staleStatement_one": "kontoutskrift {{count}} dag gammel",
-      "staleStatement_other": "kontoutskrift {{count}} dager gammel",
-      "staleBalance_one": "saldo {{count}} dag gammel",
-      "staleBalance_other": "saldo {{count}} dager gammel"
-    },
     "nextPayment": "neste betaling {{date}}",
     "menu": {
       "sort": "Sorter",

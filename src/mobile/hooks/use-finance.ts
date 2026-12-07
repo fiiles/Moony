@@ -1,28 +1,40 @@
 import { useMemo, useState } from 'react';
+import { useQueries } from '@tanstack/react-query';
 import type { BankAccountWithInstitution } from '@shared/schema';
 import type { ConvertFn } from '@shared/fx';
+import { recordCurrency } from '@shared/currencies';
+import type { LinePoint } from '@/components/charts/MoonyLineChart';
 import { useBankAccountActivity, type AccountActivity } from '@/hooks/use-bank-account-activity';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { useMainConvert } from '@/hooks/use-fx';
 import { useInsurance } from '@/hooks/use-insurance';
 import { useLoans } from '@/hooks/use-loans';
 import { useCurrency } from '@/lib/currency';
+import { bankAccountsApi } from '@/lib/tauri-api';
+import { utcDayFloor } from '@/utils/chart-axis';
+import { chartPeriodStart } from '@/utils/period';
 import { accountTotals } from '@/utils/bank-account-summary';
 import { useLastImports } from '@/mobile/hooks/use-account-upkeep';
 import { useCategorizeQueue } from '@/mobile/hooks/use-categorize-queue';
+import { balanceLine } from '@/mobile/lib/balance-line';
 import { queueSummary } from '@/mobile/lib/categorize-queue';
 
 export interface Finance {
   accounts: BankAccountWithInstitution[];
-  /** Each account's 30-day flow and newest movement (native currency). */
+  /** Each account's 30-day and this-month flow and newest movement (native currency). */
   activity: Map<string, AccountActivity>;
+  /**
+   * The balance line of the last year of each savings account in the main currency (its card's
+   * sparkline); an account whose records have not arrived yet has an empty line.
+   */
+  balanceLines: Map<string, LinePoint[]>;
   /** Unix seconds of each account's newest import. */
   lastImportByAccount: Record<string, number | null>;
   /**
-   * Main-currency totals of the accounts counted in net worth: the balance, the 30-day net, the
-   * balances of the excluded accounts, and the currencies left out for want of a rate.
+   * Main-currency total of the accounts counted in net worth, and the currencies left out of it for
+   * want of a rate.
    */
-  totals: { balance: number; net30: number; excluded: number; missing: string[] };
+  totals: { balance: number; missing: string[] };
   /** Every booked payment without a category that is not put off (the queue's total), and the accounts that hold them. */
   uncategorized: { count: number; accountIds: string[] };
   loans: ReturnType<typeof useLoans>;
@@ -60,17 +72,36 @@ export function useFinance(): Finance {
   const queueQuery = useCategorizeQueue();
 
   const totals = useMemo(() => {
-    const sums = accountTotals(
-      accounts.map((account) => ({ ...account, last30: activity.get(account.id)?.last30 })),
-      convert
+    const sums = accountTotals(accounts, convert);
+    return { balance: sums.included, missing: sums.missing };
+  }, [accounts, convert]);
+
+  // A savings account's card draws its balance over the last year: its records, under the key
+  // `useBalanceRecords` reads, so a balance written anywhere refreshes the line. Not part of
+  // `pending`: the card draws the line when it arrives.
+  const savings = useMemo(
+    () =>
+      accounts.filter(
+        (a) => a.accountType === 'savings' && recordCurrency(a.currency) === currencyCode
+      ),
+    [accounts, currencyCode]
+  );
+  const records = useQueries({
+    queries: savings.map((a) => ({
+      queryKey: ['bank-balance-records', a.id],
+      queryFn: () => bankAccountsApi.getBalanceRecords(a.id),
+    })),
+  });
+  const recordsSignature = records.map((q) => q.dataUpdatedAt).join(',');
+  const balanceLines = useMemo(() => {
+    const today = utcDayFloor(Date.now() / 1000);
+    const start = chartPeriodStart('1Y', today);
+    return new Map(
+      savings.map((a, i) => [a.id, balanceLine(records[i]?.data ?? [], today, start).points])
     );
-    return {
-      balance: sums.included,
-      net30: sums.income - sums.expense,
-      excluded: sums.excluded,
-      missing: sums.missing,
-    };
-  }, [accounts, activity, convert]);
+    // the query array is new every render; its data changes exactly with the signature
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savings, recordsSignature]);
 
   const uncategorized = useMemo(() => queueSummary(queueQuery.data), [queueQuery.data]);
 
@@ -91,6 +122,7 @@ export function useFinance(): Finance {
   return {
     accounts,
     activity,
+    balanceLines,
     lastImportByAccount,
     totals,
     uncategorized,

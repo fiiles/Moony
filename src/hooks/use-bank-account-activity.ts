@@ -5,12 +5,19 @@ import type { BankAccountWithInstitution, BankTransaction } from '@shared/schema
 import { recordCurrency } from '@shared/currencies';
 import { bankAccountsApi } from '@/lib/tauri-api';
 import { useDatedFx } from '@/hooks/use-fx';
-import { recentWindowStart, summarizeFlow, type FlowSummary } from '@/utils/bank-activity';
+import {
+  recentWindowStart,
+  summarizeFlow,
+  thisMonthFlow,
+  type FlowSummary,
+} from '@/utils/bank-activity';
 import { bookedInAccountCurrency } from '@/utils/money-flows';
 
 export interface AccountActivity {
   /** Flow of the last 30 days in the account currency, other currencies converted at their day. */
   last30: FlowSummary;
+  /** This UTC month's flow in the account currency (the phone's account card). */
+  month: FlowSummary;
   /** Newest transaction of the account, if any. */
   last: BankTransaction | null;
   /** Foreign-currency movements left out of `last30` because their day has no rate. */
@@ -68,6 +75,7 @@ export function useBankAccountActivity(accounts: readonly BankAccountWithInstitu
       );
       map.set(account.id, {
         last30: summarizeFlow(inAccountCurrency.rows, currency),
+        month: thisMonthFlow(inAccountCurrency.rows, currency, Date.now() / 1000),
         // While the daily rates load nothing is reported as missing
         excludedForeignCount: ratesReady ? inAccountCurrency.missingCount : 0,
         last: latest[i]?.data?.transactions[0] ?? null,

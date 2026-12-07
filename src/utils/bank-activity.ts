@@ -235,9 +235,11 @@ export function thisMonthFlow(
   currency: string,
   nowSeconds: number
 ): FlowSummary {
-  const from = monthStart(monthOf(nowSeconds));
+  const month = monthOf(nowSeconds);
+  const from = monthStart(month);
+  const until = monthStart(month + 1);
   return summarizeFlow(
-    rows.filter((tx) => tx.bookingDate >= from),
+    rows.filter((tx) => tx.bookingDate >= from && tx.bookingDate < until),
     currency
   );
 }

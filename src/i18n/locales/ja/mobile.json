@@ -131,20 +131,23 @@
     "accounts_other": "{{count}}口座",
     "loans_other": "{{count}}件のローン",
     "policies_other": "{{count}}件の保険",
-    "total": "口座内の合計",
     "change30": "30日間で{{amount}}",
     "noMovements": "30日間の取引なし",
     "sections": {
       "accounts": "口座",
       "loans": "ローン",
-      "insurance": "保険"
+      "insurance": "保険",
+      "cashTrend": "現金の推移"
+    },
+    "cards": {
+      "accountsTotal": "合計 {{amount}}",
+      "rate": "年率{{rate}}",
+      "flowLabel": "今月：入金 {{income}}、出金 {{expense}}",
+      "repaid": "{{percent}}返済済み · {{year}}年まで",
+      "repaidNoEnd": "{{percent}}返済済み",
+      "anniversary": "更新日 {{date}}"
     },
     "manual": "手入力",
-    "trail": {
-      "change": "{{amount}} · 30日間",
-      "staleStatement_other": "明細は{{count}}日前",
-      "staleBalance_other": "残高は{{count}}日前"
-    },
     "nextPayment": "次回の支払い {{date}}",
     "menu": {
       "sort": "並べ替え",

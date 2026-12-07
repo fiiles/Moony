@@ -1,5 +1,6 @@
 import type { AccountType } from '@shared/schema';
 import type { LinePoint } from '@/components/charts/MoonyLineChart';
+import { clamp01 } from '@/mobile/lib/clamp01';
 
 /** From this many items a Finance section lists them as one-line rows (spec H1, open point 3). */
 export const ROWS_FROM = 6;
@@ -75,7 +76,7 @@ export function accountCard(input: AccountCardInput): AccountCard {
 
 export interface LoanCardInput {
   principal: number;
-  /** `LoanRow.repaidShare`: 1 − outstanding ÷ principal, 0–1. */
+  /** `LoanRow.repaidShare`: 1 − outstanding ÷ principal; may fall outside 0–1 (overpaid, above principal). */
   repaidShare: number;
   matured: boolean;
   payoffDay: number | null;
@@ -94,9 +95,16 @@ export function loanCard(input: LoanCardInput): LoanCard {
   const end = input.payoffDay ?? input.endDate;
   return {
     kind: 'repaid',
-    ratio: input.repaidShare,
+    ratio: clamp01(input.repaidShare),
     endYear: end === null ? null : new Date(end * 1000).getUTCFullYear(),
   };
+}
+
+/** A loan's contract rate in percent for the card's sub-line; `null` when it is not a number (nothing is said). */
+export function loanRate(interestRate: string | null | undefined): number | null {
+  if (interestRate == null || interestRate.trim() === '') return null;
+  const rate = Number(interestRate);
+  return Number.isFinite(rate) ? rate : null;
 }
 
 export interface PolicyCardInput {

@@ -155,24 +155,23 @@
     "policies_one": "{{count}} pojistka",
     "policies_few": "{{count}} pojistky",
     "policies_other": "{{count}} pojistek",
-    "total": "Celkem na účtech",
     "change30": "{{amount}} za 30 dní",
     "noMovements": "bez transakcí za 30 dní",
     "sections": {
       "accounts": "Účty",
       "loans": "Úvěry",
-      "insurance": "Pojištění"
+      "insurance": "Pojištění",
+      "cashTrend": "Vývoj hotovosti"
+    },
+    "cards": {
+      "accountsTotal": "celkem {{amount}}",
+      "rate": "{{rate}} p. a.",
+      "flowLabel": "Tento měsíc: příchozí {{income}}, odchozí {{expense}}",
+      "repaid": "splaceno {{percent}} · do {{year}}",
+      "repaidNoEnd": "splaceno {{percent}}",
+      "anniversary": "výročí {{date}}"
     },
     "manual": "ručně",
-    "trail": {
-      "change": "{{amount}} · 30 dní",
-      "staleStatement_one": "výpis {{count}} den starý",
-      "staleStatement_few": "výpis {{count}} dny starý",
-      "staleStatement_other": "výpis {{count}} dní starý",
-      "staleBalance_one": "zůstatek {{count}} den starý",
-      "staleBalance_few": "zůstatek {{count}} dny starý",
-      "staleBalance_other": "zůstatek {{count}} dní starý"
-    },
     "nextPayment": "příští platba {{date}}",
     "menu": {
       "sort": "Řazení",

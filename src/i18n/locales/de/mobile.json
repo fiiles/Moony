@@ -143,22 +143,23 @@
     "loans_other": "{{count}} Kredite",
     "policies_one": "{{count}} Police",
     "policies_other": "{{count}} Policen",
-    "total": "Gesamt auf Konten",
     "change30": "{{amount}} in den letzten 30 Tagen",
     "noMovements": "keine Transaktionen in 30 Tagen",
     "sections": {
       "accounts": "Konten",
       "loans": "Kredite",
-      "insurance": "Versicherungen"
+      "insurance": "Versicherungen",
+      "cashTrend": "Bargeldverlauf"
+    },
+    "cards": {
+      "accountsTotal": "gesamt {{amount}}",
+      "rate": "{{rate}} p. a.",
+      "flowLabel": "Diesen Monat: Eingang {{income}}, Ausgang {{expense}}",
+      "repaid": "{{percent}} getilgt · bis {{year}}",
+      "repaidNoEnd": "{{percent}} getilgt",
+      "anniversary": "Verlängerung {{date}}"
     },
     "manual": "manuell",
-    "trail": {
-      "change": "{{amount}} · 30 Tage",
-      "staleStatement_one": "Auszug {{count}} Tag alt",
-      "staleStatement_other": "Auszug {{count}} Tage alt",
-      "staleBalance_one": "Saldo {{count}} Tag alt",
-      "staleBalance_other": "Saldo {{count}} Tage alt"
-    },
     "nextPayment": "nächste Zahlung {{date}}",
     "menu": {
       "sort": "Sortierung",

@@ -143,22 +143,23 @@
     "loans_other": "{{count}} loans",
     "policies_one": "{{count}} policy",
     "policies_other": "{{count}} policies",
-    "total": "Total on accounts",
     "change30": "{{amount}} over 30 days",
     "noMovements": "no transactions in 30 days",
     "sections": {
       "accounts": "Accounts",
       "loans": "Loans",
-      "insurance": "Insurance"
+      "insurance": "Insurance",
+      "cashTrend": "Cash trend"
+    },
+    "cards": {
+      "accountsTotal": "total {{amount}}",
+      "rate": "{{rate}} p.a.",
+      "flowLabel": "This month: in {{income}}, out {{expense}}",
+      "repaid": "{{percent}} repaid · until {{year}}",
+      "repaidNoEnd": "{{percent}} repaid",
+      "anniversary": "renews {{date}}"
     },
     "manual": "by hand",
-    "trail": {
-      "change": "{{amount}} · 30 days",
-      "staleStatement_one": "statement {{count}} day old",
-      "staleStatement_other": "statement {{count}} days old",
-      "staleBalance_one": "balance {{count}} day old",
-      "staleBalance_other": "balance {{count}} days old"
-    },
     "nextPayment": "next payment {{date}}",
     "menu": {
       "sort": "Sort",

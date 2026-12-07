@@ -179,7 +179,7 @@
       "rowLineGrowthOnly": "{{value}} · {{rate}} rocznie",
       "derivedSavings": "Domyślnie: średnie ważone oprocentowanie twoich kont",
       "derivedBonds": "Domyślnie: średnia ważona rentowność twoich obligacji",
-      "noRate": "Bez kursu waluty nie można zmienić wpłaty. Wpisz go w Parametrach prognozy.",
+      "noRate": "Bez kursu waluty nie można zmienić wpłaty. Wpisz ją w Parametrach prognozy.",
       "noneActive": "Żadna klasa nie jest w prognozie. Włącz je w Parametrach prognozy.",
       "draftFailed": "Nie udało się obliczyć prognozy dla tych wartości.",
       "switchedOff": "Ta klasa jest wyłączona. Włącz ją w Parametrach prognozy."

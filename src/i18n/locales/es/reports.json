@@ -169,7 +169,7 @@
       "rowLineGrowthOnly": "{{value}} · {{rate}} anual",
       "derivedSavings": "Por defecto: el interés ponderado de tus cuentas",
       "derivedBonds": "Por defecto: el rendimiento ponderado de tus bonos",
-      "noRate": "Sin tipo de cambio no se puede mover la aportación. Introdúcelo en Parámetros de la proyección.",
+      "noRate": "Sin tipo de cambio no se puede mover la aportación. Introdúcela en Parámetros de la proyección.",
       "noneActive": "Ninguna clase está en la proyección. Actívalas en Parámetros de la proyección.",
       "draftFailed": "No se pudo calcular la proyección con estos valores.",
       "switchedOff": "Esta clase está desactivada. Actívala en Parámetros de la proyección."

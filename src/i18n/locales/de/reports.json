@@ -159,7 +159,7 @@
       "rowLineGrowthOnly": "{{value}} · {{rate}} pro Jahr",
       "derivedSavings": "Standard: der gewichtete Zins Ihrer Konten",
       "derivedBonds": "Standard: die gewichtete Rendite Ihrer Anleihen",
-      "noRate": "Ohne Wechselkurs lässt sich die Einzahlung nicht verschieben. Geben Sie ihn unter „Prognoseparameter“ ein.",
+      "noRate": "Ohne Wechselkurs lässt sich die Einzahlung nicht verschieben. Geben Sie sie unter „Prognoseparameter“ ein.",
       "noneActive": "Keine Klasse ist in der Prognose. Schalten Sie sie unter „Prognoseparameter“ ein.",
       "draftFailed": "Die Prognose konnte mit diesen Werten nicht berechnet werden.",
       "switchedOff": "Diese Klasse ist ausgeschaltet. Schalten Sie sie unter „Prognoseparameter“ ein."

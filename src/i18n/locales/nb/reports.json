@@ -159,7 +159,7 @@
       "rowLineGrowthOnly": "{{value}} · {{rate}} per år",
       "derivedSavings": "Standard: det vektede rentenivået på kontoene dine",
       "derivedBonds": "Standard: den vektede avkastningen på obligasjonene dine",
-      "noRate": "Uten valutakurs kan innskuddet ikke flyttes. Legg den inn i Prognoseparametere.",
+      "noRate": "Uten valutakurs kan innskuddet ikke flyttes. Legg det inn i Prognoseparametere.",
       "noneActive": "Ingen klasse er med i prognosen. Slå dem på i Prognoseparametere.",
       "draftFailed": "Prognosen kunne ikke beregnes med disse verdiene.",
       "switchedOff": "Denne klassen er slått av. Slå den på i Prognoseparametere."

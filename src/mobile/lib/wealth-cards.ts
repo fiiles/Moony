@@ -18,7 +18,7 @@ export const WEALTH_CARD_ORDER: readonly WealthClass[] = [
 ];
 
 /** Each class's colour: its bar segment, its legend swatch and its card's icon chip (tokens only). */
-export const CLASS_COLOR: Record<WealthClass, string> = {
+export const CLASS_COLOR: Record<WealthClass, `var(--${string})`> = {
   realEstate: 'var(--s1)',
   investments: 'var(--s2)',
   savings: 'var(--s3)',

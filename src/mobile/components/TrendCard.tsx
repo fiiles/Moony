@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LinePoint } from '@/components/charts/MoonyLineChart';
+import type { ChartPeriod } from '@/utils/period';
 import { useFormat } from '@/lib/use-format';
 import { ScrubChart } from './ScrubChart';
 import { Segment } from './Segment';
 
-interface TrendCardProps<P extends string> {
+interface TrendCardProps<P extends ChartPeriod> {
   /** Accessible name of the card and of its chart ("Vývoj hotovosti"). */
   label: string;
   period: P;
@@ -22,7 +23,7 @@ interface TrendCardProps<P extends string> {
  * finger on the chart names the day and its value above it, which keeps its height while empty so
  * the chart never jumps. A new period clears the scrub.
  */
-export function TrendCard<P extends string>({
+export function TrendCard<P extends ChartPeriod>({
   label,
   period,
   periods,
@@ -49,8 +50,9 @@ export function TrendCard<P extends string>({
         label={t('periods.label')}
         className="mb-2"
       />
-      <div aria-hidden className="min-h-5 text-m-sub text-ink-3 num">
-        {scrub ? `${fmt.day(scrub.t)} · ${formatValue(scrub.value)}` : null}
+      {/* Always real text (a no-break space while idle), so its height never changes with the text size */}
+      <div aria-hidden className="min-h-5 whitespace-nowrap text-m-sub text-ink-3 num">
+        {scrub ? `${fmt.day(scrub.t)} · ${formatValue(scrub.value)}` : '\u00a0'}
       </div>
       <ScrubChart
         key={period}

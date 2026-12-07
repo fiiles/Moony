@@ -16,7 +16,7 @@ export function EntityCards({ children }: { children: ReactNode }) {
  * colour, an 18 pt icon in it. `color` is always a `var(--…)` token string (`CLASS_COLOR`), never a
  * colour literal: the tint and the icon are mixed from it for both light and dark mode.
  */
-export function ClassChip({ color, children }: { color: string; children: ReactNode }) {
+export function ClassChip({ color, children }: { color: `var(--${string})`; children: ReactNode }) {
   return (
     <span
       aria-hidden
@@ -92,7 +92,8 @@ export function EntityCard({
   const hasCaption = caption !== undefined && caption !== null;
 
   const className = cn(
-    'relative block w-full min-h-11 rounded-r4 border border-line bg-[linear-gradient(180deg,var(--paper),var(--paper-2))] px-4 py-3 text-left text-inherit shadow-e1 transition-[box-shadow,border-color] duration-base ease-moony [-webkit-touch-callout:none] select-none',
+    'relative block w-full min-h-11 rounded-r4 border border-line bg-[linear-gradient(180deg,var(--paper),var(--paper-2))] px-4 py-3 text-left text-inherit shadow-e1 transition-[box-shadow,border-color] duration-base ease-moony [-webkit-touch-callout:none]',
+    (href || onClick || menu) && 'select-none',
     (href || onClick) && 'active:bg-well',
     flash ? 'border-focus shadow-focus' : null
   );

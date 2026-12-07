@@ -6,6 +6,7 @@ import {
   mayStartWrites,
   nextTailStep,
   stepIndex,
+  wizardSurface,
 } from './first-run';
 
 const all = { biometryAvailable: true, canBackup: true };
@@ -124,5 +125,29 @@ describe('mayStartWrites', () => {
   it('starts nothing that is not due', () => {
     for (const writes of ['waiting', 'running', 'done'] as const)
       expect(mayStartWrites(writes, 'unlocked')).toBe(false);
+  });
+});
+
+describe('wizardSurface', () => {
+  it('shows the wizard while it is active, whatever the app does before a profile exists', () => {
+    expect(
+      wizardSurface({ wizardActive: true, appStatus: 'needs_setup', profileExists: false })
+    ).toBe('wizard');
+    expect(wizardSurface({ wizardActive: true, appStatus: 'unlocked', profileExists: true })).toBe(
+      'wizard'
+    );
+  });
+  it('shows the unlock form over a wizard whose profile exists once the app is locked', () => {
+    expect(wizardSurface({ wizardActive: true, appStatus: 'locked', profileExists: true })).toBe(
+      'unlock'
+    );
+  });
+  it('never asks for an unlock where no profile exists, or no wizard is up', () => {
+    expect(wizardSurface({ wizardActive: true, appStatus: 'locked', profileExists: false })).toBe(
+      'wizard'
+    );
+    expect(wizardSurface({ wizardActive: false, appStatus: 'locked', profileExists: true })).toBe(
+      'none'
+    );
   });
 });

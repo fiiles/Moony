@@ -96,3 +96,18 @@ export function amountToText(
 export function mayStartWrites(writes: OnboardingState['writes'], appStatus: string): boolean {
   return writes === 'due' && appStatus === 'unlocked';
 }
+
+/**
+ * What `Lock.tsx` puts on screen while a first run may be up: `wizard` (its step), `unlock` (the
+ * unlock form over the wizard, which stays mounted underneath: the profile exists and the app was
+ * locked, e.g. by the background lock) or `none` (no wizard: the lock page's own screens). Before
+ * the profile exists nothing can be locked (`needs_setup`), so the wizard is always shown.
+ */
+export function wizardSurface(input: {
+  wizardActive: boolean;
+  appStatus: string;
+  profileExists: boolean;
+}): 'wizard' | 'unlock' | 'none' {
+  if (!input.wizardActive) return 'none';
+  return input.profileExists && input.appStatus === 'locked' ? 'unlock' : 'wizard';
+}

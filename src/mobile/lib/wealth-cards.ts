@@ -233,3 +233,11 @@ export function shownWealthCards(input: {
     return input.visible.includes(cls);
   });
 }
+
+/**
+ * Nemovitosti reached without a property (a stale link, the last one deleted meanwhile): once the
+ * list has loaded and is empty the page has nothing to show and goes back to Majetek.
+ */
+export function leavesRealEstatePage(loading: boolean, propertyCount: number): boolean {
+  return !loading && propertyCount === 0;
+}

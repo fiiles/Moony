@@ -1,7 +1,10 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'wouter';
 import { ArrowUp, House } from 'lucide-react';
 import { recordCurrency } from '@shared/currencies';
 import { useAuth } from '@/hooks/use-auth';
+import { useNetWorthOverview } from '@/hooks/use-net-worth-overview';
 import { useFormat } from '@/lib/use-format';
 import { amountOf } from '@/utils/positions';
 import { EntityRow, EntityRows, RowChip } from '@/mobile/components/EntityRow';
@@ -14,8 +17,9 @@ import { useApprox } from '@/mobile/hooks/use-approx';
 import { useBack } from '@/mobile/hooks/use-back';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
 import { useOpenWithIntent } from '@/mobile/hooks/use-row-intent';
-import { useWealth } from '@/mobile/hooks/use-wealth';
+import { useWealthProperties } from '@/mobile/hooks/use-wealth';
 import { shortDayOptions } from '@/mobile/lib/format-day';
+import { leavesRealEstatePage } from '@/mobile/lib/wealth-cards';
 import { NavTextButton } from '@/mobile/shell/NavBar';
 import { propertyPath, routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
@@ -39,8 +43,17 @@ export default function RealEstate() {
   const openWith = useOpenWithIntent();
   const back = useBack(routes.wealth);
   const { user } = useAuth();
-  const wealth = useWealth();
-  const { reportCurrency, classes, properties, propertiesLoading, overview } = wealth;
+  const [, setLocation] = useLocation();
+  // Only the properties and the net-worth totals: no other class's query is started here
+  const { rows: properties, loading: propertiesLoading } = useWealthProperties();
+  const overview = useNetWorthOverview('30D');
+  const { reportCurrency, display } = overview;
+  const valueUnknown = overview.portfolioMetrics?.totalRealEstate === null;
+  const empty = leavesRealEstatePage(propertiesLoading, properties.length);
+  // A stale link: nothing to show, back to Majetek (replacing this screen, not pushing)
+  useEffect(() => {
+    if (empty) setLocation(routes.wealth, { replace: true });
+  }, [empty, setLocation]);
   const excludePersonal = user?.excludePersonalRealEstate ?? false;
 
   return (
@@ -54,7 +67,7 @@ export default function RealEstate() {
         currency={reportCurrency}
         className="mx-0.5 mb-3.5"
       />
-      {propertiesLoading ? (
+      {empty ? null : propertiesLoading ? (
         <section aria-busy="true">
           <SectionHead title={t('wealth.sections.realEstate')} />
           <RowsSkeleton count={1} />
@@ -63,11 +76,7 @@ export default function RealEstate() {
         <section>
           <SectionHead
             title={t('wealth.sections.realEstate')}
-            note={
-              classes.realEstate.unknown
-                ? '—'
-                : moneyText(classes.realEstate.value, reportCurrency, WHOLE)
-            }
+            note={valueUnknown ? '—' : moneyText(display.realEstate, reportCurrency, WHOLE)}
           />
           <EntityRows>
             {properties.map(({ property, change }) => {

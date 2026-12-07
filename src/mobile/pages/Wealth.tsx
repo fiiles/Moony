@@ -11,7 +11,7 @@ import {
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
-import { todayUtcDay } from '@shared/calculations/loan-amortization';
+import { todayUtcDay } from '@shared/calculations';
 import { useAuth } from '@/hooks/use-auth';
 import { useNetWorthOverview } from '@/hooks/use-net-worth-overview';
 import { useFormat } from '@/lib/use-format';
@@ -135,7 +135,8 @@ export default function Wealth() {
   const flashCard = (cls: WealthClass) => {
     const card = document.getElementById(`wealth-card-${cls}`);
     if (!card) return;
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
     setFlashed(cls);
   };
 
@@ -344,6 +345,8 @@ function WealthCards({
     );
   };
 
+  // Nothing tracked shows no grid (it would leave only its bottom margin)
+  if (shown.length === 0) return null;
   return <EntityCards>{shown.map(cardFor)}</EntityCards>;
 }
 

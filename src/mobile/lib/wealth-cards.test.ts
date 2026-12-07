@@ -5,6 +5,7 @@ import {
   maturityDots,
   maturityYears,
   realEstateCardHref,
+  leavesRealEstatePage,
   realEstateOwnShare,
   shownWealthCards,
   wealthBarSegments,
@@ -282,7 +283,34 @@ describe('shownWealthCards', () => {
     );
   });
 
+  it('shows nothing when every class is hidden or untracked', () => {
+    expect(
+      shownWealthCards({
+        ...all,
+        visible: [],
+        realEstateOn: false,
+        accountsOn: false,
+      })
+    ).toEqual([]);
+    expect(
+      shownWealthCards({
+        ...all,
+        visible: [],
+        hasProperty: false,
+        accountsOn: false,
+      })
+    ).toEqual([]);
+  });
+
   it('leaves out Hotovost with the accounts area off', () => {
     expect(shownWealthCards({ ...all, accountsOn: false })).not.toContain('savings');
+  });
+});
+
+describe('leavesRealEstatePage', () => {
+  it('leaves only once the list has loaded and is empty', () => {
+    expect(leavesRealEstatePage(false, 0)).toBe(true);
+    expect(leavesRealEstatePage(true, 0)).toBe(false);
+    expect(leavesRealEstatePage(false, 2)).toBe(false);
   });
 });

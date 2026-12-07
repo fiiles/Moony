@@ -600,9 +600,9 @@ button.m-sec__a { padding: 0; border: 0; background: none; font: inherit; font-s
   .m-docview__skeleton { animation: m-shimmer 1.4s linear infinite; }
 }
 
-/* ===== Allocation bar and its legend (Majetek, spec §8.8; `AllocationBar.tsx`) =====
-   Inside the hero (`.m-card--hero`), under the change line: a thin 100 % bar of one `<i>` per share
-   (the four largest classes in `s1`–`s4`, the folded bucket in `s-other` with a `line` ring), then a
+/* ===== Class bar and its legend (Majetek, spec §8.8; `ClassBar.tsx`) =====
+   Inside the hero (`.m-card--hero`), after the chart: a thin 100 % bar of one `<i>` per class with a known positive
+   value, each in its own colour and nothing folded (`--classes`, below), then a
    wrapping legend of swatch, name and share. The share is always written, never colour alone. The
    bar counts the hero's total, so every class is in it, also one the menu preference hides. */
 .m-abar { display: flex; height: 8px; margin-top: 12px; overflow: hidden; border-radius: 4px; background: var(--well-2); }

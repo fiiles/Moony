@@ -292,6 +292,26 @@ describe('sliderRow', () => {
   });
 });
 
+describe('sliderRow enabled switch', () => {
+  it('switches a class off or on and leaves everything else as stored', () => {
+    const current = row('crypto', { yearlyGrowthRate: '7', monthlyContribution: '50' });
+    expect(sliderRow(current, 'crypto', { field: 'enabled', value: false }, 'CZK')).toEqual({
+      ...current,
+      enabled: false,
+    });
+  });
+  it('starts a class without a stored row from the defaults, switched off', () => {
+    expect(sliderRow(undefined, 'bonds', { field: 'enabled', value: false }, 'EUR')).toEqual({
+      id: '',
+      assetType: 'bonds',
+      yearlyGrowthRate: '',
+      monthlyContribution: '0',
+      contributionCurrency: 'EUR',
+      enabled: false,
+    });
+  });
+});
+
 describe('draftChanged and draftSettled', () => {
   it('collects one row per class and counts every change', () => {
     const one = draftChanged(EMPTY_DRAFT, row('savings', { monthlyContribution: '500' }));

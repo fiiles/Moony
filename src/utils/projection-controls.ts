@@ -155,7 +155,10 @@ export function overlaySettings(
 }
 
 export type SliderChange =
-  { field: 'rate'; value: number } | { field: 'contribution'; value: number; currency: string };
+  | { field: 'rate'; value: number }
+  | { field: 'contribution'; value: number; currency: string }
+  /** The "V projekci" switch of the phone's projection screen (the desktop switches in the dialog). */
+  | { field: 'enabled'; value: boolean };
 
 /**
  * The row a slider stores: the class's current row (stored with the unsaved ones over it) or a
@@ -176,6 +179,7 @@ export function sliderRow(
     contributionCurrency: fallbackCurrency,
     enabled: true,
   };
+  if (change.field === 'enabled') return { ...base, enabled: change.value };
   if (change.field === 'rate') {
     return { ...base, yearlyGrowthRate: String(Math.round(change.value * 100) / 100) };
   }

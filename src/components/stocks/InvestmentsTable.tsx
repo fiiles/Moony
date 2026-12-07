@@ -100,8 +100,8 @@ export function InvestmentsTable({
   const { t: tc } = useTranslation('common');
   const [search, setSearch] = useState('');
   const [showZero, setShowZero] = useState(false);
-  const [sortColumn, setSortColumn] = useState<SortColumn>('marketValue');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [sortColumn, setSortColumn] = useState<SortColumn>('name');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const handleSort = (column: SortColumn) => {
     if (sortColumn === column) setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));

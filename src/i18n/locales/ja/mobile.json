@@ -25,7 +25,7 @@
     "emptyDescriptionNoAccounts": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。すべてのデータはこのスマートフォン内に保存されます。",
     "emptyDescriptionNoAccountsSync": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。",
     "projection": {
-      "sub": "20年後の純資産 ≈ {{amount}}",
+      "sub": "20年後の純資産：{{amount}}",
       "subPlain": "20年後の純資産の行方"
     }
   },

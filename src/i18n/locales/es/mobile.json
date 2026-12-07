@@ -25,7 +25,7 @@
     "emptyDescriptionNoAccounts": "Añade una inversión u otro activo y Moony construirá a partir de ello tu resumen, gráficos y tendencias. Todo se queda en este teléfono.",
     "emptyDescriptionNoAccountsSync": "Añade una inversión u otro activo y Moony construirá a partir de ello tu resumen, gráficos y tendencias.",
     "projection": {
-      "sub": "Patrimonio neto en 20 años ≈ {{amount}}",
+      "sub": "Patrimonio neto en 20 años: {{amount}}",
       "subPlain": "Hacia dónde va su patrimonio en 20 años"
     }
   },

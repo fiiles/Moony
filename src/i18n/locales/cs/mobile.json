@@ -25,7 +25,7 @@
     "emptyDescriptionNoAccounts": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj. Všechna data zůstávají v tomto telefonu.",
     "emptyDescriptionNoAccountsSync": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj.",
     "projection": {
-      "sub": "Čisté jmění za 20 let ≈ {{amount}}",
+      "sub": "Čisté jmění za 20 let: {{amount}}",
       "subPlain": "Kam povede vaše jmění za 20 let"
     }
   },

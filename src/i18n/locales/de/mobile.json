@@ -25,7 +25,7 @@
     "emptyDescriptionNoAccounts": "Fügen Sie eine Geldanlage oder einen anderen Vermögenswert hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends. Alles bleibt auf diesem Telefon.",
     "emptyDescriptionNoAccountsSync": "Fügen Sie eine Geldanlage oder einen anderen Vermögenswert hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends.",
     "projection": {
-      "sub": "Nettovermögen in 20 Jahren ≈ {{amount}}",
+      "sub": "Nettovermögen in 20 Jahren: {{amount}}",
       "subPlain": "Wohin sich Ihr Vermögen in 20 Jahren entwickelt"
     }
   },

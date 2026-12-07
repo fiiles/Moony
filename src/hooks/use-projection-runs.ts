@@ -40,6 +40,8 @@ export interface ProjectionRunsState {
   draftFailed: boolean;
   /** The unsaved rows the shown runs were calculated with (none for the stored runs). */
   shownDraft: ProjectionSettings[];
+  /** The stored runs failed to load and there is no earlier answer to show. */
+  loadFailed: boolean;
 }
 
 interface DraftRequest {
@@ -147,5 +149,12 @@ export function useProjectionRuns({
     baseKey: requestKey,
     stored: stored.data,
   });
-  return { runs, isLoading: stored.isLoading, fromDraft, draftFailed, shownDraft };
+  return {
+    runs,
+    isLoading: stored.isLoading,
+    fromDraft,
+    draftFailed,
+    shownDraft,
+    loadFailed: stored.isError && stored.data === undefined,
+  };
 }

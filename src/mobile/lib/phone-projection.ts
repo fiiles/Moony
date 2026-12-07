@@ -6,13 +6,13 @@
  * band, prompt) comes from `@/utils/projection-controls` and `@/utils/projection-band`; only
  * what is phone-only is here.
  */
-import type { MenuPreferences, ProjectionSettings } from '@shared/schema';
+import type { CalculatedDefaults, MenuPreferences, ProjectionSettings } from '@shared/schema';
+import { defaultRate, parseRate } from '@/utils/projection-assumptions';
 import { areasFromPreferences } from '@/utils/tracked-areas';
 import {
   contributionScale,
   contributionStart,
   initialOpenClass,
-  sameRow,
   slidersUsable,
   type ContributionSlider,
   type ContributionStart,
@@ -32,19 +32,60 @@ import type { ClassParams } from '@/utils/projection-classes';
 /** The phone shows one fixed horizon (the plan's choice); there is no horizon switch. */
 export const PHONE_PROJECTION_YEARS = 20;
 
+/** A number text read as a number; empty or unreadable is 0 (a contribution). */
+const amountOf = (text: string): number => {
+  const value = Number(text);
+  return Number.isFinite(value) ? value : 0;
+};
+
 /**
- * Whether the draft differs from what is stored, so "Vrátit původní hodnoty" has something to
- * undo. A slider dragged away and back to the stored value is no change; a class with no stored
- * row counts as changed once it has a draft row.
+ * Whether a draft row says what the class already has: the stored row, or for a class without
+ * one the defaults (switched on, the class's default rate, no deposit). A contribution of 0 has
+ * no currency that matters; numbers compare as numbers.
+ */
+function sameAsHeld(
+  base: ProjectionSettings | undefined,
+  row: ProjectionSettings,
+  defaults: CalculatedDefaults | undefined
+): boolean {
+  const key = row.assetType;
+  const fallback = key === 'loans' ? undefined : defaultRate(key, defaults);
+  const rateOf = (r: ProjectionSettings | undefined) =>
+    parseRate(r?.yearlyGrowthRate) ?? (defaults ? fallback : undefined);
+  const baseRate = rateOf(base);
+  const rowRate = rateOf(row);
+  const sameRate =
+    baseRate === undefined || rowRate === undefined
+      ? baseRate === rowRate
+      : Math.abs(baseRate - rowRate) < 1e-9;
+  const baseAmount = amountOf(base?.monthlyContribution ?? '0');
+  const rowAmount = amountOf(row.monthlyContribution);
+  return (
+    (base?.enabled ?? true) === row.enabled &&
+    sameRate &&
+    baseAmount === rowAmount &&
+    (rowAmount === 0 || (base?.contributionCurrency ?? '') === row.contributionCurrency)
+  );
+}
+
+/**
+ * Whether the draft differs from what is held, so "Vrátit původní hodnoty" has something to undo.
+ * A slider dragged away and back is no change, nor is a row that equals the defaults of a class
+ * without a stored row, nor a currency that differs at an amount of 0.
  */
 export function hasDraftChanges(
   stored: readonly ProjectionSettings[],
-  draft: ProjectionDraft
+  draft: ProjectionDraft,
+  defaults?: CalculatedDefaults
 ): boolean {
-  return draft.rows.some((row) => {
-    const base = stored.find((s) => s.assetType === row.assetType);
-    return base === undefined || !sameRow(base, row);
-  });
+  return draft.rows.some(
+    (row) =>
+      !sameAsHeld(
+        stored.find((s) => s.assetType === row.assetType),
+        row,
+        defaults
+      )
+  );
 }
 
 /**

@@ -25,7 +25,7 @@
     "emptyDescriptionNoAccounts": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy. Wszystko zostaje na tym telefonie.",
     "emptyDescriptionNoAccountsSync": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy.",
     "projection": {
-      "sub": "Wartość netto za 20 lat ≈ {{amount}}",
+      "sub": "Majątek netto za 20 lat: {{amount}}",
       "subPlain": "Dokąd zmierza Twój majątek za 20 lat"
     }
   },

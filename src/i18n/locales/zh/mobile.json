@@ -25,7 +25,7 @@
     "emptyDescriptionNoAccounts": "添加投资或其他资产后，Moony 会据此生成您的概览、图表和趋势。所有内容都保存在这部手机上。",
     "emptyDescriptionNoAccountsSync": "添加投资或其他资产后，Moony 会据此生成您的概览、图表和趋势。",
     "projection": {
-      "sub": "20年后净资产 ≈ {{amount}}",
+      "sub": "20年后净资产：{{amount}}",
       "subPlain": "你的净资产20年后会如何"
     }
   },

@@ -1,16 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Bitcoin,
-  ChartLine,
-  FileText,
-  Gem,
-  House,
-  Landmark,
-  TrendingUp,
-  type LucideIcon,
-} from 'lucide-react';
+import { ChartLine } from 'lucide-react';
 import type { ProjectionSettings } from '@shared/schema';
 import { MoonyBandChart } from '@/components/charts/MoonyBandChart';
 import { useAuth } from '@/hooks/use-auth';
@@ -38,6 +29,7 @@ import {
   type ProjectionDraft,
   type SliderChange,
 } from '@/utils/projection-controls';
+import { CLASS_ICON } from '@/mobile/components/class-icons';
 import { EntityRow, EntityRows, RowChip } from '@/mobile/components/EntityRow';
 import { LoadError } from '@/mobile/components/LoadError';
 import { ChangeLine } from '@/mobile/components/wealth/ChangeLine';
@@ -49,7 +41,6 @@ import {
 import { SliderRow } from '@/mobile/components/SliderRow';
 import { StatRow } from '@/mobile/components/StatRow';
 import { SwitchRow } from '@/mobile/components/SwitchRow';
-import { useActiveQueryFailed } from '@/mobile/hooks/use-failed-queries';
 import { useFitText, HERO_FLOOR } from '@/mobile/hooks/use-fit-text';
 import { useBack } from '@/mobile/hooks/use-back';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
@@ -69,15 +60,6 @@ import { NavTextButton } from '@/mobile/shell/NavBar';
 import { routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
 
-const CLASS_ICON: Record<ControlClassKey, LucideIcon> = {
-  savings: Landmark,
-  investments: TrendingUp,
-  crypto: Bitcoin,
-  bonds: FileText,
-  real_estate: House,
-  other_assets: Gem,
-};
-
 /**
  * Projekce (spec 2026-12-06 H3), pushed on Přehled: the 20-year net worth with the scenario band,
  * pinned on top, and a row per asset class whose sliders and "V projekci" switch only try values
@@ -94,14 +76,16 @@ export default function Projection() {
   const { currencyCode, convert } = useCurrency();
   const { user } = useAuth();
   const back = useBack(routes.overview);
-  const failed = useActiveQueryFailed();
 
-  const { data: settings = [] } = useQuery<ProjectionSettings[]>({
+  const settingsQuery = useQuery<ProjectionSettings[]>({
     queryKey: ['projection-settings'],
     queryFn: () => projectionApi.getSettings(),
   });
+  const settings = useMemo(() => settingsQuery.data ?? [], [settingsQuery.data]);
+  // Without the stored parameters the sliders would start from defaults while the band shows them
+  const settingsFailed = settingsQuery.isError && settingsQuery.data === undefined;
   const [draft, setDraft] = useState<ProjectionDraft>(EMPTY_DRAFT);
-  const { runs, isLoading, fromDraft, draftFailed, shownDraft } = useProjectionRuns({
+  const { runs, isLoading, fromDraft, draftFailed, shownDraft, loadFailed } = useProjectionRuns({
     years: PHONE_PROJECTION_YEARS,
     excludePersonalRealEstate: user?.excludePersonalRealEstate ?? false,
     draft: draft.rows,
@@ -136,14 +120,18 @@ export default function Projection() {
   const money = (v: number) => moneyText(v, reportCurrency, WHOLE);
   const compact = (v: number) => moneyText(v, reportCurrency, { compact: true, decimals: 1 });
   const heroRef = useRef<HTMLElement>(null);
-  const pinned = useHeroPinned(heroRef);
+  const failed = (loadFailed && !runs) || settingsFailed;
+  // The hero is drawn only on the chart / prompt screen: measure again when it appears
+  const heroDrawn =
+    !failed && !isLoading && !!runs && !!band && !showsEmpty({ mid: runs.mid, fromDraft });
+  const pinned = useHeroPinned(heroRef, heroDrawn);
   const projectedText = band ? money(band.projected) : '';
   const fit = useFitText(heroRef, projectedText);
 
   const leading = <NavTextButton label={t('tabs.overview')} onClick={back} chevron />;
   const title = tc('nav.projection');
 
-  if (failed && !runs) {
+  if (failed) {
     return (
       <Screen title={title} leading={leading}>
         <LoadError message={t('loadError.projection')} />
@@ -173,7 +161,7 @@ export default function Projection() {
   const first = band.timeline[0];
   const offer = promptOffer(reportCurrency, convert);
   const targetRow = rows.find((p) => p.cls.key === target);
-  const edited = hasDraftChanges(settings, draft);
+  const edited = hasDraftChanges(settings, draft, defaults);
   const ratio = band.today !== 0 ? band.delta / Math.abs(band.today) : null;
 
   return (
@@ -317,114 +305,122 @@ export default function Projection() {
           rate: fmt.percent(weightedRate(shownParams, first) / 100, 1),
         })}
       </p>
-      <div className="mx-1 mb-2 flex flex-wrap items-center justify-between gap-x-2.5 text-m-caption text-ink-4">
-        <span className="min-w-0">{t('projection.whatIf')}</span>
-        {edited && (
-          <button
-            type="button"
-            onClick={reset}
-            className="min-h-11 min-w-11 px-2 text-m-caption font-semibold text-ink"
-          >
-            {t('projection.reset')}
-          </button>
-        )}
-      </div>
+      {rows.length > 0 && (
+        <>
+          <div className="mx-1 mb-2 flex flex-wrap items-center justify-between gap-x-2.5 text-m-caption text-ink-4">
+            <span className="min-w-0">{t('projection.whatIf')}</span>
+            {edited && (
+              <button
+                type="button"
+                onClick={reset}
+                className="min-h-11 min-w-11 px-2 text-m-caption font-semibold text-ink"
+              >
+                {t('projection.reset')}
+              </button>
+            )}
+          </div>
 
-      <EntityRows>
-        {rows.map((p) => {
-          const key = p.cls.key;
-          const Icon = CLASS_ICON[key];
-          const isOpen = open === key;
-          const off = !p.enabled;
-          const sub = classSub(p, reportCurrency, convert);
-          const rateText = fmt.percent(p.rate / 100, 1);
-          const slider = p.cls.hasContribution
-            ? contributionSlider(p, reportCurrency, convert)
-            : null;
-          const usable = rowSliders(p, slider);
-          const ink = (node: ReactNode) => <span className={cn(off && 'text-ink-4')}>{node}</span>;
-          return (
-            <EntityRow
-              key={key}
-              chip={
-                <RowChip>
-                  <Icon strokeWidth={1.75} />
-                </RowChip>
-              }
-              title={ink(tr(`projection.categories.${p.cls.labelKey}`))}
-              value={ink(money(first?.[p.cls.field] ?? 0))}
-              sub={
-                sub.kind === 'off'
-                  ? t('projection.classOff')
-                  : sub.kind === 'growth'
-                    ? t('projection.classSubGrowth', { rate: rateText })
-                    : t('projection.classSub', {
-                        rate: rateText,
-                        amount: t('period.month', {
-                          amount: moneyText(sub.deposit.value, sub.deposit.currency, WHOLE),
-                        }),
-                      })
-              }
-              onClick={() => setOpenChoice(isOpen ? null : key)}
-              expanded={isOpen}
-              wrap
-              below={
-                isOpen ? (
-                  <div className="bg-well px-3.5 pb-3 pl-[62px] pt-1">
-                    <SliderRow
-                      id={`pj-${key}-rate`}
-                      label={tr('projection.table.growth')}
-                      valueText={fmt.percent(p.rate / 100, rateDigits(p.rate))}
-                      value={p.rate}
-                      {...rateRange(p.rate)}
-                      disabled={usable.rateDisabled}
-                      onChange={(rate) => change(key, { field: 'rate', value: rate })}
-                    />
-                    {p.cls.hasContribution ? (
-                      <>
+          <EntityRows>
+            {rows.map((p) => {
+              const key = p.cls.key;
+              const Icon = CLASS_ICON[p.cls.field];
+              const isOpen = open === key;
+              const off = !p.enabled;
+              const sub = classSub(p, reportCurrency, convert);
+              const rateText = fmt.percent(p.rate / 100, 1);
+              const slider = p.cls.hasContribution
+                ? contributionSlider(p, reportCurrency, convert)
+                : null;
+              const usable = rowSliders(p, slider);
+              const ink = (node: ReactNode) => (
+                <span className={cn(off && 'text-ink-4')}>{node}</span>
+              );
+              return (
+                <EntityRow
+                  key={key}
+                  chip={
+                    <RowChip>
+                      <Icon strokeWidth={1.75} />
+                    </RowChip>
+                  }
+                  title={ink(tr(`projection.categories.${p.cls.labelKey}`))}
+                  value={ink(money(first?.[p.cls.field] ?? 0))}
+                  sub={
+                    sub.kind === 'off'
+                      ? t('projection.classOff')
+                      : sub.kind === 'growth'
+                        ? t('projection.classSubGrowth', { rate: rateText })
+                        : t('projection.classSub', {
+                            rate: rateText,
+                            amount: t('period.month', {
+                              amount: moneyText(sub.deposit.value, sub.deposit.currency, WHOLE),
+                            }),
+                          })
+                  }
+                  onClick={() => setOpenChoice(isOpen ? null : key)}
+                  expanded={isOpen}
+                  wrap
+                  below={
+                    isOpen ? (
+                      <div className="bg-well px-3.5 pb-3 pl-[62px] pt-1">
                         <SliderRow
-                          id={`pj-${key}-deposit`}
-                          label={tr('projection.table.contribution')}
-                          valueText={moneyText(
-                            slider?.start.value ?? 0,
-                            slider?.start.currency ?? reportCurrency,
-                            { decimals: stepDecimals(slider?.range.step ?? 1) }
-                          )}
-                          value={slider?.start.value ?? 0}
-                          min={slider?.range.min ?? 0}
-                          max={slider?.range.max ?? 1}
-                          step={slider?.range.step ?? 1}
-                          disabled={usable.deposit === 'disabled'}
-                          onChange={(value) => {
-                            const next = contributionChange(p, slider, value);
-                            if (next) change(key, next);
-                          }}
+                          id={`pj-${key}-rate`}
+                          label={tr('projection.table.growth')}
+                          valueText={fmt.percent(p.rate / 100, rateDigits(p.rate))}
+                          value={p.rate}
+                          {...rateRange(p.rate)}
+                          disabled={usable.rateDisabled}
+                          onChange={(rate) => change(key, { field: 'rate', value: rate })}
                         />
-                      </>
-                    ) : (
-                      <p className="mt-1.5 text-m-sub text-ink-4">{t('projection.noDeposit')}</p>
-                    )}
-                    {usable.note && (
-                      <p className="m-0 text-m-sub text-ink-4">
-                        {t(usable.note === 'off' ? 'projection.classOff' : 'projection.noRate')}
-                      </p>
-                    )}
-                    <SwitchRow
-                      id={`pj-on-${key}`}
-                      label={t('projection.inProjection')}
-                      sub={t('projection.inProjectionSub')}
-                      checked={p.enabled}
-                      onCheckedChange={(enabled) =>
-                        change(key, { field: 'enabled', value: enabled })
-                      }
-                    />
-                  </div>
-                ) : undefined
-              }
-            />
-          );
-        })}
-      </EntityRows>
+                        {p.cls.hasContribution ? (
+                          <>
+                            <SliderRow
+                              id={`pj-${key}-deposit`}
+                              label={tr('projection.table.contribution')}
+                              valueText={moneyText(
+                                slider?.start.value ?? 0,
+                                slider?.start.currency ?? reportCurrency,
+                                { decimals: stepDecimals(slider?.range.step ?? 1) }
+                              )}
+                              value={slider?.start.value ?? 0}
+                              min={slider?.range.min ?? 0}
+                              max={slider?.range.max ?? 1}
+                              step={slider?.range.step ?? 1}
+                              disabled={usable.deposit === 'disabled'}
+                              onChange={(value) => {
+                                const next = contributionChange(p, slider, value);
+                                if (next) change(key, next);
+                              }}
+                            />
+                          </>
+                        ) : (
+                          <p className="mt-1.5 text-m-sub text-ink-4">
+                            {t('projection.noDeposit')}
+                          </p>
+                        )}
+                        {usable.note && (
+                          <p className="m-0 text-m-sub text-ink-4">
+                            {t(usable.note === 'off' ? 'projection.classOff' : 'projection.noRate')}
+                          </p>
+                        )}
+                        <SwitchRow
+                          id={`pj-on-${key}`}
+                          label={t('projection.inProjection')}
+                          sub={t('projection.inProjectionSub')}
+                          checked={p.enabled}
+                          onCheckedChange={(enabled) =>
+                            change(key, { field: 'enabled', value: enabled })
+                          }
+                        />
+                      </div>
+                    ) : undefined
+                  }
+                />
+              );
+            })}
+          </EntityRows>
+        </>
+      )}
       <p className="mx-1 mt-1 text-m-caption text-ink-4">
         {tr('projection.table.loansNote')} {tr('projection.disclaimer')}
       </p>
@@ -467,7 +463,7 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
  * Whether the hero stays pinned (`heroPinned`): measured against the scroll area, which is watched
  * together with the hero, so a text size change or the prompt state is seen at once.
  */
-function useHeroPinned(heroRef: RefObject<HTMLElement | null>): boolean {
+function useHeroPinned(heroRef: RefObject<HTMLElement | null>, drawn: boolean): boolean {
   const [pinned, setPinned] = useState(true);
   useEffect(() => {
     const hero = heroRef.current;
@@ -480,6 +476,6 @@ function useHeroPinned(heroRef: RefObject<HTMLElement | null>): boolean {
     observer.observe(area);
     return () => observer.disconnect();
     // The hero element is replaced by a skeleton while loading: measure again once it is drawn
-  });
+  }, [heroRef, drawn]);
   return pinned;
 }

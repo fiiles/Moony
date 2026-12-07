@@ -25,7 +25,7 @@
     "emptyDescriptionNoAccounts": "Add an investment or another asset and Moony builds your overview, charts and trends from it. Everything stays on this phone.",
     "emptyDescriptionNoAccountsSync": "Add an investment or another asset and Moony builds your overview, charts and trends from it.",
     "projection": {
-      "sub": "Net worth in 20 years ≈ {{amount}}",
+      "sub": "Net worth in 20 years: {{amount}}",
       "subPlain": "Where your net worth goes in 20 years"
     }
   },

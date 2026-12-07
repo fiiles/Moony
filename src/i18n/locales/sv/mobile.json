@@ -25,7 +25,7 @@
     "emptyDescriptionNoAccounts": "Lägg till en investering eller en annan tillgång så bygger Moony din översikt, dina diagram och trender utifrån det. Allt stannar på den här telefonen.",
     "emptyDescriptionNoAccountsSync": "Lägg till en investering eller en annan tillgång så bygger Moony din översikt, dina diagram och trender utifrån det.",
     "projection": {
-      "sub": "Nettoförmögenhet om 20 år ≈ {{amount}}",
+      "sub": "Nettoförmögenhet om 20 år: {{amount}}",
       "subPlain": "Vart din förmögenhet är på väg om 20 år"
     }
   },

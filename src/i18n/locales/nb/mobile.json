@@ -25,7 +25,7 @@
     "emptyDescriptionNoAccounts": "Legg til en investering eller en annen eiendel, så bygger Moony oversikten, diagrammene og utviklingen din ut fra den. Alt blir på denne telefonen.",
     "emptyDescriptionNoAccountsSync": "Legg til en investering eller en annen eiendel, så bygger Moony oversikten, diagrammene og utviklingen din ut fra den.",
     "projection": {
-      "sub": "Nettoformue om 20 år ≈ {{amount}}",
+      "sub": "Nettoformue om 20 år: {{amount}}",
       "subPlain": "Hvor formuen din er på vei om 20 år"
     }
   },

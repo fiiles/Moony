@@ -506,8 +506,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return readDemoStatus();
     },
     onSuccess: (status, exit) => {
-      // The whole dataset goes, as on a lock
+      // The whole dataset goes, as on a lock, and with it a first item waiting to be offered again
       queryClient.clear();
+      clearFirstItemRetry();
       setIsDemo(false);
       setStoredDemo(status ? storedDemoFrom(status) : { exists: true, lastOpenedAt: null });
       setWizardEntry(exit === 'ownProfile' ? { from: 'demo', path: 'new' } : null);
@@ -538,6 +539,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast.error(t('demo.toast.resetFailed'), { description: translateApiError(error, tc) });
       // A failed regeneration leaves the demo closed in Rust
       queryClient.clear();
+      clearFirstItemRetry();
       leaveDemoState();
     },
   });
@@ -551,6 +553,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Discarding closes an open demo first
       if (isDemo) {
         queryClient.clear();
+        clearFirstItemRetry();
         setIsDemo(false);
         setAppStatus('needs_setup');
       }
@@ -560,6 +563,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The backend closed an open demo before the delete failed: leave it here too.
       if (isDemo) {
         queryClient.clear();
+        clearFirstItemRetry();
         leaveDemoState();
       }
     },

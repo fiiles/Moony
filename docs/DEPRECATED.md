@@ -155,6 +155,16 @@ Budgets moved into the Cashflow screen's expenses card
 | The Cashflow export (`ExportButton` on the page, `periodFileStem`, keys `reports.actuals.export`, `reports.actuals.expenses.budgets`) | The owner removed the export from this screen | Nothing on the desktop screen; the phone keeps its CSV through `buildCashflowCsv` |
 | The category list inside `CategoriesCard` | Now shared with the Cashflow screen | `src/components/categories/CategoryManager.tsx` (Settings card and `CategoryManagerDialog`) |
 
+## Removed with the first-run wizard rebuild (do not re-add)
+
+The first run asks about the person's money first and confirms the recovery key with one checkbox
+(`docs/specs/2026-12-06-first-impression-design.md`, package D).
+
+| Removed | Why it was removed | Use instead |
+|---|---|---|
+| `src/utils/onboarding-steps.ts` (`onboardingSteps`, `stepAfterRecovery`, the steps `welcome` and `firstAccount`) | The old order (Vítejte → account → key → areas → first account) with the state kept in each wizard | `src/utils/onboarding-flow.ts`: the shared reducer (`onboardingReducer`), `onboardingSteps`, `onboardingStepLabelKey`, `mayStartWrites`, `wizardSurface`; the writes through `useWizardWrites` (`src/hooks/use-onboarding-writes.ts`) |
+| The recovery-key retype check: `pickVerificationGroups`, `normalizeGroupInput`, `verifyGroups` (`src/utils/recovery-key-check.ts`) | Retyping two groups is replaced by one checkbox in all five places that show a new key | One checkbox: in the wizards bound to the key shown (`isKeySaved`, `src/utils/onboarding-flow.ts`), a plain one on the recovery and change-password screens; the key is shown by `RecoveryKeyBox` (`recoveryKeyGroups`) |
+
 ## Removed with CoinGecko (do not re-add)
 
 Crypto prices, search and history moved to Yahoo Finance and a holding stores its Yahoo symbol

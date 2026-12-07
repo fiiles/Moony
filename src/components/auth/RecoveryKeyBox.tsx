@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Check, Copy, Download } from 'lucide-react';
@@ -24,6 +24,10 @@ interface RecoveryKeyBoxProps {
  * The recovery key as the dark key box with "Zkopírovat" and "Uložit do
  * souboru…" (prototypes onboarding.html and lock.html), and the note that
  * attachments need the password or this key too.
+ *
+ * The six groups sit in one line of inline boxes (three per row on narrow screens), with a dash
+ * between them that takes no room: a hand selection copies the key as "XXXX-XXXX-…" on one line,
+ * as the Copy button does. Screen readers read the whole key from the box's label.
  */
 export function RecoveryKeyBox({ recoveryKey, onSavedToFile, touch = false }: RecoveryKeyBoxProps) {
   const { t } = useTranslation('auth');
@@ -64,12 +68,17 @@ export function RecoveryKeyBox({ recoveryKey, onSavedToFile, touch = false }: Re
   return (
     <div>
       <div
-        className="grid select-all grid-cols-3 gap-x-4 gap-y-1.5 rounded-r3 bg-dark px-4 py-[14px] text-center text-[17px] font-650 tracking-[0.06em] text-ink-inverse num sm:grid-cols-6"
+        role="img"
         aria-label={recoveryKey}
+        className="select-all rounded-r3 bg-dark px-2 py-[11px] text-center text-[17px] font-650 tracking-[0.06em] text-ink-inverse num"
         data-testid="recovery-key"
       >
         {recoveryKeyGroups(recoveryKey).map((group, index) => (
-          <span key={index}>{group}</span>
+          <Fragment key={index}>
+            {/* Visually hidden, but copied with a hand selection */}
+            {index > 0 && <span className="inline-block w-0 overflow-hidden align-top">-</span>}
+            <span className="inline-block w-1/3 py-[3px] sm:w-1/6">{group}</span>
+          </Fragment>
         ))}
       </div>
       <div className={touch ? 'mt-3 grid grid-cols-1 gap-2.5' : 'mt-3 grid grid-cols-2 gap-3'}>

@@ -32,7 +32,7 @@ const NONE = '__none__';
 
 type ProfileData = z.infer<typeof profileNameSchema>;
 
-/** Settings → General → Profil: name and surname in one row, e-mail under them. */
+/** Settings → General → Profil: name and surname in one row, the country under them. */
 export function ProfileCard() {
   const { t } = useTranslation('settings');
   const { t: tc } = useTranslation('common');

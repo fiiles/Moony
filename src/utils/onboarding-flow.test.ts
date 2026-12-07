@@ -187,6 +187,86 @@ describe('a declined join', () => {
   });
 });
 
+describe('never twice: the guards of the reducer', () => {
+  // A declined join whose first step is decided: the writes are due, the step stays První krok
+  const decided = () =>
+    run(
+      initialOnboardingState('join'),
+      { type: 'keyPrepared' },
+      { type: 'profileCreated' },
+      { type: 'joinDeclined' },
+      { type: 'areasDone' },
+      { type: 'firstItemSkipped' }
+    );
+  const byWrites = () => {
+    const due = decided();
+    const running = onboardingReducer(due, { type: 'writesStarted' });
+    const done = onboardingReducer(running, { type: 'writesFinished' });
+    return { due, running, done };
+  };
+
+  it('refuses a new first step once the writes are due, running or done', () => {
+    for (const [writes, state] of Object.entries(byWrites())) {
+      expect(state.writes).toBe(writes);
+      expect(state.step).toBe('firstItem');
+      expect(onboardingReducer(state, { type: 'firstItemChosen', draft: account })).toBe(state);
+      expect(onboardingReducer(state, { type: 'firstItemSkipped' })).toBe(state);
+      expect(onboardingReducer(state, { type: 'back' })).toBe(state);
+    }
+  });
+  it('refuses to change the areas once the writes are due, running or done', () => {
+    for (const decidedState of Object.values(byWrites())) {
+      // Co sledovat is not reachable then; the guard holds even if it were shown
+      const state: OnboardingState = { ...decidedState, step: 'areas' };
+      expect(onboardingReducer(state, { type: 'toggleArea', area: 'accounts', on: false })).toBe(
+        state
+      );
+      expect(onboardingReducer(state, { type: 'areasDone' })).toBe(state);
+      expect(onboardingReducer(state, { type: 'back' })).toBe(state);
+    }
+  });
+  it('refuses profileCreated outside the key step and when it comes again', () => {
+    const atAccount = run(
+      initialOnboardingState(),
+      { type: 'areasDone' },
+      { type: 'firstItemSkipped' }
+    );
+    expect(atAccount.step).toBe('account');
+    expect(onboardingReducer(atAccount, { type: 'profileCreated' })).toBe(atAccount);
+    const created = run(atAccount, { type: 'keyPrepared' }, { type: 'profileCreated' });
+    expect(created).toMatchObject({ step: 'recovery', profileExists: true, writes: 'due' });
+    expect(onboardingReducer(created, { type: 'profileCreated' })).toBe(created);
+    const joining = run(
+      initialOnboardingState('join'),
+      { type: 'keyPrepared' },
+      { type: 'profileCreated' }
+    );
+    expect(onboardingReducer(joining, { type: 'profileCreated' })).toBe(joining);
+  });
+  it('refuses joinDeclined after the join is done, and anywhere but Připojení', () => {
+    const joined = run(
+      initialOnboardingState('join'),
+      { type: 'keyPrepared' },
+      { type: 'profileCreated' },
+      { type: 'joined' }
+    );
+    expect(joined).toMatchObject({ step: 'connect', joined: true, writes: 'done' });
+    expect(onboardingReducer(joined, { type: 'joinDeclined' })).toBe(joined);
+    const atKey = run(initialOnboardingState('join'), { type: 'keyPrepared' });
+    expect(onboardingReducer(atKey, { type: 'joinDeclined' })).toBe(atKey);
+  });
+  it('starts the writes once and finishes only running ones', () => {
+    const { due, running, done } = byWrites();
+    expect(onboardingReducer(running, { type: 'writesStarted' })).toBe(running);
+    expect(onboardingReducer(done, { type: 'writesStarted' })).toBe(done);
+    expect(onboardingReducer(due, { type: 'writesFinished' })).toBe(due);
+    expect(onboardingReducer(done, { type: 'writesFinished' })).toBe(done);
+    const waiting = initialOnboardingState();
+    expect(onboardingReducer(waiting, { type: 'writesStarted' })).toBe(waiting);
+    expect(onboardingReducer(waiting, { type: 'writesFinished' })).toBe(waiting);
+  });
+});
+
 describe('wizardPreviewItem', () => {
   const stock: FirstItemDraft = {
     kind: 'investment',

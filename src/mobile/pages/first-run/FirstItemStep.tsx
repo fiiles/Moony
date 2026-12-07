@@ -96,7 +96,7 @@ export function FirstItemStep({ flow }: { flow: FirstRunFlow }) {
         title={t('onboarding.firstItem.title')}
         lead={t('onboarding.firstItem.leadPhone')}
       />
-      {kinds.length > 1 && (
+      {kinds.length === 2 && (
         <Segment
           className="mb-4"
           label={t('onboarding.firstItem.kindLabel')}
@@ -107,6 +107,32 @@ export function FirstItemStep({ flow }: { flow: FirstRunFlow }) {
             label: t(`onboarding.firstItem.kinds.${kind}`),
           }))}
         />
+      )}
+      {kinds.length > 2 && (
+        // Three or four kinds with long labels do not fit one row at 320 pt: two columns, every
+        // kind in view, the label wraps
+        <div
+          role="group"
+          aria-label={t('onboarding.firstItem.kindLabel')}
+          className="mb-4 grid grid-cols-2 gap-2"
+        >
+          {kinds.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={draft.kind === kind}
+              onClick={() => flow.setWantedKind(kind)}
+              className={cn(
+                'min-h-11 hyphens-auto break-words rounded-r2 px-2 py-2 text-center text-m-sub font-semibold [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:shadow-focus',
+                draft.kind === kind
+                  ? 'bg-paper text-ink shadow-seg ring-1 ring-line-strong'
+                  : 'bg-well-2 text-ink-3 active:bg-well'
+              )}
+            >
+              {t(`onboarding.firstItem.kinds.${kind}`)}
+            </button>
+          ))}
+        </div>
       )}
       <form noValidate onSubmit={submit} aria-busy={pending}>
         {/* One form per kind: its amount fields start from that kind's draft */}

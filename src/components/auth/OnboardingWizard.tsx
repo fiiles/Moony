@@ -373,6 +373,8 @@ export function OnboardingWizard({
             areas: state.areas,
             country: country === NONE ? null : country,
             ...(state.path === 'declined' ? { name: nameForm.getValues('name').trim() } : {}),
+            path: state.path,
+            currency,
             firstItem: state.firstItem,
             today: utcDayStart(todayIsoUtc()),
           })

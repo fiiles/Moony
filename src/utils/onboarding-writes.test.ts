@@ -47,6 +47,22 @@ describe('planOnboardingWrites', () => {
       update: { name: 'Alex', menuPreferences: { bankAccounts: false } },
     });
   });
+  it('writes the chosen main currency with the profile only on the declined path', () => {
+    const declined = planOnboardingWrites({
+      ...base,
+      path: 'declined',
+      name: 'Alex',
+      currency: 'EUR',
+    });
+    expect(declined[0]).toMatchObject({
+      kind: 'profile',
+      update: { name: 'Alex', currency: 'EUR' },
+    });
+    for (const path of ['new', undefined] as const) {
+      const [profile] = planOnboardingWrites({ ...base, path, currency: 'EUR' });
+      expect((profile as { update: object }).update).not.toHaveProperty('currency');
+    }
+  });
 });
 
 function fakeDeps(fail: Partial<Record<'profile' | 'rulePack' | 'firstItem', boolean>> = {}) {

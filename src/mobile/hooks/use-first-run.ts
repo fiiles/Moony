@@ -29,12 +29,18 @@ import {
   packIdForRegion,
   regionFromLocale,
 } from '@/utils/locale-defaults';
-import { canGoBack, initialOnboardingState, onboardingReducer } from '@/utils/onboarding-flow';
+import {
+  canGoBack,
+  initialOnboardingState,
+  isKeySaved,
+  onboardingReducer,
+} from '@/utils/onboarding-flow';
 import { planOnboardingWrites } from '@/utils/onboarding-writes';
 import { todayIsoUtc, utcDayStart } from '@/utils/period';
 import { exportsOnThisDevice } from '@/mobile/lib/export-file';
 import {
   firstRunSteps,
+  mayStartWrites,
   nextTailStep,
   type FirstRunExit,
   type FirstRunStep,
@@ -194,7 +200,7 @@ export function useFirstRun({
   const shownKey = state.step === 'recovery' ? (recoveryKey ?? heldKey) : null;
   // The tick belongs to one key: a newly prepared key starts unticked
   const [tickedKey, setTickedKey] = useState<string | null>(null);
-  const keySaved = shownKey !== null && tickedKey === shownKey;
+  const keySaved = isKeySaved(tickedKey, shownKey);
   const creatingProfile = useRef(false);
   const setKeySaved = (saved: boolean) => setTickedKey(saved ? shownKey : null);
 
@@ -277,7 +283,8 @@ export function useFirstRun({
 
   const writesStarted = useRef(false);
   useEffect(() => {
-    if (state.writes !== 'due' || writesStarted.current) return;
+    // A locked app holds the writes (the database is closed); they run once it is unlocked again
+    if (!mayStartWrites(state.writes, appStatus) || writesStarted.current) return;
     writesStarted.current = true;
     dispatch({ type: 'writesStarted' });
     const { areas, firstItem, path } = state;
@@ -288,6 +295,8 @@ export function useFirstRun({
             areas,
             country,
             ...(path === 'declined' ? { name: declinedName.trim() } : {}),
+            path,
+            currency,
             firstItem,
             today: utcDayStart(todayIsoUtc()),
           })
@@ -302,15 +311,18 @@ export function useFirstRun({
         }
       } catch (error) {
         console.error('Onboarding writes failed:', error);
+        toast.error(t('onboarding.writes.partFailed'));
       } finally {
         dispatch({ type: 'writesFinished' });
-        setHeldKey(null);
         const next = nextTailStep(stepsRef.current, null);
-        if (next) setTail(next);
-        else await finish();
+        if (next) {
+          // The key step goes; with no tail it stays ("creating") until the wizard leaves
+          setHeldKey(null);
+          setTail(next);
+        } else await finish();
       }
     })();
-  }, [state.writes]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per due phase
+  }, [state.writes, appStatus]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per due phase
 
   // ---------------- The tail and the end ----------------
 

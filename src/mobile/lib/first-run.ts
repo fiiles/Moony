@@ -4,7 +4,12 @@
  * state lives in `use-first-run.ts` (the shared reducer), the steps in `src/mobile/pages/first-run/`.
  */
 import { amountInputText, signedAmountInput } from '@/mobile/lib/amount-input';
-import { onboardingSteps, type OnboardingPath, type OnboardingStep } from '@/utils/onboarding-flow';
+import {
+  onboardingSteps,
+  type OnboardingPath,
+  type OnboardingState,
+  type OnboardingStep,
+} from '@/utils/onboarding-flow';
 
 export type TailStep = 'biometrics' | 'backup';
 export type FirstRunStep = OnboardingStep | TailStep;
@@ -81,4 +86,13 @@ export function amountToText(
   const negative = splitSign && /^-\d/.test(value.trim());
   const magnitude = negative ? value.trim().slice(1) : value;
   return { text: amountInputText(magnitude, locale), negative };
+}
+
+/**
+ * Whether the due writes may start now: only while the app is unlocked. After a lock in the
+ * background (the declined path has its profile, so the lock can land before the first step is
+ * decided) the writes wait and run, once, when the app is unlocked again.
+ */
+export function mayStartWrites(writes: OnboardingState['writes'], appStatus: string): boolean {
+  return writes === 'due' && appStatus === 'unlocked';
 }

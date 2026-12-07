@@ -6,13 +6,15 @@
  */
 import type { MenuPreferences } from '@shared/schema';
 import { firstItemPayload, type FirstItemDraft, type FirstItemPayload } from '@/utils/first-item';
-import type { FirstItemChoice } from '@/utils/onboarding-flow';
+import type { FirstItemChoice, OnboardingPath } from '@/utils/onboarding-flow';
 import { preferencesWithAreas, type TrackedAreas } from '@/utils/tracked-areas';
 
 export interface ProfileUpdate {
   menuPreferences: MenuPreferences;
   country?: string;
   name?: string;
+  /** Only after a declined join: the profile was created with a currency before it was asked. */
+  currency?: string;
 }
 
 export type OnboardingWrite =
@@ -40,6 +42,10 @@ export function planOnboardingWrites(input: {
   country: string | null;
   /** Only after a declined join: the name asked on Co sledovat. */
   name?: string;
+  /** The wizard's path; the main currency is written only on `declined`. */
+  path?: OnboardingPath;
+  /** The main currency picked on Co sledovat (the profile already exists on the declined path). */
+  currency?: string;
   firstItem: FirstItemChoice;
   /** UTC midnight of today (unix seconds). */
   today: number;
@@ -51,6 +57,9 @@ export function planOnboardingWrites(input: {
         menuPreferences: preferencesWithAreas(null, input.areas),
         ...(input.country !== null ? { country: input.country.toUpperCase() } : {}),
         ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.path === 'declined' && input.currency !== undefined
+          ? { currency: input.currency }
+          : {}),
       },
     },
   ];

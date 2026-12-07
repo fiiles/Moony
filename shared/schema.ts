@@ -2743,7 +2743,7 @@ export interface TickerValueHistoryReport {
  * minor units already scaled to the major currency by `quote_unit`). Never converted.
  */
 export interface DayClose {
-  /** Decimal TEXT, two to six decimals. */
+  /** Decimal TEXT: four decimals from a price of 1 up, six below it, trailing zeros trimmed to two. */
   price: string;
   /** The UTC day start (unix seconds) the price belongs to. */
   day: number;

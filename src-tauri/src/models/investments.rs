@@ -316,7 +316,7 @@ pub struct TickerValueHistoryReport {
 /// minor units already scaled to the major currency by `quote_unit`). Never converted.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct DayClose {
-    /// Decimal TEXT, two to six decimals.
+    /// Decimal TEXT: four decimals from a price of 1 up, six below it, trailing zeros trimmed to two.
     #[serde(rename = "price")]
     pub price: String,
     /// The UTC day start (unix seconds) the price belongs to.

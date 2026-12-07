@@ -59,16 +59,22 @@ pub fn validate_request(ticker: &str, day: i64, now: i64) -> Result<(String, i64
     Ok((ticker, day))
 }
 
-/// A proposed price as decimal TEXT: six decimals, trailing zeros dropped down to two. Drops the
-/// float noise of Yahoo's closes (103.43000030517578) and keeps a pence-scaled price (5.2345).
+/// A proposed price as decimal TEXT: rounded to four decimals from 1 up, six below 1, trailing
+/// zeros dropped down to two decimals. Drops the float noise of Yahoo's closes (141.18 held as a
+/// 32-bit float arrives as 141.17999267578125) and keeps a pence-scaled price (4.4365, 0.000123).
 pub fn price_text(price: f64) -> String {
-    let mut text = format!("{price:.6}");
+    let decimals = if price.abs() >= 1.0 { 4 } else { 6 };
+    let mut text = format!("{price:.decimals$}");
     while text.ends_with('0')
         && text
             .split_once('.')
-            .is_some_and(|(_, decimals)| decimals.len() > 2)
+            .is_some_and(|(_, fraction)| fraction.len() > 2)
     {
         text.pop();
+    }
+    // A negative zero (or a negative that rounds to zero) is plain zero.
+    if text.starts_with('-') && text.chars().all(|c| matches!(c, '-' | '0' | '.')) {
+        text.remove(0);
     }
     text
 }
@@ -389,11 +395,24 @@ mod tests {
     }
 
     #[test]
-    fn prices_keep_two_to_six_decimals_without_float_noise() {
+    fn prices_drop_float_noise_and_keep_at_least_two_decimals() {
         assert_eq!(price_text(103.430_000_305_175_78), "103.43");
         assert_eq!(price_text(5.2345), "5.2345");
         assert_eq!(price_text(0.123_456_7), "0.123457");
         assert_eq!(price_text(42.0), "42.00");
+    }
+
+    #[test]
+    fn a_price_of_one_or_more_keeps_four_decimals_a_smaller_one_six() {
+        assert_eq!(price_text(141.179_992_675_781_25), "141.18");
+        assert_eq!(price_text(143.679_993), "143.68");
+        assert_eq!(price_text(4.4365), "4.4365");
+        assert_eq!(price_text(182.5), "182.50");
+        assert_eq!(price_text(12.0), "12.00");
+        assert_eq!(price_text(0.000_123), "0.000123");
+        assert_eq!(price_text(0.5), "0.50");
+        assert_eq!(price_text(1234.56789), "1234.5679");
+        assert_eq!(price_text(-0.0), "0.00");
     }
 
     #[test]

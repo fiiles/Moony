@@ -880,7 +880,7 @@ count: number | null }
  */
 export type DayClose = { 
 /**
- * Decimal TEXT, two to six decimals.
+ * Decimal TEXT: four decimals from a price of 1 up, six below it, trailing zeros trimmed to two.
  */
 price: string; 
 /**

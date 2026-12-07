@@ -18,6 +18,7 @@ use rusqlite::{params, Connection};
 use crate::error::{AppError, Result};
 use crate::models::{DayClose, PurchasePriceProposal};
 use crate::services::backfill::{price_at_or_before, SECONDS_PER_DAY};
+use crate::services::history_plan;
 use crate::services::price_api::HistoricalPrice;
 use crate::services::pricing;
 
@@ -101,16 +102,23 @@ pub fn newest_close(prices: &[HistoricalPrice]) -> Option<DayClose> {
 /// What the profile already knows about a ticker for a purchase day.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct StoredFacts {
+    /// The latest settled close for the day (a finished day at or before the settled-through mark).
     pub close: Option<DayClose>,
+    /// A finished day's row the settle has not reached: maybe a mid-session price. A fallback only.
+    pub unsettled: Option<DayClose>,
     pub latest: Option<DayClose>,
 }
 
 /// The stored close for `day` (finished, not stale days of `stock_value_history` within the
-/// look-back) and the price the app values the ticker at today.
+/// look-back) and the price the app values the ticker at today. Only rows up to the
+/// settled-through mark are closes (ADR 0033: until the settle has run, a finished day's row may
+/// still be a mid-session price; no mark means nothing is settled). A later row is returned as
+/// `unsettled`, a fallback that never spares the fetch.
 pub fn stored_facts(conn: &Connection, ticker: &str, day: i64, now: i64) -> Result<StoredFacts> {
     let day = day_start(day);
     let today = day_start(now);
     let until = (day + SECONDS_PER_DAY).min(today);
+    let mark = history_plan::stored_settled_through(conn)?;
     let mut stmt = conn.prepare(
         "SELECT recorded_at, price, currency FROM stock_value_history
          WHERE ticker = ?1 AND is_stale = 0 AND recorded_at >= ?2 AND recorded_at < ?3",
@@ -125,29 +133,38 @@ pub fn stored_facts(conn: &Connection, ticker: &str, day: i64, now: i64) -> Resu
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     // An unreadable stored price is no price: this is a proposal, never money math.
-    let prices: Vec<HistoricalPrice> = rows
-        .into_iter()
-        .filter_map(|(timestamp, price, currency)| {
-            price
-                .trim()
-                .parse::<f64>()
-                .ok()
-                .map(|price| HistoricalPrice {
-                    timestamp,
-                    price,
-                    currency,
-                })
-        })
-        .collect();
+    let mut settled = Vec::new();
+    let mut all = Vec::new();
+    for (timestamp, price, currency) in rows {
+        let Ok(price) = price.trim().parse::<f64>() else {
+            log::debug!(
+                "[PURCHASE PRICE] {ticker}: dropped a history row with an unreadable price"
+            );
+            continue;
+        };
+        let row = HistoricalPrice {
+            timestamp,
+            price,
+            currency,
+        };
+        if mark.is_some_and(|mark| day_start(timestamp) <= mark) {
+            settled.push(row.clone());
+        }
+        all.push(row);
+    }
     let latest = pricing::resolve_stock_price(conn, ticker)
         .filter(|resolved| resolved.price.is_finite() && resolved.price > 0.0)
         .map(|resolved| DayClose {
-            price: resolved.original_price,
+            price: price_text(resolved.price),
             day: day_start(resolved.fetched_at.unwrap_or(now)),
             currency: resolved.currency,
         });
+    let close = select_close(&settled, day);
+    let unsettled =
+        select_close(&all, day).filter(|any| close.as_ref().is_none_or(|c| any.day > c.day));
     Ok(StoredFacts {
-        close: select_close(&prices, day),
+        close,
+        unsettled,
         latest,
     })
 }
@@ -163,14 +180,19 @@ pub fn needs_fetch(stored: &StoredFacts, day: i64) -> bool {
 
 /// The proposal from the stored facts and the fetch's outcome (`None` when nothing was fetched).
 /// The later close wins (the fetched one on a tie); the stored current price wins over the newest
-/// fetched close; a failed fetch keeps the stored facts and sets `source_failed`.
+/// fetched close; a failed fetch keeps the stored facts and sets `source_failed`. `today` is the
+/// UTC day start of "now": bars of today are in progress and never the close (they may still be the
+/// newest price). An unsettled stored row is only a fallback, used when it is a later day than
+/// every confirmed close (so a fetched close of the same day wins).
 pub fn proposal(
     ticker: &str,
     day: i64,
+    today: i64,
     stored: StoredFacts,
     fetched: Option<Result<Vec<HistoricalPrice>>>,
 ) -> PurchasePriceProposal {
     let day = day_start(day);
+    let today = day_start(today);
     let (prices, source_failed) = match fetched {
         None => (Vec::new(), false),
         Some(Ok(prices)) => (prices, false),
@@ -179,9 +201,21 @@ pub fn proposal(
             (Vec::new(), true)
         }
     };
-    let close = match (stored.close, select_close(&prices, day)) {
+    // Today has no finished close: an in-progress bar may feed `latest`, never `close`.
+    let finished: Vec<HistoricalPrice> = prices
+        .iter()
+        .filter(|price| day_start(price.timestamp) < today)
+        .cloned()
+        .collect();
+    let close = match (stored.close, select_close(&finished, day)) {
         (Some(stored), Some(fetched)) if stored.day > fetched.day => Some(stored),
         (stored, fetched) => fetched.or(stored),
+    };
+    // An unsettled row is a fallback: used only when it is a later day than any confirmed close.
+    let close = match (close, stored.unsettled) {
+        (Some(confirmed), Some(unsettled)) if unsettled.day <= confirmed.day => Some(confirmed),
+        (_, Some(unsettled)) => Some(unsettled),
+        (confirmed, None) => confirmed,
     };
     let latest = stored.latest.or_else(|| newest_close(&prices));
     PurchasePriceProposal {
@@ -200,6 +234,7 @@ mod tests {
     use rusqlite::Connection;
 
     const DAY: i64 = SECONDS_PER_DAY;
+    const TODAY: i64 = 1_796_515_200; // 2026-12-06 UTC
 
     fn day(y: i32, m: u32, d: u32) -> i64 {
         Utc.with_ymd_and_hms(y, m, d, 0, 0, 0)
@@ -247,6 +282,7 @@ mod tests {
                 ticker TEXT PRIMARY KEY, original_price TEXT NOT NULL,
                 currency TEXT NOT NULL DEFAULT 'USD', fetched_at INTEGER NOT NULL DEFAULT 0
             );
+            CREATE TABLE app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE stock_price_overrides (
                 ticker TEXT PRIMARY KEY, price TEXT NOT NULL,
                 currency TEXT NOT NULL DEFAULT 'USD', updated_at INTEGER NOT NULL DEFAULT 0
@@ -264,6 +300,15 @@ mod tests {
             params![id, ticker, at, price, stale],
         )
         .expect("history row");
+    }
+
+    /// The settled-through mark (`history_plan`'s `history_settled_through`).
+    fn settle_through(conn: &Connection, day: i64) {
+        conn.execute(
+            "INSERT INTO app_config (key, value) VALUES ('history_settled_through', ?1)",
+            [day.to_string()],
+        )
+        .expect("mark");
     }
 
     fn validation_key(result: Result<(String, i64)>) -> String {
@@ -371,6 +416,7 @@ mod tests {
         store(&conn, "a", "VWCE.DE", day(2026, 9, 25), "100.5", 0);
         store(&conn, "b", "VWCE.DE", day(2026, 9, 28), "110.25", 0);
         store(&conn, "x", "OTHER", day(2026, 9, 28), "1", 0);
+        settle_through(&conn, day(2026, 12, 5));
         conn.execute(
             "INSERT INTO stock_data (ticker, original_price, currency, fetched_at)
              VALUES ('VWCE.DE', '140.10', 'EUR', ?1)",
@@ -390,6 +436,7 @@ mod tests {
         store(&conn, "a", "VWCE.DE", day(2026, 9, 25), "100", 0);
         store(&conn, "b", "VWCE.DE", day(2026, 9, 28), "999", 1);
         store(&conn, "c", "VWCE.DE", day(2026, 9, 29), "120", 0);
+        settle_through(&conn, day(2026, 9, 28));
 
         let monday = stored_facts(&conn, "VWCE.DE", day(2026, 9, 28), now).expect("facts");
         assert_eq!(
@@ -417,7 +464,7 @@ mod tests {
         )
         .expect("prices");
         let facts = stored_facts(&conn, "ABC", day(2026, 9, 28), day(2026, 12, 6)).expect("facts");
-        assert_eq!(facts.latest.map(|c| c.price), Some("12.5".to_string()));
+        assert_eq!(facts.latest.map(|c| c.price), Some("12.50".to_string()));
     }
 
     #[test]
@@ -437,21 +484,24 @@ mod tests {
         assert!(!needs_fetch(
             &StoredFacts {
                 close: exact.clone(),
-                latest: latest.clone()
+                latest: latest.clone(),
+                ..Default::default()
             },
             monday
         ));
         assert!(needs_fetch(
             &StoredFacts {
                 close: exact,
-                latest: None
+                latest: None,
+                ..Default::default()
             },
             monday
         ));
         assert!(needs_fetch(
             &StoredFacts {
                 close: Some(close(day(2026, 9, 25), "100.00")),
-                latest
+                latest,
+                ..Default::default()
             },
             monday
         ));
@@ -463,6 +513,7 @@ mod tests {
         let proposed = proposal(
             "VWCE.DE",
             day(2026, 9, 27) + 500,
+            TODAY,
             StoredFacts::default(),
             Some(Ok(week())),
         );
@@ -483,10 +534,17 @@ mod tests {
         let friday = StoredFacts {
             close: Some(close(day(2026, 9, 25), "100.00")),
             latest: None,
+            ..Default::default()
         };
-        let fetched = proposal("X", day(2026, 9, 28), friday.clone(), Some(Ok(week())));
+        let fetched = proposal(
+            "X",
+            day(2026, 9, 28),
+            TODAY,
+            friday.clone(),
+            Some(Ok(week())),
+        );
         assert_eq!(fetched.close, Some(close(day(2026, 9, 28), "110.00")));
-        let empty = proposal("X", day(2026, 9, 28), friday, Some(Ok(vec![])));
+        let empty = proposal("X", day(2026, 9, 28), TODAY, friday, Some(Ok(vec![])));
         assert_eq!(empty.close, Some(close(day(2026, 9, 25), "100.00")));
     }
 
@@ -495,12 +553,19 @@ mod tests {
         let friday = StoredFacts {
             close: Some(close(day(2026, 9, 25), "100.00")),
             latest: None,
+            ..Default::default()
         };
         let offline = || Some(Err(AppError::ExternalApi("offline".into())));
-        let kept = proposal("X", day(2026, 9, 28), friday, offline());
+        let kept = proposal("X", day(2026, 9, 28), TODAY, friday, offline());
         assert!(kept.source_failed);
         assert_eq!(kept.close.map(|c| c.day), Some(day(2026, 9, 25)));
-        let nothing = proposal("X", day(2026, 9, 28), StoredFacts::default(), offline());
+        let nothing = proposal(
+            "X",
+            day(2026, 9, 28),
+            TODAY,
+            StoredFacts::default(),
+            offline(),
+        );
         assert_eq!(
             (nothing.close, nothing.latest, nothing.source_failed),
             (None, None, true)
@@ -512,8 +577,9 @@ mod tests {
         let stored = StoredFacts {
             close: None,
             latest: Some(close(day(2026, 12, 6), "140.00")),
+            ..Default::default()
         };
-        let proposed = proposal("X", day(2026, 9, 28), stored, Some(Ok(week())));
+        let proposed = proposal("X", day(2026, 9, 28), TODAY, stored, Some(Ok(week())));
         assert_eq!(proposed.latest, Some(close(day(2026, 12, 6), "140.00")));
     }
 
@@ -522,11 +588,119 @@ mod tests {
         let stored = StoredFacts {
             close: Some(close(day(2026, 9, 28), "110.00")),
             latest: Some(close(day(2026, 12, 6), "140.00")),
+            ..Default::default()
         };
-        let proposed = proposal("X", day(2026, 9, 28), stored.clone(), None);
+        let proposed = proposal("X", day(2026, 9, 28), TODAY, stored.clone(), None);
         assert_eq!(
             (proposed.close, proposed.latest, proposed.source_failed),
             (stored.close, stored.latest, false)
         );
+    }
+
+    // ---- fix round 1 -------------------------------------------------
+
+    #[test]
+    fn a_row_after_the_settled_through_mark_is_not_a_confirmed_close() {
+        let conn = setup_test_db();
+        let now = day(2026, 9, 29) + 600;
+        store(&conn, "a", "VWCE.DE", day(2026, 9, 28), "110", 0);
+        conn.execute(
+            "INSERT INTO stock_data (ticker, original_price, currency, fetched_at)
+             VALUES ('VWCE.DE', '120', 'EUR', ?1)",
+            [now],
+        )
+        .expect("quote");
+        settle_through(&conn, day(2026, 9, 25));
+
+        let facts = stored_facts(&conn, "VWCE.DE", day(2026, 9, 28), now).expect("facts");
+        assert_eq!(facts.close, None);
+        assert_eq!(facts.unsettled, Some(close(day(2026, 9, 28), "110.00")));
+        assert!(
+            needs_fetch(&facts, day(2026, 9, 28)),
+            "a current price does not skip the fetch"
+        );
+    }
+
+    #[test]
+    fn without_a_mark_nothing_is_settled() {
+        let conn = setup_test_db();
+        let now = day(2026, 9, 29) + 600;
+        store(&conn, "a", "VWCE.DE", day(2026, 9, 28), "110", 0);
+        let facts = stored_facts(&conn, "VWCE.DE", day(2026, 9, 28), now).expect("facts");
+        assert_eq!(facts.close, None);
+        assert_eq!(facts.unsettled.map(|c| c.day), Some(day(2026, 9, 28)));
+    }
+
+    #[test]
+    fn a_settled_exact_row_with_a_current_price_needs_no_fetch() {
+        let conn = setup_test_db();
+        let now = day(2026, 9, 29) + 600;
+        store(&conn, "a", "VWCE.DE", day(2026, 9, 28), "110", 0);
+        conn.execute(
+            "INSERT INTO stock_data (ticker, original_price, currency, fetched_at)
+             VALUES ('VWCE.DE', '120', 'EUR', ?1)",
+            [now],
+        )
+        .expect("quote");
+        settle_through(&conn, day(2026, 9, 28));
+        let facts = stored_facts(&conn, "VWCE.DE", day(2026, 9, 28), now).expect("facts");
+        assert!(!needs_fetch(&facts, day(2026, 9, 28)));
+        assert_eq!(facts.unsettled, None);
+    }
+
+    #[test]
+    fn a_fetched_close_beats_an_unsettled_row_of_the_same_day() {
+        let stored = StoredFacts {
+            unsettled: Some(close(day(2026, 9, 28), "105.00")),
+            ..Default::default()
+        };
+        let proposed = proposal("X", day(2026, 9, 28), TODAY, stored, Some(Ok(week())));
+        assert_eq!(proposed.close, Some(close(day(2026, 9, 28), "110.00")));
+    }
+
+    #[test]
+    fn a_failed_fetch_falls_back_to_the_unsettled_row() {
+        let stored = StoredFacts {
+            close: Some(close(day(2026, 9, 25), "100.00")),
+            unsettled: Some(close(day(2026, 9, 28), "105.00")),
+            ..Default::default()
+        };
+        let proposed = proposal(
+            "X",
+            day(2026, 9, 28),
+            TODAY,
+            stored,
+            Some(Err(AppError::ExternalApi("offline".into()))),
+        );
+        assert!(proposed.source_failed);
+        assert_eq!(proposed.close, Some(close(day(2026, 9, 28), "105.00")));
+    }
+
+    #[test]
+    fn a_purchase_today_never_takes_todays_bar_as_the_close() {
+        let mut prices = week();
+        prices.push(bar(2026, 9, 30, 130.0));
+        let today = day(2026, 9, 30);
+        let proposed = proposal("X", today, today, StoredFacts::default(), Some(Ok(prices)));
+        assert_eq!(proposed.close, Some(close(day(2026, 9, 29), "120.00")));
+        assert_eq!(
+            proposed.latest,
+            Some(close(today, "130.00")),
+            "without a cached price the newest bar is the latest"
+        );
+    }
+
+    #[test]
+    fn a_purchase_yesterday_never_takes_todays_bar_either() {
+        let mut prices = week();
+        prices.push(bar(2026, 9, 30, 130.0));
+        let proposed = proposal(
+            "X",
+            day(2026, 9, 29),
+            day(2026, 9, 30),
+            StoredFacts::default(),
+            Some(Ok(prices)),
+        );
+        assert_eq!(proposed.close, Some(close(day(2026, 9, 29), "120.00")));
     }
 }

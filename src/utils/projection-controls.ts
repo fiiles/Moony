@@ -356,6 +356,23 @@ export function endInteraction(
     : { action: 'commit', draft };
 }
 
+/**
+ * A finished save followed by the interaction-end settling: an end that was ignored while this
+ * save was pending (another slider released with nothing to commit) is settled now, so no draft
+ * outlives the save it waited for. `stored` must be the refetched rows.
+ */
+export function settleAfterSave(
+  draft: ProjectionDraft,
+  track: SaveTrack,
+  save: { rows: readonly ProjectionSettings[]; generation: number },
+  result: 'saved' | 'failed',
+  stored: readonly ProjectionSettings[],
+  pointerDown: boolean
+): { outcome: SaveOutcome; end: InteractionEnd } {
+  const outcome = saveOutcome(draft, track, save, result);
+  return { outcome, end: endInteraction(outcome.draft, outcome.track, stored, pointerDown) };
+}
+
 /** Decimals that show a slider's step: whole units unless the step is a fraction of one. */
 export function stepDecimals(step: number): 0 | 2 {
   return Math.abs(step - Math.round(step)) < 1e-9 ? 0 : 2;

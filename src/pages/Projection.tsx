@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -57,12 +57,13 @@ import {
   overlaySettings,
   promptClass,
   resolveOpenClass,
-  saveOutcome,
+  settleAfterSave,
   trackQueued,
   type SaveTrack,
   showsPrompt,
   type ControlClassKey,
   type ProjectionDraft,
+  type InteractionEnd,
   type SliderChange,
 } from '@/utils/projection-controls';
 import { ProjectionPrompt } from '@/components/projection/ProjectionPrompt';
@@ -135,20 +136,46 @@ export default function Projection() {
 
   // The saves handed to the saver (see SaveTrack): decides which outcomes count
   const trackRef = useRef<SaveTrack>(EMPTY_TRACK);
+  const pointerDown = useRef(false);
+  const queryClient = useQueryClient();
+  // The stored rows read from the query cache, which the saving mutation has refetched before
+  // it reports: a handler's closure may still hold the render from before the save
+  const storedRows = () =>
+    queryClient.getQueryData<ProjectionSettings[]>(['projection-settings']) ?? [];
+  const settle = (end: InteractionEnd) => {
+    if (end.action === 'clear') setDraft(end.draft);
+    if (end.action === 'commit') sendDraft(end.draft);
+  };
   const saveSlider = useProjectionSliderSave({
     onSaved: (save) => {
-      const outcome = saveOutcome(draftRef.current, trackRef.current, save, 'saved');
+      const { outcome, end } = settleAfterSave(
+        draftRef.current,
+        trackRef.current,
+        save,
+        'saved',
+        storedRows(),
+        pointerDown.current
+      );
       trackRef.current = outcome.track;
       setDraft(outcome.draft);
+      settle(end);
       if (!outcome.showSaved) return;
       setSaved(true);
       window.clearTimeout(savedTimer.current);
       savedTimer.current = window.setTimeout(() => setSaved(false), 1600);
     },
     onFailed: (save, error) => {
-      const outcome = saveOutcome(draftRef.current, trackRef.current, save, 'failed');
+      const { outcome, end } = settleAfterSave(
+        draftRef.current,
+        trackRef.current,
+        save,
+        'failed',
+        storedRows(),
+        pointerDown.current
+      );
       trackRef.current = outcome.track;
       setDraft(outcome.draft);
+      settle(end);
       if (!outcome.notifyFailure) return;
       window.clearTimeout(savedTimer.current);
       setSaved(false);
@@ -175,16 +202,32 @@ export default function Projection() {
   };
   // Pointer up or cancel, blur: Radix commits only a changed value, a drag back to the start
   // leaves a draft that nothing would clear. Runs after Radix's own pointer-up commit.
-  const pointerDown = useRef(false);
   const interactionStarted = () => {
     pointerDown.current = true;
   };
   const interactionEnded = (kind: 'pointer' | 'blur') => {
     if (kind === 'pointer') pointerDown.current = false;
-    const end = endInteraction(draftRef.current, trackRef.current, settings, pointerDown.current);
-    if (end.action === 'clear') setDraft(end.draft);
-    if (end.action === 'commit') sendDraft(end.draft);
+    settle(endInteraction(draftRef.current, trackRef.current, storedRows(), pointerDown.current));
   };
+  // A pointer released outside the page, a swallowed pointer-up or a lost window focus must not
+  // leave the flag set: the window settles it once (listeners added once, removed on unmount)
+  const endedRef = useRef(interactionEnded);
+  useEffect(() => {
+    endedRef.current = interactionEnded;
+  });
+  useEffect(() => {
+    const reset = () => {
+      if (pointerDown.current) endedRef.current('pointer');
+    };
+    window.addEventListener('pointerup', reset);
+    window.addEventListener('pointercancel', reset);
+    window.addEventListener('blur', reset);
+    return () => {
+      window.removeEventListener('pointerup', reset);
+      window.removeEventListener('pointercancel', reset);
+      window.removeEventListener('blur', reset);
+    };
+  }, []);
   const target = promptClass(params);
   // After a pick the prompt stays until the first draft result arrives (fromDraft), then the
   // chart replaces it; the focus has gone to the slider the pick set, not to a removed button.

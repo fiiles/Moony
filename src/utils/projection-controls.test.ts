@@ -10,6 +10,7 @@ import {
   draftAfterChange,
   resolveOpenClass,
   saveOutcome,
+  settleAfterSave,
   EMPTY_TRACK,
   endInteraction,
   slidersUsable,
@@ -495,9 +496,18 @@ function walk() {
       return { ...state(), action: end.action };
     },
     land: (generation: number, result: 'saved' | 'failed') => {
-      const out = saveOutcome(draft, track, at(generation), result);
+      const { outcome: out, end } = settleAfterSave(
+        draft,
+        track,
+        at(generation),
+        result,
+        stored,
+        pointerDown
+      );
       draft = out.draft;
       track = out.track;
+      if (end.action === 'clear') draft = end.draft;
+      if (end.action === 'commit') send(end.draft);
       if (out.notifyFailure) messages.push('failed');
       if (out.showSaved) messages.push('saved');
       return state();
@@ -567,6 +577,46 @@ describe('the walks that leave a draft without a commit', () => {
     expect(stepped.queued).toEqual([1]);
     expect(w.end('blur').action).toBe('none');
     expect(w.land(1, 'saved').rows).toEqual({});
+  });
+});
+
+describe('an interaction end ignored while a save was pending', () => {
+  const pendingWalk = () => {
+    const w = walk();
+    w.move('crypto', 6);
+    w.commit('crypto', 6);
+    w.end();
+    // B dragged away and back, released while save 1 is in flight: no Radix commit
+    w.down();
+    w.move('investments', 8);
+    w.move('investments', 7);
+    expect(w.end().action).toBe('none');
+    return w;
+  };
+
+  it('is settled when the save lands: the draft is empty, nothing queued, no message but the mark', () => {
+    const w = pendingWalk();
+    const landed = w.land(1, 'saved');
+    expect(landed.rows).toEqual({});
+    expect(landed.queued).toEqual([1]);
+    expect(landed.messages).toEqual(['saved']);
+  });
+  it('is settled when the save fails: A rolled back with a message, the draft empty', () => {
+    const w = pendingWalk();
+    const failed = w.land(1, 'failed');
+    expect(failed.rows).toEqual({});
+    expect(failed.queued).toEqual([1]);
+    expect(failed.messages).toEqual(['failed']);
+  });
+  it('a new value released meanwhile commits through the release and is not touched', () => {
+    const w = walk();
+    w.commit('crypto', 6);
+    w.end();
+    w.down();
+    w.move('investments', 8);
+    w.commit('investments', 8);
+    w.end();
+    expect(w.land(1, 'saved').queued).toEqual([1, 2]);
   });
 });
 

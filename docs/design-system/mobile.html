@@ -267,8 +267,9 @@
 
   <section class="part">
     <h2>Prognose: připnuté číslo, třídy s posuvníky a výzva</h2>
-    <p>Projekce otevřená z Přehledu (spec 2026-12-06 H3) na 360, 390 a 430. Obrazovka je jedna stránka a roluje celá (nic není připnuté). Hero: číslo za 20 let, řádek změny, rozpětí scénářů, pásový graf 120 pt (<code>.m-hero__chart--mid</code>) a legenda. Pod ním dvě statistiky, řádek součtu <code>.m-pjsum</code> (vklady za měsíc a vážený výnos) a věta „nur zum Ausprobieren“ s textovou akcí „Ursprüngliche Werte wiederherstellen“ (<code>.m-pjnote</code>, 44 pt). Každá třída je entitní řádek; otevřený (jen jeden, Aktien první) rozbalí panel <code>.m-row__below</code> na <code>well</code> se dvěma posuvníky <code>.m-slider</code> (Wachstum pro Jahr, Einzahlung pro Monat) a přepínačem „In der Prognose“. Posuvníky nic neukládají; parametry se ukládají na počítači. Druhá sada rámečků ukazuje výzvu <code>.m-pjprompt</code> místo grafu, když nic neroste ani nepřibývá: tři částky, které jen nastaví koncept.</p>
+    <p>Projekce otevřená z Přehledu (spec 2026-12-06 H3) na 360, 390 a 430. Obrazovka je jedna stránka a roluje celá (nic není připnuté). Nahoře pod řádkem „Basierend auf dem Stand vom …“ je přepínač horizontu <code>.m-seg.m-seg--hit</code> (5, 10, 20 a 30 let jako na počítači, při vstupu 20, jen stav obrazovky, 44 pt); celá obrazovka se řídí zvoleným horizontem. Hero: číslo za zvolený horizont, řádek změny, rozpětí scénářů, pásový graf 120 pt (<code>.m-hero__chart--mid</code>) a legenda. Pod ním dvě statistiky, řádek součtu <code>.m-pjsum</code> (vklady za měsíc a vážený výnos) a věta „nur zum Ausprobieren“ s textovou akcí „Ursprüngliche Werte wiederherstellen“ (<code>.m-pjnote</code>, 44 pt). Každá třída je entitní řádek; při vstupu jsou všechny sbalené, klepnutí jeden rozbalí (jen jeden najednou; druhá sada rámečků ukazuje otevřené Aktien) panel <code>.m-row__below</code> na <code>well</code> se dvěma posuvníky <code>.m-slider</code> (Wachstum pro Jahr, Einzahlung pro Monat) a přepínačem „In der Prognose“. Posuvníky nic neukládají; parametry se ukládají na počítači. Třetí sada rámečků ukazuje výzvu <code>.m-pjprompt</code> místo grafu, když nic neroste ani nepřibývá: tři částky, které jen nastaví koncept.</p>
     <div class="phones" id="projection"></div>
+    <div class="phones" id="projectionOpen" style="margin-top: 26px"></div>
     <div class="phones" id="projectionPrompt" style="margin-top: 26px"></div>
   </section>
 
@@ -527,7 +528,7 @@
   </div>
 </template>
 
-<!-- Prognose on the phone (H3): the pinned hero, the stats, the sum line, the what-if note and the class rows with the open one. -->
+<!-- Prognose on the phone (H3): the horizon segment, the hero, the stats, the sum line, the what-if note and the class rows, all collapsed as on entry. -->
 <template id="projection-frame">
   <div class="m-screen" lang="de">
     <header class="m-nav">
@@ -537,6 +538,7 @@
     </header>
     <main class="m-screen__body">
       <p class="m-title-sub" style="margin-bottom: 8px">Basierend auf dem Stand vom 7.&nbsp;12.&nbsp;2026</p>
+      <div class="m-seg m-seg--hit" role="group" aria-label="Prognosehorizont"><button class="m-seg__btn" type="button">5 Jahre</button><button class="m-seg__btn" type="button">10 Jahre</button><button class="m-seg__btn is-active" type="button">20 Jahre</button><button class="m-seg__btn" type="button">30 Jahre</button></div>
       <div class="m-card m-card--hero">
         <div class="m-hero__label">Nettovermögen in 20 Jahren</div>
         <div class="m-hero__value">14&nbsp;820&nbsp;000 Kč</div>
@@ -550,7 +552,48 @@
         </div>
       </div>
       <div class="m-stats m-stats--2">
-        <div class="m-stat"><div class="m-stat__l">Einzahlungen in 20 J.</div><div class="m-stat__v">1&nbsp;800&nbsp;000 Kč</div><div class="m-stat__n">7&nbsp;500 Kč pro Monat</div></div>
+        <div class="m-stat"><div class="m-stat__l">Einzahlungen</div><div class="m-stat__v">1&nbsp;800&nbsp;000 Kč</div><div class="m-stat__n">7&nbsp;500 Kč pro Monat</div></div>
+        <div class="m-stat"><div class="m-stat__l">Wachstum aus Rendite</div><div class="m-stat__v m-stat__v--gain">+ 6&nbsp;200&nbsp;000 Kč</div><div class="m-stat__n">Zinseszins</div></div>
+      </div>
+      <p class="m-pjsum">Einzahlungen insgesamt 7&nbsp;500 Kč im Monat · gewichtete erwartete Rendite 5,2 % im Jahr</p>
+      <div class="m-pjnote"><span>Nur zum Ausprobieren, nichts wird gespeichert. Die Parameter werden am Computer eingestellt und gespeichert.</span><button type="button">Ursprüngliche Werte wiederherstellen</button></div>
+      <div class="m-rows">
+        <button class="m-row" type="button" aria-expanded="false"><div class="m-row__chip" data-icon="trending-up" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t m-row__t--wrap">Aktien</span><span class="m-row__v">9&nbsp;100&nbsp;000 Kč</span></div><div class="m-row__line"><span class="m-row__s m-row__s--wrap">Wachstum 7,0 % im Jahr · Einzahlung 5&nbsp;000 Kč / Monat</span></div></div></button>
+        <button class="m-row" type="button" aria-expanded="false"><div class="m-row__chip" data-icon="landmark" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t m-row__t--wrap">Bankkonten</span><span class="m-row__v">1&nbsp;400&nbsp;000 Kč</span></div><div class="m-row__line"><span class="m-row__s m-row__s--wrap">Wachstum 2,1 % im Jahr · Einzahlung 2&nbsp;500 Kč / Monat</span></div></div></button>
+        <button class="m-row" type="button" aria-expanded="false"><div class="m-row__chip" data-icon="house" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t m-row__t--wrap">Immobilien</span><span class="m-row__v">3&nbsp;900&nbsp;000 Kč</span></div><div class="m-row__line"><span class="m-row__s m-row__s--wrap">Wachstum 3,0 % im Jahr</span></div></div></button>
+        <button class="m-row" type="button" aria-expanded="false"><div class="m-row__chip" data-icon="gem" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t m-row__t--wrap" style="color: var(--ink-4)">Sonstiges Vermögen</span><span class="m-row__v" style="color: var(--ink-4)">348&nbsp;800 Kč</span></div><div class="m-row__line"><span class="m-row__s m-row__s--wrap">nicht enthalten · bleibt beim heutigen Wert</span></div></div></button>
+      </div>
+      <p class="m-pjsum" style="margin-top: 4px">Verbindlichkeiten sinken mit dem Tilgungsplan der Kredite. Prognosen sind Schätzungen, keine Beratung.</p>
+    </main>
+    <nav class="m-tabbar" data-active="overview"></nav>
+  </div>
+</template>
+
+<!-- The same screen with one class row open (a tap on Aktien): the well panel with its sliders and the switch. -->
+<template id="projection-open-frame">
+  <div class="m-screen" lang="de">
+    <header class="m-nav">
+      <div class="m-nav__side"><button class="m-nav__back" type="button" data-icon="chevron-left" data-size="22"><span>Übersicht</span></button></div>
+      <h1 class="m-nav__title">Prognose</h1>
+      <div class="m-nav__side m-nav__side--end"></div>
+    </header>
+    <main class="m-screen__body">
+      <p class="m-title-sub" style="margin-bottom: 8px">Basierend auf dem Stand vom 7.&nbsp;12.&nbsp;2026</p>
+      <div class="m-seg m-seg--hit" role="group" aria-label="Prognosehorizont"><button class="m-seg__btn" type="button">5 Jahre</button><button class="m-seg__btn" type="button">10 Jahre</button><button class="m-seg__btn is-active" type="button">20 Jahre</button><button class="m-seg__btn" type="button">30 Jahre</button></div>
+      <div class="m-card m-card--hero">
+        <div class="m-hero__label">Nettovermögen in 20 Jahren</div>
+        <div class="m-hero__value">14&nbsp;820&nbsp;000 Kč</div>
+        <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 117 %</span><span>+ 8&nbsp;000&nbsp;000 Kč</span></div>
+        <div class="m-hero__delta" style="white-space: normal"><span>ggü. heute · Szenarien 12,1 Mio. bis 17,9 Mio. Kč</span></div>
+        <svg class="m-hero__chart m-hero__chart--mid demo-chart" data-chart></svg>
+        <div class="demo-legend">
+          <span><i class="demo-legend__line"></i>Erwarteter Verlauf</span>
+          <span><i style="background: var(--s4)"></i>Szenariobereich</span>
+          <span><i class="demo-legend__dash"></i>Heute + Einzahlungen</span>
+        </div>
+      </div>
+      <div class="m-stats m-stats--2">
+        <div class="m-stat"><div class="m-stat__l">Einzahlungen</div><div class="m-stat__v">1&nbsp;800&nbsp;000 Kč</div><div class="m-stat__n">7&nbsp;500 Kč pro Monat</div></div>
         <div class="m-stat"><div class="m-stat__l">Wachstum aus Rendite</div><div class="m-stat__v m-stat__v--gain">+ 6&nbsp;200&nbsp;000 Kč</div><div class="m-stat__n">Zinseszins</div></div>
       </div>
       <p class="m-pjsum">Einzahlungen insgesamt 7&nbsp;500 Kč im Monat · gewichtete erwartete Rendite 5,2 % im Jahr</p>
@@ -582,6 +625,7 @@
     </header>
     <main class="m-screen__body">
       <p class="m-title-sub" style="margin-bottom: 8px">Basierend auf dem Stand vom 7.&nbsp;12.&nbsp;2026</p>
+      <div class="m-seg m-seg--hit" role="group" aria-label="Prognosehorizont"><button class="m-seg__btn" type="button">5 Jahre</button><button class="m-seg__btn" type="button">10 Jahre</button><button class="m-seg__btn is-active" type="button">20 Jahre</button><button class="m-seg__btn" type="button">30 Jahre</button></div>
       <div class="m-card m-card--hero">
         <div class="m-hero__label">Nettovermögen in 20 Jahren</div>
         <div class="m-hero__value">214&nbsp;380 Kč</div>
@@ -596,12 +640,7 @@
       <p class="m-pjsum">Einzahlungen insgesamt 0 Kč im Monat · gewichtete erwartete Rendite 0,0 % im Jahr</p>
       <div class="m-pjnote"><span>Nur zum Ausprobieren, nichts wird gespeichert. Die Parameter werden am Computer eingestellt und gespeichert.</span></div>
       <div class="m-rows">
-        <button class="m-row" type="button" aria-expanded="true"><div class="m-row__chip" data-icon="landmark" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t">Bankkonten</span><span class="m-row__v">214&nbsp;380 Kč</span></div><div class="m-row__line"><span class="m-row__s">Wachstum 0,0 % im Jahr · Einzahlung 0 Kč / Monat</span></div></div></button>
-        <div class="m-row__below">
-          <div class="m-slider"><div class="m-slider__head"><label class="m-slider__l" for="pj-sav-rate">Wachstum pro Jahr</label><output class="m-slider__o" for="pj-sav-rate">0,0 %</output></div><input class="m-slider__i" id="pj-sav-rate" type="range" min="0" max="12" step="0.5" value="0" aria-valuetext="0,0 %"></div>
-          <div class="m-slider"><div class="m-slider__head"><label class="m-slider__l" for="pj-sav-dep">Einzahlung pro Monat</label><output class="m-slider__o" for="pj-sav-dep">0 Kč</output></div><input class="m-slider__i" id="pj-sav-dep" type="range" min="0" max="30000" step="500" value="0" aria-valuetext="0 Kč"></div>
-          <label class="m-switchrow"><span class="m-switchrow__main"><span class="m-switchrow__t">In der Prognose</span><span class="m-switchrow__s">Eine ausgeschaltete Klasse bleibt beim heutigen Wert.</span></span><span class="m-switchrow__sw" role="switch" aria-checked="true"></span></label>
-        </div>
+        <button class="m-row" type="button" aria-expanded="false"><div class="m-row__chip" data-icon="landmark" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t">Bankkonten</span><span class="m-row__v">214&nbsp;380 Kč</span></div><div class="m-row__line"><span class="m-row__s">Wachstum 0,0 % im Jahr · Einzahlung 0 Kč / Monat</span></div></div></button>
       </div>
     </main>
     <nav class="m-tabbar" data-active="overview"></nav>
@@ -2746,6 +2785,7 @@ Starkes **Servicegeschäft** mit hohen Margen. Nachkaufen unter `165 $`.
   frames("watch", "watch-frame", "Beobachtet");
   frames("watchEdit", "watch-edit-frame", "Notizen bearbeiten");
   frames("projection", "projection-frame", "Prognose");
+  frames("projectionOpen", "projection-open-frame", "Prognose: Klasse geöffnet");
   frames("projectionPrompt", "projection-prompt-frame", "Prognose: Aufforderung");
 
   /* Budget rows: category chip as on the Cashflow rows, the limit as the value, validity and the changes to

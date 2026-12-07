@@ -17,7 +17,7 @@ import {
   hasDraftChanges,
   projectionLoading,
   overviewProjectionSub,
-  PHONE_PROJECTION_YEARS,
+  OVERVIEW_PROJECTION_YEARS,
   phoneOpenClass,
   phoneProjectionClasses,
   promptOffer,
@@ -45,8 +45,8 @@ const move = (draft: ProjectionDraft, key: ControlClassKey, change: SliderChange
   draftAfterChange(stored, draft, key, change, 'CZK');
 
 describe('the phone draft', () => {
-  it('has a fixed 20-year horizon', () => {
-    expect(PHONE_PROJECTION_YEARS).toBe(20);
+  it('keeps the home row on a 20-year summary', () => {
+    expect(OVERVIEW_PROJECTION_YEARS).toBe(20);
   });
 
   it('sends only the classes that were touched; the stored rows stand', () => {
@@ -248,16 +248,14 @@ describe('contributionChange', () => {
 
 describe('phoneOpenClass', () => {
   const rows = phoneProjectionClasses(params, prefs);
-  it('opens Akcie first, the prompt class while flat, the choice always', () => {
-    expect(phoneOpenClass(undefined, rows, false, 'savings')).toBe('investments');
-    expect(phoneOpenClass(undefined, rows, true, 'savings')).toBe('savings');
-    expect(phoneOpenClass(null, rows, true, 'savings')).toBeNull();
-    expect(phoneOpenClass('bonds', rows, true, 'savings')).toBe('bonds');
+  it('opens nothing on entry, the tapped row afterwards', () => {
+    expect(phoneOpenClass(null, rows)).toBeNull();
+    expect(phoneOpenClass('bonds', rows)).toBe('bonds');
   });
 
-  it('ignores a prompt class that has no row', () => {
+  it('opens nothing for a class that has no row', () => {
     const noSavings = rows.filter((r) => r.cls.key !== 'savings');
-    expect(phoneOpenClass(undefined, noSavings, true, 'savings')).toBe('investments');
+    expect(phoneOpenClass('savings', noSavings)).toBeNull();
   });
 });
 

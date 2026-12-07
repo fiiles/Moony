@@ -1086,7 +1086,7 @@
     "equity": "Egenkapital",
     "grossYield": "Brutto avkastning",
     "netCashflow": "Netto kontantstrøm",
-    "deposits20": "Innskudd over 20 år",
+    "deposits": "Innskudd",
     "growth": "Vekst fra avkastning"
   },
   "period": {

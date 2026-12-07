@@ -6,7 +6,7 @@ import { useCurrency } from '@/lib/currency';
 import { EntityRow, EntityRows, RowChip } from '@/mobile/components/EntityRow';
 import { LineSkeleton } from '@/mobile/components/LineSkeleton';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
-import { overviewProjectionSub, PHONE_PROJECTION_YEARS } from '@/mobile/lib/phone-projection';
+import { overviewProjectionSub, OVERVIEW_PROJECTION_YEARS } from '@/mobile/lib/phone-projection';
 import { WHOLE } from '@/mobile/lib/money-rule';
 import { isCompactAmount } from '@/mobile/lib/stat-money';
 import { routes } from '@/mobile/shell/routes';
@@ -22,7 +22,7 @@ export function ProjectionRow() {
   const { currencyCode } = useCurrency();
   const moneyText = useMoneyText();
   const { runs, isLoading } = useProjectionRuns({
-    years: PHONE_PROJECTION_YEARS,
+    years: OVERVIEW_PROJECTION_YEARS,
     excludePersonalRealEstate: user?.excludePersonalRealEstate ?? false,
     draft: NO_DRAFT,
   });

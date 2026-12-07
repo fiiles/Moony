@@ -1133,7 +1133,7 @@
     "equity": "Capital propio",
     "grossYield": "Rentabilidad bruta",
     "netCashflow": "Flujo de caja neto",
-    "deposits20": "Aportaciones",
+    "deposits": "Aportaciones",
     "growth": "Crecimiento"
   },
   "period": {

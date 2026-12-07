@@ -87,6 +87,7 @@ import type {
   FxHistoryQuotes,
   CashflowItem,
   SetCashflowPlanInclusion,
+  ProjectionInput,
   ProjectionSettings,
   PortfolioProjection,
   // Bank account types
@@ -1321,14 +1322,6 @@ export const cashflowApi = {
 // ============================================================================
 // Projection API
 // ============================================================================
-
-export interface ProjectionInput {
-  horizonYears: number;
-  viewType: 'monthly' | 'yearly';
-  excludePersonalRealEstate?: boolean;
-  /** Percentage points added to every active class's annual rate (scenario band). */
-  rateShift?: number;
-}
 
 export const projectionApi = {
   getSettings: () => tauriInvoke<ProjectionSettings[]>('get_projection_settings'),

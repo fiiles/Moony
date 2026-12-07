@@ -2145,6 +2145,22 @@ missingCurrencies: string[];
 staleCurrencies: string[] }
 
 /**
+ * Input for calculating a projection (the report currency is a separate command argument).
+ */
+export type ProjectionInput = { horizonYears: number; viewType: string; excludePersonalRealEstate?: boolean; 
+/**
+ * Scenario shift in percentage points added to every active class's
+ * annual rate (design system §7 Outlook: the ± 2 p.p. band). Default 0.
+ */
+rateShift?: number; 
+/**
+ * Unsaved parameters for this calculation only (the desktop's sliders while they move, the
+ * phone's projection screen): each row replaces the stored row of its asset type, a class
+ * without one keeps its stored row. Nothing is written. Empty = the stored parameters.
+ */
+settings?: ProjectionSettings[] }
+
+/**
  * Projection settings for a specific asset type
  */
 export type ProjectionSettings = { id: string; assetType: string; 

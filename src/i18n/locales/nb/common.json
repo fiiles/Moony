@@ -202,6 +202,7 @@
     "accountNameTooLong": "Kontonavnet er for langt",
     "accountTypeInvalid": "Ugyldig kontotype",
     "interestRateRange": "Renten må være mellom 0 og 100",
+    "projectionSettingInvalid": "En prognoseinnstilling er ugyldig",
     "institutionNameRequired": "Navn på institusjon er påkrevd",
     "bicInvalid": "BIC må ha 8 eller 11 tegn",
     "propertyNameRequired": "Navn på eiendom er påkrevd",

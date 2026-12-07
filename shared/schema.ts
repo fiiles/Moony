@@ -1670,6 +1670,20 @@ export interface CalculatedDefaults {
   bondsRate: number;
 }
 
+/** Input of `calculate_portfolio_projection`; the report currency is a separate argument. */
+export interface ProjectionInput {
+  horizonYears: number;
+  viewType: 'monthly' | 'yearly';
+  excludePersonalRealEstate?: boolean;
+  /** Percentage points added to every active class's annual rate (scenario band). */
+  rateShift?: number;
+  /**
+   * Unsaved parameters for this calculation only: each row replaces the stored row of its asset
+   * type; classes without one keep their stored row. Nothing is written.
+   */
+  settings?: ProjectionSettings[];
+}
+
 // Bank Accounts
 export type AccountType = 'checking' | 'savings' | 'credit_card' | 'investment';
 export type DataSource = 'manual' | 'csv_import' | 'api_sync';

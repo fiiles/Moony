@@ -63,11 +63,28 @@ describe('projectionViewType and monthsPerPoint', () => {
 
 describe('bandInputs', () => {
   it('asks for the same projection at −2, 0 and +2 percentage points', () => {
-    const base = { horizonYears: 20, viewType: 'yearly' as const, excludePersonalRealEstate: true };
+    const settings = [
+      {
+        id: '',
+        assetType: 'savings' as const,
+        yearlyGrowthRate: '3',
+        monthlyContribution: '100',
+        contributionCurrency: 'EUR',
+        enabled: true,
+      },
+    ];
+    const base = {
+      horizonYears: 20,
+      viewType: 'yearly' as const,
+      excludePersonalRealEstate: true,
+      settings,
+    };
     expect(bandInputs(base).map((i) => i.rateShift)).toEqual([-2, 0, 2]);
     expect(
       bandInputs(base).every((i) => i.horizonYears === 20 && i.excludePersonalRealEstate === true)
     ).toBe(true);
+    // The unsaved parameters ride along on all three runs
+    expect(bandInputs(base).every((i) => i.settings === settings)).toBe(true);
   });
 });
 

@@ -4,8 +4,7 @@
  * Shared by the desktop page and the phone's projection screen (spec 2026-12-06, F and H3):
  * pure, no React, no desktop imports.
  */
-import type { PortfolioProjection } from '@shared/schema';
-import type { ProjectionInput } from '@/lib/tauri-api';
+import type { PortfolioProjection, ProjectionInput } from '@shared/schema';
 import { amountOf } from '@/utils/positions';
 import { toProjectionPoint, type ProjectionPoint } from '@/utils/projection-assumptions';
 import type { ClassParams } from '@/utils/projection-classes';

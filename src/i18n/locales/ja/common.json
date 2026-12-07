@@ -202,6 +202,7 @@
     "accountNameTooLong": "口座名が長すぎます",
     "accountTypeInvalid": "口座の種類が正しくありません",
     "interestRateRange": "金利は0〜100の範囲で入力してください",
+    "projectionSettingInvalid": "予測の設定が正しくありません",
     "institutionNameRequired": "金融機関名を入力してください",
     "bicInvalid": "BIC は8文字または11文字で入力してください",
     "propertyNameRequired": "物件名を入力してください",

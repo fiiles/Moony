@@ -202,6 +202,7 @@
     "accountNameTooLong": "账户名称过长",
     "accountTypeInvalid": "账户类型无效",
     "interestRateRange": "利率必须在 0 到 100 之间",
+    "projectionSettingInvalid": "预测设置无效",
     "institutionNameRequired": "请输入机构名称",
     "bicInvalid": "BIC 必须为 8 或 11 个字符",
     "propertyNameRequired": "请输入房产名称",

@@ -202,6 +202,7 @@
     "accountNameTooLong": "El nombre de la cuenta es demasiado largo",
     "accountTypeInvalid": "Tipo de cuenta no válido",
     "interestRateRange": "El tipo de interés debe estar entre 0 y 100",
+    "projectionSettingInvalid": "Un ajuste de la proyección no es válido",
     "institutionNameRequired": "El nombre de la entidad es obligatorio",
     "bicInvalid": "El BIC debe tener 8 u 11 caracteres",
     "propertyNameRequired": "El nombre del inmueble es obligatorio",

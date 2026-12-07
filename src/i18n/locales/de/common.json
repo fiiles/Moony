@@ -202,6 +202,7 @@
     "accountNameTooLong": "Der Kontoname ist zu lang",
     "accountTypeInvalid": "Ungültige Kontoart",
     "interestRateRange": "Der Zinssatz muss zwischen 0 und 100 liegen",
+    "projectionSettingInvalid": "Eine Projektionseinstellung ist ungültig",
     "institutionNameRequired": "Name des Instituts ist erforderlich",
     "bicInvalid": "Der BIC muss 8 oder 11 Zeichen lang sein",
     "propertyNameRequired": "Name der Immobilie ist erforderlich",

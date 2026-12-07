@@ -53,7 +53,7 @@ impl ProjectionSettings {
 }
 
 /// Input for calculating a projection (the report currency is a separate command argument).
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Type)]
 pub struct ProjectionInput {
     #[serde(rename = "horizonYears")]
     pub horizon_years: i32,
@@ -65,6 +65,72 @@ pub struct ProjectionInput {
     /// annual rate (design system §7 Outlook: the ± 2 p.p. band). Default 0.
     #[serde(rename = "rateShift", default)]
     pub rate_shift: f64,
+    /// Unsaved parameters for this calculation only (the desktop's sliders while they move, the
+    /// phone's projection screen): each row replaces the stored row of its asset type, a class
+    /// without one keeps its stored row. Nothing is written. Empty = the stored parameters.
+    #[serde(rename = "settings", default)]
+    pub settings: Vec<ProjectionSettings>,
+}
+
+/// The asset types a settings row can name.
+const ASSET_TYPES: [&str; 7] = [
+    "savings",
+    "investments",
+    "crypto",
+    "bonds",
+    "real_estate",
+    "other_assets",
+    "loans",
+];
+
+/// More unsaved rows than there are asset types cannot be a valid request.
+const MAX_UNSAVED_ROWS: usize = ASSET_TYPES.len();
+
+/// A yearly rate below this (percent) would make the growth factor non-positive.
+const MIN_RATE: f64 = -100.0;
+/// A yearly rate above this (percent) is not a plausible slider value.
+const MAX_RATE: f64 = 1000.0;
+/// A monthly contribution above this is not a plausible slider value (and keeps sums finite).
+const MAX_CONTRIBUTION: f64 = 1e12;
+
+impl ProjectionInput {
+    /// Validate input data at the trust boundary: every unsaved row as a saved one would be,
+    /// plus what only an unsaved row can get wrong: an unknown or repeated asset type, a rate
+    /// that is not a finite number in range (an empty one means "not set"), an absurd amount,
+    /// more rows than asset types.
+    pub fn validate(&self) -> Result<()> {
+        let invalid = || AppError::Validation("validation.projectionSettingInvalid".into());
+        if self.settings.len() > MAX_UNSAVED_ROWS {
+            return Err(invalid());
+        }
+        for (i, row) in self.settings.iter().enumerate() {
+            row.validate()?;
+            if !ASSET_TYPES.contains(&row.asset_type.as_str())
+                || self.settings[..i]
+                    .iter()
+                    .any(|earlier| earlier.asset_type == row.asset_type)
+            {
+                return Err(invalid());
+            }
+            let rate = row.yearly_growth_rate.trim();
+            if !rate.is_empty() {
+                rate.parse::<f64>()
+                    .ok()
+                    .filter(|r| r.is_finite() && *r > MIN_RATE && *r <= MAX_RATE)
+                    .ok_or_else(invalid)?;
+            }
+            // validate() accepted the amount as a finite, non-negative number
+            if row
+                .monthly_contribution
+                .trim()
+                .parse::<f64>()
+                .is_ok_and(|a| a > MAX_CONTRIBUTION)
+            {
+                return Err(AppError::Validation("validation.invalidAmount".into()));
+            }
+        }
+        Ok(())
+    }
 }
 
 /// A single point in the projection timeline; amounts are decimal text in the report

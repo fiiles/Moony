@@ -202,6 +202,7 @@
     "accountNameTooLong": "Account name is too long",
     "accountTypeInvalid": "Invalid account type",
     "interestRateRange": "Interest rate must be between 0 and 100",
+    "projectionSettingInvalid": "A projection setting is not valid",
     "institutionNameRequired": "Institution name is required",
     "bicInvalid": "BIC must be 8 or 11 characters",
     "propertyNameRequired": "Property name is required",

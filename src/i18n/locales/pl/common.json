@@ -202,6 +202,7 @@
     "accountNameTooLong": "Nazwa konta jest za długa",
     "accountTypeInvalid": "Nieprawidłowy typ konta",
     "interestRateRange": "Oprocentowanie musi mieścić się między 0 a 100",
+    "projectionSettingInvalid": "Ustawienie prognozy jest nieprawidłowe",
     "institutionNameRequired": "Nazwa instytucji jest wymagana",
     "bicInvalid": "BIC musi mieć 8 lub 11 znaków",
     "propertyNameRequired": "Nazwa nieruchomości jest wymagana",

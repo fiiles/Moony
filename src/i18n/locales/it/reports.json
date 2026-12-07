@@ -171,7 +171,8 @@
       "derivedBonds": "Predefinito: il rendimento medio ponderato delle tue obbligazioni",
       "noRate": "Senza un tasso di cambio il versamento non si può spostare. Inseriscilo in Parametri della proiezione.",
       "noneActive": "Nessuna classe è nella proiezione. Attivale in Parametri della proiezione.",
-      "draftFailed": "Non è stato possibile calcolare la proiezione con questi valori."
+      "draftFailed": "Non è stato possibile calcolare la proiezione con questi valori.",
+      "switchedOff": "Questa classe è disattivata. Attivala in Parametri della proiezione."
     },
     "categories": {
       "savings": "Conti bancari",

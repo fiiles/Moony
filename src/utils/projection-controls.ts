@@ -215,7 +215,29 @@ export function draftAfterChange(
   fallbackCurrency: string
 ): ProjectionDraft {
   const current = overlaySettings(stored, draft.rows).find((s) => s.assetType === key);
-  return draftChanged(draft, sliderRow(current, key, change, fallbackCurrency));
+  const row = sliderRow(current, key, change, fallbackCurrency);
+  // The same change twice (a key step fires the change and the commit, in either order) is one
+  const held = draft.rows.find((r) => r.assetType === key);
+  return held && sameRow(held, row) ? draft : draftChanged(draft, row);
+}
+
+const sameNumber = (a: string, b: string) =>
+  a === b || (a !== '' && b !== '' && Number(a) === Number(b));
+
+/** Two settings rows of a class say the same (numbers compared as numbers; the id is not part of it). */
+export function sameRow(a: ProjectionSettings, b: ProjectionSettings): boolean {
+  return (
+    a.assetType === b.assetType &&
+    a.enabled === b.enabled &&
+    a.contributionCurrency === b.contributionCurrency &&
+    sameNumber(a.yearlyGrowthRate, b.yearlyGrowthRate) &&
+    sameNumber(a.monthlyContribution, b.monthlyContribution)
+  );
+}
+
+/** Whether a class's sliders can be moved: a switched-off class is switched on in the dialog only. */
+export function slidersUsable(p: ClassParams): boolean {
+  return p.enabled;
 }
 
 /** A contribution slider: where it starts and its range; null without a rate for its scale. */
@@ -243,8 +265,28 @@ export function resolveOpenClass(
   return choice === undefined ? initialOpenClass(controlClasses(params, today, null)) : choice;
 }
 
+/**
+ * The saves handed to the saver: the newest queued generation and the newest one whose outcome
+ * arrived. A save is pending while `queued > settled`; saves replaced while waiting never report,
+ * which is why only the newest queued generation counts.
+ */
+export interface SaveTrack {
+  queued: number;
+  settled: number;
+}
+
+export const EMPTY_TRACK: SaveTrack = { queued: 0, settled: 0 };
+
+export const savePending = (track: SaveTrack) => track.queued > track.settled;
+
+export const trackQueued = (track: SaveTrack, generation: number): SaveTrack => ({
+  ...track,
+  queued: Math.max(track.queued, generation),
+});
+
 export interface SaveOutcome {
   draft: ProjectionDraft;
+  track: SaveTrack;
   /** The quiet "Uloženo" mark. */
   showSaved: boolean;
   /** Tell the person the change was not saved (the draft is gone, so the sliders are back). */
@@ -252,24 +294,55 @@ export interface SaveOutcome {
 }
 
 /**
- * What a finished slider save means. A save that is not the newest generation changes nothing:
- * the newer save carries every unsaved row, shows its own mark and reports its own failure.
- * The newest one clears the draft (its values are stored, or the sliders go back to the stored
- * ones) and so leaves a draft that began after it alone.
+ * What a finished slider save means. While a newer save is queued the outcome of an older one is
+ * skipped: the newer save carries every unsaved row, shows its own mark and reports its own
+ * failure. With nothing newer queued, what is on screen is what that save carried (or an
+ * unsent change the interaction end resolves), so the draft goes: after a save the stored rows
+ * are the truth, after a failure the sliders go back to them and the person is told.
  */
 export function saveOutcome(
   draft: ProjectionDraft,
+  track: SaveTrack,
   generation: number,
   result: 'saved' | 'failed'
 ): SaveOutcome {
-  if (draft.generation !== generation) {
-    return { draft, showSaved: false, notifyFailure: false };
+  if (generation < track.queued) {
+    return { draft, track, showSaved: false, notifyFailure: false };
   }
   return {
-    draft: draftSettled(draft, generation),
+    draft: { rows: [], generation: draft.generation },
+    track: { ...track, settled: generation },
     showSaved: result === 'saved',
     notifyFailure: result === 'failed',
   };
+}
+
+export type InteractionEnd =
+  | { action: 'none' }
+  | { action: 'clear'; draft: ProjectionDraft }
+  | { action: 'commit'; draft: ProjectionDraft };
+
+/**
+ * A slider interaction ended (pointer up or cancel, blur). Radix commits only when the value
+ * differs from the one at pointer-down, but every move changed the draft. With no save pending
+ * and a draft newer than the last queued save: a draft equal to the stored rows (dragged away and
+ * back) goes, any other is saved as it stands.
+ */
+export function endInteraction(
+  draft: ProjectionDraft,
+  track: SaveTrack,
+  stored: readonly ProjectionSettings[]
+): InteractionEnd {
+  if (savePending(track) || draft.rows.length === 0 || draft.generation <= track.queued) {
+    return { action: 'none' };
+  }
+  const unchanged = draft.rows.every((r) => {
+    const base = stored.find((s) => s.assetType === r.assetType);
+    return base !== undefined && sameRow(base, r);
+  });
+  return unchanged
+    ? { action: 'clear', draft: { rows: [], generation: draft.generation } }
+    : { action: 'commit', draft };
 }
 
 /** Decimals that show a slider's step: whole units unless the step is a fraction of one. */

@@ -171,7 +171,8 @@
       "derivedBonds": "Por defecto: el rendimiento ponderado de tus bonos",
       "noRate": "Sin tipo de cambio no se puede mover la aportación. Introdúcelo en Parámetros de la proyección.",
       "noneActive": "Ninguna clase está en la proyección. Actívalas en Parámetros de la proyección.",
-      "draftFailed": "No se pudo calcular la proyección con estos valores."
+      "draftFailed": "No se pudo calcular la proyección con estos valores.",
+      "switchedOff": "Esta clase está desactivada. Actívala en Parámetros de la proyección."
     },
     "categories": {
       "savings": "Cuentas bancarias",

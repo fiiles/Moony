@@ -161,7 +161,8 @@
       "derivedBonds": "Default: the weighted yield of your bonds",
       "noRate": "Without an exchange rate the contribution cannot be moved. Enter it in Projection parameters.",
       "noneActive": "No class is in the projection. Switch them on in Projection parameters.",
-      "draftFailed": "The projection could not be calculated with these values."
+      "draftFailed": "The projection could not be calculated with these values.",
+      "switchedOff": "This class is switched off. Switch it on in Projection parameters."
     },
     "categories": {
       "savings": "Bank accounts",

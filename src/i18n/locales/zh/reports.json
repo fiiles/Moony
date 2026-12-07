@@ -151,7 +151,8 @@
       "derivedBonds": "默认：您各债券的加权收益率",
       "noRate": "没有汇率就无法调整投入。请在“预测参数”中填写。",
       "noneActive": "没有任何类别参与预测。请在“预测参数”中开启。",
-      "draftFailed": "无法用这些数值计算预测。"
+      "draftFailed": "无法用这些数值计算预测。",
+      "switchedOff": "此类别已关闭。请在“预测参数”中开启。"
     },
     "categories": {
       "savings": "银行账户",

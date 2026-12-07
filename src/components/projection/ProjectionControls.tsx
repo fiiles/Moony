@@ -12,6 +12,7 @@ import {
   contributionStart,
   controlClasses,
   rateRange,
+  slidersUsable,
   stepDecimals,
   type ControlClassKey,
   type SliderChange,
@@ -29,6 +30,8 @@ interface ProjectionControlsProps {
   onChange: (key: ControlClassKey, change: SliderChange) => void;
   /** Released (pointer up) or a key step: save. */
   onCommit: (key: ControlClassKey, change: SliderChange) => void;
+  /** A slider interaction ended (pointer up or cancel, blur): settles a draft without a commit. */
+  onInteractionEnd: () => void;
   /** Shows "Uloženo" (a polite live region). */
   saved: boolean;
   /** The projection could not be calculated with the unsaved values. */
@@ -50,6 +53,7 @@ export function ProjectionControls({
   onOpenChange,
   onChange,
   onCommit,
+  onInteractionEnd,
   saved,
   draftFailed,
 }: ProjectionControlsProps) {
@@ -81,6 +85,7 @@ export function ProjectionControls({
 
       {rows.map((p) => {
         const key = p.cls.key;
+        const usable = slidersUsable(p);
         const isOpen = open === key;
         const label = t(`projection.categories.${p.cls.labelKey}`);
         const start = contributionStart(p, reportCurrency, convert);
@@ -141,6 +146,11 @@ export function ProjectionControls({
                 aria-labelledby={`projection-row-${key}`}
                 className="border-t border-line-soft px-3 pb-0.5 pt-1"
               >
+                {!usable && (
+                  <p className="mt-3 text-micro font-500 text-ink-4">
+                    {t('projection.controls.switchedOff')}
+                  </p>
+                )}
                 {p.cls.hasContribution && (
                   <div className="my-3">
                     <div className="mb-2 flex items-baseline justify-between text-caption font-700 text-ink-2">
@@ -154,6 +164,8 @@ export function ProjectionControls({
                     </div>
                     {contribution ? (
                       <Slider
+                        disabled={!usable}
+                        onInteractionEnd={onInteractionEnd}
                         thumbId={`projection-${key}-contribution`}
                         thumbLabel={`${label} · ${t('projection.dialog.contribution')}`}
                         valueText={money(start.value, start.currency, contribution.range.step)}
@@ -204,6 +216,8 @@ export function ProjectionControls({
                     </b>
                   </div>
                   <Slider
+                    disabled={!usable}
+                    onInteractionEnd={onInteractionEnd}
                     thumbId={`projection-${key}-growth`}
                     thumbLabel={`${label} · ${t('projection.dialog.growth')}`}
                     valueText={rateText}

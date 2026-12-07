@@ -50,12 +50,16 @@ import { resolveClassParams } from '@/utils/projection-classes';
 import { ProjectionControls } from '@/components/projection/ProjectionControls';
 import {
   EMPTY_DRAFT,
+  EMPTY_TRACK,
   contributionScale,
   draftAfterChange,
+  endInteraction,
   overlaySettings,
   promptClass,
   resolveOpenClass,
   saveOutcome,
+  trackQueued,
+  type SaveTrack,
   showsPrompt,
   type ControlClassKey,
   type ProjectionDraft,
@@ -129,9 +133,12 @@ export default function Projection() {
   const savedTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
+  // The saves handed to the saver (see SaveTrack): decides which outcomes count
+  const trackRef = useRef<SaveTrack>(EMPTY_TRACK);
   const saveSlider = useProjectionSliderSave({
     onSaved: (save) => {
-      const outcome = saveOutcome(draftRef.current, save.generation, 'saved');
+      const outcome = saveOutcome(draftRef.current, trackRef.current, save.generation, 'saved');
+      trackRef.current = outcome.track;
       setDraft(outcome.draft);
       if (!outcome.showSaved) return;
       setSaved(true);
@@ -139,9 +146,12 @@ export default function Projection() {
       savedTimer.current = window.setTimeout(() => setSaved(false), 1600);
     },
     onFailed: (save, error) => {
-      const outcome = saveOutcome(draftRef.current, save.generation, 'failed');
+      const outcome = saveOutcome(draftRef.current, trackRef.current, save.generation, 'failed');
+      trackRef.current = outcome.track;
       setDraft(outcome.draft);
       if (!outcome.notifyFailure) return;
+      window.clearTimeout(savedTimer.current);
+      setSaved(false);
       toast.error(t('projection.controls.saveFailed'), {
         description:
           error instanceof Error || typeof error === 'string'
@@ -150,14 +160,25 @@ export default function Projection() {
       });
     },
   });
+  const sendDraft = (next: ProjectionDraft) => {
+    trackRef.current = trackQueued(trackRef.current, next.generation);
+    saveSlider({ rows: next.rows, generation: next.generation });
+  };
+  // Radix fires a key step's change and commit in either order; the same change counts once
   const applyChange = (key: ControlClassKey, change: SliderChange): ProjectionDraft => {
     const next = draftAfterChange(settings, draftRef.current, key, change, reportCurrency);
     setDraft(next);
     return next;
   };
   const commitChange = (key: ControlClassKey, change: SliderChange) => {
-    const next = applyChange(key, change);
-    saveSlider({ rows: next.rows, generation: next.generation });
+    sendDraft(applyChange(key, change));
+  };
+  // Pointer up or cancel, blur: Radix commits only a changed value, a drag back to the start
+  // leaves a draft that nothing would clear. Runs after Radix's own pointer-up commit.
+  const interactionEnded = () => {
+    const end = endInteraction(draftRef.current, trackRef.current, settings);
+    if (end.action === 'clear') setDraft(end.draft);
+    if (end.action === 'commit') sendDraft(end.draft);
   };
   const target = promptClass(params);
   // After a pick the prompt stays until the first draft result arrives (fromDraft), then the
@@ -354,6 +375,7 @@ export default function Projection() {
             onOpenChange={setOpenChoice}
             onChange={applyChange}
             onCommit={commitChange}
+            onInteractionEnd={interactionEnded}
             saved={saved}
             draftFailed={draftFailed}
           />
@@ -448,6 +470,7 @@ export default function Projection() {
           onOpenChange={setOpenChoice}
           onChange={applyChange}
           onCommit={commitChange}
+          onInteractionEnd={interactionEnded}
           saved={saved}
           draftFailed={draftFailed}
         />

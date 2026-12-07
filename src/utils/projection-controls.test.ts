@@ -10,6 +10,11 @@ import {
   draftAfterChange,
   resolveOpenClass,
   saveOutcome,
+  EMPTY_TRACK,
+  endInteraction,
+  slidersUsable,
+  trackQueued,
+  type ProjectionDraft,
   contributionStart,
   controlClasses,
   draftChanged,
@@ -393,25 +398,151 @@ describe('resolveOpenClass', () => {
 
 describe('saveOutcome', () => {
   const one = draftChanged(EMPTY_DRAFT, row('savings'));
+  const queuedOne = trackQueued(EMPTY_TRACK, one.generation);
 
   it('clears the draft and shows the mark when the newest save landed', () => {
-    const out = saveOutcome(one, one.generation, 'saved');
+    const out = saveOutcome(one, queuedOne, one.generation, 'saved');
     expect(out.draft.rows).toEqual([]);
+    expect(out.track.settled).toBe(one.generation);
     expect(out).toMatchObject({ showSaved: true, notifyFailure: false });
   });
   it('rolls back and tells the person when the newest save failed', () => {
-    const out = saveOutcome(one, one.generation, 'failed');
+    const out = saveOutcome(one, queuedOne, one.generation, 'failed');
     expect(out.draft.rows).toEqual([]);
     expect(out.draft.generation).toBe(one.generation);
     expect(out).toMatchObject({ showSaved: false, notifyFailure: true });
   });
-  it('leaves a newer draft alone, whichever way an older save ended', () => {
+  it('leaves a draft alone while a newer save is queued, whichever way the older one ended', () => {
     const newer = draftChanged(one, row('crypto'));
+    const track = trackQueued(queuedOne, newer.generation);
     for (const result of ['saved', 'failed'] as const) {
-      const out = saveOutcome(newer, one.generation, result);
+      const out = saveOutcome(newer, track, one.generation, result);
       expect(out.draft).toBe(newer);
+      expect(out.track).toBe(track);
       expect(out).toMatchObject({ showSaved: false, notifyFailure: false });
     }
+  });
+});
+
+describe('draftAfterChange is idempotent', () => {
+  it('does not count the same change twice', () => {
+    const change = { field: 'rate', value: 4 } as const;
+    const once = draftAfterChange([], EMPTY_DRAFT, 'crypto', change, 'EUR');
+    expect(draftAfterChange([], once, 'crypto', change, 'EUR')).toBe(once);
+  });
+});
+
+describe('slidersUsable', () => {
+  it('is false for a switched-off class only', () => {
+    const all = resolveClassParams([row('crypto', { enabled: false })], derived);
+    const byKey = (k: string) => all.find((p) => p.cls.key === k)!;
+    expect(slidersUsable(byKey('crypto'))).toBe(false);
+    expect(slidersUsable(byKey('savings'))).toBe(true);
+  });
+});
+
+/** The page's bookkeeping folded over events, as the page wires it. */
+function walk() {
+  let draft = EMPTY_DRAFT;
+  let track = EMPTY_TRACK;
+  const stored = [row('crypto', { yearlyGrowthRate: '9' })];
+  const queue: number[] = [];
+  const messages: string[] = [];
+  const state = () => ({
+    rows: draft.rows.map((r) => r.yearlyGrowthRate),
+    queued: queue.slice(),
+    track,
+    messages: messages.slice(),
+  });
+  const send = (d: ProjectionDraft) => {
+    track = trackQueued(track, d.generation);
+    queue.push(d.generation);
+  };
+  return {
+    stored,
+    state,
+    move: (value: number) => {
+      draft = draftAfterChange(stored, draft, 'crypto', { field: 'rate', value }, 'EUR');
+      return state();
+    },
+    commit: (value: number) => {
+      draft = draftAfterChange(stored, draft, 'crypto', { field: 'rate', value }, 'EUR');
+      send(draft);
+      return state();
+    },
+    end: () => {
+      const end = endInteraction(draft, track, stored);
+      if (end.action === 'clear') draft = end.draft;
+      if (end.action === 'commit') send(end.draft);
+      return { ...state(), action: end.action };
+    },
+    land: (generation: number, result: 'saved' | 'failed') => {
+      const out = saveOutcome(draft, track, generation, result);
+      draft = out.draft;
+      track = out.track;
+      if (out.notifyFailure) messages.push('failed');
+      if (out.showSaved) messages.push('saved');
+      return state();
+    },
+  };
+}
+
+describe('the walks that leave a draft without a commit', () => {
+  it('drag away and back to the start, release: the draft goes and nothing is saved', () => {
+    const w = walk();
+    expect(w.move(6).rows).toEqual(['6']);
+    expect(w.move(9).rows).toEqual(['9']);
+    const end = w.end();
+    expect(end.action).toBe('clear');
+    expect(end.rows).toEqual([]);
+    expect(end.queued).toEqual([]);
+    expect(end.messages).toEqual([]);
+  });
+
+  it('drag, release, drag again and end at the same value, then the first save fails', () => {
+    const w = walk();
+    w.move(6);
+    const released = w.commit(6);
+    expect(released.queued).toEqual([1]);
+    w.move(7);
+    w.move(6);
+    // Save 1 is in flight: the interaction end waits
+    expect(w.end().action).toBe('none');
+    const failed = w.land(1, 'failed');
+    expect(failed.rows).toEqual([]);
+    expect(failed.messages).toEqual(['failed']);
+  });
+
+  it('the same walk with the first save landing leaves no draft and shows the mark', () => {
+    const w = walk();
+    w.move(6);
+    w.commit(6);
+    w.move(7);
+    w.move(6);
+    w.end();
+    const landed = w.land(1, 'saved');
+    expect(landed.rows).toEqual([]);
+    expect(landed.messages).toEqual(['saved']);
+  });
+
+  it('an end that finds an unsent change saves it as it stands', () => {
+    const w = walk();
+    w.move(6);
+    w.commit(6);
+    w.land(1, 'saved');
+    w.move(7);
+    const end = w.end();
+    expect(end.action).toBe('commit');
+    expect(end.queued).toEqual([1, 2]);
+    expect(w.land(2, 'failed').rows).toEqual([]);
+  });
+
+  it('a key step or a pick that commits without a drag saves once and the end does nothing', () => {
+    const w = walk();
+    const stepped = w.commit(9.5);
+    expect(stepped.queued).toEqual([1]);
+    expect(w.end().action).toBe('none');
+    expect(w.land(1, 'saved').rows).toEqual([]);
   });
 });
 

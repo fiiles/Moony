@@ -9,6 +9,8 @@ type SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> &
   /** The value as read aloud ("5 000 Kč", "7,5 %"). */
   valueText: string;
   thumbId?: string;
+  /** The interaction ended: pointer up or cancel, or the thumb lost focus. After Radix's own commit. */
+  onInteractionEnd?: () => void;
 };
 
 /**
@@ -18,26 +20,35 @@ type SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> &
  * steps, Home/End the ends.
  */
 const Slider = React.forwardRef<React.ComponentRef<typeof SliderPrimitive.Root>, SliderProps>(
-  ({ className, thumbLabel, valueText, thumbId, ...props }, ref) => (
-    <SliderPrimitive.Root
-      ref={ref}
-      className={cn(
-        'relative flex h-6 w-full touch-none select-none items-center data-[disabled]:opacity-45',
-        className
-      )}
-      {...props}
-    >
-      <SliderPrimitive.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-well-3">
-        <SliderPrimitive.Range className="absolute h-full bg-dark" />
-      </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb
-        id={thumbId}
-        aria-label={thumbLabel}
-        aria-valuetext={valueText}
-        className="relative block size-4 cursor-grab rounded-full border border-line-strong bg-paper shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-[box-shadow,border-color] duration-fast after:absolute after:-inset-1 after:content-[''] focus-visible:border-focus focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing motion-reduce:transition-none data-[disabled]:cursor-not-allowed"
-      />
-    </SliderPrimitive.Root>
-  )
+  ({ className, thumbLabel, valueText, thumbId, onInteractionEnd, ...props }, ref) => {
+    // A microtask, so Radix's pointer-up commit (which runs after this handler) is seen first
+    const ended = () => {
+      if (onInteractionEnd) queueMicrotask(onInteractionEnd);
+    };
+    return (
+      <SliderPrimitive.Root
+        ref={ref}
+        className={cn(
+          'relative flex h-6 w-full touch-none select-none items-center data-[disabled]:opacity-45',
+          className
+        )}
+        onPointerUp={ended}
+        onPointerCancel={ended}
+        onBlur={ended}
+        {...props}
+      >
+        <SliderPrimitive.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-well-3">
+          <SliderPrimitive.Range className="absolute h-full bg-dark" />
+        </SliderPrimitive.Track>
+        <SliderPrimitive.Thumb
+          id={thumbId}
+          aria-label={thumbLabel}
+          aria-valuetext={valueText}
+          className="relative block size-4 cursor-grab rounded-full border border-line-strong bg-paper shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-[box-shadow,border-color] duration-fast after:absolute after:-inset-1 after:content-[''] focus-visible:border-focus focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing motion-reduce:transition-none data-[disabled]:cursor-not-allowed"
+        />
+      </SliderPrimitive.Root>
+    );
+  }
 );
 Slider.displayName = SliderPrimitive.Root.displayName;
 

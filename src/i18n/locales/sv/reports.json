@@ -161,7 +161,8 @@
       "derivedBonds": "Standard: den viktade avkastningen på dina obligationer",
       "noRate": "Utan växelkurs går insättningen inte att flytta. Ange den i Prognosparametrar.",
       "noneActive": "Inget tillgångsslag ingår i prognosen. Slå på dem i Prognosparametrar.",
-      "draftFailed": "Prognosen kunde inte beräknas med dessa värden."
+      "draftFailed": "Prognosen kunde inte beräknas med dessa värden.",
+      "switchedOff": "Det här tillgångsslaget är avstängt. Slå på det i Prognosparametrar."
     },
     "categories": {
       "savings": "Bankkonton",

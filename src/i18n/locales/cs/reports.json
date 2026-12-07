@@ -171,7 +171,8 @@
       "derivedBonds": "Výchozí: vážený výnos vašich dluhopisů",
       "noRate": "Bez kurzu měny vklad posunout nejde. Zadejte ho v Parametrech projekce.",
       "noneActive": "Žádná třída není v projekci. Zapněte je v Parametrech projekce.",
-      "draftFailed": "Projekci se s těmito hodnotami nepodařilo spočítat."
+      "draftFailed": "Projekci se s těmito hodnotami nepodařilo spočítat.",
+      "switchedOff": "Tato třída je vypnutá. Zapněte ji v Parametrech projekce."
     },
     "categories": {
       "savings": "Bankovní účty",

@@ -866,7 +866,9 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Eine verschlüsselte Datenbank auf diesem Telefon, die nur Ihr Passwort öffnet. Der Assistent dauert etwa drei Minuten.",
+      "lead": "Sehen Sie sich Moony mit erfundenen Daten an oder legen Sie gleich Ihr eigenes Profil an.",
+      "demoText": "Alex Meyer ist erfunden: Konten, Aktien, eine Wohnung mit Hypothek und vier Jahre Verlauf. Ohne Passwort.",
+      "ownText": "Sie wählen, was Sie verfolgen möchten, legen ein erstes Konto oder eine erste Anlage an und vergeben ein Passwort. Das dauert etwa drei Minuten.",
       "peek": {
         "assets": "Vermögen",
         "stocks": "Aktien",

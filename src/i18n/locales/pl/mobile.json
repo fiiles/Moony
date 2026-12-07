@@ -960,7 +960,9 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Zaszyfrowana baza danych na tym telefonie, którą otwiera tylko Twoje hasło. Kreator zajmuje około trzech minut.",
+      "lead": "Rozejrzyj się po Moony na zmyślonych danych albo od razu załóż własny profil.",
+      "demoText": "Alex Meyer jest zmyślony: konta, akcje, mieszkanie z hipoteką i cztery lata historii. Bez hasła.",
+      "ownText": "Wybierasz, co śledzić, dodajesz pierwsze konto lub inwestycję i ustawiasz hasło. To zajmuje około trzech minut.",
       "peek": {
         "assets": "Aktywa",
         "stocks": "Akcje",

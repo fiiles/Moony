@@ -913,7 +913,9 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Una base de datos cifrada en este teléfono que solo abre tu contraseña. El asistente lleva unos tres minutos.",
+      "lead": "Echa un vistazo a Moony con datos inventados o crea ya tu propio perfil.",
+      "demoText": "Alex Meyer es inventado: cuentas, acciones, un piso con hipoteca y cuatro años de historial. Sin contraseña.",
+      "ownText": "Eliges qué seguir, añades una primera cuenta o inversión y pones una contraseña. Lleva unos tres minutos.",
       "peek": {
         "assets": "Activos",
         "stocks": "Acciones",

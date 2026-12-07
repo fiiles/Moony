@@ -194,6 +194,15 @@ export default function Lock() {
       wizardEntry,
     });
     const fromDemo = wizardEntry?.from === 'demo';
+    const languagePicker = (
+      <LanguageSelect
+        className="pointer-events-auto h-11 text-m-note"
+        showFormatSample={false}
+        value={selectedLanguage}
+        onChange={handleLanguageChange}
+        disabled={updateProfile.isPending || replacingData || openDemoMutation.isPending}
+      />
+    );
     // A locked app (the background lock, after the profile exists) shows the unlock form; the
     // wizard below stays mounted, hidden and inert, so its state and its held writes survive and
     // the same step is there after the unlock. Always the same two siblings: no remount.
@@ -210,15 +219,13 @@ export default function Lock() {
           inert={unlocking}
           className="relative h-full overflow-y-auto overscroll-contain bg-canvas"
         >
-          <header className="pointer-events-none absolute inset-x-0 top-[var(--safe-top)] z-10 flex h-11 items-center justify-end px-3">
-            <LanguageSelect
-              className="pointer-events-auto h-11 text-m-note"
-              showFormatSample={false}
-              value={selectedLanguage}
-              onChange={handleLanguageChange}
-              disabled={updateProfile.isPending || replacingData || openDemoMutation.isPending}
-            />
-          </header>
+          {/* The choice screen carries the picker in its own top row and scrolls it with the page
+              (spec 2026-12-06 G); the intro and the wizard keep it floating */}
+          {screen !== 'choice' && (
+            <header className="pointer-events-none absolute inset-x-0 top-[var(--safe-top)] z-10 flex h-11 items-center justify-end px-3">
+              {languagePicker}
+            </header>
+          )}
           {screen === 'wizard' ? (
             <FirstRun
               language={selectedLanguage}
@@ -246,7 +253,7 @@ export default function Lock() {
               }}
             />
           ) : screen === 'choice' ? (
-            <ChoiceScreen language={selectedLanguage} />
+            <ChoiceScreen language={selectedLanguage} languagePicker={languagePicker} />
           ) : (
             <OnboardingWelcome onContinue={finishIntro} />
           )}

@@ -921,7 +921,9 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Šifrovaná databáze v tomto telefonu, kterou otevře jen vaše heslo. Průvodce zabere asi tři minuty.",
+      "lead": "Projděte si Moony na smyšlených datech, nebo rovnou založte vlastní profil.",
+      "demoText": "Smyšlený Alex Meyer: účty, akcie, byt s hypotékou a čtyři roky historie. Bez hesla.",
+      "ownText": "Vyberete, co sledovat, zadáte první účet nebo investici a nastavíte heslo. Zabere asi tři minuty.",
       "peek": {
         "assets": "Aktiva",
         "stocks": "Akcie",

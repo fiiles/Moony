@@ -866,7 +866,9 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "En kryptert database på denne telefonen som bare passordet ditt åpner. Veiviseren tar omtrent tre minutter.",
+      "lead": "Se deg rundt i Moony med oppdiktede data, eller opprett din egen profil med en gang.",
+      "demoText": "Alex Meyer er oppdiktet: kontoer, aksjer, en leilighet med boliglån og fire års historikk. Uten passord.",
+      "ownText": "Du velger hva du vil følge, legger til en første konto eller investering og setter et passord. Det tar omtrent tre minutter.",
       "peek": {
         "assets": "Eiendeler",
         "stocks": "Aksjer",

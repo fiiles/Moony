@@ -866,7 +866,9 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "An encrypted database on this phone that only your password opens. The guide takes about three minutes.",
+      "lead": "Look around Moony with made-up data, or set up your own profile right away.",
+      "demoText": "Alex Meyer is made up: accounts, stocks, a flat with a mortgage and four years of history. No password.",
+      "ownText": "Choose what to track, add a first account or investment and set a password. It takes about three minutes.",
       "peek": {
         "assets": "Assets",
         "stocks": "Stocks",

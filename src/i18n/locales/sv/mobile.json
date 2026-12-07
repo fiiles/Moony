@@ -866,7 +866,9 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "En krypterad databas på den här telefonen som bara ditt lösenord öppnar. Guiden tar ungefär tre minuter.",
+      "lead": "Titta runt i Moony med påhittade data, eller skapa din egen profil direkt.",
+      "demoText": "Alex Meyer är påhittad: konton, aktier, en lägenhet med bolån och fyra års historik. Utan lösenord.",
+      "ownText": "Du väljer vad du vill följa, lägger till ett första konto eller en första investering och sätter ett lösenord. Det tar ungefär tre minuter.",
       "peek": {
         "assets": "Tillgångar",
         "stocks": "Aktier",

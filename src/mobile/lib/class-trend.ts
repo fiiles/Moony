@@ -59,6 +59,19 @@ export function classTrendPoints(
   return [...points, { t: Math.floor(nowSec), value: todayValue }];
 }
 
+/**
+ * The line of a card that sits beside the class's own page: it starts where the class is first held,
+ * as the page's line does (its history starts at the first trade). Days before that carry a class
+ * total of 0, which would draw a flat line at 0 and give a change without a ratio. A class with
+ * fewer than two points of holding has no line.
+ */
+export function heldTrendPoints(points: readonly LinePoint[]): LinePoint[] {
+  const first = points.findIndex((point) => point.value > 0);
+  if (first === -1) return [];
+  const held = points.slice(first);
+  return held.length < 2 ? [] : held;
+}
+
 /** The last point against the first: the change a period's hero line says. `null` under two points. */
 export function pointsChange(points: readonly LinePoint[]): PeriodChange | null {
   if (points.length < 2) return null;

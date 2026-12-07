@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classTrendPoints, pointsChange, trendChangeBase } from './class-trend';
+import { classTrendPoints, heldTrendPoints, pointsChange, trendChangeBase } from './class-trend';
 
 const DAY = 86_400;
 const T = Date.UTC(2026, 9, 16) / 1000;
@@ -114,5 +114,55 @@ describe('trendChangeBase', () => {
   it('is null for "All" (no period start) and without points', () => {
     expect(trendChangeBase([{ t: T - 10 * DAY, value: 100 }], undefined)).toBeNull();
     expect(trendChangeBase([], start)).toBeNull();
+  });
+});
+
+describe('heldTrendPoints', () => {
+  it('drops the days before the class is first held, so the line and its change start at the first holding', () => {
+    const held = heldTrendPoints([
+      { t: 1, value: 0 },
+      { t: 2, value: 0 },
+      { t: 3, value: 80 },
+      { t: 4, value: 100 },
+    ]);
+    expect(held).toEqual([
+      { t: 3, value: 80 },
+      { t: 4, value: 100 },
+    ]);
+    // with the zeros gone the change has a ratio again
+    expect(pointsChange(held)).toEqual({ delta: 20, ratio: 0.25 });
+  });
+
+  it('keeps a zero inside the line (sold out, bought again)', () => {
+    const points = [
+      { t: 1, value: 50 },
+      { t: 2, value: 0 },
+      { t: 3, value: 60 },
+    ];
+    expect(heldTrendPoints(points)).toEqual(points);
+  });
+
+  it('keeps a line that was held for the whole year as it is', () => {
+    const points = [
+      { t: 1, value: 50 },
+      { t: 2, value: 60 },
+    ];
+    expect(heldTrendPoints(points)).toEqual(points);
+  });
+
+  it('gives no line for a class held for less than two points or never', () => {
+    expect(heldTrendPoints([])).toEqual([]);
+    expect(
+      heldTrendPoints([
+        { t: 1, value: 0 },
+        { t: 2, value: 0 },
+      ])
+    ).toEqual([]);
+    expect(
+      heldTrendPoints([
+        { t: 1, value: 0 },
+        { t: 2, value: 70 },
+      ])
+    ).toEqual([]);
   });
 });

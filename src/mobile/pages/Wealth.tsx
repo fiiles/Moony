@@ -1,16 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Bitcoin,
-  Briefcase,
-  FileText,
-  Gem,
-  House,
-  Landmark,
-  Plus,
-  TrendingUp,
-  type LucideIcon,
-} from 'lucide-react';
+import { Briefcase, Plus } from 'lucide-react';
 import { todayUtcDay } from '@shared/calculations';
 import { useAuth } from '@/hooks/use-auth';
 import { useNetWorthOverview } from '@/hooks/use-net-worth-overview';
@@ -20,6 +10,7 @@ import { areasFromPreferences } from '@/utils/tracked-areas';
 import { Button } from '@/components/ui/button';
 import { LoadError } from '@/mobile/components/LoadError';
 import { ScaledConversionNote, ScaledEmptyState } from '@/mobile/components/Scaled';
+import { CLASS_ICON } from '@/mobile/components/class-icons';
 import { ClassChip, EntityCard, EntityCards } from '@/mobile/components/EntityCard';
 import { Hero } from '@/mobile/components/Hero';
 import { HistoryStatusNote } from '@/mobile/components/HistoryStatusNote';
@@ -32,12 +23,14 @@ import { Sparkline } from '@/mobile/components/Sparkline';
 import { AddAssetMenu, type AddKind } from '@/mobile/components/wealth/AddAssetMenu';
 import { ChangeLine } from '@/mobile/components/wealth/ChangeLine';
 import { ClassBar } from '@/mobile/components/wealth/ClassBar';
+import { usePropertyMenu } from '@/mobile/hooks/use-property-menu';
 import { useListText } from '@/mobile/hooks/use-list-text';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
 import { useRefetchShown } from '@/mobile/hooks/use-refetch-shown';
 import { useChartRange } from '@/hooks/use-chart-range';
 import { useWealth, type WealthData } from '@/mobile/hooks/use-wealth';
 import { changeSinceDayOptions, periodChange } from '@/mobile/lib/change';
+import { WHOLE } from '@/mobile/lib/money-rule';
 import {
   CLASS_COLOR,
   realEstateCardHref,
@@ -56,21 +49,10 @@ import { routes } from '@/mobile/shell/routes';
 import { LockButton } from '@/mobile/shell/LockButton';
 import { Screen } from '@/mobile/shell/Screen';
 
-/** Whole amounts: Majetek shows no decimals. */
-const WHOLE = { decimals: 0 } as const;
-
 /** How long a card the bar sent the eye to stays marked. */
 const FLASH_MS = 1400;
 
-/** What differs between the classes: the chip's icon, where a card leads, what an empty one adds. */
-const CARD_ICON: Record<WealthClass, LucideIcon> = {
-  investments: TrendingUp,
-  crypto: Bitcoin,
-  bonds: FileText,
-  otherAssets: Gem,
-  realEstate: House,
-  savings: Landmark,
-};
+/** What differs between the classes: where a card leads and what an empty one adds. */
 const INVESTMENT_TARGETS: Record<InvestmentClass, { href: string; add: AddKind | null }> = {
   investments: { href: routes.stocks, add: null },
   crypto: { href: routes.cryptoList, add: 'crypto' },
@@ -237,6 +219,7 @@ function WealthCards({
   const list = useListText();
   const moneyText = useMoneyText();
   const { user } = useAuth();
+  const propertyMenu = usePropertyMenu();
   const { reportCurrency, classes } = wealth;
 
   const shown = shownWealthCards({
@@ -244,6 +227,7 @@ function WealthCards({
     realEstateOn: user?.menuPreferences?.realEstate ?? true,
     hasProperty: wealth.properties.length > 0,
     propertiesFailed: wealth.propertiesFailed,
+    propertiesLoading: wealth.propertiesLoading,
     realEstateValue: classes.realEstate.value,
     realEstateUnknown: classes.realEstate.unknown,
     accountsOn: areasFromPreferences(user?.menuPreferences).accounts,
@@ -251,14 +235,19 @@ function WealthCards({
   const money = (value: number) => moneyText(value, reportCurrency, WHOLE);
 
   const cardFor = (cls: WealthClass) => {
-    const Icon = CARD_ICON[cls];
+    const Icon = CLASS_ICON[cls];
     const { value, unknown } = classes[cls];
     // Until the class's list has answered, its card is held, not empty (E1): the number is the
     // hero's, the graphic and the caption stand in outline
     const investment =
       cls === 'investments' || cls === 'crypto' || cls === 'bonds' || cls === 'otherAssets';
     const source = investment ? wealth[cls === 'investments' ? 'stocks' : cls] : null;
-    const loading = source ? source.loading : cls === 'realEstate' && wealth.propertiesLoading;
+    // The properties card is held while its list is read and while the loans its share needs are
+    const loading = source
+      ? source.loading
+      : cls === 'realEstate' &&
+        (wealth.propertiesLoading ||
+          (wealth.realEstate.loans === 'pending' && wealth.properties.length > 0));
     const state = source
       ? classRowState({ records: source.records, value, unknown, loading: source.loading })
       : unknown
@@ -271,8 +260,17 @@ function WealthCards({
       maturities: wealth.bonds.maturities,
       names: wealth.otherAssets.names,
       ownShare: wealth.realEstate.ownShare,
+      loans: wealth.realEstate.loans,
+      allExcluded: wealth.realEstate.allExcluded,
       todaySec: todayUtcDay(),
     });
+
+    // The change's text for a screen reader: the real span when the line starts later than a year ago
+    const since = cls === 'investments' || cls === 'crypto' ? wealth.trendSince[cls] : null;
+    const spanLabel =
+      since === null
+        ? t('dashboard:changePeriod.1Y')
+        : td('changeSince', { date: fmt.day(since, changeSinceDayOptions(since)) });
 
     let graphicNode = null;
     // The caption says what the bonds axis and the share bar show, so they are left unlabelled
@@ -292,7 +290,7 @@ function WealthCards({
               change={caption.change}
               currency={reportCurrency}
               trail={null}
-              srLabel={t('dashboard:changePeriod.1Y')}
+              srLabel={spanLabel}
             />
           );
           break;
@@ -311,15 +309,24 @@ function WealthCards({
         case 'share':
           captionNode = t('wealth.cards.ownShare', { percent: fmt.percent(caption.ratio, 0) });
           break;
+        case 'excluded':
+          captionNode = t('realEstate:table.excluded');
+          break;
         case 'empty':
           captionNode = t('wealth.empty.class');
           break;
       }
     }
 
+    // The card that opens the one property directly carries that property's menu, as its row does
+    const soleProperty =
+      cls === 'realEstate' && wealth.properties.length === 1 ? wealth.properties[0].property : null;
     const target =
       cls === 'realEstate'
-        ? { href: realEstateCardHref(wealth.realEstate.propertyIds) }
+        ? {
+            href: realEstateCardHref(wealth.realEstate.propertyIds),
+            menu: soleProperty ? propertyMenu(soleProperty) : undefined,
+          }
         : cls === 'savings'
           ? { href: routes.finance }
           : state === 'empty' && INVESTMENT_TARGETS[cls].add !== null

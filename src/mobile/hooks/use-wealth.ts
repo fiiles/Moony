@@ -17,8 +17,13 @@ import { toCryptoRow } from '@/utils/positions';
 import { tickerSummary } from '@/utils/trade-events';
 import { useStockPositions } from '@/mobile/hooks/use-stock-positions';
 import type { LinePoint } from '@/components/charts/MoonyLineChart';
-import { classTrendPoints } from '@/mobile/lib/class-trend';
-import { realEstateOwnShare } from '@/mobile/lib/wealth-cards';
+import { classTrendPoints, heldTrendPoints, trendChangeBase } from '@/mobile/lib/class-trend';
+import {
+  allPropertiesExcluded,
+  loansReading,
+  realEstateOwnShare,
+  type LoansReading,
+} from '@/mobile/lib/wealth-cards';
 import {
   propertyChange,
   visibleClasses,
@@ -109,10 +114,24 @@ export interface WealthData {
   };
   otherAssets: { records: number; names: string; loading: boolean };
   properties: PropertyRow[];
-  /** The last year of the two classes that draw a sparkline, today's value last. */
+  /**
+   * The last year of the two classes that draw a sparkline, from the class's first holding (as its
+   * own page starts it), today's value last; empty under two points of holding.
+   */
   trends: { investments: LinePoint[]; crypto: LinePoint[] };
-  /** The properties card: the owner's share (`null` without a linked loan) and the ids it leads to. */
-  realEstate: { ownShare: number | null; propertyIds: string[] };
+  /** The day a trend's change is measured from when its line starts later than a year ago; else `null`. */
+  trendSince: { investments: number | null; crypto: number | null };
+  /**
+   * The properties card: the owner's share (`null` without a linked loan, and while the loans are
+   * read or could not be: never a share from missing data), the ids it leads to, and whether every
+   * property is left out of net worth.
+   */
+  realEstate: {
+    ownShare: number | null;
+    loans: LoansReading;
+    propertyIds: string[];
+    allExcluded: boolean;
+  };
   /** Something is held in another currency than the report's: the total moves with rates (A8). */
   movesWithRates: boolean;
   /** The properties' list could not be read (never "no property"). */
@@ -172,44 +191,50 @@ export function useWealth(): WealthData {
   const cryptoValue = classes.crypto.unknown ? null : classes.crypto.value;
   const trends = useMemo(
     () => ({
-      investments: classTrendPoints(
-        yearHistory,
-        'investments',
-        reportCurrency,
-        investmentsValue,
-        Date.now() / 1000
+      investments: heldTrendPoints(
+        classTrendPoints(
+          yearHistory,
+          'investments',
+          reportCurrency,
+          investmentsValue,
+          Date.now() / 1000
+        )
       ),
-      crypto: classTrendPoints(
-        yearHistory,
-        'crypto',
-        reportCurrency,
-        cryptoValue,
-        Date.now() / 1000
+      crypto: heldTrendPoints(
+        classTrendPoints(yearHistory, 'crypto', reportCurrency, cryptoValue, Date.now() / 1000)
       ),
     }),
     [yearHistory, reportCurrency, investmentsValue, cryptoValue]
   );
-
+  const trendSince = {
+    investments: trendChangeBase(trends.investments, yearStart),
+    crypto: trendChangeBase(trends.crypto, yearStart),
+  };
   // The linked loans: the desktop Nemovitosti page's key, so the loan mutations reach it
-  const loanLists = useQueries({
+  const { lists: loanLists, reading: loans } = useQueries({
     queries: properties.map((p) => ({
       queryKey: ['real-estate-loans', p.id],
       queryFn: () => realEstateApi.getLoans(p.id),
       staleTime: 60 * 1000,
     })),
-    combine: (results) => results.map((r) => r.data ?? []),
+    combine: (results) => ({
+      lists: results.map((r) => r.data ?? []),
+      reading: loansReading(
+        results.map((r) => ({ hasData: r.data !== undefined, isError: r.isError }))
+      ),
+    }),
   });
   const convert = useMainConvert();
-  const ownShare = realEstateOwnShare(
-    properties.map((p, i) => ({
-      marketPrice: p.marketPrice,
-      marketPriceCurrency: p.marketPriceCurrency,
-      personal: p.type === 'personal',
-      loans: loanLists[i] ?? [],
-    })),
-    user?.excludePersonalRealEstate ?? false,
-    convert
-  );
+  const excludePersonal = user?.excludePersonalRealEstate ?? false;
+  const shareInput = properties.map((p, i) => ({
+    marketPrice: p.marketPrice,
+    marketPriceCurrency: p.marketPriceCurrency,
+    personal: p.type === 'personal',
+    loans: loanLists[i] ?? [],
+  }));
+  // A loan not read yet (or not readable) is not "no loan": no share rather than an overstated one
+  const ownShare =
+    loans === 'loaded' ? realEstateOwnShare(shareInput, excludePersonal, convert) : null;
 
   const cryptoRows = useMemo(
     () => (cryptoPositions?.items ?? []).map(toCryptoRow),
@@ -241,7 +266,13 @@ export function useWealth(): WealthData {
     },
     properties: propertyRows,
     trends,
-    realEstate: { ownShare, propertyIds: properties.map((p) => p.id) },
+    trendSince,
+    realEstate: {
+      ownShare,
+      loans,
+      propertyIds: properties.map((p) => p.id),
+      allExcluded: allPropertiesExcluded(shareInput, excludePersonal),
+    },
     movesWithRates: movesWithRates(
       [
         ...accounts.filter((account) => !account.excludeFromBalance).map((a) => a.currency),

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
-import { ArrowUp, House } from 'lucide-react';
+import { House } from 'lucide-react';
 import { recordCurrency } from '@shared/currencies';
 import { useAuth } from '@/hooks/use-auth';
 import { useNetWorthOverview } from '@/hooks/use-net-worth-overview';
@@ -10,23 +10,20 @@ import { amountOf } from '@/utils/positions';
 import { LoadError } from '@/mobile/components/LoadError';
 import { EntityRow, EntityRows, RowChip } from '@/mobile/components/EntityRow';
 import { RowBadge } from '@/mobile/components/RowBadge';
-import { RowMenuItem } from '@/mobile/components/RowMenu';
 import { RowsSkeleton } from '@/mobile/components/RowsSkeleton';
 import { ScaledConversionNote } from '@/mobile/components/Scaled';
 import { SectionHead } from '@/mobile/components/SectionHead';
 import { useApprox } from '@/mobile/hooks/use-approx';
 import { useBack } from '@/mobile/hooks/use-back';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
-import { useOpenWithIntent } from '@/mobile/hooks/use-row-intent';
+import { usePropertyMenu } from '@/mobile/hooks/use-property-menu';
 import { useWealthProperties } from '@/mobile/hooks/use-wealth';
+import { WHOLE } from '@/mobile/lib/money-rule';
 import { shortDayOptions } from '@/mobile/lib/format-day';
 import { leavesRealEstatePage } from '@/mobile/lib/wealth-cards';
 import { NavTextButton } from '@/mobile/shell/NavBar';
 import { propertyPath, routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
-
-/** Whole amounts: Majetek shows no decimals. */
-const WHOLE = { decimals: 0 } as const;
 
 /**
  * Nemovitosti, the class page of Majetek (spec H1; pushed from the card when there is more than one
@@ -37,11 +34,10 @@ const WHOLE = { decimals: 0 } as const;
  */
 export default function RealEstate() {
   const { t } = useTranslation('mobile');
-  const { t: tc } = useTranslation('common');
   const fmt = useFormat();
   const moneyText = useMoneyText();
   const approx = useApprox();
-  const openWith = useOpenWithIntent();
+  const propertyMenu = usePropertyMenu();
   const back = useBack(routes.wealth);
   const { user } = useAuth();
   const [, setLocation] = useLocation();
@@ -141,19 +137,10 @@ export default function RealEstate() {
                       : undefined)
                   }
                   href={propertyPath(property.id)}
+                  // Back from the property names this page, not Majetek
+                  from={t('wealth.sections.realEstate')}
                   // The property's revaluation, opened on the property (README §13, Gestures)
-                  menu={{
-                    label: tc('mobile:labelValue', {
-                      label: tc('labels.actions'),
-                      value: property.name,
-                    }),
-                    children: (
-                      <RowMenuItem onSelect={() => openWith(propertyPath(property.id), 'revalue')}>
-                        <ArrowUp strokeWidth={1.75} aria-hidden />
-                        {t('realEstate:actions.revalue')}
-                      </RowMenuItem>
-                    ),
-                  }}
+                  menu={propertyMenu(property)}
                 />
               );
             })}

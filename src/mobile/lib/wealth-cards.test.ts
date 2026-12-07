@@ -7,6 +7,8 @@ import {
   realEstateCardHref,
   leavesRealEstatePage,
   realEstateOwnShare,
+  loansReading,
+  allPropertiesExcluded,
   shownWealthCards,
   wealthBarSegments,
   wealthCard,
@@ -238,6 +240,72 @@ describe('wealthCard', () => {
   });
 });
 
+describe('the share while the loans are read', () => {
+  const base: WealthCardInput = {
+    cls: 'realEstate',
+    state: 'valued',
+    trend: [],
+    maturities: [],
+    names: '',
+    ownShare: 0.52,
+    todaySec: TODAY,
+  };
+  const none = { graphic: { kind: 'none' }, caption: null };
+
+  it('is read when every loan query answered (or there is none)', () => {
+    expect(loansReading([])).toBe('loaded');
+    expect(
+      loansReading([
+        { hasData: true, isError: false },
+        { hasData: true, isError: false },
+      ])
+    ).toBe('loaded');
+    // a failed refetch behind an earlier answer still counts as read
+    expect(loansReading([{ hasData: true, isError: true }])).toBe('loaded');
+  });
+
+  it('is pending while one query has not answered, failed when one failed', () => {
+    expect(
+      loansReading([
+        { hasData: true, isError: false },
+        { hasData: false, isError: false },
+      ])
+    ).toBe('pending');
+    expect(
+      loansReading([
+        { hasData: true, isError: false },
+        { hasData: false, isError: true },
+      ])
+    ).toBe('failed');
+    expect(
+      loansReading([
+        { hasData: false, isError: false },
+        { hasData: false, isError: true },
+      ])
+    ).toBe('failed');
+  });
+
+  it('draws no bar and no share caption unless every loan was read', () => {
+    expect(wealthCard({ ...base, loans: 'loaded' }).graphic).toEqual({
+      kind: 'share',
+      ratio: 0.52,
+    });
+    expect(wealthCard({ ...base, loans: 'pending' })).toEqual(none);
+    expect(wealthCard({ ...base, loans: 'failed' })).toEqual(none);
+  });
+
+  it('says "outside net worth" when every property is an excluded residence', () => {
+    expect(wealthCard({ ...base, ownShare: null, allExcluded: true })).toEqual({
+      graphic: { kind: 'none' },
+      caption: { kind: 'excluded' },
+    });
+    expect(allPropertiesExcluded([{ personal: true }], true)).toBe(true);
+    expect(allPropertiesExcluded([{ personal: true }, { personal: false }], true)).toBe(false);
+    expect(allPropertiesExcluded([{ personal: true }], false)).toBe(false);
+    expect(allPropertiesExcluded([], true)).toBe(false);
+  });
+});
+
 describe('realEstateCardHref', () => {
   it('opens the one property, else the class page', () => {
     expect(realEstateCardHref(['p1'])).toBe('/wealth/real-estate/p1');
@@ -252,6 +320,7 @@ describe('shownWealthCards', () => {
     realEstateOn: true,
     hasProperty: true,
     propertiesFailed: false,
+    propertiesLoading: false,
     realEstateValue: 0,
     realEstateUnknown: false,
     accountsOn: true,
@@ -301,6 +370,12 @@ describe('shownWealthCards', () => {
         accountsOn: false,
       })
     ).toEqual([]);
+  });
+
+  it('keeps Nemovitosti while the properties are being read', () => {
+    expect(shownWealthCards({ ...all, hasProperty: false, propertiesLoading: true })).toContain(
+      'realEstate'
+    );
   });
 
   it('keeps Nemovitosti when the properties could not be read', () => {

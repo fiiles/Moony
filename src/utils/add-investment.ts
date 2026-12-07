@@ -12,7 +12,8 @@ const TICKER = /^[A-Z0-9.-]{1,10}$/;
 
 /** The text of the instrument field as a ticker, or null when it cannot be one. */
 export function typedTicker(text: string): string | null {
-  const ticker = text.trim().toUpperCase();
+  // ASCII letters only: a full Unicode upper-casing turns 'ß' into 'SS' and 'ﬁ' into 'FI'
+  const ticker = text.trim().replace(/[a-z]/g, (c) => c.toUpperCase());
   return TICKER.test(ticker) ? ticker : null;
 }
 
@@ -25,9 +26,9 @@ export function resolveInstrument(entry: {
   companyName: string;
   query: string;
 }): { ticker: string; companyName: string } | null {
-  if (entry.ticker) return { ticker: entry.ticker, companyName: entry.companyName || entry.ticker };
-  const ticker = typedTicker(entry.query);
-  return ticker ? { ticker, companyName: ticker } : null;
+  const ticker = typedTicker(entry.ticker || entry.query);
+  if (!ticker) return null;
+  return { ticker, companyName: (entry.ticker && entry.companyName.trim()) || ticker };
 }
 
 /** The instrument chosen from the search (or handed in by a caller) that the dialog shows as a row. */
@@ -84,12 +85,16 @@ export function proposalHint(state: {
   proposal: PurchasePriceProposal | undefined;
   loading: boolean;
   failed: boolean;
+  /** When given, a proposal for another ticker has not arrived yet. */
+  ticker?: string;
 }): ProposalHint | null {
-  const { day, proposal, loading, failed } = state;
-  if (day === null) return null;
+  const { proposal, loading, failed } = state;
+  if (state.day === null) return null;
+  const day = state.day - (((state.day % 86_400) + 86_400) % 86_400);
   if (loading) return { kind: 'loading' };
   if (failed) return { kind: 'unavailable' };
   if (!proposal || proposal.day !== day) return null;
+  if (state.ticker !== undefined && proposal.ticker !== state.ticker) return null;
   if (proposal.close) {
     return {
       kind: proposal.close.day === day ? 'exact' : 'earlier',
@@ -104,6 +109,12 @@ export type PriceStep =
   | { action: 'set'; price: number; currency: CurrencyCode }
   | { action: 'clear' }
   | { action: 'keep' };
+
+/** Nothing typed: empty, whitespace-only, absent, or the form's default 0. Anything else is typed. */
+function isUntyped(value: unknown): boolean {
+  if (value === null || value === undefined || value === 0) return true;
+  return typeof value === 'string' && value.trim() === '';
+}
 
 /** Blank, zero (the form's default) or not a number. */
 function isBlank(value: unknown): boolean {
@@ -127,7 +138,7 @@ export function nextPrice(
   close: DayClose | null
 ): PriceStep {
   const ours = samePrice(current, lastApplied);
-  if (!ours && !isBlank(current)) return { action: 'keep' };
+  if (!ours && !isUntyped(current)) return { action: 'keep' };
   const currency = close ? currencyCodeSchema.safeParse(close.currency) : null;
   if (close && currency?.success) {
     return { action: 'set', price: Number(close.price), currency: currency.data };
@@ -158,7 +169,7 @@ export interface PurchaseSummary {
 
 /**
  * Today's value and the gain since purchase, in the purchase currency. Null until quantity and
- * price are positive, the fee is blank or non-negative, and the newest price is in that currency.
+ * price are positive, the fee is blank, not a number or non-negative (a negative fee gives null), and the newest price is in that currency.
  */
 export function purchaseSummary(input: {
   quantity: unknown;
@@ -171,7 +182,8 @@ export function purchaseSummary(input: {
   if (!latest || latest.currency !== currency) return null;
   const quantity = Number(input.quantity);
   const price = isBlank(input.price) ? NaN : Number(input.price);
-  const fee = typeof input.fee === 'string' && input.fee.trim() === '' ? 0 : Number(input.fee ?? 0);
+  const rawFee = Number(input.fee ?? 0);
+  const fee = Number.isNaN(rawFee) ? 0 : rawFee; // blank or not a number: no fee
   const latestPrice = Number(latest.price);
   const numbers = [quantity, price, fee, latestPrice];
   if (

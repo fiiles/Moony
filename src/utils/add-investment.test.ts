@@ -41,6 +41,11 @@ describe('typedTicker', () => {
     expect(typedTicker('ABCDEFGHIJK')).toBeNull();
     expect(typedTicker('^GSPC')).toBeNull();
   });
+
+  it('upper-cases ASCII only, so no other character can turn into a passing one', () => {
+    expect(typedTicker('ß')).toBeNull();
+    expect(typedTicker('ﬁ')).toBeNull();
+  });
 });
 
 describe('resolveInstrument', () => {
@@ -56,6 +61,25 @@ describe('resolveInstrument', () => {
       ticker: 'VWCE.DE',
       companyName: 'VWCE.DE',
     });
+  });
+
+  it('trims the name, and a blank one falls back to the ticker', () => {
+    expect(resolveInstrument({ ticker: 'AAPL', companyName: '  Apple  ', query: '' })).toEqual({
+      ticker: 'AAPL',
+      companyName: 'Apple',
+    });
+    expect(resolveInstrument({ ticker: 'AAPL', companyName: '   ', query: '' })).toEqual({
+      ticker: 'AAPL',
+      companyName: 'AAPL',
+    });
+  });
+
+  it('runs a chosen symbol through the ticker rule, so one that cannot be stored gives null', () => {
+    expect(resolveInstrument({ ticker: '^GSPC', companyName: 'S&P 500', query: '' })).toBeNull();
+    expect(resolveInstrument({ ticker: 'ABCDEFGHIJK', companyName: 'x', query: '' })).toBeNull();
+    expect(resolveInstrument({ ticker: 'vwce.de', companyName: 'V', query: '' })?.ticker).toBe(
+      'VWCE.DE'
+    );
   });
 
   it('has nothing for a name that is not a ticker', () => {
@@ -118,6 +142,32 @@ describe('proposalHint', () => {
     expect(proposalHint({ ...base, failed: true })).toEqual({ kind: 'unavailable' });
   });
 
+  it('floors the requested day to its UTC day start', () => {
+    const own = close(MON, '110.00');
+    expect(
+      proposalHint({ ...base, day: MON + 13 * 3600, proposal: proposal({ close: own }) })
+    ).toEqual({ kind: 'exact', close: own, sourceFailed: false });
+  });
+
+  it('does not show a proposal for another ticker', () => {
+    const own = close(MON, '110.00');
+    const state = { ...base, ticker: 'AAPL', proposal: proposal({ close: own }) };
+    expect(proposalHint(state)).toBeNull();
+    expect(proposalHint({ ...state, loading: true })).toEqual({ kind: 'loading' });
+    expect(proposalHint({ ...state, ticker: 'VWCE.DE' })).toEqual({
+      kind: 'exact',
+      close: own,
+      sourceFailed: false,
+    });
+  });
+
+  it('lets loading win over failed, and failed win over an existing proposal', () => {
+    expect(proposalHint({ ...base, loading: true, failed: true })).toEqual({ kind: 'loading' });
+    expect(
+      proposalHint({ ...base, failed: true, proposal: proposal({ close: close(MON, '1') }) })
+    ).toEqual({ kind: 'unavailable' });
+  });
+
   it('ignores a proposal for another day', () => {
     expect(proposalHint({ ...base, proposal: proposal({ day: FRI }) })).toBeNull();
   });
@@ -149,6 +199,33 @@ describe('nextPrice', () => {
     expect(nextPrice(0, null, null)).toEqual({ action: 'keep' });
   });
 
+  it('never replaces what is typed, even when it is not a number', () => {
+    expect(nextPrice('1,5', null, monday)).toEqual({ action: 'keep' });
+    expect(nextPrice(Number.NaN, null, monday)).toEqual({ action: 'keep' });
+    expect(nextPrice('abc', '182.50', close(MON, '200'))).toEqual({ action: 'keep' });
+  });
+
+  it('counts whitespace-only text as blank', () => {
+    expect(nextPrice('  ', null, monday)).toEqual({ action: 'set', price: 110.5, currency: 'EUR' });
+  });
+
+  it('re-sends the same close over a typed price equal to it as a set (it is the proposal)', () => {
+    expect(nextPrice(110.5, '110.50', monday)).toEqual({
+      action: 'set',
+      price: 110.5,
+      currency: 'EUR',
+    });
+  });
+
+  it('fills a blank field even when it holds an earlier proposal marker', () => {
+    expect(nextPrice('', '100.00', monday)).toEqual({
+      action: 'set',
+      price: 110.5,
+      currency: 'EUR',
+    });
+    expect(nextPrice('', '100.00', null)).toEqual({ action: 'keep' });
+  });
+
   it('treats a close in an unknown currency as no close', () => {
     expect(nextPrice(0, null, close(MON, '5', 'XXX'))).toEqual({ action: 'keep' });
   });
@@ -178,6 +255,36 @@ describe('purchaseSummary', () => {
     expect(
       purchaseSummary({ quantity: 2, price: 100, fee: '', currency: 'EUR', latest })?.gain
     ).toBe(40);
+  });
+
+  it('reads a fee that is not a number as none', () => {
+    expect(
+      purchaseSummary({ quantity: 2, price: 100, fee: 'abc', currency: 'EUR', latest })?.gain
+    ).toBe(40);
+    expect(
+      purchaseSummary({ quantity: 2, price: 100, fee: Number.NaN, currency: 'EUR', latest })?.gain
+    ).toBe(40);
+  });
+
+  it('is null for a negative fee, a negative or NaN quantity and a newest price of 0', () => {
+    expect(
+      purchaseSummary({ quantity: 1, price: 100, fee: -1, currency: 'EUR', latest })
+    ).toBeNull();
+    expect(
+      purchaseSummary({ quantity: -1, price: 100, fee: '', currency: 'EUR', latest })
+    ).toBeNull();
+    expect(
+      purchaseSummary({ quantity: Number.NaN, price: 100, fee: '', currency: 'EUR', latest })
+    ).toBeNull();
+    expect(
+      purchaseSummary({
+        quantity: 1,
+        price: 100,
+        fee: '',
+        currency: 'EUR',
+        latest: close(MON, '0'),
+      })
+    ).toBeNull();
   });
 
   it('is null until it can be computed, and never across currencies', () => {

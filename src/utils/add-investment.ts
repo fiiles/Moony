@@ -7,6 +7,7 @@ import type { DayClose, PurchasePriceProposal } from '@shared/schema';
 import { currencyCodeSchema, type CurrencyCode } from '@shared/currencies';
 import { currencyForExchange, exchangeName } from '@/utils/exchange-names';
 import { isoDayToUnix } from '@/utils/stock-splits';
+import type { InstrumentSearchStatus } from '@/utils/first-item';
 
 /** What a stock position accepts (`InsertStockInvestment::validate`): 1–10 of A–Z, 0–9, `.`, `-`. */
 const TICKER = /^[A-Z0-9.-]{1,10}$/;
@@ -227,6 +228,27 @@ export function purchaseSummary(input: {
 }
 
 /**
+ * Typed (not picked) text asks for a proposal only when the instrument search cannot help: it
+ * found nothing, it failed (offline), or the text is too short to be searched (one letter). Never
+ * while the search runs or suggestions show: partial text that looks like a ticker is not asked.
+ */
+export function typedMayAsk(status: InstrumentSearchStatus): boolean {
+  return status !== 'searching' && status !== 'results';
+}
+
+/** The validation message for the instrument field, or null when an instrument can be stored. */
+export function instrumentIssue(entry: {
+  ticker: string;
+  query: string;
+}): 'validation.instrumentRequired' | 'validation.instrumentNotStorable' | null {
+  if (resolveInstrument({ ...entry, companyName: '' })) return null;
+  // the person did pick something: say it cannot be added rather than "pick one"
+  return entry.ticker.trim() !== ''
+    ? 'validation.instrumentNotStorable'
+    : 'validation.instrumentRequired';
+}
+
+/**
  * The request the dialog may send for a proposal, or null. Only while it is open, for an
  * instrument that can be stored (a picked symbol or the typed text, as its normalised ticker),
  * and for a real purchase day up to `today`. `query` is the instrument field's text; the caller
@@ -240,8 +262,11 @@ export function proposalTarget(state: {
   query: string;
   date: string;
   today: string;
+  /** What the instrument search says about `query` (used only for typed text). */
+  searchStatus: InstrumentSearchStatus;
 }): { ticker: string; day: number } | null {
   if (!state.open || state.date > state.today) return null;
+  if (state.ticker === '' && !typedMayAsk(state.searchStatus)) return null;
   const day = isoDayToUnix(state.date);
   const instrument = resolveInstrument({
     ticker: state.ticker,
@@ -250,6 +275,18 @@ export function proposalTarget(state: {
   });
   return day === null || instrument === null ? null : { ticker: instrument.ticker, day };
 }
+
+/** The `modal.add.*` strings the hint can show, plus the restore link: built as keys at run time. */
+export const PROPOSAL_HINT_KEYS = [
+  'priceLoading',
+  'proposedExact',
+  'proposedEarlier',
+  'proposedUnconfirmed',
+  'proposedNone',
+  'proposedNoneTyped',
+  'priceUnavailable',
+  'restoreProposed',
+] as const;
 
 export type ProposalHintKey =
   | 'priceLoading'
@@ -319,4 +356,123 @@ export function proposalFill(
     return { ...step, applied: { price: close.price, currency: step.currency } };
   }
   return step.action === 'set' ? { action: 'keep' } : step;
+}
+
+/** What the dialog itself last wrote into the price field, and for which instrument and day. */
+export interface PriceOwnership extends AppliedProposal {
+  ticker: string;
+  day: number;
+}
+
+export type PriceWrite =
+  | { action: 'set'; price: number; currency: CurrencyCode }
+  | { action: 'clear' }
+  | { action: 'none' };
+
+export type OwnershipEvent =
+  /** A proposal arrived; `now` is the instrument and day the form holds at this moment. */
+  | {
+      type: 'proposal';
+      proposal: { ticker: string; day: number; close: DayClose | null };
+      now: { ticker: string | null; day: number | null };
+    }
+  /** The request the form would make changed (null: none may be made). */
+  | { type: 'target'; target: { ticker: string; day: number } | null }
+  /** An instrument was picked, or "Změnit" cleared it. */
+  | { type: 'instrumentChanged' }
+  /** The person took the proposal back. */
+  | { type: 'restore'; close: DayClose; ticker: string; day: number }
+  /** The dialog opened. */
+  | { type: 'opened' };
+
+export interface OwnershipOutcome {
+  write: PriceWrite;
+  owned: PriceOwnership | null;
+}
+
+const NO_WRITE: PriceWrite = { action: 'none' };
+
+/** Gives up ownership: a price still exactly as written goes with it, an edited one stays. */
+function release(owned: PriceOwnership | null, price: unknown): OwnershipOutcome {
+  if (!owned) return { write: NO_WRITE, owned: null };
+  return { write: samePrice(price, owned.price) ? { action: 'clear' } : NO_WRITE, owned: null };
+}
+
+/**
+ * Whose price is in the field. `owned` is what the dialog last wrote; an edit of the price or the
+ * currency by the person is read from the form (`form`) against it, not signalled. A price the
+ * person typed is never replaced by a proposal; a price the dialog wrote never outlives its
+ * instrument (a pick, "Změnit", other typed text, a vanished target, a new opening); a proposal
+ * counts only for the instrument and day the form holds at that moment.
+ */
+export function priceOwnership(
+  owned: PriceOwnership | null,
+  event: OwnershipEvent,
+  form: { price: unknown; currency: string }
+): OwnershipOutcome {
+  switch (event.type) {
+    case 'proposal': {
+      const { proposal, now } = event;
+      if (proposal.ticker !== now.ticker || proposal.day !== now.day) {
+        return { write: NO_WRITE, owned };
+      }
+      const step = proposalFill(form.price, form.currency, owned, proposal.close);
+      if (step.action === 'set') {
+        return {
+          write: { action: 'set', price: step.price, currency: step.currency },
+          owned: { ...step.applied, ticker: proposal.ticker, day: proposal.day },
+        };
+      }
+      return step.action === 'clear' ? { write: step, owned: null } : { write: NO_WRITE, owned };
+    }
+    case 'target':
+      return owned && (event.target === null || event.target.ticker !== owned.ticker)
+        ? release(owned, form.price)
+        : { write: NO_WRITE, owned };
+    case 'instrumentChanged':
+      return release(owned, form.price);
+    case 'opened':
+      return { write: NO_WRITE, owned: null };
+    case 'restore': {
+      const currency = currencyCodeSchema.safeParse(event.close.currency);
+      if (!currency.success) return { write: NO_WRITE, owned };
+      return {
+        write: { action: 'set', price: Number(event.close.price), currency: currency.data },
+        owned: {
+          price: event.close.price,
+          currency: currency.data,
+          ticker: event.ticker,
+          day: event.day,
+        },
+      };
+    }
+  }
+}
+
+export type HintView =
+  | { kind: 'restore'; close: DayClose }
+  | { kind: 'text'; key: ProposalHintKey; date?: number; ticker?: string };
+
+/**
+ * What sits under the price: the text of the hint, or, when it names a close the field no longer
+ * shows (another price or currency), the link that brings that close back.
+ */
+export function proposalHintView(
+  hint: ProposalHint,
+  context: {
+    day: number;
+    typed: boolean;
+    ticker: string;
+    latest: DayClose | null;
+    price: unknown;
+    currency: string;
+  }
+): HintView {
+  if (
+    (hint.kind === 'exact' || hint.kind === 'earlier') &&
+    !isProposedPrice(context.price, context.currency, hint.close)
+  ) {
+    return { kind: 'restore', close: hint.close };
+  }
+  return { kind: 'text', ...proposalHintText(hint, context) };
 }

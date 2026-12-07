@@ -400,7 +400,8 @@
     "syncRecoveryKitUnreadable": "Moony 无法读取此恢复包：同步服务器上的数据与它不符。未做任何更改。",
     "syncJoinSetupPending": "请先在此设备上完成或取消同步设置。",
     "syncJoinOvertaken": "连接期间设备列表已更改。请重试。",
-    "instrumentRequired": "请从列表中选择投资，或输入其代码。"
+    "instrumentRequired": "请从列表中选择投资，或输入其代码。",
+    "instrumentNotStorable": "无法将此项添加到投资组合（指数，或 Moony 无法保存的代码）。请选择其他项。"
   },
   "auth": {
     "wrongPassword": "您输入的密码不正确，请重试。",

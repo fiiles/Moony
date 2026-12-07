@@ -400,7 +400,8 @@
     "syncRecoveryKitUnreadable": "Moony konnte dieses Wiederherstellungs-Kit nicht lesen: Die Daten auf dem Sync-Server passen nicht dazu. Es wurde nichts geändert.",
     "syncJoinSetupPending": "Schließen Sie zuerst die Einrichtung der Synchronisierung auf diesem Gerät ab oder brechen Sie sie ab.",
     "syncJoinOvertaken": "Die Geräteliste hat sich beim Verbinden geändert. Versuchen Sie es noch einmal.",
-    "instrumentRequired": "Wählen Sie eine Anlage aus der Liste oder geben Sie ihren Ticker ein."
+    "instrumentRequired": "Wählen Sie eine Anlage aus der Liste oder geben Sie ihren Ticker ein.",
+    "instrumentNotStorable": "Diese Position kann nicht zum Portfolio hinzugefügt werden (ein Index oder ein Symbol, das Moony nicht speichern kann). Wählen Sie eine andere."
   },
   "auth": {
     "wrongPassword": "Das eingegebene Passwort ist falsch. Bitte versuchen Sie es erneut.",

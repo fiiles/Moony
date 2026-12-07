@@ -400,7 +400,8 @@
     "syncRecoveryKitUnreadable": "Moony kunne ikke lese dette gjenopprettingssettet: Dataene på synkroniseringsserveren stemmer ikke med det. Ingenting ble endret.",
     "syncJoinSetupPending": "Fullfør eller avbryt oppsettet av synkronisering på denne enheten først.",
     "syncJoinOvertaken": "Enhetslisten endret seg mens du koblet til. Prøv igjen.",
-    "instrumentRequired": "Velg en investering fra listen, eller skriv inn tickeren."
+    "instrumentRequired": "Velg en investering fra listen, eller skriv inn tickeren.",
+    "instrumentNotStorable": "Dette kan ikke legges til i porteføljen (en indeks eller et symbol Moony ikke kan lagre). Velg et annet."
   },
   "auth": {
     "wrongPassword": "Passordet du skrev inn er feil. Prøv igjen.",

@@ -400,7 +400,8 @@
     "syncRecoveryKitUnreadable": "このリカバリーキットを読み取れませんでした。同期サーバー上のデータがキットと一致しません。何も変更されていません。",
     "syncJoinSetupPending": "先にこのデバイスで同期の設定を完了するか、キャンセルしてください。",
     "syncJoinOvertaken": "接続中にデバイスの一覧が変わりました。もう一度お試しください。",
-    "instrumentRequired": "一覧から投資先を選ぶか、ティッカーを入力してください。"
+    "instrumentRequired": "一覧から投資先を選ぶか、ティッカーを入力してください。",
+    "instrumentNotStorable": "この銘柄はポートフォリオに追加できません（指数、またはMoonyが保存できないシンボルです）。別のものを選んでください。"
   },
   "auth": {
     "wrongPassword": "入力したパスワードが正しくありません。もう一度お試しください。",

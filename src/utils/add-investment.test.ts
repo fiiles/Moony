@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import cs from '@/i18n/locales/cs/stocks.json';
 import { isoDayToUnix } from '@/utils/stock-splits';
 import type { DayClose, PurchasePriceProposal } from '@shared/schema';
 import {
   instrumentDetail,
+  instrumentIssue,
   isProposedPrice,
   nextPrice,
   openingDate,
   pickedFromResult,
   proposalFill,
   proposalHint,
+  PROPOSAL_HINT_KEYS,
+  priceOwnership,
   proposalHintText,
+  proposalHintView,
   proposalTarget,
+  typedMayAsk,
   purchaseSummary,
   resolveInstrument,
   shouldResetOnOpen,
@@ -383,6 +389,7 @@ describe('proposalTarget', () => {
     query: '',
     date: '2025-09-29',
     today: '2025-12-01',
+    searchStatus: 'idle' as const,
   };
 
   it('asks for a chosen instrument on a real, past day', () => {
@@ -497,5 +504,238 @@ describe('proposalFill', () => {
     expect(proposalFill('99', 'EUR', applied, monday)).toEqual({ action: 'keep' });
     expect(proposalFill('110.5', 'EUR', applied, null)).toEqual({ action: 'clear' });
     expect(proposalFill(0, 'EUR', null, null)).toEqual({ action: 'keep' });
+  });
+});
+
+describe('typed text asks for a proposal only when the search cannot help (R2)', () => {
+  it('asks when the search found nothing, failed, or the text is too short to search', () => {
+    expect(typedMayAsk('noResults')).toBe(true);
+    expect(typedMayAsk('failed')).toBe(true);
+    expect(typedMayAsk('idle')).toBe(true);
+  });
+
+  it('never asks while the search runs or suggestions show', () => {
+    expect(typedMayAsk('searching')).toBe(false);
+    expect(typedMayAsk('results')).toBe(false);
+  });
+
+  it('proposalTarget applies it to typed text only, not to a picked instrument', () => {
+    const typed = {
+      open: true,
+      ticker: '',
+      query: 'AAPL',
+      date: '2025-09-29',
+      today: '2025-12-01',
+    };
+    expect(proposalTarget({ ...typed, searchStatus: 'results' })).toBeNull();
+    expect(proposalTarget({ ...typed, searchStatus: 'searching' })).toBeNull();
+    expect(proposalTarget({ ...typed, searchStatus: 'noResults' })).toEqual({
+      ticker: 'AAPL',
+      day: MON,
+    });
+    expect(proposalTarget({ ...typed, searchStatus: 'failed' })).toEqual({
+      ticker: 'AAPL',
+      day: MON,
+    });
+    expect(proposalTarget({ ...typed, ticker: 'VWCE.DE', searchStatus: 'results' })).toEqual({
+      ticker: 'VWCE.DE',
+      day: MON,
+    });
+  });
+});
+
+describe('instrumentIssue (R3)', () => {
+  it('says nothing for a storable instrument, picked or typed', () => {
+    expect(instrumentIssue({ ticker: 'AAPL', query: '' })).toBeNull();
+    expect(instrumentIssue({ ticker: '', query: 'aapl' })).toBeNull();
+  });
+
+  it('asks to pick when nothing usable is typed', () => {
+    expect(instrumentIssue({ ticker: '', query: '' })).toBe('validation.instrumentRequired');
+    expect(instrumentIssue({ ticker: '', query: 'Apple Inc' })).toBe(
+      'validation.instrumentRequired'
+    );
+  });
+
+  it('names a picked symbol that cannot be stored', () => {
+    expect(instrumentIssue({ ticker: '^GSPC', query: '' })).toBe(
+      'validation.instrumentNotStorable'
+    );
+    expect(instrumentIssue({ ticker: 'ABCDEFGHIJK', query: '' })).toBe(
+      'validation.instrumentNotStorable'
+    );
+  });
+});
+
+describe('priceOwnership: whose price is in the field', () => {
+  const monday = close(MON, '110.5');
+  const mine = { price: '110.5', currency: 'EUR' as const, ticker: 'VWCE.DE', day: MON };
+  const arrived = (
+    over: Partial<{ ticker: string; day: number; close: DayClose | null }> = {}
+  ) => ({
+    type: 'proposal' as const,
+    proposal: { ticker: 'VWCE.DE', day: MON, close: monday, ...over },
+    now: { ticker: 'VWCE.DE' as string | null, day: MON as number | null },
+  });
+  const form = (price: unknown, currency = 'EUR') => ({ price, currency });
+
+  it('fills a blank field and takes ownership for that ticker and day', () => {
+    expect(priceOwnership(null, arrived(), form(0, 'USD'))).toEqual({
+      write: { action: 'set', price: 110.5, currency: 'EUR' },
+      owned: mine,
+    });
+  });
+
+  it('(a) never replaces a price the person typed', () => {
+    expect(priceOwnership(null, arrived(), form('99'))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+    expect(priceOwnership(mine, arrived(), form('99'))).toEqual({
+      write: { action: 'none' },
+      owned: mine,
+    });
+  });
+
+  it('keeps a currency the person changed, and the price with it', () => {
+    expect(priceOwnership(mine, arrived(), form('110.5', 'USD'))).toEqual({
+      write: { action: 'none' },
+      owned: mine,
+    });
+  });
+
+  it('(c) ignores a proposal for another instrument or day than the form holds now', () => {
+    const other = { ticker: 'AAPL' as string | null, day: MON as number | null };
+    expect(priceOwnership(null, { ...arrived(), now: other }, form(0))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+    const otherDay = { ticker: 'VWCE.DE' as string | null, day: FRI as number | null };
+    expect(priceOwnership(null, { ...arrived(), now: otherDay }, form(0)).write).toEqual({
+      action: 'none',
+    });
+    expect(
+      priceOwnership(null, { ...arrived(), now: { ticker: null, day: null } }, form(0)).write
+    ).toEqual({ action: 'none' });
+  });
+
+  it('empties its own price when the new day has no close', () => {
+    expect(priceOwnership(mine, arrived({ close: null }), form('110.5'))).toEqual({
+      write: { action: 'clear' },
+      owned: null,
+    });
+  });
+
+  it('(b) clears a price it wrote when the instrument changes, whatever the currency says', () => {
+    expect(priceOwnership(mine, { type: 'instrumentChanged' }, form('110.5'))).toEqual({
+      write: { action: 'clear' },
+      owned: null,
+    });
+    expect(priceOwnership(mine, { type: 'instrumentChanged' }, form('110.5', 'USD'))).toEqual({
+      write: { action: 'clear' },
+      owned: null,
+    });
+  });
+
+  it('(b) disowns but keeps a price the person edited, and does nothing without ownership', () => {
+    expect(priceOwnership(mine, { type: 'instrumentChanged' }, form('99'))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+    expect(priceOwnership(null, { type: 'instrumentChanged' }, form('99'))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+  });
+
+  it('(d) releases its price when the target vanishes or moves to another ticker', () => {
+    expect(priceOwnership(mine, { type: 'target', target: null }, form('110.5'))).toEqual({
+      write: { action: 'clear' },
+      owned: null,
+    });
+    expect(
+      priceOwnership(mine, { type: 'target', target: { ticker: 'AAPL', day: MON } }, form('110.5'))
+    ).toEqual({ write: { action: 'clear' }, owned: null });
+    expect(priceOwnership(mine, { type: 'target', target: null }, form('99'))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+  });
+
+  it('keeps ownership while the same ticker moves to another day', () => {
+    expect(
+      priceOwnership(
+        mine,
+        { type: 'target', target: { ticker: 'VWCE.DE', day: FRI } },
+        form('110.5')
+      )
+    ).toEqual({ write: { action: 'none' }, owned: mine });
+    expect(priceOwnership(null, { type: 'target', target: null }, form(0))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+  });
+
+  it('(e) a new opening forgets what the previous one wrote', () => {
+    expect(priceOwnership(mine, { type: 'opened' }, form('110.5'))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+  });
+
+  it('restore writes the close and its currency and takes ownership, over a typed price', () => {
+    expect(
+      priceOwnership(
+        null,
+        { type: 'restore', close: monday, ticker: 'VWCE.DE', day: MON },
+        form('99', 'USD')
+      )
+    ).toEqual({ write: { action: 'set', price: 110.5, currency: 'EUR' }, owned: mine });
+    expect(
+      priceOwnership(
+        null,
+        { type: 'restore', close: close(MON, '5', 'XXX'), ticker: 'VWCE.DE', day: MON },
+        form('99')
+      ).write
+    ).toEqual({ action: 'none' });
+  });
+});
+
+describe('proposalHintView', () => {
+  const own = close(MON, '110.50');
+  const hint = { kind: 'exact' as const, close: own, sourceFailed: false };
+  const ctx = {
+    day: MON,
+    typed: false,
+    ticker: 'VWCE.DE',
+    latest: null,
+    price: 110.5,
+    currency: 'EUR',
+  };
+
+  it('shows the text while the field still holds the proposal', () => {
+    expect(proposalHintView(hint, ctx)).toEqual({ kind: 'text', key: 'proposedExact', date: MON });
+  });
+
+  it('offers the restore link once the price differs, or the currency does', () => {
+    expect(proposalHintView(hint, { ...ctx, price: 99 })).toEqual({ kind: 'restore', close: own });
+    expect(proposalHintView(hint, { ...ctx, currency: 'USD' })).toEqual({
+      kind: 'restore',
+      close: own,
+    });
+  });
+
+  it('keeps the text for hints that carry no close', () => {
+    expect(proposalHintView({ kind: 'none' }, { ...ctx, price: 99 })).toEqual({
+      kind: 'text',
+      key: 'proposedNone',
+    });
+  });
+});
+
+describe('the hint keys', () => {
+  it('all exist in the cs locale, since the key scanner cannot see them', () => {
+    const add = cs.modal.add as Record<string, string>;
+    for (const key of PROPOSAL_HINT_KEYS) expect(add[key], key).toBeTruthy();
   });
 });

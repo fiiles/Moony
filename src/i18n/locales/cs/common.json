@@ -400,7 +400,8 @@
     "syncRecoveryKitUnreadable": "Záchrannou sadu se nepodařilo přečíst: data na synchronizačním serveru k ní nesedí. Nic se nezměnilo.",
     "syncJoinSetupPending": "Nejprve na tomto zařízení dokončete nebo zrušte nastavení synchronizace.",
     "syncJoinOvertaken": "Při připojování se změnil seznam zařízení. Zkuste to znovu.",
-    "instrumentRequired": "Vyberte investici z nabídky, nebo napište její ticker."
+    "instrumentRequired": "Vyberte investici z nabídky, nebo napište její ticker.",
+    "instrumentNotStorable": "Tuhle položku do portfolia přidat nejde (index nebo symbol, který Moony neumí uložit). Vyberte jinou."
   },
   "auth": {
     "wrongPassword": "Zadané heslo je nesprávné. Zkuste to prosím znovu.",

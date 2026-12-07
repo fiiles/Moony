@@ -400,7 +400,8 @@
     "syncRecoveryKitUnreadable": "Moony non è riuscito a leggere questo kit di ripristino: i dati sul server di sincronizzazione non corrispondono. Non è stato modificato nulla.",
     "syncJoinSetupPending": "Prima completa o annulla la configurazione della sincronizzazione su questo dispositivo.",
     "syncJoinOvertaken": "L'elenco dei dispositivi è cambiato durante il collegamento. Riprova.",
-    "instrumentRequired": "Scegli un investimento dall'elenco o digita il suo ticker."
+    "instrumentRequired": "Scegli un investimento dall'elenco o digita il suo ticker.",
+    "instrumentNotStorable": "Questo elemento non può essere aggiunto al portafoglio (un indice o un simbolo che Moony non sa salvare). Scegline un altro."
   },
   "auth": {
     "wrongPassword": "La password inserita non è corretta. Riprova.",

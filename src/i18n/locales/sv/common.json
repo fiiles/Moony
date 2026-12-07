@@ -400,7 +400,8 @@
     "syncRecoveryKitUnreadable": "Moony kunde inte läsa det här återställningskitet: data på synkroniseringsservern stämmer inte med det. Inget har ändrats.",
     "syncJoinSetupPending": "Slutför eller avbryt konfigurationen av synkroniseringen på den här enheten först.",
     "syncJoinOvertaken": "Enhetslistan ändrades medan du anslöt. Försök igen.",
-    "instrumentRequired": "Välj en investering i listan eller skriv dess ticker."
+    "instrumentRequired": "Välj en investering i listan eller skriv dess ticker.",
+    "instrumentNotStorable": "Det här går inte att lägga till i portföljen (ett index eller en symbol som Moony inte kan spara). Välj ett annat."
   },
   "auth": {
     "wrongPassword": "Lösenordet du angav är fel. Försök igen.",

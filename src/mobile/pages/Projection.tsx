@@ -10,7 +10,13 @@ import { projectionApi } from '@/lib/tauri-api';
 import { useCurrency } from '@/lib/currency';
 import { useFormat } from '@/lib/use-format';
 import { cn } from '@/lib/utils';
-import { isTooLittleData, toBand, weightedRate } from '@/utils/projection-band';
+import {
+  DEFAULT_PROJECTION_HORIZON,
+  PROJECTION_HORIZONS,
+  isTooLittleData,
+  toBand,
+  weightedRate,
+} from '@/utils/projection-band';
 import { horizonAxisLabels } from '@/utils/projection-milestones';
 import { resolveClassParams } from '@/utils/projection-classes';
 import { rateDigits } from '@/utils/projection-assumptions';
@@ -38,6 +44,7 @@ import {
   ScaledConversionNote,
   ScaledEmptyState,
 } from '@/mobile/components/Scaled';
+import { Segment } from '@/mobile/components/Segment';
 import { SliderRow } from '@/mobile/components/SliderRow';
 import { StatRow } from '@/mobile/components/StatRow';
 import { SwitchRow } from '@/mobile/components/SwitchRow';
@@ -50,7 +57,6 @@ import {
   contributionChange,
   hasDraftChanges,
   rowSliders,
-  PHONE_PROJECTION_YEARS,
   phoneOpenClass,
   phoneProjectionClasses,
   projectionLoading,
@@ -61,8 +67,9 @@ import { routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
 
 /**
- * Projekce (spec 2026-12-06 H3), pushed on Přehled: the 20-year net worth with the scenario band,
- * pinned on top, and a row per asset class whose sliders and "V projekci" switch only try values
+ * Projekce (spec 2026-12-06 H3), pushed on Přehled: the net worth at the chosen horizon (5, 10,
+ * 20 or 30 years, 20 on entry, kept in this screen's state like on the desktop) with the scenario
+ * band, pinned on top, and a row per asset class whose sliders and "V projekci" switch only try values
  * out. They form a draft over the stored parameters (`draftAfterChange`), calculated by the
  * shared `useProjectionRuns` and kept in this screen's state: nothing is saved, leaving the
  * screen drops it, "Vrátit původní hodnoty" drops it at once. Parameters are saved on the desktop.
@@ -85,8 +92,10 @@ export default function Projection() {
   // Without the stored parameters the sliders would start from defaults while the band shows them
   const settingsFailed = settingsQuery.isError && settingsQuery.data === undefined;
   const [draft, setDraft] = useState<ProjectionDraft>(EMPTY_DRAFT);
+  // The horizon is page state only (not remembered), as on the desktop; the draft does not depend on it
+  const [years, setYears] = useState<number>(DEFAULT_PROJECTION_HORIZON);
   const { runs, isLoading, fromDraft, draftFailed, shownDraft, loadFailed } = useProjectionRuns({
-    years: PHONE_PROJECTION_YEARS,
+    years,
     excludePersonalRealEstate: user?.excludePersonalRealEstate ?? false,
     draft: draft.rows,
   });
@@ -110,8 +119,8 @@ export default function Projection() {
   const target = promptClass(rows);
   const flat = runs ? isTooLittleData(runs.mid) : false;
   const prompt = showsPrompt({ mid: runs?.mid, fromDraft, draftFailed, target });
-  const [openChoice, setOpenChoice] = useState<ControlClassKey | null | undefined>(undefined);
-  const open = phoneOpenClass(openChoice, rows, flat, target);
+  const [openChoice, setOpenChoice] = useState<ControlClassKey | null>(null);
+  const open = phoneOpenClass(openChoice, rows);
 
   const change = (key: ControlClassKey, next: SliderChange) =>
     setDraft((d) => draftAfterChange(settings, d, key, next, reportCurrency));
@@ -127,6 +136,18 @@ export default function Projection() {
 
   const leading = <NavTextButton label={t('tabs.overview')} onClick={back} chevron />;
   const title = tc('nav.projection');
+  const horizonSegment = (
+    <Segment
+      className="mb-3 w-full [&>button]:min-h-11"
+      label={tr('projection.horizon')}
+      value={String(years)}
+      options={PROJECTION_HORIZONS.map((h) => ({
+        value: String(h),
+        label: tr('projection.horizon', { count: h }),
+      }))}
+      onChange={(next) => setYears(Number(next))}
+    />
+  );
 
   if (failed) {
     return (
@@ -138,6 +159,7 @@ export default function Projection() {
   if (loading || !runs || !band) {
     return (
       <Screen title={title} leading={leading}>
+        {horizonSegment}
         <ProjectionSkeleton />
       </Screen>
     );
@@ -166,6 +188,7 @@ export default function Projection() {
       <p className="mx-0.5 mb-2 text-m-lead text-ink-3">
         {tr('projection.status', { date: fmt.date(new Date()) })}
       </p>
+      {horizonSegment}
       <ScaledConversionNote
         quality={runs.mid.fxQuality}
         currency={reportCurrency}
@@ -173,12 +196,10 @@ export default function Projection() {
       />
       <section
         ref={heroRef}
-        aria-label={tr('projection.hero.label', { count: PHONE_PROJECTION_YEARS })}
+        aria-label={tr('projection.hero.label', { count: years })}
         className="mb-3.5 rounded-r4 border border-line bg-[linear-gradient(180deg,var(--paper),var(--paper-2))] px-4 pb-3 pt-4 shadow-e1"
       >
-        <div className="text-m-sub text-ink-3">
-          {tr('projection.hero.label', { count: PHONE_PROJECTION_YEARS })}
-        </div>
+        <div className="text-m-sub text-ink-3">{tr('projection.hero.label', { count: years })}</div>
         <div
           data-fit-text
           className="mb-1.5 mt-[3px] overflow-hidden text-ellipsis whitespace-nowrap text-m-display text-ink num"
@@ -208,7 +229,7 @@ export default function Projection() {
         {prompt ? (
           <div className="mt-3 rounded-r3 bg-well px-5 py-4 text-center">
             <p className="m-0 text-m-row font-semibold text-ink">
-              {tr('projection.prompt.title', { count: PHONE_PROJECTION_YEARS })}
+              {tr('projection.prompt.title', { count: years })}
             </p>
             <p className="mx-0 mb-0 mt-1 text-m-sub text-ink-3">{tr('projection.prompt.body')}</p>
             {offer && target && (
@@ -249,11 +270,7 @@ export default function Projection() {
               points={band.points}
               height={120}
               formatValue={money}
-              axisLabels={horizonAxisLabels(
-                new Date().getUTCFullYear(),
-                PHONE_PROJECTION_YEARS,
-                tc('charts.today')
-              )}
+              axisLabels={horizonAxisLabels(new Date().getUTCFullYear(), years, tc('charts.today'))}
             />
             <ScaledChartLegend
               items={[
@@ -277,7 +294,7 @@ export default function Projection() {
       <StatRow
         stats={[
           {
-            label: t('statWide.deposits20'),
+            label: t('statWide.deposits'),
             value: money(band.contributions),
             note:
               band.monthlyContribution > 0

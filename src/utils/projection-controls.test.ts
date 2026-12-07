@@ -12,7 +12,6 @@ import {
   slidersUsable,
   contributionStart,
   draftChanged,
-  initialOpenClass,
   niceStep,
   overlaySettings,
   promptClass,
@@ -137,17 +136,6 @@ describe('contributionStart', () => {
   });
   it('starts at 0 in the report currency when nothing is stored', () => {
     expect(contributionStart(params[0], 'CZK', convert)).toEqual({ value: 0, currency: 'CZK' });
-  });
-});
-
-describe('initialOpenClass', () => {
-  const params = resolveClassParams([], derived);
-  const only = (...keys: string[]) => params.filter((p) => keys.includes(p.cls.key));
-
-  it('opens stocks first, else the first row, else nothing', () => {
-    expect(initialOpenClass(only('savings', 'investments', 'crypto'))).toBe('investments');
-    expect(initialOpenClass(only('savings', 'crypto'))).toBe('savings');
-    expect(initialOpenClass([])).toBeNull();
   });
 });
 

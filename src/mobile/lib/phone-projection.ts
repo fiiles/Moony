@@ -12,7 +12,6 @@ import { areasFromPreferences } from '@/utils/tracked-areas';
 import {
   contributionScale,
   contributionStart,
-  initialOpenClass,
   slidersUsable,
   type ContributionSlider,
   type ContributionStart,
@@ -38,8 +37,12 @@ export function projectionLoading(runsLoading: boolean, settingsPending: boolean
   return runsLoading || settingsPending;
 }
 
-/** The phone shows one fixed horizon (the plan's choice); there is no horizon switch. */
-export const PHONE_PROJECTION_YEARS = 20;
+/**
+ * The horizon of Přehled's Projekce row ("Čisté jmění za 20 let"). The screen itself takes its
+ * horizon from its own state (`DEFAULT_PROJECTION_HORIZON`, also 20), so opening it finds the
+ * row's runs already in the cache.
+ */
+export const OVERVIEW_PROJECTION_YEARS = 20;
 
 /** A number text read as a number; empty or unreadable is 0 (a contribution). */
 const amountOf = (text: string): number => {
@@ -148,16 +151,15 @@ export function contributionChange(
   return { field: 'contribution', value, currency: slider.start.currency };
 }
 
-/** The row that is open: the person's choice, else the prompt's class while it is flat, else Akcie / the first row. */
+/**
+ * The row that is open: the one the person tapped (or the prompt's amount chose), if it still has
+ * a row; none otherwise. No row is open on entry, and only one is open at a time.
+ */
 export function phoneOpenClass(
-  choice: ControlClassKey | null | undefined,
-  rows: readonly ClassParams[],
-  flat: boolean,
-  target: ControlClassKey | null
+  choice: ControlClassKey | null,
+  rows: readonly ClassParams[]
 ): ControlClassKey | null {
-  if (choice !== undefined) return choice;
-  if (flat && target !== null && rows.some((p) => p.cls.key === target)) return target;
-  return initialOpenClass(rows);
+  return choice !== null && rows.some((p) => p.cls.key === choice) ? choice : null;
 }
 
 /** The prompt's three amounts in the report currency; null without a rate (text only, no buttons). */

@@ -360,6 +360,9 @@ button.m-sec__a { padding: 0; border: 0; background: none; font: inherit; font-s
   transition: background var(--t-fast), color var(--t-fast);
 }
 .m-seg__btn.is-active { background: var(--paper); box-shadow: var(--sh-seg); color: var(--ink); }
+/* Full width with 44 pt targets (the horizon segment of Projekce). */
+.m-seg--hit { width: 100%; margin: 0 0 12px; }
+.m-seg--hit .m-seg__btn { min-height: 44px; }
 
 /* ===== Trend card ("Vývoj hotovosti", spec §8.4): a section head, then a card with the period
    segment and a 120 px chart (the hero's is 160). While a finger scrubs, the head's number
@@ -1008,9 +1011,10 @@ button.m-sec__a { padding: 0; border: 0; background: none; font: inherit; font-s
 .m-slider__i:disabled { opacity: 0.45; }
 
 /* ===== Projekce on the phone (spec 2026-12-06 H3; `pages/Projection.tsx`) =====
-   One page that scrolls as a whole (nothing is pinned). The hero holds the 20-year number, its change line, the band
+   One page that scrolls as a whole (nothing is pinned). The horizon segment (5 / 10 / 20 / 30 years, 20 on entry, screen state only) sits
+   on top (`.m-seg--hit`, 44 pt); the hero holds the number at that horizon, its change line, the band
    chart (120 px) and its legend. Under it two stats, the sum line, the
-   what-if sentence with "Vrátit původní hodnoty" and one row per asset class; the open row unfolds a `well` panel
+   what-if sentence with "Vrátit původní hodnoty" and one row per asset class, all collapsed on entry; a tapped row unfolds a `well` panel
    (`.m-row__below`, inset to the title's left edge) with its sliders (`.m-slider`) and the "V projekci" switch. Nothing
    is saved. When the money neither grows nor gets added, the chart gives way to `.m-pjprompt`: a `well` box with
    three amounts that only set the draft. */

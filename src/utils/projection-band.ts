@@ -18,6 +18,11 @@ export interface ProjectionRuns {
   hi: PortfolioProjection;
 }
 
+/** The horizons both platforms offer, in years. */
+export const PROJECTION_HORIZONS = [5, 10, 20, 30] as const;
+/** The horizon a projection screen opens on (page state only, never remembered). */
+export const DEFAULT_PROJECTION_HORIZON = 20;
+
 export type ProjectionViewType = 'monthly' | 'yearly';
 
 /** Monthly points keep the short horizons smooth; yearly points suffice beyond ten years. */

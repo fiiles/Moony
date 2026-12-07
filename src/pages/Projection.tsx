@@ -20,7 +20,13 @@ import { useCurrency } from '@/lib/currency';
 import { useFormat } from '@/lib/use-format';
 import { useShellPage } from '@/components/shell/shell-context';
 import { horizonAxisLabels, payoffIndex, roundMilestones } from '@/utils/projection-milestones';
-import { projectionScreen, toBand, weightedRate } from '@/utils/projection-band';
+import {
+  DEFAULT_PROJECTION_HORIZON,
+  PROJECTION_HORIZONS,
+  projectionScreen,
+  toBand,
+  weightedRate,
+} from '@/utils/projection-band';
 import { useProjectionRuns } from '@/hooks/use-projection-runs';
 import { useSaveProjectionSettings } from '@/hooks/use-projection-mutations';
 import { translateApiError } from '@/lib/translate-api-error';
@@ -48,8 +54,8 @@ import { resolveClassParams } from '@/utils/projection-classes';
 import { ConversionQualityNote } from '@/components/reports/ReportQualityNote';
 import { cn } from '@/lib/utils';
 
-const HORIZONS = ['5', '10', '20', '30'] as const;
-type Horizon = (typeof HORIZONS)[number];
+const HORIZONS = PROJECTION_HORIZONS.map(String);
+type Horizon = string;
 /**
  * Net-worth projection (design system §7 Outlook, prototype `projection.html`):
  * horizon segment, hero with the expected line, the ± 2 p.p. scenario band,
@@ -63,7 +69,7 @@ export default function Projection() {
   const { currencyCode, convert } = useCurrency();
   const { user } = useAuth();
 
-  const [horizon, setHorizon] = useState<Horizon>('20');
+  const [horizon, setHorizon] = useState<Horizon>(String(DEFAULT_PROJECTION_HORIZON));
   const [paramsOpen, setParamsOpen] = useState(false);
   const years = Number(horizon);
   const excludePersonalRE = user?.excludePersonalRealEstate ?? false;

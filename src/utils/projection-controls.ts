@@ -101,11 +101,6 @@ export function contributionStart(
     : { value: converted, currency: reportCurrency };
 }
 
-/** Stocks open first (prototype), else the first row. */
-export function initialOpenClass(rows: readonly ClassParams[]): ControlClassKey | null {
-  return rows.find((p) => p.cls.key === 'investments')?.cls.key ?? rows[0]?.cls.key ?? null;
-}
-
 /** The class the "too little data" prompt puts its amount into: bank accounts, else the first active class with a contribution. */
 export function promptClass(params: readonly ClassParams[]): ControlClassKey | null {
   const savings = params.find((p) => p.cls.key === 'savings');

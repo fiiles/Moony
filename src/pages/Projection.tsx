@@ -386,6 +386,7 @@ export default function Projection() {
             <EmptyState
               icon={<TriangleAlert />}
               title={t('projection.loadError.title')}
+              descriptionClassName="whitespace-pre-line"
               description={[
                 loadError instanceof Error || typeof loadError === 'string'
                   ? translateApiError(loadError, tc)
@@ -393,7 +394,7 @@ export default function Projection() {
                 t('projection.loadError.hint'),
               ]
                 .filter(Boolean)
-                .join(' ')}
+                .join('\n')}
               action={
                 <Button variant="outline" onClick={reload}>
                   {t('projection.loadError.retry')}

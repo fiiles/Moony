@@ -158,7 +158,7 @@ export type ProjectionScreen = 'loading' | 'error' | 'empty' | 'prompt' | 'chart
 /** Which screen the projection page shows. */
 export function projectionScreen(args: {
   isLoading: boolean;
-  /** The stored runs failed and there is nothing to show (a stored value the calculation refuses). */
+  /** The latest fetch of the stored runs failed (a stored value the calculation refuses), even with stale data cached. */
   loadFailed: boolean;
   mid: PortfolioProjection | undefined;
   fromDraft: boolean;
@@ -166,8 +166,8 @@ export function projectionScreen(args: {
   target: ControlClassKey | null;
 }): ProjectionScreen {
   const { isLoading, loadFailed, mid, fromDraft, draftFailed, target } = args;
-  if (!mid) return loadFailed && !isLoading ? 'error' : 'loading';
-  if (isLoading) return 'loading';
+  if (loadFailed && !isLoading) return 'error';
+  if (!mid || isLoading) return 'loading';
   if (showsEmpty({ mid, fromDraft })) return 'empty';
   return showsPrompt({ mid, fromDraft, draftFailed, target }) ? 'prompt' : 'chart';
 }

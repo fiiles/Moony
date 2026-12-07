@@ -120,7 +120,7 @@ export default function Projection() {
   const money = (v: number) => moneyText(v, reportCurrency, WHOLE);
   const compact = (v: number) => moneyText(v, reportCurrency, { compact: true, decimals: 1 });
   const heroRef = useRef<HTMLElement>(null);
-  const failed = (loadFailed && !runs) || settingsFailed;
+  const failed = loadFailed || settingsFailed;
   // The hero is drawn only on the chart / prompt screen: measure again when it appears
   const heroDrawn =
     !failed && !isLoading && !!runs && !!band && !showsEmpty({ mid: runs.mid, fromDraft });

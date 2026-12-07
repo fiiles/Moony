@@ -40,7 +40,7 @@ export interface ProjectionRunsState {
   draftFailed: boolean;
   /** The unsaved rows the shown runs were calculated with (none for the stored runs). */
   shownDraft: ProjectionSettings[];
-  /** The stored runs failed to load and there is no earlier answer to show. */
+  /** The latest fetch of the stored runs failed (any earlier data left in the cache is stale). */
   loadFailed: boolean;
   /** Why they failed (the backend's error), for the message. */
   loadError: unknown;
@@ -159,7 +159,7 @@ export function useProjectionRuns({
     fromDraft,
     draftFailed,
     shownDraft,
-    loadFailed: stored.isError && stored.data === undefined,
+    loadFailed: stored.isError,
     loadError: stored.error,
     reload: () => void stored.refetch(),
   };

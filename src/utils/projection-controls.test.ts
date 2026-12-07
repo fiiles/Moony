@@ -260,6 +260,12 @@ describe('showsEmpty and projectionScreen', () => {
     expect(projectionScreen({ ...base, mid: projection(0) })).toBe('prompt');
     expect(projectionScreen({ ...base, mid: projection(1000) })).toBe('chart');
   });
+  it('says it cannot calculate when the latest stored fetch failed, even with stale data', () => {
+    expect(projectionScreen({ ...base, mid: projection(1000), loadFailed: true })).toBe('error');
+  });
+  it('a failed draft run is not the error state (the chart stays, the panel notes it)', () => {
+    expect(projectionScreen({ ...base, mid: projection(1000), draftFailed: true })).toBe('chart');
+  });
   it('keeps the chart while a draft run comes back empty (a contribution dragged through 0)', () => {
     // Stored: a contribution and nothing else, so the chart; the draft run is empty
     expect(projectionScreen({ ...base, mid: projection(500, 0, 0) })).toBe('chart');

@@ -54,6 +54,7 @@ import {
   PHONE_PROJECTION_YEARS,
   phoneOpenClass,
   phoneProjectionClasses,
+  projectionLoading,
   promptOffer,
 } from '@/mobile/lib/phone-projection';
 import { NavTextButton } from '@/mobile/shell/NavBar';
@@ -120,10 +121,11 @@ export default function Projection() {
   const money = (v: number) => moneyText(v, reportCurrency, WHOLE);
   const compact = (v: number) => moneyText(v, reportCurrency, { compact: true, decimals: 1 });
   const heroRef = useRef<HTMLElement>(null);
+  const loading = projectionLoading(isLoading, settingsQuery.isPending);
   const failed = loadFailed || settingsFailed;
   // The hero is drawn only on the chart / prompt screen: measure again when it appears
   const heroDrawn =
-    !failed && !isLoading && !!runs && !!band && !showsEmpty({ mid: runs.mid, fromDraft });
+    !failed && !loading && !!runs && !!band && !showsEmpty({ mid: runs.mid, fromDraft });
   const pinned = useHeroPinned(heroRef, heroDrawn);
   const projectedText = band ? money(band.projected) : '';
   const fit = useFitText(heroRef, projectedText);
@@ -138,7 +140,7 @@ export default function Projection() {
       </Screen>
     );
   }
-  if (isLoading || !runs || !band) {
+  if (loading || !runs || !band) {
     return (
       <Screen title={title} leading={leading}>
         <ProjectionSkeleton />

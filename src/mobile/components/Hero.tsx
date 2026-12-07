@@ -30,10 +30,11 @@ interface HeroProps<E extends ChartEvent, P extends string> {
   /** A quiet second line under the change line ("Vloženo 1 234 Kč"), so neither is cut. */
   detail?: ReactNode;
   /**
-   * The chart and its period segment. Without `points` the hero is the compact one (a number
-   * and its change line, as the position pages use it): no segment, no chart. With `points` the chart is drawn; the segment above
-   * it needs `period`, `periods` (two at least) and `onPeriodChange` as well — a chart without them
-   * has no segment (the property trace of a property that has one horizon). `P` is the segment's
+   * The chart and its period segment. Without `points` the hero is the compact one (a number and
+   * its change line, no segment, no chart): the policy detail, the account detail while it has no
+   * balance to draw and `PropertyHeroCard` while uncharted. With `points` the chart is drawn; the
+   * segment above it needs `period`, `periods` (two at least) and `onPeriodChange` as well — a chart
+   * without them has no segment (the property trace of a property that has one horizon). `P` is the segment's
    * value: a `ChartPeriod` by default, or the loan's own horizons with `periodLabel`.
    */
   period?: P;

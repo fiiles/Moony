@@ -72,6 +72,25 @@ export function heldTrendPoints(points: readonly LinePoint[]): LinePoint[] {
   return held.length < 2 ? [] : held;
 }
 
+/**
+ * The line of a class as its card on Majetek and its own page draw it: `classTrendPoints` from the
+ * class's first holding within the chosen period (`heldTrendPoints`). Both read it through this one
+ * function, so for the same period they start on the same day and show the same change; the
+ * "since" wording then follows from `trendChangeBase` against the period's own start.
+ * Per period: a class held since before the period keeps its whole line; one first held inside it
+ * (also after a sell-out or a 0 row on the first trade day) starts at that holding; "Vše" starts at
+ * the first holding. Under two held points there is no line.
+ */
+export function heldClassTrend(
+  history: Pick<PortfolioHistoryResponse, 'currency' | 'points'> | undefined,
+  cls: TrendClass,
+  mainCurrency: string,
+  todayValue: number | null,
+  nowSec: number
+): LinePoint[] {
+  return heldTrendPoints(classTrendPoints(history, cls, mainCurrency, todayValue, nowSec));
+}
+
 /** The last point against the first: the change a period's hero line says. `null` under two points. */
 export function pointsChange(points: readonly LinePoint[]): PeriodChange | null {
   if (points.length < 2) return null;

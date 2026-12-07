@@ -50,6 +50,9 @@ describe('lineMoneyOptions', () => {
     expect(lineMoneyOptions(123_456)).toEqual({ compact: true, decimals: 0 });
     expect(lineMoneyOptions(-123_456)).toEqual({ compact: true, decimals: 0 });
     expect(lineMoneyOptions(1_234_567)).toEqual({ compact: true, decimals: 1 });
+    // one decimal only for seven digits: "+12 mil. Kč" and "+123 mil. Kč" fit a cell at 320 pt
+    expect(lineMoneyOptions(12_345_678)).toEqual({ compact: true, decimals: 0 });
+    expect(lineMoneyOptions(-123_456_789)).toEqual({ compact: true, decimals: 0 });
   });
 
   it('reads the digits the amount rounds to, and never goes compact on a non-number', () => {

@@ -17,7 +17,7 @@ import { toCryptoRow } from '@/utils/positions';
 import { tickerSummary } from '@/utils/trade-events';
 import { useStockPositions } from '@/mobile/hooks/use-stock-positions';
 import type { LinePoint } from '@/components/charts/MoonyLineChart';
-import { classTrendPoints, heldTrendPoints, trendChangeBase } from '@/mobile/lib/class-trend';
+import { heldClassTrend, trendChangeBase } from '@/mobile/lib/class-trend';
 import {
   allPropertiesExcluded,
   loansReading,
@@ -191,18 +191,14 @@ export function useWealth(): WealthData {
   const cryptoValue = classes.crypto.unknown ? null : classes.crypto.value;
   const trends = useMemo(
     () => ({
-      investments: heldTrendPoints(
-        classTrendPoints(
-          yearHistory,
-          'investments',
-          reportCurrency,
-          investmentsValue,
-          Date.now() / 1000
-        )
+      investments: heldClassTrend(
+        yearHistory,
+        'investments',
+        reportCurrency,
+        investmentsValue,
+        Date.now() / 1000
       ),
-      crypto: heldTrendPoints(
-        classTrendPoints(yearHistory, 'crypto', reportCurrency, cryptoValue, Date.now() / 1000)
-      ),
+      crypto: heldClassTrend(yearHistory, 'crypto', reportCurrency, cryptoValue, Date.now() / 1000),
     }),
     [yearHistory, reportCurrency, investmentsValue, cryptoValue]
   );

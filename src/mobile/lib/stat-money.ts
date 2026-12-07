@@ -34,12 +34,12 @@ export function statMoneyOptions(value: number): MoneyOptions {
 
 /**
  * How the one-line stats write an amount: whole up to five digits, compact from six on ("123 tis.
- * Kč" with no decimals in the thousands, one decimal in the millions), so the value fits its cell
+ * Kč" in the thousands; one decimal only for seven digits, "1,2 mil. Kč"; none from eight, "12 mil. Kč"), so the value fits its cell
  * at the 12 px floor. A signed result spreads `{ signed: true }` over it.
  */
 export function lineMoneyOptions(value: number): MoneyOptions {
   if (!isCompactAmount(value, COMPACT_LINE_DIGITS)) return { decimals: 0 };
-  return { compact: true, decimals: wholeDigits(value) === COMPACT_LINE_DIGITS ? 0 : 1 };
+  return { compact: true, decimals: wholeDigits(value) === COMPACT_LINE_DIGITS + 1 ? 1 : 0 };
 }
 
 /** The tone of a signed result: green above zero, red under it, none at zero or unknown. */

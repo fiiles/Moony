@@ -15,6 +15,7 @@ import {
   classSub,
   contributionChange,
   hasDraftChanges,
+  projectionLoading,
   overviewProjectionSub,
   PHONE_PROJECTION_YEARS,
   phoneOpenClass,
@@ -375,5 +376,14 @@ describe('heroPinned', () => {
   it('stays pinned until both sizes are measured', () => {
     expect(heroPinned(0, 744)).toBe(true);
     expect(heroPinned(300, 0)).toBe(true);
+  });
+});
+
+describe('projectionLoading', () => {
+  it('waits for the runs and for the stored parameters', () => {
+    expect(projectionLoading(false, false)).toBe(false);
+    expect(projectionLoading(true, false)).toBe(true);
+    // runs already cached, parameters still being read: no rows from defaults yet
+    expect(projectionLoading(false, true)).toBe(true);
   });
 });

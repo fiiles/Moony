@@ -29,6 +29,15 @@ import {
 } from '@/utils/projection-band';
 import type { ClassParams } from '@/utils/projection-classes';
 
+/**
+ * Whether the screen still waits: the stored runs load, or the stored parameters are not read yet.
+ * Přehled's row may have warmed the runs, but until the parameters arrive the sub-lines would show
+ * defaults and a slider would build its draft row from them.
+ */
+export function projectionLoading(runsLoading: boolean, settingsPending: boolean): boolean {
+  return runsLoading || settingsPending;
+}
+
 /** The phone shows one fixed horizon (the plan's choice); there is no horizon switch. */
 export const PHONE_PROJECTION_YEARS = 20;
 

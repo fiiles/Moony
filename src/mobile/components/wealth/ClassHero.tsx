@@ -20,7 +20,7 @@ import { useChartRange } from '@/hooks/use-chart-range';
 import type { ChartRangeScreen } from '@/utils/chart-range-memory';
 import { changeSinceDayOptions } from '@/mobile/lib/change';
 import {
-  classTrendPoints,
+  heldClassTrend,
   pointsChange,
   trendChangeBase,
   type TrendClass,
@@ -78,7 +78,7 @@ export function ClassHero({
   const { data: history } = usePortfolioHistory(start);
 
   const points = useMemo(
-    () => classTrendPoints(history, trendClass, currency, totalValue, Date.now() / 1000),
+    () => heldClassTrend(history, trendClass, currency, totalValue, Date.now() / 1000),
     [history, trendClass, currency, totalValue]
   );
   const change = pointsChange(points);

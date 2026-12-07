@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { classTrendPoints, heldTrendPoints, pointsChange, trendChangeBase } from './class-trend';
+import {
+  classTrendPoints,
+  heldClassTrend,
+  heldTrendPoints,
+  pointsChange,
+  trendChangeBase,
+} from './class-trend';
 
 const DAY = 86_400;
 const T = Date.UTC(2026, 9, 16) / 1000;
@@ -164,5 +170,53 @@ describe('heldTrendPoints', () => {
         { t: 2, value: 70 },
       ])
     ).toEqual([]);
+  });
+});
+
+describe('heldClassTrend (card and class page share it)', () => {
+  const history = (rows: [number, string][]) => ({
+    currency: 'CZK',
+    points: rows.map(([t, v]) => point(t, v)),
+  });
+  const now = T + 3_600;
+
+  it('starts at the rebuy when the class was sold out before the period', () => {
+    const line = heldClassTrend(
+      history([
+        [T - 300 * DAY, '0'],
+        [T - 200 * DAY, '0'],
+        [T - 100 * DAY, '500'],
+        [T - 50 * DAY, '600'],
+      ]),
+      'investments',
+      'CZK',
+      700,
+      now
+    );
+    expect(line[0]).toEqual({ t: T - 100 * DAY, value: 500 });
+    expect(pointsChange(line)).toEqual({ delta: 200, ratio: 0.4 });
+    // the "since" day of a one year period
+    expect(trendChangeBase(line, T - 365 * DAY)).toBe(T - 100 * DAY);
+  });
+
+  it('skips a 0 row on the first trade day', () => {
+    const line = heldClassTrend(
+      history([
+        [T - 20 * DAY, '0'],
+        [T - 19 * DAY, '100'],
+      ]),
+      'investments',
+      'CZK',
+      120,
+      now
+    );
+    expect(line.map((p) => p.value)).toEqual([100, 120]);
+  });
+
+  it('keeps a class held since before the period whole, and gives nothing for one never held', () => {
+    const held = heldClassTrend(history([[T - 400 * DAY, '50']]), 'investments', 'CZK', 60, now);
+    expect(held).toHaveLength(2);
+    expect(trendChangeBase(held, T - 365 * DAY)).toBeNull();
+    expect(heldClassTrend(history([[T - 5 * DAY, '0']]), 'investments', 'CZK', 0, now)).toEqual([]);
   });
 });

@@ -259,6 +259,9 @@ button.m-sec__a { padding: 0; border: 0; background: none; font: inherit; font-s
 .m-row__s .m-badge { height: auto; min-height: 18px; padding: 1px 6px; vertical-align: 1px; }
 /* A sub-line whose first part gives way to the rest (the premiums coming up: "insurer · in 73 days"): a long
    insurer ends with an ellipsis, the distance after it stays. */
+/* `wrap` of `EntityRow` (rows of words, Projekce's classes): the title and the sub line break between words
+   instead of ending in an ellipsis. */
+.m-row__t--wrap, .m-row__s--wrap { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
 .m-row__s--split { display: flex; }
 .m-row__s--split > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .m-row__s--split > :not(:first-child) { flex: none; white-space: pre; }

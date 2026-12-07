@@ -180,10 +180,12 @@ export default function AuthPage() {
   const [biometricMessage, setBiometricMessage] = useState<string | null>(null);
 
   const { mutate: unlockWithBiometrics } = unlockWithBiometricsMutation;
-  const { setFocus: focusUnlockField } = unlockForm;
+  const { setFocus: focusUnlockField, reset: resetUnlockForm } = unlockForm;
   const promptBiometrics = useCallback(() => {
     setBiometricMessage(null);
     unlockWithBiometrics(t('biometric.reason'), {
+      // As after a password unlock: nothing typed waits in the form under a wizard
+      onSuccess: () => resetUnlockForm(),
       onError: (error) => {
         const failure = biometricFailure(isAuthApiError(error) ? error.key : undefined);
         // A dismissed prompt changes nothing, and nothing prompts again by itself.
@@ -203,7 +205,7 @@ export default function AuthPage() {
         focusUnlockField('password');
       },
     });
-  }, [unlockWithBiometrics, t, tc, biometryLabel, focusUnlockField]);
+  }, [unlockWithBiometrics, t, tc, biometryLabel, focusUnlockField, resetUnlockForm]);
 
   // The prompt opens by itself only when the app has just started, once, and only for a window in
   // front (a background one waits for its first focus). After a lock, manual or idle, the screen

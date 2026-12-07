@@ -66,6 +66,7 @@ pub mod pricing;
 pub mod profile_dir;
 pub mod projection;
 pub mod projection_math;
+pub mod purchase_price;
 pub mod quote_unit;
 pub mod real_estate;
 pub mod real_estate_photos;

@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Cuentas bancarias",
+    "areaAccounts": "Cuentas y flujo de caja",
     "projection": "Proyección",
     "loans": "Préstamos",
     "insurance": "Seguros",
@@ -82,7 +83,6 @@
   "labels": {
     "name": "Nombre",
     "surname": "Apellidos",
-    "email": "Correo electrónico",
     "password": "Contraseña",
     "amount": "Importe",
     "date": "Fecha",
@@ -125,12 +125,10 @@
   },
   "validation": {
     "required": "Este campo es obligatorio",
-    "invalidEmail": "Dirección de correo no válida",
     "minLength": "Debe tener al menos {{count}} caracteres",
     "maxLength": "Debe tener como máximo {{count}} caracteres",
     "passwordMismatch": "Las contraseñas no coinciden",
     "nameRequired": "El nombre es obligatorio",
-    "surnameRequired": "Los apellidos son obligatorios",
     "passwordRequired": "La contraseña es obligatoria",
     "currentPasswordRequired": "La contraseña actual es obligatoria",
     "passwordMinLength": "La contraseña debe tener al menos 8 caracteres",
@@ -204,6 +202,7 @@
     "accountNameTooLong": "El nombre de la cuenta es demasiado largo",
     "accountTypeInvalid": "Tipo de cuenta no válido",
     "interestRateRange": "El tipo de interés debe estar entre 0 y 100",
+    "projectionSettingInvalid": "Un ajuste de la proyección no es válido",
     "institutionNameRequired": "El nombre de la entidad es obligatorio",
     "bicInvalid": "El BIC debe tener 8 u 11 caracteres",
     "propertyNameRequired": "El nombre del inmueble es obligatorio",
@@ -401,7 +400,9 @@
     "syncRecoveryKitReplaced": "Un kit de recuperación más reciente sustituyó a este el {{at, unixdate}}. Usa el kit más reciente.",
     "syncRecoveryKitUnreadable": "Moony no ha podido leer este kit de recuperación: los datos del servidor de sincronización no coinciden con él. No se ha cambiado nada.",
     "syncJoinSetupPending": "Primero termina o cancela la configuración de la sincronización en este dispositivo.",
-    "syncJoinOvertaken": "La lista de dispositivos cambió mientras te conectabas. Inténtalo de nuevo."
+    "syncJoinOvertaken": "La lista de dispositivos cambió mientras te conectabas. Inténtalo de nuevo.",
+    "instrumentRequired": "Elige una inversión de la lista o escribe su ticker.",
+    "instrumentNotStorable": "Este elemento no se puede añadir a la cartera (un índice o un símbolo que Moony no puede guardar). Elige otro."
   },
   "auth": {
     "wrongPassword": "La contraseña introducida es incorrecta. Inténtalo de nuevo.",

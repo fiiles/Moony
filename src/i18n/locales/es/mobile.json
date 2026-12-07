@@ -21,7 +21,13 @@
     },
     "emptyDescription": "Añade una cuenta o una inversión y Moony construirá a partir de ella tu resumen, gráficos y tendencias. Todo se queda en este teléfono.",
     "emptyDescriptionSync": "Añade una cuenta o una inversión y Moony construirá a partir de ella tu resumen, gráficos y tendencias.",
-    "ringCenter": "Activos"
+    "ringCenter": "Activos",
+    "emptyDescriptionNoAccounts": "Añade una inversión u otro activo y Moony construirá a partir de ello tu resumen, gráficos y tendencias. Todo se queda en este teléfono.",
+    "emptyDescriptionNoAccountsSync": "Añade una inversión u otro activo y Moony construirá a partir de ello tu resumen, gráficos y tendencias.",
+    "projection": {
+      "sub": "Patrimonio neto en 20 años: {{amount}}",
+      "subPlain": "Hacia dónde va su patrimonio en 20 años"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -69,7 +75,12 @@
       "title_other": "Últimos {{count}} meses",
       "max": "máximo {{amount}}"
     },
-    "incomeNote": "Los cobros sin categoría cuentan como ingresos"
+    "incomeNote": "Los cobros sin categoría cuentan como ingresos",
+    "areaOff": {
+      "title": "Cuentas y flujo de caja está desactivado",
+      "description": "Actívalo para ver adónde va el dinero de tus cuentas.",
+      "turnOn": "Activar cuentas y flujo de caja"
+    }
   },
   "upkeep": {
     "title": "Mantenimiento de datos",
@@ -148,24 +159,23 @@
     "policies_one": "{{count}} póliza",
     "policies_many": "{{count}} pólizas",
     "policies_other": "{{count}} pólizas",
-    "total": "Total en cuentas",
     "change30": "{{amount}} en 30 días",
     "noMovements": "sin movimientos en 30 días",
     "sections": {
       "accounts": "Cuentas",
       "loans": "Préstamos",
-      "insurance": "Seguros"
+      "insurance": "Seguros",
+      "cashTrend": "Evolución del efectivo"
+    },
+    "cards": {
+      "accountsTotal": "total {{amount}}",
+      "rate": "{{rate}} anual",
+      "flowLabel": "Este mes: entradas {{income}}, salidas {{expense}}",
+      "repaid": "{{percent}} amortizado · hasta {{year}}",
+      "repaidNoEnd": "{{percent}} amortizado",
+      "anniversary": "se renueva {{date}}"
     },
     "manual": "manual",
-    "trail": {
-      "change": "{{amount}} · 30 días",
-      "staleStatement_one": "extracto de hace {{count}} día",
-      "staleStatement_many": "extracto de hace {{count}} días",
-      "staleStatement_other": "extracto de hace {{count}} días",
-      "staleBalance_one": "saldo de hace {{count}} día",
-      "staleBalance_many": "saldo de hace {{count}} días",
-      "staleBalance_other": "saldo de hace {{count}} días"
-    },
     "nextPayment": "próximo pago {{date}}",
     "menu": {
       "sort": "Ordenar",
@@ -196,7 +206,15 @@
       "showAll_other": "Mostrar todos ({{count}})"
     },
     "cashTrendLabel": "Gráfico del efectivo",
-    "loanPayment": "Cuota del préstamo"
+    "loanPayment": "Cuota del préstamo",
+    "emptyNoAccounts": {
+      "title": "Aún no hay préstamos ni pólizas",
+      "description": "Añádelos con el botón más de arriba."
+    },
+    "emptyNothing": {
+      "title": "Aquí no hay nada por ahora",
+      "description": "No sigues cuentas, préstamos ni seguros. Tus inversiones e inmuebles están en Resumen y en Patrimonio."
+    }
   },
   "queue": {
     "source": {
@@ -289,6 +307,10 @@
     "noBalance": {
       "label": "Saldo",
       "note": "Aún no hay saldo registrado"
+    },
+    "noTransactions": {
+      "title": "Aún no hay transacciones",
+      "text": "Importa un extracto del último año y verás enseguida adónde fue el dinero."
     }
   },
   "loan": {
@@ -580,19 +602,9 @@
   "wealth": {
     "subtitle": "Inversiones, inmuebles y efectivo",
     "sections": {
-      "investments": "Inversiones",
-      "realEstate": "Inmuebles",
-      "cash": "Efectivo"
-    },
-    "cash": {
-      "title": "En cuentas"
+      "realEstate": "Inmuebles"
     },
     "bonds": {
-      "count_one": "{{count}} emisión",
-      "count_many": "{{count}} emisiones",
-      "count_other": "{{count}} emisiones",
-      "nearest": "próximo vencimiento {{month, lower}}",
-      "coupon": "cupón {{amount}}",
       "upcoming": "Próximos cupones y vencimientos",
       "noUpcoming": "No hay cupones ni vencimientos en el próximo año.",
       "allRepaid": "Todas las emisiones están amortizadas. Activa «{{action}}» en el menú ··· para verlas.",
@@ -602,9 +614,6 @@
       "notGiven": "no indicada"
     },
     "otherAssets": {
-      "count_one": "{{count}} elemento",
-      "count_many": "{{count}} elementos",
-      "count_other": "{{count}} elementos",
       "valuedOn": "valorado el {{date}}",
       "moreDetails": "Más datos",
       "loadFailed": "No se pudieron cargar los activos.",
@@ -638,9 +647,6 @@
       "pricesOn": "precios {{date}}",
       "invested": "invertido {{amount}}",
       "yieldNote": "rent. {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "aún sin historial",
       "positionsTab": "Posiciones · {{count}}",
       "watchedTab": "Seguidas · {{count}}",
       "sort": {
@@ -709,12 +715,16 @@
       "notesEmpty": "Aún no hay notas. Toca Editar para añadir notas de análisis — markdown funciona."
     },
     "assetsTrendLabel": "Gráfico de la evolución de los activos",
-    "changeCaption": "Cambio en los últimos 30 días"
+    "cards": {
+      "maturity": "vencimiento {{years}}",
+      "maturityRange": "vencimiento {{from}}–{{to}}",
+      "ownShare": "tu parte {{percent}}"
+    }
   },
   "settings": {
     "rows": {
       "profile": "Perfil",
-      "profileNoEmail": "Nombre y correo",
+      "profileFields": "Nombre, apellidos y país",
       "language": "Idioma",
       "security": "Seguridad",
       "backup": "Copia de seguridad y traslado",
@@ -810,6 +820,7 @@
       "lead": "Elige qué quieres seguir en Moony.",
       "hideOnly": "Las áreas ocultas solo se dejan de mostrar; los datos se conservan.",
       "all": "Todo",
+      "accounts": "Cuentas y flujo de caja",
       "investments": "Inversiones",
       "realEstate": "Inmuebles",
       "liabilities": "Pasivos",
@@ -897,9 +908,15 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Una base de datos cifrada en este teléfono que solo abre tu contraseña. El asistente lleva unos tres minutos."
+      "lead": "Echa un vistazo a Moony con datos inventados o crea ya tu propio perfil.",
+      "demoText": "Alex Meyer es inventado: cuentas, acciones, un piso con hipoteca y cuatro años de historial. Sin contraseña.",
+      "ownText": "Eliges qué seguir, añades una primera cuenta o inversión y pones una contraseña. Lleva unos tres minutos.",
+      "peek": {
+        "assets": "Activos",
+        "stocks": "Acciones",
+        "cashflow": "Flujo de caja"
+      }
     },
-    "privacyLead": "Moony guarda todo en una base de datos cifrada en este teléfono. Sin nube y sin cuenta con nosotros.",
     "points": {
       "encryption": {
         "title": "Cifrado AES-256",
@@ -923,7 +940,6 @@
     "saveToFilesAndroid": "Guardar en un archivo",
     "recoveryFileNote": "Esta clave restablece tu contraseña de Moony. Solo funciona junto con los datos de Moony de este teléfono o con una copia de seguridad de ellos, así que guarda también esa copia. No entregues este archivo a nadie.",
     "areasLead": "Elige qué quieres seguir en Moony. Puedes cambiarlo cuando quieras en Ajustes.",
-    "firstAccountLead": "Basta con un nombre y un saldo. El extracto lo importarás más adelante.",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "Biometría",
@@ -1055,7 +1071,8 @@
     "overview": "No se pudo cargar el resumen.",
     "finance": "No se pudieron cargar las finanzas.",
     "wealth": "No se pudo cargar el patrimonio.",
-    "detail": "No se pudieron cargar los datos."
+    "detail": "No se pudieron cargar los datos.",
+    "projection": "No se pudo calcular la proyección."
   },
   "pull": {
     "refreshing": "Actualizando…"
@@ -1115,7 +1132,9 @@
     "value": "Valor",
     "equity": "Capital propio",
     "grossYield": "Rentabilidad bruta",
-    "netCashflow": "Flujo de caja neto"
+    "netCashflow": "Flujo de caja neto",
+    "deposits20": "Aportaciones",
+    "growth": "Crecimiento"
   },
   "period": {
     "month": "{{amount}} / mes",
@@ -1137,5 +1156,28 @@
       "textAndroid": "No entran en la copia de seguridad del teléfono (Google ni ordenador). Si pierdes el teléfono, pierdes los datos."
     },
     "sync": "La sincronización mantiene una copia cifrada en tus otros dispositivos. Por ahora necesita tu propio servidor de sincronización; Moony Cloud está en camino."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer es inventado; los precios de las acciones y los tipos de cambio son reales. Empieza con una pregunta:",
+    "questions": {
+      "cashflow": "Flujo de caja · ingresos y gastos por categoría",
+      "stocks": "Acciones · posiciones y rentabilidad desde la compra",
+      "projection": "Proyección · patrimonio neto dentro de veinte años"
+    }
+  },
+  "projection": {
+    "flat": "igual que hoy",
+    "noDeposits": "sin aportaciones",
+    "sum": "Aportaciones en total {{monthly}} al mes · rentabilidad esperada ponderada {{rate}} al año",
+    "whatIf": "Solo para probar, no se guarda nada. Los parámetros se ajustan y se guardan en el ordenador.",
+    "reset": "Restablecer los valores originales",
+    "classSub": "Crecimiento {{rate}} al año · aportación {{amount}}",
+    "classSubGrowth": "Crecimiento {{rate}} al año",
+    "classOff": "excluida · se queda en el valor de hoy",
+    "noDeposit": "Los inmuebles no tienen aportación mensual.",
+    "inProjection": "En la proyección",
+    "inProjectionSub": "Una clase desactivada se queda en el valor de hoy.",
+    "promptTarget": "Solo para probar como aportación mensual a {{class}}, no se guarda nada.",
+    "noRate": "Sin tipo de cambio no se puede mover la aportación."
   }
 }

@@ -27,7 +27,6 @@
     "description": "概要画面のあいさつにお名前が表示されます。",
     "name": "名",
     "surname": "姓",
-    "email": "メールアドレス",
     "save": "変更を保存",
     "saving": "保存中...",
     "country": "国",
@@ -46,7 +45,8 @@
     "recoveryKeyTitle": "新しい復旧キーを保存",
     "recoveryKeyDescription": "パスワードが変更され、新しい復旧キーが生成されます。",
     "oldKeyInvalid": "古い復旧キーは使えなくなります。",
-    "confirmHint": "確定する前に、復旧キーを書き留めるかコピーしたことを確認してください。パスワードは上のボタンをクリックした後に変更されます。"
+    "confirmChange": "パスワードを変更",
+    "confirmHint": "パスワードは「パスワードを変更」をクリックした後に変わります。それまでは現在のパスワードとキーが有効です。"
   },
   "currency": {
     "title": "通貨",
@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "メニューの表示",
-    "description": "使わない資産の種類を非表示にします。"
+    "description": "使わない資産の種類を非表示にします。",
+    "lastArea": "少なくとも1つの領域はオンのままにしてください。"
   },
   "dashboardPreferences": {
     "title": "ダッシュボードの設定",

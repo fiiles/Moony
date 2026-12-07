@@ -21,7 +21,13 @@
     },
     "emptyDescription": "Legg til en konto eller en investering, så bygger Moony oversikten, diagrammene og utviklingen din ut fra dem. Alt blir på denne telefonen.",
     "emptyDescriptionSync": "Legg til en konto eller en investering, så bygger Moony oversikten, diagrammene og utviklingen din ut fra dem.",
-    "ringCenter": "Eiendeler"
+    "ringCenter": "Eiendeler",
+    "emptyDescriptionNoAccounts": "Legg til en investering eller en annen eiendel, så bygger Moony oversikten, diagrammene og utviklingen din ut fra den. Alt blir på denne telefonen.",
+    "emptyDescriptionNoAccountsSync": "Legg til en investering eller en annen eiendel, så bygger Moony oversikten, diagrammene og utviklingen din ut fra den.",
+    "projection": {
+      "sub": "Nettoformue om 20 år: {{amount}}",
+      "subPlain": "Hvor formuen din er på vei om 20 år"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -66,7 +72,12 @@
       "title_other": "Siste {{count}} måneder",
       "max": "høyest {{amount}}"
     },
-    "incomeNote": "Innbetalinger uten kategori regnes som inntekt"
+    "incomeNote": "Innbetalinger uten kategori regnes som inntekt",
+    "areaOff": {
+      "title": "Kontoer og kontantstrøm er slått av",
+      "description": "Slå det på for å se hvor pengene på kontoene dine går.",
+      "turnOn": "Slå på kontoer og kontantstrøm"
+    }
   },
   "upkeep": {
     "title": "Datavedlikehold",
@@ -136,22 +147,23 @@
     "loans_other": "{{count}} lån",
     "policies_one": "{{count}} forsikring",
     "policies_other": "{{count}} forsikringer",
-    "total": "Totalt på kontoer",
     "change30": "{{amount}} på 30 dager",
     "noMovements": "ingen transaksjoner på 30 dager",
     "sections": {
       "accounts": "Kontoer",
       "loans": "Lån",
-      "insurance": "Forsikringer"
+      "insurance": "Forsikringer",
+      "cashTrend": "Kontantutvikling"
+    },
+    "cards": {
+      "accountsTotal": "totalt {{amount}}",
+      "rate": "{{rate}} p.a.",
+      "flowLabel": "Denne måneden: inn {{income}}, ut {{expense}}",
+      "repaid": "{{percent}} nedbetalt · til {{year}}",
+      "repaidNoEnd": "{{percent}} nedbetalt",
+      "anniversary": "fornyes {{date}}"
     },
     "manual": "manuelt",
-    "trail": {
-      "change": "{{amount}} · 30 dager",
-      "staleStatement_one": "kontoutskrift {{count}} dag gammel",
-      "staleStatement_other": "kontoutskrift {{count}} dager gammel",
-      "staleBalance_one": "saldo {{count}} dag gammel",
-      "staleBalance_other": "saldo {{count}} dager gammel"
-    },
     "nextPayment": "neste betaling {{date}}",
     "menu": {
       "sort": "Sorter",
@@ -180,7 +192,15 @@
       "showAll_other": "Vis alle {{count}}"
     },
     "cashTrendLabel": "Diagram over kontanter",
-    "loanPayment": "Låneavdrag"
+    "loanPayment": "Låneavdrag",
+    "emptyNoAccounts": {
+      "title": "Ingen lån eller forsikringer ennå",
+      "description": "Legg dem til med plussknappen øverst."
+    },
+    "emptyNothing": {
+      "title": "Ingenting her akkurat nå",
+      "description": "Du følger ikke kontoer, lån eller forsikringer. Investeringene og eiendommene dine finner du under Oversikt og Formue."
+    }
   },
   "queue": {
     "source": {
@@ -268,6 +288,10 @@
     "noBalance": {
       "label": "Saldo",
       "note": "Ingen saldo registrert ennå"
+    },
+    "noTransactions": {
+      "title": "Ingen transaksjoner ennå",
+      "text": "Importer et kontoutdrag for det siste året, så ser du med en gang hvor pengene gikk."
     }
   },
   "loan": {
@@ -547,18 +571,9 @@
   "wealth": {
     "subtitle": "Investeringer, eiendom og kontanter",
     "sections": {
-      "investments": "Investeringer",
-      "realEstate": "Eiendom",
-      "cash": "Kontanter"
-    },
-    "cash": {
-      "title": "På kontoer"
+      "realEstate": "Eiendom"
     },
     "bonds": {
-      "count_one": "{{count}} emisjon",
-      "count_other": "{{count}} emisjoner",
-      "nearest": "nærmeste forfall {{month, lower}}",
-      "coupon": "kupong {{amount}}",
       "upcoming": "Neste kuponger og forfall",
       "noUpcoming": "Ingen kuponger eller forfall det kommende året.",
       "allRepaid": "Alle emisjoner er innfridd. Slå på «{{action}}» i menyen ··· for å se dem.",
@@ -568,8 +583,6 @@
       "notGiven": "ikke oppgitt"
     },
     "otherAssets": {
-      "count_one": "{{count}} post",
-      "count_other": "{{count}} poster",
       "valuedOn": "verdsatt {{date}}",
       "moreDetails": "Flere opplysninger",
       "loadFailed": "Eiendelene kunne ikke lastes.",
@@ -603,9 +616,6 @@
       "pricesOn": "kurser {{date}}",
       "invested": "investert {{amount}}",
       "yieldNote": "avk. {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "ingen historikk ennå",
       "positionsTab": "Beholdninger · {{count}}",
       "watchedTab": "Fulgte · {{count}}",
       "sort": {
@@ -672,12 +682,16 @@
       "notesEmpty": "Ingen notater ennå. Trykk på Rediger for å legge til analysenotater — markdown fungerer."
     },
     "assetsTrendLabel": "Diagram over eiendeler",
-    "changeCaption": "Endring de siste 30 dagene"
+    "cards": {
+      "maturity": "forfall {{years}}",
+      "maturityRange": "forfall {{from}}–{{to}}",
+      "ownShare": "din andel {{percent}}"
+    }
   },
   "settings": {
     "rows": {
       "profile": "Profil",
-      "profileNoEmail": "Navn og e-post",
+      "profileFields": "Navn, etternavn og land",
       "language": "Språk",
       "security": "Sikkerhet",
       "backup": "Sikkerhetskopi og overføring",
@@ -771,6 +785,7 @@
       "lead": "Velg hva du vil følge i Moony.",
       "hideOnly": "Skjulte områder vises bare ikke; dataene blir værende.",
       "all": "Alt",
+      "accounts": "Kontoer og kontantstrøm",
       "investments": "Investeringer",
       "realEstate": "Eiendom",
       "liabilities": "Forpliktelser",
@@ -850,9 +865,15 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "En kryptert database på denne telefonen som bare passordet ditt åpner. Veiviseren tar omtrent tre minutter."
+      "lead": "Se deg rundt i Moony med oppdiktede data, eller opprett din egen profil med en gang.",
+      "demoText": "Alex Meyer er oppdiktet: kontoer, aksjer, en leilighet med boliglån og fire års historikk. Uten passord.",
+      "ownText": "Du velger hva du vil følge, legger til en første konto eller investering og setter et passord. Det tar omtrent tre minutter.",
+      "peek": {
+        "assets": "Eiendeler",
+        "stocks": "Aksjer",
+        "cashflow": "Kontantstrøm"
+      }
     },
-    "privacyLead": "Moony lagrer alt i en kryptert database på denne telefonen. Ingen sky, ingen konto hos oss.",
     "points": {
       "encryption": {
         "title": "AES-256-kryptering",
@@ -876,7 +897,6 @@
     "saveToFilesAndroid": "Lagre i en fil",
     "recoveryFileNote": "Denne nøkkelen tilbakestiller Moony-passordet ditt. Den fungerer bare sammen med Moony-dataene på denne telefonen eller en sikkerhetskopi av dem, så lagre også den sikkerhetskopien. Ikke gi denne filen til noen.",
     "areasLead": "Velg hva du vil følge i Moony. Du kan endre dette når som helst i Innstillinger.",
-    "firstAccountLead": "Et navn og en saldo er nok. Kontoutskriften kan du importere senere.",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "Biometri",
@@ -1005,7 +1025,8 @@
     "overview": "Oversikten kunne ikke lastes.",
     "finance": "Økonomien kunne ikke lastes.",
     "wealth": "Formuen kunne ikke lastes.",
-    "detail": "Opplysningene kunne ikke lastes."
+    "detail": "Opplysningene kunne ikke lastes.",
+    "projection": "Framskrivingen kunne ikke beregnes."
   },
   "pull": {
     "refreshing": "Oppdaterer…"
@@ -1064,7 +1085,9 @@
     "value": "Verdi",
     "equity": "Egenkapital",
     "grossYield": "Brutto avkastning",
-    "netCashflow": "Netto kontantstrøm"
+    "netCashflow": "Netto kontantstrøm",
+    "deposits20": "Innskudd over 20 år",
+    "growth": "Vekst fra avkastning"
   },
   "period": {
     "month": "{{amount}} / mnd.",
@@ -1086,5 +1109,28 @@
       "textAndroid": "De kommer ikke med i telefonens egen sikkerhetskopi (Google eller datamaskin). Mister du telefonen, mister du dataene."
     },
     "sync": "Synkronisering holder en kryptert kopi på de andre enhetene dine. Foreløpig trenger den din egen synkroniseringsserver; Moony Cloud er på vei."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer er funnet på, men aksjekurser og valutakurser er ekte. Start med et spørsmål:",
+    "questions": {
+      "cashflow": "Kontantstrøm · inntekter og utgifter per kategori",
+      "stocks": "Aksjer · posisjoner og avkastning siden kjøp",
+      "projection": "Prognose · nettoformue om tjue år"
+    }
+  },
+  "projection": {
+    "flat": "som i dag",
+    "noDeposits": "ingen innskudd",
+    "sum": "Innskudd i alt {{monthly}} i måneden · vektet forventet avkastning {{rate}} i året",
+    "whatIf": "Bare for å prøve, ingenting lagres. Parametrene stilles inn og lagres på datamaskinen.",
+    "reset": "Tilbakestill til opprinnelige verdier",
+    "classSub": "Vekst {{rate}} i året · innskudd {{amount}}",
+    "classSubGrowth": "Vekst {{rate}} i året",
+    "classOff": "utelatt · blir stående på dagens verdi",
+    "noDeposit": "Eiendom har ikke noe månedlig innskudd.",
+    "inProjection": "I framskrivingen",
+    "inProjectionSub": "En klasse som er slått av, blir stående på dagens verdi.",
+    "promptTarget": "Bare for å prøve som månedlig innskudd i {{class}}, ingenting lagres.",
+    "noRate": "Uten valutakurs kan innskuddet ikke flyttes."
   }
 }

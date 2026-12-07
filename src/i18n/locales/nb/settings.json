@@ -27,7 +27,6 @@
     "description": "Navnet ditt vises i hilsenen på oversikten.",
     "name": "Navn",
     "surname": "Etternavn",
-    "email": "E-post",
     "save": "Lagre endringer",
     "saving": "Lagrer...",
     "country": "Land",
@@ -46,7 +45,8 @@
     "recoveryKeyTitle": "Lagre den nye gjenopprettingsnøkkelen",
     "recoveryKeyDescription": "Passordet ditt endres, og en ny gjenopprettingsnøkkel genereres.",
     "oldKeyInvalid": "Den gamle gjenopprettingsnøkkelen vil ikke lenger virke.",
-    "confirmHint": "Sørg for at du har skrevet ned eller kopiert gjenopprettingsnøkkelen før du bekrefter. Passordet endres først når du klikker på knappen ovenfor."
+    "confirmChange": "Endre passord",
+    "confirmHint": "Passordet endres først når du klikker Endre passord. Frem til da gjelder det nåværende passordet og nøkkelen."
   },
   "currency": {
     "title": "Valuta",
@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Synlighet i menyen",
-    "description": "Skjul eiendelstypene du ikke bruker."
+    "description": "Skjul eiendelstypene du ikke bruker.",
+    "lastArea": "Minst ett område må stå på."
   },
   "dashboardPreferences": {
     "title": "Innstillinger for oversikten",

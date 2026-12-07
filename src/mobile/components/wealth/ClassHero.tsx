@@ -20,7 +20,7 @@ import { useChartRange } from '@/hooks/use-chart-range';
 import type { ChartRangeScreen } from '@/utils/chart-range-memory';
 import { changeSinceDayOptions } from '@/mobile/lib/change';
 import {
-  classTrendPoints,
+  heldClassTrend,
   pointsChange,
   trendChangeBase,
   type TrendClass,
@@ -45,6 +45,8 @@ interface ClassHeroProps {
   convertAt?: (amount: number, from: string, to: string, date: number) => number | null;
   /** Which screen's remembered range the chart opens on (`chart-range-memory.ts`). */
   rangeScreen: ChartRangeScreen;
+  /** The chart's height (`Hero`'s default 160 pt); lower where the list under it matters more. */
+  chartHeight?: number;
 }
 
 /**
@@ -61,6 +63,7 @@ export function ClassHero({
   trades,
   convertAt,
   rangeScreen,
+  chartHeight,
 }: ClassHeroProps) {
   const { t } = useTranslation('mobile');
   const { t: ts } = useTranslation('stocks');
@@ -75,7 +78,7 @@ export function ClassHero({
   const { data: history } = usePortfolioHistory(start);
 
   const points = useMemo(
-    () => classTrendPoints(history, trendClass, currency, totalValue, Date.now() / 1000),
+    () => heldClassTrend(history, trendClass, currency, totalValue, Date.now() / 1000),
     [history, trendClass, currency, totalValue]
   );
   const change = pointsChange(points);
@@ -158,6 +161,7 @@ export function ClassHero({
       events={events}
       renderEventTip={trades === undefined ? undefined : eventTip}
       chartLabel={label}
+      chartHeight={chartHeight}
     >
       <HistoryStatusNote />
       {trades !== undefined && points.length > 1 && (

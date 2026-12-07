@@ -1684,11 +1684,11 @@ pub async fn get_historical_stock_series_yahoo(
     let mut results: HashMap<String, HistoricalSeries> = HashMap::new();
 
     log::info!(
-        "[YAHOO HISTORICAL] Fetching historical prices for {} tickers from {} to {}",
-        tickers.len(),
-        start_timestamp,
-        end_timestamp
+        "[YAHOO HISTORICAL] Fetching historical prices for {} tickers",
+        tickers.len()
     );
+    // The range can derive from a person's purchase date: never in a release log
+    log::debug!("[YAHOO HISTORICAL] Requested range: {start_timestamp} to {end_timestamp}");
 
     // Create Yahoo connector - return empty if offline/failed
     let provider = match yahoo_connector() {

@@ -27,7 +27,6 @@
     "description": "您的名字会显示在概览的问候语中。",
     "name": "名字",
     "surname": "姓氏",
-    "email": "电子邮箱",
     "save": "保存更改",
     "saving": "正在保存…",
     "country": "国家/地区",
@@ -46,7 +45,8 @@
     "recoveryKeyTitle": "保存您的新恢复密钥",
     "recoveryKeyDescription": "您的密码将被更改，并生成新的恢复密钥。",
     "oldKeyInvalid": "您的旧恢复密钥将不再有效！",
-    "confirmHint": "确认之前，请务必已记下或复制您的恢复密钥。只有在您点击上方按钮后，密码才会更改。"
+    "confirmChange": "更改密码",
+    "confirmHint": "只有点击“更改密码”后，密码才会更改。在此之前，当前密码和密钥仍然有效。"
   },
   "currency": {
     "title": "货币",
@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "菜单显示",
-    "description": "隐藏您不使用的资产类型。"
+    "description": "隐藏您不使用的资产类型。",
+    "lastArea": "至少要保持开启一个领域。"
   },
   "dashboardPreferences": {
     "title": "概览偏好",

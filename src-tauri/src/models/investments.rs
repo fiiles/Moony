@@ -312,6 +312,55 @@ pub struct TickerValueHistoryReport {
     pub points: Vec<TickerValueHistory>,
 }
 
+/// A daily close (or the current price) of a ticker, in the currency its source states (Yahoo's
+/// minor units already scaled to the major currency by `quote_unit`). Never converted.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct DayClose {
+    /// Decimal TEXT: four decimals from a price of 1 up, six below it, trailing zeros trimmed to two.
+    #[serde(rename = "price")]
+    pub price: String,
+    /// The UTC day start (unix seconds) the price belongs to.
+    #[serde(rename = "day")]
+    pub day: i64,
+    #[serde(rename = "currency")]
+    pub currency: String,
+}
+
+/// What the Přidat investici dialog proposes for a purchase (`get_purchase_price_proposal`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct PurchasePriceProposal {
+    /// The validated ticker (upper case).
+    #[serde(rename = "ticker")]
+    pub ticker: String,
+    /// The requested purchase day (UTC day start).
+    #[serde(rename = "day")]
+    pub day: i64,
+    /// The close of `day`, else the nearest earlier close at most 14 days before it; `null` when
+    /// none is known, or when it is in another currency than `heldCurrency`.
+    #[serde(rename = "close")]
+    pub close: Option<DayClose>,
+    /// The newest price: the one the app values the ticker at (price cache or a newer manual
+    /// price), else the newest fetched close; `null` when none is known, or when it is in another
+    /// currency than `heldCurrency`.
+    #[serde(rename = "latest")]
+    pub latest: Option<DayClose>,
+    /// The price source was asked and failed (offline, provider error).
+    #[serde(rename = "sourceFailed")]
+    pub source_failed: bool,
+    /// `close` is a stored row the settle has not confirmed yet (ADR 0033): it may be a price from
+    /// the middle of that day's session.
+    #[serde(rename = "closeUnconfirmed")]
+    pub close_unconfirmed: bool,
+    /// The currency the profile already holds this ticker in (upper case); `null` when it is not
+    /// held. A purchase of a held ticker is stored only in this currency.
+    #[serde(rename = "heldCurrency")]
+    pub held_currency: Option<String>,
+    /// A price was left out because it is in another currency than `heldCurrency` (a stored or
+    /// fetched close, the unconfirmed stored row, or the newest price).
+    #[serde(rename = "currencyWithheld")]
+    pub currency_withheld: bool,
+}
+
 // Input validation at trust boundary
 use crate::error::{AppError, Result};
 

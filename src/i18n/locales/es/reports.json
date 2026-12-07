@@ -115,7 +115,7 @@
     },
     "table": {
       "title": "Clases de activos",
-      "sub": "Ajusta los parámetros con el botón Parámetros de la proyección",
+      "sub": "Ajústalos con los deslizadores junto al gráfico o en Parámetros de la proyección",
       "class": "Clase",
       "today": "Hoy",
       "growth": "Crecimiento anual",
@@ -159,6 +159,25 @@
       "save": "Guardar parámetros",
       "saved": "Parámetros de la proyección guardados",
       "blankHint": "Si dejas el crecimiento en blanco se mantiene el valor por defecto: en cuentas bancarias y bonos, el tipo ponderado de tus propias cuentas y bonos."
+    },
+    "controls": {
+      "title": "Pruébalo",
+      "sub": "Cada tipo de activo por separado. Los cambios se guardan como parámetros de la proyección.",
+      "saved": "Guardado",
+      "saveFailed": "No se pudo guardar el cambio. El deslizador ha vuelto al valor guardado.",
+      "rowLine": "{{value}} · {{rate}} anual · {{contribution}} al mes",
+      "rowLineGrowthOnly": "{{value}} · {{rate}} anual",
+      "derivedSavings": "Por defecto: el interés ponderado de tus cuentas",
+      "derivedBonds": "Por defecto: el rendimiento ponderado de tus bonos",
+      "noRate": "Sin tipo de cambio no se puede mover la aportación. Introdúcela en Parámetros de la proyección.",
+      "noneActive": "Ninguna clase está en la proyección. Actívalas en Parámetros de la proyección.",
+      "draftFailed": "No se pudo calcular la proyección con estos valores.",
+      "switchedOff": "Esta clase está desactivada. Actívala en Parámetros de la proyección."
+    },
+    "loadError": {
+      "title": "No se pudo calcular la proyección.",
+      "hint": "Revisa los valores en Parámetros de la proyección.",
+      "retry": "Reintentar"
     },
     "categories": {
       "savings": "Cuentas bancarias",
@@ -205,6 +224,16 @@
       "month": "mes",
       "perMonthShort": "/mes",
       "growthRatesHint": "Deja vacíos los de cuentas bancarias o bonos para usar el tipo calculado a partir de tus propias cuentas y bonos (se muestra en gris)."
+    },
+    "prompt": {
+      "title_one": "¿Adónde llegará dentro de {{count}} año?",
+      "title_many": "¿Adónde llegará dentro de {{count}} años?",
+      "title_other": "¿Adónde llegará dentro de {{count}} años?",
+      "body": "Aquí aún nada crece ni se añade, así que saldría una línea plana. Elige cuánto apartas al mes y verás la perspectiva al instante.",
+      "amount": "{{amount}} al mes",
+      "target": "Se guarda como aportación mensual: {{class}}",
+      "heroLabel": "Patrimonio neto hoy",
+      "heroNote": "sin aportaciones ni rentabilidad"
     }
   },
   "stocksAnalysis": {

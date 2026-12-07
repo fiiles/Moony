@@ -117,6 +117,8 @@ interface EntityRowProps {
   onClick?: () => void;
   /** With `onClick`, a row that toggles (a filter): its pressed state (`aria-pressed`). */
   pressed?: boolean;
+  /** With `onClick`, a row that opens a panel under it (`below`): its open state (`aria-expanded`). */
+  expanded?: boolean;
   /** A row whose action is not available (yet): announced so (`aria-disabled`); the caller drops `href` and `onClick`. */
   disabled?: boolean;
   /** Disclosure chevron; shown only on a row without a trailing value or a visible `···` (README §13). */
@@ -173,6 +175,7 @@ export function EntityRow({
   from,
   onClick,
   pressed,
+  expanded,
   disabled = false,
   chevron = false,
   onSwipeLeft,
@@ -306,6 +309,7 @@ export function EntityRow({
           type="button"
           onClick={onClick}
           aria-pressed={pressed}
+          aria-expanded={expanded}
           className={rowClass}
           style={rowStyle}
           {...gestureProps}

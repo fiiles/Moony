@@ -18,6 +18,7 @@ import { lockReturn } from '@/mobile/lib/lock-return';
 import { notificationTarget } from '@/mobile/lib/notification-target';
 import { clearEnrolmentAsked } from '@/lib/biometrics';
 import Agenda from '@/mobile/pages/Agenda';
+import Projection from '@/mobile/pages/Projection';
 import Bonds from '@/mobile/pages/Bonds';
 import Budgets from '@/mobile/pages/Budgets';
 import Cashflow from '@/mobile/pages/Cashflow';
@@ -39,6 +40,7 @@ import PropertyDetail from '@/mobile/pages/PropertyDetail';
 import Settings from '@/mobile/pages/Settings';
 import SettingsSection from '@/mobile/pages/settings/SettingsSection';
 import Stocks from '@/mobile/pages/Stocks';
+import RealEstate from '@/mobile/pages/RealEstate';
 import Wealth from '@/mobile/pages/Wealth';
 import WatchDetail from '@/mobile/pages/WatchDetail';
 import { EnableBiometricsSheet } from '@/mobile/sheets/EnableBiometricsSheet';
@@ -76,6 +78,7 @@ function Routes() {
       <Route path={routes.auth} component={Lock} />
       <ProtectedRoute path={routes.overview} component={Overview} />
       <ProtectedRoute path={routes.agenda} component={Agenda} />
+      <ProtectedRoute path={routes.projection} component={Projection} />
       <ProtectedRoute path={routes.finance} component={Finance} />
       {/* Pushed on Finance: an account, a loan, a policy and the categorize queue. */}
       <ProtectedRoute path={routes.accountDetail} component={AccountDetail} />
@@ -102,6 +105,8 @@ function Routes() {
       {/* The Ostatní aktiva class page and an asset of it */}
       <ProtectedRoute path={routes.otherAssetsList} component={OtherAssets} />
       <ProtectedRoute path={routes.otherAssetDetail} component={OtherAssetDetail} />
+      {/* The Nemovitosti class page, before a property of it */}
+      <ProtectedRoute path={routes.realEstateList} component={RealEstate} />
       <ProtectedRoute path={routes.propertyDetail} component={PropertyDetail} />
       {/* Nastavení and the pages pushed on it (spec §8.9) */}
       <ProtectedRoute path={routes.settings} component={Settings} />

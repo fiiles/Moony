@@ -105,15 +105,12 @@ export function useRefreshStockPrices() {
 }
 
 /**
- * The return of the portfolio since 1 January: the time-weighted one (what the positions
- * earned, whatever was bought or sold) and the money-weighted one (what the invested money
- * earned), in percent, from the last day of the performance report. Both are `null` while it
+ * The time-weighted return of the portfolio since 1 January (what the positions earned, whatever
+ * was bought or sold), in percent, from the last day of the performance report. `null` while it
  * loads and while it has fewer than two days: a year that has just begun has no return yet.
- * `mwr` is also `null` when the IRR has no solution.
  */
 export function useTwrThisYear(enabled: boolean): {
   twr: number | null;
-  mwr: number | null;
   /** The quality notes of the report (`performanceNotes`), empty while it loads. */
   notes: PerformanceNote[];
   isLoading: boolean;
@@ -133,12 +130,11 @@ export function useTwrThisYear(enabled: boolean): {
   const { data } = performance;
   const notes = data === undefined ? [] : performanceNotes(data, currencyCode, list);
   if (data === undefined || data.dates.length < 2) {
-    return { twr: null, mwr: null, notes, isLoading: performance.isLoading };
+    return { twr: null, notes, isLoading: performance.isLoading };
   }
   return {
     notes,
     twr: data.portfolio[data.portfolio.length - 1] ?? null,
-    mwr: data.mwr[data.mwr.length - 1] ?? null,
     isLoading: performance.isLoading,
   };
 }

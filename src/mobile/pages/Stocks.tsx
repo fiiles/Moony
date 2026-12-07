@@ -35,7 +35,8 @@ import { InlineAlert } from '@/mobile/components/InlineAlert';
 import { EntityRows } from '@/mobile/components/EntityRow';
 import { SearchField } from '@/mobile/components/SearchField';
 import { Segment } from '@/mobile/components/Segment';
-import { StatRow, type StatItem } from '@/mobile/components/StatRow';
+import { CompactStats } from '@/mobile/components/CompactStats';
+import type { StatItem } from '@/mobile/components/StatRow';
 import { ClassEmpty } from '@/mobile/components/wealth/ClassEmpty';
 import { ClassHero } from '@/mobile/components/wealth/ClassHero';
 import { ClassSkeleton } from '@/mobile/components/wealth/ClassSkeleton';
@@ -56,7 +57,7 @@ import {
 } from '@/mobile/hooks/use-stock-positions';
 import { useTickerSearch } from '@/mobile/hooks/use-ticker-search';
 import { stocksView, type StocksTab } from '@/mobile/lib/position-rows';
-import { statMoneyOptions, statTone } from '@/mobile/lib/stat-money';
+import { lineMoneyOptions, statTone } from '@/mobile/lib/stat-money';
 import { ClosedPositionsSheet } from '@/mobile/sheets/ClosedPositionsSheet';
 import { ConfirmSheet } from '@/mobile/sheets/ConfirmSheet';
 import { NavIconButton, NavTextButton } from '@/mobile/shell/NavBar';
@@ -171,7 +172,7 @@ export default function Stocks() {
       }
     >
       {isLoading || (!hasPositions && watchedLoading) ? (
-        <ClassSkeleton />
+        <ClassSkeleton chartHeight={96} statsLine />
       ) : view.kind === 'error' ? (
         <LoadFailed>{t('wealth.stocks.loadFailed')}</LoadFailed>
       ) : (
@@ -195,6 +196,7 @@ export default function Stocks() {
                 trades={trades}
                 convertAt={convertAt}
                 rangeScreen="stocks"
+                chartHeight={96}
               />
               <PortfolioStats positions={positions} currency={reportCurrency} />
             </>
@@ -349,9 +351,9 @@ function WatchedList({ rows }: { rows: WatchedStockRow[] }) {
 }
 
 /**
- * Three stats (spec §8.8): the unrealized return with the realized one beside it, the dividends
- * of a year with their yield, and the return of this year — the time-weighted one that the buys
- * and sells cannot distort, with the money-weighted one in its note.
+ * Three stats in one line under a 96 pt chart (spec §8.8 and H2): the unrealized return, the
+ * dividends of a year and the return of this year — the time-weighted one that the buys and sells
+ * cannot distort. The quality notes of the report stand under the line.
  */
 function PortfolioStats({
   positions,
@@ -363,35 +365,25 @@ function PortfolioStats({
   const { t } = useTranslation('mobile');
   const fmt = useFormat();
   const moneyText = useMoneyText();
-  const { twr, mwr, notes, isLoading: twrLoading } = useTwrThisYear(positions !== undefined);
+  const { twr, notes, isLoading: twrLoading } = useTwrThisYear(positions !== undefined);
 
   const totals = positions?.totals;
-  const value = totalOf(totals?.value);
   const unrealized = totalOf(totals?.unrealizedGain);
   const dividends = totalOf(totals?.yearlyDividend);
 
   const statMoney = (amount: number, signed = false) =>
-    moneyText(amount, currency, { ...statMoneyOptions(amount), signed });
+    moneyText(amount, currency, { ...lineMoneyOptions(amount), signed });
 
-  const stats: StatItem[] = [
+  const stats: Omit<StatItem, 'note'>[] = [
     {
       // The desktop's summary (and the phone's crypto) names a loss a loss
       label: (unrealized ?? 0) >= 0 ? t('stat.unrealizedGain') : t('stat.unrealizedLoss'),
       value: unrealized === null ? '—' : statMoney(unrealized, true),
       tone: statTone(unrealized),
-      // One line (C2): the percent. What the sells realized is the closed positions' sheet's
-      note:
-        unrealized !== null && totals !== undefined
-          ? fmt.percent(totals.unrealizedGainPercent / 100, 1, { signed: true })
-          : undefined,
     },
     {
       label: t('stat.dividends'),
       value: dividends ? statMoney(dividends) : '—',
-      note:
-        dividends && value !== null && value > 0
-          ? t('wealth.stocks.yieldNote', { percent: fmt.percent(dividends / value, 1) })
-          : undefined,
     },
     {
       label: t('stat.returnYtd'),
@@ -399,23 +391,11 @@ function PortfolioStats({
       // A skeleton while the report is computed, never a bare dash (D25)
       loading: twr === null && twrLoading,
       tone: statTone(twr),
-      // While the report loads there is nothing to say yet; "no history yet" is for a report that
-      // has fewer than two days (or failed)
-      note:
-        twr !== null
-          ? mwr === null
-            ? t('wealth.stocks.twrOnlyNote')
-            : t('wealth.stocks.twrNote', {
-                mwr: fmt.percent(mwr / 100, 1, { signed: true }),
-              })
-          : twrLoading
-            ? undefined
-            : t('wealth.stocks.twrNoHistory'),
     },
   ];
   return (
     <>
-      <StatRow stats={stats} />
+      <CompactStats stats={stats} />
       {/* The desktop's quality notes: the number is not to be read as exact when they say so */}
       {twr !== null && notes.length > 0 && (
         <InlineAlert icon={Info}>

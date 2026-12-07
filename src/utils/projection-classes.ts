@@ -1,5 +1,5 @@
 import type { ProjectionSettings } from '@shared/schema';
-import { defaultRate, parseRate, type ProjectionPoint } from '@/utils/projection-assumptions';
+import { defaultRate, parseRate, type ProjectionPoint } from './projection-assumptions';
 
 export type ProjectionClassKey = ProjectionSettings['assetType'];
 

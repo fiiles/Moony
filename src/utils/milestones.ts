@@ -132,6 +132,14 @@ export function splitMilestones(
 }
 
 /**
+ * Without "Účty a cashflow" the stale-balance reminder ("Zapsat zůstatky") has nothing to ask
+ * for; the other reminders are about assets and loans and stay.
+ */
+export function withoutBalanceUpkeep(list: readonly Milestone[], accountsOn: boolean): Milestone[] {
+  return accountsOn ? [...list] : list.filter((m) => m.kind !== 'balances_stale');
+}
+
+/**
  * Whether "Připomenout za týden" makes sense: upkeep always (a month); anything else only when
  * its agenda day is more than a week away, otherwise the snooze would reach past it.
  */

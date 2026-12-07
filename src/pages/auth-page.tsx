@@ -13,6 +13,13 @@
  *
  * Desktop first run without a profile (ADR 0037): intro → the choice between an own profile and
  * the demo (`FirstRunChoice`) → the wizard; `firstRunScreen` decides which one shows.
+ *
+ * Should the app lock while the wizard is up and its profile exists (the idle lock on the declined
+ * path's last steps), the unlock card shows in place of the wizard, as on the phone (`Lock.tsx`):
+ * the wizard stays mounted underneath at the same place in the tree, hidden and inert
+ * (`wizardSurface`), so what was typed and the held writes survive and the same step is back after
+ * the unlock. "Zapomenuté heslo?" there ends the wizard cleanly and opens the recovery; a restored
+ * backup replaces the profile (the app reloads).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
@@ -56,6 +63,7 @@ import { OnboardingWizard } from '@/components/auth/OnboardingWizard';
 import { OnboardingWelcome } from '@/components/auth/OnboardingWelcome';
 import { FirstRunChoice } from '@/components/auth/FirstRunChoice';
 import { firstRunScreen } from '@/utils/demo-profile';
+import { wizardSurface } from '@/utils/onboarding-flow';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { LanguageSelect } from '@/components/common/LanguageSelect';
 import { RecoveryKeyBox } from '@/components/auth/RecoveryKeyBox';
@@ -172,10 +180,12 @@ export default function AuthPage() {
   const [biometricMessage, setBiometricMessage] = useState<string | null>(null);
 
   const { mutate: unlockWithBiometrics } = unlockWithBiometricsMutation;
-  const { setFocus: focusUnlockField } = unlockForm;
+  const { setFocus: focusUnlockField, reset: resetUnlockForm } = unlockForm;
   const promptBiometrics = useCallback(() => {
     setBiometricMessage(null);
     unlockWithBiometrics(t('biometric.reason'), {
+      // As after a password unlock: nothing typed waits in the form under a wizard
+      onSuccess: () => resetUnlockForm(),
       onError: (error) => {
         const failure = biometricFailure(isAuthApiError(error) ? error.key : undefined);
         // A dismissed prompt changes nothing, and nothing prompts again by itself.
@@ -195,7 +205,7 @@ export default function AuthPage() {
         focusUnlockField('password');
       },
     });
-  }, [unlockWithBiometrics, t, tc, biometryLabel, focusUnlockField]);
+  }, [unlockWithBiometrics, t, tc, biometryLabel, focusUnlockField, resetUnlockForm]);
 
   // The prompt opens by itself only when the app has just started, once, and only for a window in
   // front (a background one waits for its first focus). After a lock, manual or idle, the screen
@@ -225,6 +235,9 @@ export default function AuthPage() {
     if (unlockPending || biometricPending) return;
     setBiometricMessage(null);
     unlockWithPassword(data, {
+      // The page stays mounted under a wizard: the typed password must not wait in the form for
+      // the next lock
+      onSuccess: () => unlockForm.reset(),
       onError: (error) => {
         if (!isAuthApiError(error)) return;
         unlockForm.resetField('password');
@@ -244,67 +257,29 @@ export default function AuthPage() {
     });
   };
 
-  const showPanel: Panel = recoveryKey ? 'newKey' : panel;
+  // The app locked under the wizard once its profile exists: the unlock card covers the wizard
+  const unlocking =
+    wizardSurface({
+      wizardActive,
+      appStatus,
+      profileExists: appStatus !== 'needs_setup',
+    }) === 'unlock';
+  const showPanel: Panel = unlocking ? 'unlock' : recoveryKey ? 'newKey' : panel;
+  const forgotPassword = () => {
+    if (unlocking) {
+      // The wizard ends cleanly: what was not written yet is dropped, and the recovery takes over
+      // as on any locked profile
+      setWizardDone(true);
+      leaveWizard();
+    }
+    setPanel('recover');
+  };
   const greetingName = readStorage(GREETING_NAME_KEY);
   const lockedAt = Number(readStorage(LOCKED_AT_KEY)) || null;
   const lockedToday =
     lockedAt !== null && new Date(lockedAt).toDateString() === new Date().toDateString();
 
-  if (wizardActive) {
-    const screen = firstRunScreen({
-      demoAvailable: DEMO_AVAILABLE,
-      introDone,
-      demoExists: storedDemo?.exists === true,
-      wizardEntry,
-    });
-    const fromDemo = wizardEntry?.from === 'demo';
-    const meta = version
-      ? t(syncFeature ? 'lock.metaSync' : 'lock.meta', { version })
-      : t(syncFeature ? 'lock.metaNoVersionSync' : 'lock.metaNoVersion');
-    return (
-      <div className="onboarding-shell relative min-h-screen bg-canvas">
-        <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-16 items-center justify-end px-6">
-          <LanguageSelect
-            className="pointer-events-auto"
-            showFormatSample={false}
-            value={selectedLanguage}
-            onChange={handleLanguageChange}
-            disabled={updateProfile.isPending || replacingData || openDemoMutation.isPending}
-          />
-        </header>
-        {screen === 'wizard' ? (
-          <OnboardingWizard
-            language={selectedLanguage}
-            entryPath={wizardEntry?.path}
-            back={
-              wizardEntry
-                ? {
-                    label: fromDemo ? t('onboarding.fromDemo.back') : tc('buttons.back'),
-                    // From the demo: reopen it in the language chosen here; else the choice screen
-                    onBack: fromDemo
-                      ? () => openDemoMutation.mutate(selectedLanguage)
-                      : leaveWizard,
-                    pending: openDemoMutation.isPending,
-                    note: fromDemo ? t('onboarding.fromDemo.note') : undefined,
-                  }
-                : undefined
-            }
-            onFinished={() => {
-              setWizardDone(true);
-              leaveWizard();
-              setLocation('/');
-            }}
-          />
-        ) : screen === 'choice' ? (
-          <FirstRunChoice language={selectedLanguage} meta={meta} />
-        ) : (
-          <OnboardingWelcome onContinue={finishIntro} />
-        )}
-      </div>
-    );
-  }
-
-  return (
+  const lockScreen = (
     <div className="relative grid min-h-screen place-items-center bg-canvas px-6 py-10">
       <LanguageSelect
         className="absolute right-6 top-[22px] z-10"
@@ -405,7 +380,7 @@ export default function AuthPage() {
               </span>
               <button
                 type="button"
-                onClick={() => setPanel('recover')}
+                onClick={forgotPassword}
                 disabled={unlockPending || biometricPending}
                 className="font-600 text-ink-3 underline-offset-[3px] hover:text-ink hover:underline disabled:pointer-events-none disabled:opacity-50"
               >
@@ -452,7 +427,7 @@ export default function AuthPage() {
                       <FormLabel>{t('recover.recoveryKey')}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX"
+                          placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
                           autoFocus
                           autoComplete="off"
                           className="uppercase tracking-[0.06em] num"
@@ -594,4 +569,67 @@ export default function AuthPage() {
       </div>
     </div>
   );
+
+  if (wizardActive) {
+    const screen = firstRunScreen({
+      demoAvailable: DEMO_AVAILABLE,
+      introDone,
+      demoExists: storedDemo?.exists === true,
+      wizardEntry,
+    });
+    const fromDemo = wizardEntry?.from === 'demo';
+    // Always the same two siblings, so React never remounts the wizard: the wizard (hidden and
+    // inert while the unlock card covers it) and the card itself
+    return (
+      <>
+        <div
+          hidden={unlocking}
+          inert={unlocking}
+          className="onboarding-shell relative min-h-screen bg-canvas"
+        >
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-16 items-center justify-end px-6">
+            <LanguageSelect
+              className="pointer-events-auto"
+              showFormatSample={false}
+              value={selectedLanguage}
+              onChange={handleLanguageChange}
+              disabled={updateProfile.isPending || replacingData || openDemoMutation.isPending}
+            />
+          </header>
+          {screen === 'wizard' ? (
+            <OnboardingWizard
+              language={selectedLanguage}
+              entryPath={wizardEntry?.path}
+              covered={unlocking}
+              back={
+                wizardEntry
+                  ? {
+                      label: fromDemo ? t('onboarding.fromDemo.back') : tc('buttons.back'),
+                      // From the demo: reopen it in the language chosen here; else the choice screen
+                      onBack: fromDemo
+                        ? () => openDemoMutation.mutate(selectedLanguage)
+                        : leaveWizard,
+                      pending: openDemoMutation.isPending,
+                      note: fromDemo ? t('onboarding.fromDemo.note') : undefined,
+                    }
+                  : undefined
+              }
+              onFinished={() => {
+                setWizardDone(true);
+                leaveWizard();
+                setLocation('/');
+              }}
+            />
+          ) : screen === 'choice' ? (
+            <FirstRunChoice language={selectedLanguage} version={version} />
+          ) : (
+            <OnboardingWelcome onContinue={finishIntro} />
+          )}
+        </div>
+        {unlocking && lockScreen}
+      </>
+    );
+  }
+
+  return lockScreen;
 }

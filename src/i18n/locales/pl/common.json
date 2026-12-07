@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Konta bankowe",
+    "areaAccounts": "Konta i przepływy pieniężne",
     "projection": "Prognoza",
     "loans": "Kredyty",
     "insurance": "Ubezpieczenia",
@@ -82,7 +83,6 @@
   "labels": {
     "name": "Nazwa",
     "surname": "Nazwisko",
-    "email": "E-mail",
     "password": "Hasło",
     "amount": "Kwota",
     "date": "Data",
@@ -125,12 +125,10 @@
   },
   "validation": {
     "required": "To pole jest wymagane",
-    "invalidEmail": "Nieprawidłowy adres e-mail",
     "minLength": "Wymagane co najmniej {{count}} znaków",
     "maxLength": "Dozwolone co najwyżej {{count}} znaków",
     "passwordMismatch": "Hasła nie są zgodne",
     "nameRequired": "Imię jest wymagane",
-    "surnameRequired": "Nazwisko jest wymagane",
     "passwordRequired": "Hasło jest wymagane",
     "currentPasswordRequired": "Obecne hasło jest wymagane",
     "passwordMinLength": "Hasło musi mieć co najmniej 8 znaków",
@@ -204,6 +202,7 @@
     "accountNameTooLong": "Nazwa konta jest za długa",
     "accountTypeInvalid": "Nieprawidłowy typ konta",
     "interestRateRange": "Oprocentowanie musi mieścić się między 0 a 100",
+    "projectionSettingInvalid": "Ustawienie prognozy jest nieprawidłowe",
     "institutionNameRequired": "Nazwa instytucji jest wymagana",
     "bicInvalid": "BIC musi mieć 8 lub 11 znaków",
     "propertyNameRequired": "Nazwa nieruchomości jest wymagana",
@@ -401,7 +400,9 @@
     "syncRecoveryKitReplaced": "Ten zestaw odzyskiwania został zastąpiony nowszym {{at, unixdate}}. Użyj nowszego zestawu.",
     "syncRecoveryKitUnreadable": "Moony nie może odczytać tego zestawu odzyskiwania: dane na serwerze synchronizacji do niego nie pasują. Nic nie zostało zmienione.",
     "syncJoinSetupPending": "Najpierw dokończ lub anuluj konfigurację synchronizacji na tym urządzeniu.",
-    "syncJoinOvertaken": "Lista urządzeń zmieniła się podczas łączenia. Spróbuj ponownie."
+    "syncJoinOvertaken": "Lista urządzeń zmieniła się podczas łączenia. Spróbuj ponownie.",
+    "instrumentRequired": "Wybierz inwestycję z listy albo wpisz jej ticker.",
+    "instrumentNotStorable": "Tej pozycji nie można dodać do portfela (indeks lub symbol, którego Moony nie potrafi zapisać). Wybierz inną."
   },
   "auth": {
     "wrongPassword": "Wpisane hasło jest nieprawidłowe. Spróbuj ponownie.",

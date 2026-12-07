@@ -5,7 +5,11 @@ import {
   maturityDots,
   maturityYears,
   realEstateCardHref,
+  leavesRealEstatePage,
   realEstateOwnShare,
+  loansReading,
+  allPropertiesExcluded,
+  shownWealthCards,
   wealthBarSegments,
   wealthCard,
   type WealthCardInput,
@@ -236,10 +240,161 @@ describe('wealthCard', () => {
   });
 });
 
+describe('the share while the loans are read', () => {
+  const base: WealthCardInput = {
+    cls: 'realEstate',
+    state: 'valued',
+    trend: [],
+    maturities: [],
+    names: '',
+    ownShare: 0.52,
+    todaySec: TODAY,
+  };
+  const none = { graphic: { kind: 'none' }, caption: null };
+
+  it('is read when every loan query answered (or there is none)', () => {
+    expect(loansReading([])).toBe('loaded');
+    expect(
+      loansReading([
+        { hasData: true, isError: false },
+        { hasData: true, isError: false },
+      ])
+    ).toBe('loaded');
+    // a failed refetch behind an earlier answer still counts as read
+    expect(loansReading([{ hasData: true, isError: true }])).toBe('loaded');
+  });
+
+  it('is pending while one query has not answered, failed when one failed', () => {
+    expect(
+      loansReading([
+        { hasData: true, isError: false },
+        { hasData: false, isError: false },
+      ])
+    ).toBe('pending');
+    expect(
+      loansReading([
+        { hasData: true, isError: false },
+        { hasData: false, isError: true },
+      ])
+    ).toBe('failed');
+    expect(
+      loansReading([
+        { hasData: false, isError: false },
+        { hasData: false, isError: true },
+      ])
+    ).toBe('failed');
+  });
+
+  it('draws no bar and no share caption unless every loan was read', () => {
+    expect(wealthCard({ ...base, loans: 'loaded' }).graphic).toEqual({
+      kind: 'share',
+      ratio: 0.52,
+    });
+    expect(wealthCard({ ...base, loans: 'pending' })).toEqual(none);
+    expect(wealthCard({ ...base, loans: 'failed' })).toEqual(none);
+  });
+
+  it('says "outside net worth" when every property is an excluded residence', () => {
+    expect(wealthCard({ ...base, ownShare: null, allExcluded: true })).toEqual({
+      graphic: { kind: 'none' },
+      caption: { kind: 'excluded' },
+    });
+    expect(allPropertiesExcluded([{ personal: true }], true)).toBe(true);
+    expect(allPropertiesExcluded([{ personal: true }, { personal: false }], true)).toBe(false);
+    expect(allPropertiesExcluded([{ personal: true }], false)).toBe(false);
+    expect(allPropertiesExcluded([], true)).toBe(false);
+  });
+});
+
 describe('realEstateCardHref', () => {
   it('opens the one property, else the class page', () => {
     expect(realEstateCardHref(['p1'])).toBe('/wealth/real-estate/p1');
     expect(realEstateCardHref(['p1', 'p2'])).toBe('/wealth/real-estate');
     expect(realEstateCardHref([])).toBe('/wealth/real-estate');
+  });
+});
+
+describe('shownWealthCards', () => {
+  const all = {
+    visible: ['investments', 'crypto', 'bonds', 'otherAssets'] as const,
+    realEstateOn: true,
+    hasProperty: true,
+    propertiesFailed: false,
+    propertiesLoading: false,
+    realEstateValue: 0,
+    realEstateUnknown: false,
+    accountsOn: true,
+  };
+
+  it('shows the six cards in the app order, not by value', () => {
+    expect(shownWealthCards(all)).toEqual([...WEALTH_CARD_ORDER]);
+  });
+
+  it('leaves out the investment classes the preference hides', () => {
+    expect(shownWealthCards({ ...all, visible: ['investments', 'bonds'] })).toEqual([
+      'investments',
+      'bonds',
+      'realEstate',
+      'savings',
+    ]);
+  });
+
+  it('leaves out Nemovitosti with its preference off, or with nothing in it', () => {
+    expect(shownWealthCards({ ...all, realEstateOn: false })).not.toContain('realEstate');
+    expect(shownWealthCards({ ...all, hasProperty: false })).not.toContain('realEstate');
+  });
+
+  it('keeps Nemovitosti for a value or an unknown one while the list is read', () => {
+    expect(shownWealthCards({ ...all, hasProperty: false, realEstateValue: 5 })).toContain(
+      'realEstate'
+    );
+    expect(shownWealthCards({ ...all, hasProperty: false, realEstateUnknown: true })).toContain(
+      'realEstate'
+    );
+  });
+
+  it('shows nothing when every class is hidden or untracked', () => {
+    expect(
+      shownWealthCards({
+        ...all,
+        visible: [],
+        realEstateOn: false,
+        accountsOn: false,
+      })
+    ).toEqual([]);
+    expect(
+      shownWealthCards({
+        ...all,
+        visible: [],
+        hasProperty: false,
+        accountsOn: false,
+      })
+    ).toEqual([]);
+  });
+
+  it('keeps Nemovitosti while the properties are being read', () => {
+    expect(shownWealthCards({ ...all, hasProperty: false, propertiesLoading: true })).toContain(
+      'realEstate'
+    );
+  });
+
+  it('keeps Nemovitosti when the properties could not be read', () => {
+    expect(shownWealthCards({ ...all, hasProperty: false, propertiesFailed: true })).toContain(
+      'realEstate'
+    );
+  });
+
+  it('leaves out Hotovost with the accounts area off', () => {
+    expect(shownWealthCards({ ...all, accountsOn: false })).not.toContain('savings');
+  });
+});
+
+describe('leavesRealEstatePage', () => {
+  it('leaves only once the list has loaded and is empty', () => {
+    expect(leavesRealEstatePage(false, false, 0)).toBe(true);
+    expect(leavesRealEstatePage(true, false, 0)).toBe(false);
+    expect(leavesRealEstatePage(false, false, 2)).toBe(false);
+    // A failed read is not "no property": the page stays with its error
+    expect(leavesRealEstatePage(false, true, 0)).toBe(false);
   });
 });

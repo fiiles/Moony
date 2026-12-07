@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Bankkonton",
+    "areaAccounts": "Konton och kassaflöde",
     "projection": "Prognos",
     "loans": "Lån",
     "insurance": "Försäkringar",
@@ -82,7 +83,6 @@
   "labels": {
     "name": "Namn",
     "surname": "Efternamn",
-    "email": "E-post",
     "password": "Lösenord",
     "amount": "Belopp",
     "date": "Datum",
@@ -125,12 +125,10 @@
   },
   "validation": {
     "required": "Det här fältet är obligatoriskt",
-    "invalidEmail": "Ogiltig e-postadress",
     "minLength": "Måste vara minst {{count}} tecken",
     "maxLength": "Får vara högst {{count}} tecken",
     "passwordMismatch": "Lösenorden matchar inte",
     "nameRequired": "Förnamn krävs",
-    "surnameRequired": "Efternamn krävs",
     "passwordRequired": "Lösenord krävs",
     "currentPasswordRequired": "Nuvarande lösenord krävs",
     "passwordMinLength": "Lösenordet måste vara minst 8 tecken",
@@ -204,6 +202,7 @@
     "accountNameTooLong": "Kontonamnet är för långt",
     "accountTypeInvalid": "Ogiltig kontotyp",
     "interestRateRange": "Räntan måste vara mellan 0 och 100",
+    "projectionSettingInvalid": "En prognosinställning är ogiltig",
     "institutionNameRequired": "Institutets namn krävs",
     "bicInvalid": "BIC måste vara 8 eller 11 tecken",
     "propertyNameRequired": "Fastighetens namn krävs",
@@ -401,7 +400,9 @@
     "syncRecoveryKitReplaced": "Ett nyare återställningskit ersatte det här {{at, unixdate}}. Använd det nyare kitet.",
     "syncRecoveryKitUnreadable": "Moony kunde inte läsa det här återställningskitet: data på synkroniseringsservern stämmer inte med det. Inget har ändrats.",
     "syncJoinSetupPending": "Slutför eller avbryt konfigurationen av synkroniseringen på den här enheten först.",
-    "syncJoinOvertaken": "Enhetslistan ändrades medan du anslöt. Försök igen."
+    "syncJoinOvertaken": "Enhetslistan ändrades medan du anslöt. Försök igen.",
+    "instrumentRequired": "Välj en investering i listan eller skriv dess ticker.",
+    "instrumentNotStorable": "Det här går inte att lägga till i portföljen (ett index eller en symbol som Moony inte kan spara). Välj ett annat."
   },
   "auth": {
     "wrongPassword": "Lösenordet du angav är fel. Försök igen.",

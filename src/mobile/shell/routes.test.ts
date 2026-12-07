@@ -74,6 +74,8 @@ describe('tabForPath', () => {
   it('keeps a screen pushed on Přehled in Přehled', () => {
     expect(tabForPath(routes.agenda)).toBe('overview');
     expect(tabForPath('/agendas')).toBeNull();
+    expect(tabForPath(routes.projection)).toBe('overview');
+    expect(tabForPath('/projections')).toBeNull();
   });
 
   it('matches whole path segments only', () => {
@@ -163,10 +165,12 @@ describe('isShellPath', () => {
   it('takes the paths of the tabs, their details and Nastavení', () => {
     expect(isShellPath('/')).toBe(true);
     expect(isShellPath('/agenda')).toBe(true);
+    expect(isShellPath('/projection')).toBe(true);
     expect(isShellPath('/finance/uncategorized')).toBe(true);
     expect(isShellPath('/cashflow?view=plans')).toBe(true);
     expect(isShellPath(settingsPath('backup'))).toBe(true);
     expect(isShellPath('/settings')).toBe(true);
+    expect(isShellPath('/wealth/real-estate')).toBe(true);
   });
 
   it('refuses the lock, unknown pages, other origins and anything not a path', () => {

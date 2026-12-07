@@ -224,3 +224,22 @@ const RECENT_DAYS = 30;
 export function recentWindowStart(nowSeconds: number): number {
   return Math.floor(nowSeconds / DAY) * DAY - RECENT_DAYS * DAY;
 }
+
+/**
+ * The flow of `nowSeconds`'s UTC month, from rows that reach back at least to its first day: the
+ * 30-day window of the list (`recentWindowStart`) always does, also on the 31st. A phone account
+ * card's money in and out "this month" (spec H1).
+ */
+export function thisMonthFlow(
+  rows: readonly FlowTransaction[],
+  currency: string,
+  nowSeconds: number
+): FlowSummary {
+  const month = monthOf(nowSeconds);
+  const from = monthStart(month);
+  const until = monthStart(month + 1);
+  return summarizeFlow(
+    rows.filter((tx) => tx.bookingDate >= from && tx.bookingDate < until),
+    currency
+  );
+}

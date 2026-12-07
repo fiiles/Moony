@@ -27,7 +27,6 @@
     "description": "Tu nombre aparece en el saludo del resumen.",
     "name": "Nombre",
     "surname": "Apellidos",
-    "email": "Correo electrónico",
     "save": "Guardar cambios",
     "saving": "Guardando...",
     "country": "País",
@@ -46,7 +45,8 @@
     "recoveryKeyTitle": "Guarda tu clave de recuperación nueva",
     "recoveryKeyDescription": "Se cambiará tu contraseña y se generará una clave de recuperación nueva.",
     "oldKeyInvalid": "Tu clave de recuperación anterior dejará de funcionar.",
-    "confirmHint": "Asegúrate de haber anotado o copiado tu clave de recuperación antes de confirmar. El cambio de contraseña solo se hará cuando pulses el botón de arriba."
+    "confirmChange": "Cambiar contraseña",
+    "confirmHint": "La contraseña solo cambia cuando pulses Cambiar contraseña. Hasta entonces siguen valiendo la contraseña actual y la clave."
   },
   "currency": {
     "title": "Moneda",
@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Visibilidad del menú",
-    "description": "Oculta los tipos de activo que no uses."
+    "description": "Oculta los tipos de activo que no uses.",
+    "lastArea": "Al menos un área tiene que seguir activada."
   },
   "dashboardPreferences": {
     "title": "Preferencias del panel",

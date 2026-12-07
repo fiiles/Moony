@@ -27,7 +27,7 @@ interface DevicePasswordFormProps {
 
 /**
  * The join path's account step (spec 2026-11-14 §5.1): only this device's password, twice, with
- * the wizard's strength hint. Name, surname and e-mail come from the synced profile.
+ * the wizard's strength hint. The name and the rest of the profile come from the synced one.
  */
 export function DevicePasswordForm({ pending, onSubmit, onBack }: DevicePasswordFormProps) {
   const { t } = useTranslation('auth');

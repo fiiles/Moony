@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "銀行口座",
+    "areaAccounts": "口座とキャッシュフロー",
     "projection": "予測",
     "loans": "ローン",
     "insurance": "保険",
@@ -82,7 +83,6 @@
   "labels": {
     "name": "名",
     "surname": "姓",
-    "email": "メールアドレス",
     "password": "パスワード",
     "amount": "金額",
     "date": "日付",
@@ -125,12 +125,10 @@
   },
   "validation": {
     "required": "この項目は必須です",
-    "invalidEmail": "メールアドレスが正しくありません",
     "minLength": "{{count}}文字以上で入力してください",
     "maxLength": "{{count}}文字以内で入力してください",
     "passwordMismatch": "パスワードが一致しません",
     "nameRequired": "名を入力してください",
-    "surnameRequired": "姓を入力してください",
     "passwordRequired": "パスワードを入力してください",
     "currentPasswordRequired": "現在のパスワードを入力してください",
     "passwordMinLength": "パスワードは8文字以上にしてください",
@@ -204,6 +202,7 @@
     "accountNameTooLong": "口座名が長すぎます",
     "accountTypeInvalid": "口座の種類が正しくありません",
     "interestRateRange": "金利は0〜100の範囲で入力してください",
+    "projectionSettingInvalid": "予測の設定が正しくありません",
     "institutionNameRequired": "金融機関名を入力してください",
     "bicInvalid": "BIC は8文字または11文字で入力してください",
     "propertyNameRequired": "物件名を入力してください",
@@ -401,7 +400,9 @@
     "syncRecoveryKitReplaced": "このリカバリーキットは{{at, unixdate}}に新しいキットに置き換えられました。新しいキットを使ってください。",
     "syncRecoveryKitUnreadable": "このリカバリーキットを読み取れませんでした。同期サーバー上のデータがキットと一致しません。何も変更されていません。",
     "syncJoinSetupPending": "先にこのデバイスで同期の設定を完了するか、キャンセルしてください。",
-    "syncJoinOvertaken": "接続中にデバイスの一覧が変わりました。もう一度お試しください。"
+    "syncJoinOvertaken": "接続中にデバイスの一覧が変わりました。もう一度お試しください。",
+    "instrumentRequired": "一覧から投資先を選ぶか、ティッカーを入力してください。",
+    "instrumentNotStorable": "この銘柄はポートフォリオに追加できません（指数、またはMoonyが保存できないシンボルです）。別のものを選んでください。"
   },
   "auth": {
     "wrongPassword": "入力したパスワードが正しくありません。もう一度お試しください。",

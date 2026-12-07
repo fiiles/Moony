@@ -21,7 +21,13 @@
     },
     "emptyDescription": "添加账户或投资后，Moony 会据此生成您的概览、图表和趋势。所有内容都保存在这部手机上。",
     "emptyDescriptionSync": "添加账户或投资后，Moony 会据此生成您的概览、图表和趋势。",
-    "ringCenter": "总资产"
+    "ringCenter": "总资产",
+    "emptyDescriptionNoAccounts": "添加投资或其他资产后，Moony 会据此生成您的概览、图表和趋势。所有内容都保存在这部手机上。",
+    "emptyDescriptionNoAccountsSync": "添加投资或其他资产后，Moony 会据此生成您的概览、图表和趋势。",
+    "projection": {
+      "sub": "20年后净资产：{{amount}}",
+      "subPlain": "你的净资产20年后会如何"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -63,7 +69,12 @@
       "title_other": "过去 {{count}} 个月",
       "max": "最高 {{amount}}"
     },
-    "incomeNote": "未分类的入账计为收入"
+    "incomeNote": "未分类的入账计为收入",
+    "areaOff": {
+      "title": "账户与现金流已关闭",
+      "description": "开启后即可查看账户里的钱用在了哪里。",
+      "turnOn": "开启账户与现金流"
+    }
   },
   "upkeep": {
     "title": "数据维护",
@@ -124,20 +135,23 @@
     "accounts_other": "{{count}} 个账户",
     "loans_other": "{{count}} 笔贷款",
     "policies_other": "{{count}} 份保单",
-    "total": "账户总额",
     "change30": "30 天内 {{amount}}",
     "noMovements": "30 天内没有交易",
     "sections": {
       "accounts": "账户",
       "loans": "贷款",
-      "insurance": "保险"
+      "insurance": "保险",
+      "cashTrend": "现金走势"
+    },
+    "cards": {
+      "accountsTotal": "合计 {{amount}}",
+      "rate": "年利率 {{rate}}",
+      "flowLabel": "本月：收入 {{income}}，支出 {{expense}}",
+      "repaid": "已还 {{percent}} · 至 {{year}} 年",
+      "repaidNoEnd": "已还 {{percent}}",
+      "anniversary": "{{date}} 续保"
     },
     "manual": "手动",
-    "trail": {
-      "change": "{{amount}} · 30 天",
-      "staleStatement_other": "对账单 {{count}} 天前",
-      "staleBalance_other": "余额 {{count}} 天前"
-    },
     "nextPayment": "下次付款 {{date}}",
     "menu": {
       "sort": "排序",
@@ -164,7 +178,15 @@
       "showAll_other": "显示全部 {{count}} 笔"
     },
     "cashTrendLabel": "现金走势图",
-    "loanPayment": "贷款还款"
+    "loanPayment": "贷款还款",
+    "emptyNoAccounts": {
+      "title": "还没有贷款或保单",
+      "description": "请用顶部的加号按钮添加。"
+    },
+    "emptyNothing": {
+      "title": "这里暂时没有内容",
+      "description": "您没有跟踪账户、贷款或保险。您的投资和房产在“概览”和“资产”中。"
+    }
   },
   "queue": {
     "source": {
@@ -247,6 +269,10 @@
     "noBalance": {
       "label": "余额",
       "note": "尚未录入余额"
+    },
+    "noTransactions": {
+      "title": "还没有交易",
+      "text": "导入过去一年的对账单，马上就能看到钱花到了哪里。"
     }
   },
   "loan": {
@@ -514,17 +540,9 @@
   "wealth": {
     "subtitle": "投资、房产和现金",
     "sections": {
-      "investments": "投资",
-      "realEstate": "房产",
-      "cash": "现金"
-    },
-    "cash": {
-      "title": "账户余额"
+      "realEstate": "房产"
     },
     "bonds": {
-      "count_other": "{{count}} 只债券",
-      "nearest": "最近到期 {{month}}",
-      "coupon": "票息 {{amount}}",
       "upcoming": "近期票息与到期",
       "noUpcoming": "未来一年内没有票息或到期。",
       "allRepaid": "所有债券均已兑付。在“···”菜单中开启“{{action}}”即可查看。",
@@ -534,7 +552,6 @@
       "notGiven": "未填写"
     },
     "otherAssets": {
-      "count_other": "{{count}} 项",
       "valuedOn": "{{date}} 估值",
       "moreDetails": "更多信息",
       "loadFailed": "无法加载资产。",
@@ -568,9 +585,6 @@
       "pricesOn": "价格 {{date}}",
       "invested": "已投入 {{amount}}",
       "yieldNote": "收益率 {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "暂无历史",
       "positionsTab": "持仓 · {{count}}",
       "watchedTab": "关注 · {{count}}",
       "sort": {
@@ -635,12 +649,16 @@
       "notesEmpty": "还没有笔记。点按“编辑”添加研究笔记，支持 Markdown。"
     },
     "assetsTrendLabel": "资产走势图",
-    "changeCaption": "过去 30 天的变化"
+    "cards": {
+      "maturity": "到期 {{years}}",
+      "maturityRange": "到期 {{from}}–{{to}}",
+      "ownShare": "您的份额 {{percent}}"
+    }
   },
   "settings": {
     "rows": {
       "profile": "个人资料",
-      "profileNoEmail": "姓名和电子邮件",
+      "profileFields": "名字、姓氏和国家/地区",
       "language": "语言",
       "security": "安全",
       "backup": "备份与迁移",
@@ -732,6 +750,7 @@
       "lead": "选择要在 Moony 中跟踪的内容。",
       "hideOnly": "隐藏的领域只是不再显示,数据仍会保留。",
       "all": "全部",
+      "accounts": "账户与现金流",
       "investments": "投资",
       "realEstate": "房产",
       "liabilities": "负债",
@@ -803,9 +822,15 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "一个位于这部手机上的加密数据库，只有您的密码能打开。向导大约需要三分钟。"
+      "lead": "您可以先用虚构的数据逛逛 Moony，也可以直接创建自己的档案。",
+      "demoText": "虚构的 Alex Meyer：账户、股票、带房贷的住房和四年历史。无需密码。",
+      "ownText": "选择要跟踪的内容，添加第一个账户或投资，并设置密码。大约需要三分钟。",
+      "peek": {
+        "assets": "资产",
+        "stocks": "股票",
+        "cashflow": "现金流"
+      }
     },
-    "privacyLead": "Moony 将所有内容存放在这部手机上的加密数据库中。没有云端，也无需在我们这里注册账户。",
     "points": {
       "encryption": {
         "title": "AES-256 加密",
@@ -829,7 +854,6 @@
     "saveToFilesAndroid": "保存到文件",
     "recoveryFileNote": "此密钥用于重置您的 Moony 密码。它必须与这部手机上的 Moony 数据或其备份配合使用，因此请同时保存备份。请不要把此文件交给任何人。",
     "areasLead": "选择您想在 Moony 中管理的内容。您可以随时在设置中更改。",
-    "firstAccountLead": "只需名称和余额即可。账单可以稍后再导入。",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "生物识别",
@@ -955,7 +979,8 @@
     "overview": "无法加载概览。",
     "finance": "无法加载财务。",
     "wealth": "无法加载资产。",
-    "detail": "无法加载数据。"
+    "detail": "无法加载数据。",
+    "projection": "无法计算预测。"
   },
   "pull": {
     "refreshing": "正在刷新…"
@@ -1013,7 +1038,9 @@
     "value": "价值",
     "equity": "权益",
     "grossYield": "毛收益率",
-    "netCashflow": "净现金流"
+    "netCashflow": "净现金流",
+    "deposits20": "20年存入",
+    "growth": "收益增长"
   },
   "period": {
     "month": "{{amount}}/月",
@@ -1035,5 +1062,28 @@
       "textAndroid": "它们不会进入手机自带的备份（Google 或电脑）。手机一旦丢失，数据也会随之丢失。"
     },
     "sync": "同步会在您的其他设备上保存一份加密副本。目前需要您自己的同步服务器，Moony Cloud 即将推出。"
+  },
+  "demo": {
+    "cardLead": "Alex Meyer 是虚构的，股价和汇率是真实的。先从一个问题开始：",
+    "questions": {
+      "cashflow": "现金流 · 按类别的收入与支出",
+      "stocks": "股票 · 持仓与买入以来的收益",
+      "projection": "预测 · 二十年后的净资产"
+    }
+  },
+  "projection": {
+    "flat": "与今天相同",
+    "noDeposits": "无存入",
+    "sum": "每月共存入 {{monthly}} · 加权预期年收益率 {{rate}}",
+    "whatIf": "仅供试算，不会保存任何内容。参数在电脑上设置和保存。",
+    "reset": "恢复原始数值",
+    "classSub": "年增长 {{rate}} · 存入 {{amount}}",
+    "classSubGrowth": "年增长 {{rate}}",
+    "classOff": "不计入 · 保持今天的价值",
+    "noDeposit": "房产没有每月存入。",
+    "inProjection": "计入预测",
+    "inProjectionSub": "关闭的类别保持今天的价值。",
+    "promptTarget": "仅试算为每月存入「{{class}}」，不会保存任何内容。",
+    "noRate": "没有汇率，无法调整存入金额。"
   }
 }

@@ -59,7 +59,7 @@ devices in step and needs a sync server you run, see [PRIVACY.md](./PRIVACY.md#d
   rental income, recurring costs, linked loans and policies, loan schedules and attachments.
 - **Budgets, cashflow and planning:** a cashflow report by month, quarter or year, cashflow
   planning with categories as groups (any row or category can be left out of the plan), a
-  net-worth projection, and annuity and real estate investment calculators. Budgets show
+  net-worth projection with sliders per asset class beside the chart, and annuity and real estate investment calculators. Budgets show
   spending against the limits; one "Manage budgets" dialog lists each category's limit in
   effect with its scheduled changes and earlier limits. A limit can run from one month to
   another (the earlier limit returns afterwards) or for good; the newest limit replaces the
@@ -149,9 +149,13 @@ real data.
 
 ## First run and updates
 
-A brief, skippable welcome leads into a wizard: main currency and country, a name and password,
-your **recovery key** (save it: it is the only way to reset a forgotten password), what to track,
-and optionally a first account and a statement import. After you unlock Moony it asks GitHub
+A brief, skippable welcome leads to a choice: a sample profile to look around in, or your own
+profile. Your own profile is a wizard of four steps: what to track (with your main currency and
+country), one first item (an account, an investment, a property or a loan; you can skip it), your
+name and password, and your **recovery key** (save it: it is the only way to reset a forgotten
+password; you confirm it with one checkbox). The statement import follows on the Overview as the
+first step of "Getting started". "Accounts & cashflow" is one of the four areas and can be switched
+off; nothing is deleted when it is, and net worth still counts the cash. After you unlock Moony it asks GitHub
 whether a newer version exists and offers a one-click update, verified against the project's
 public key; switch the check off in *Settings → Security → Updates*.
 

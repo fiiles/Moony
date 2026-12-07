@@ -28,7 +28,7 @@ describe('phoneCopyKey', () => {
 
   it('leaves unlisted keys alone on Android', () => {
     expect(phoneCopyKey('backup.unavailableHere', 'android')).toBe('backup.unavailableHere');
-    expect(phoneCopyKey('firstRun.privacyLead', 'android')).toBe('firstRun.privacyLead');
+    expect(phoneCopyKey('firstRun.areasLead', 'android')).toBe('firstRun.areasLead');
   });
 
   it('has an English Android variant for every listed key', () => {

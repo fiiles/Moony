@@ -41,13 +41,32 @@ export function investmentPage(prefs: MenuPreferences | undefined): string | nul
 }
 
 /**
- * Whether the person tracks "Účty a cashflow" (bank accounts, Cashflow, plans). Every profile does
- * until package D adds the `bankAccounts` menu preference; D replaces the body with
- * `return shown(prefs, 'bankAccounts');`. It hides the import and budget steps and the Overview's
+ * Whether the person tracks "Účty a cashflow" (bank accounts, Cashflow, plans): the `bankAccounts`
+ * menu preference, on when missing. It hides the import and budget steps and the Overview's
  * import offers (spec 2026-12-06 B1, D2).
  */
-export function tracksMoney(_prefs: MenuPreferences | undefined): boolean {
-  return true;
+export function tracksMoney(prefs: MenuPreferences | undefined): boolean {
+  return shown(prefs, 'bankAccounts');
+}
+
+/** A page the empty Projection can send the person to, to add what it projects. */
+export type ProjectionOffer = 'bankAccounts' | 'stocks' | 'crypto' | 'realEstate' | 'loans';
+
+/**
+ * The empty Projection's buttons, the primary first: bank accounts with the investment page
+ * (`investmentPage`) beside them while "Účty a cashflow" is tracked; with it off, only the first
+ * area that is on: investments, else real estate, else loans. Empty when none of those pages is
+ * shown (only insurance left).
+ */
+export function projectionEmptyOffers(prefs: MenuPreferences | undefined): ProjectionOffer[] {
+  const page = investmentPage(prefs);
+  const investment: ProjectionOffer | null =
+    page === '/stocks' ? 'stocks' : page === '/crypto' ? 'crypto' : null;
+  if (tracksMoney(prefs)) return investment ? ['bankAccounts', investment] : ['bankAccounts'];
+  if (investment) return [investment];
+  if (shown(prefs, 'realEstate')) return ['realEstate'];
+  if (shown(prefs, 'loans')) return ['loans'];
+  return [];
 }
 
 /** Where "import a statement" goes: a new account first, the one account, or the person's pick. */

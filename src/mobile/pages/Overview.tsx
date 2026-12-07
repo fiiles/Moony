@@ -14,8 +14,10 @@ import { ASSET_CLASSES, useNetWorthOverview } from '@/hooks/use-net-worth-overvi
 import { useNetWorthJumpTip } from '@/hooks/use-net-worth-jump-tip';
 import { useRecentMoves, type RecentMove } from '@/hooks/use-recent-moves';
 import { useFormat } from '@/lib/use-format';
+import { cn } from '@/lib/utils';
 import { utcDayFloor } from '@/utils/chart-axis';
 import { syncIsOn } from '@/utils/safe-copy';
+import { tracksMoney } from '@/utils/getting-started';
 import { splitMilestones } from '@/utils/milestones';
 import { CHART_PERIODS } from '@/utils/period';
 import { Button } from '@/components/ui/button';
@@ -28,10 +30,12 @@ import { LoadError } from '@/mobile/components/LoadError';
 import { AgendaRow } from '@/mobile/components/AgendaRow';
 import { AllocationRing } from '@/mobile/components/AllocationRing';
 import { EntityRow, EntityRows } from '@/mobile/components/EntityRow';
+import { FirstItemRetry } from '@/components/dashboard/FirstItemRetry';
 import { GettingStartedCard } from '@/mobile/components/GettingStartedCard';
 import { Hero } from '@/mobile/components/Hero';
 import { HistoryStatusNote } from '@/mobile/components/HistoryStatusNote';
 import { Money } from '@/mobile/components/Money';
+import { ProjectionRow } from '@/mobile/components/ProjectionRow';
 import { SectionHead } from '@/mobile/components/SectionHead';
 import { StatRow, type StatItem } from '@/mobile/components/StatRow';
 import { DemoCard } from '@/mobile/components/demo/DemoCard';
@@ -67,7 +71,7 @@ export default function Overview() {
   const { t } = useTranslation('mobile');
   const { t: td } = useTranslation('dashboard');
   const { t: tc } = useTranslation('common');
-  const { isDemo } = useAuth();
+  const { isDemo, user } = useAuth();
   const fmt = useFormat();
   // Money as text (the hero and the stats size themselves to it); `<Money>` where an element will do
   const moneyText = useMoneyText();
@@ -116,6 +120,8 @@ export default function Overview() {
           }),
         });
 
+  // "Účty a cashflow" switched off: no "Volné prostředky" tile, the other two share the row
+  const showFreeCash = tracksMoney(user?.menuPreferences);
   const stats = useMemo<StatItem[]>(
     () => [
       {
@@ -138,11 +144,15 @@ export default function Overview() {
               ? t('overview.stats.unchanged')
               : signedMoney(overview.liabilitiesDelta),
       },
-      {
-        label: td('stats.freeCash'),
-        value: statMoney(display.savings, false),
-        note: t('stat.freeCashNote'),
-      },
+      ...(showFreeCash
+        ? [
+            {
+              label: td('stats.freeCash'),
+              value: statMoney(display.savings, false),
+              note: t('stat.freeCashNote'),
+            },
+          ]
+        : []),
     ],
     // The formatters close over the same inputs; the metrics response drives every value
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,6 +161,7 @@ export default function Overview() {
       hasHistory,
       overview.assetsDelta,
       overview.liabilitiesDelta,
+      showFreeCash,
       t,
       td,
       moneyText,
@@ -177,17 +188,18 @@ export default function Overview() {
         </Link>
       }
     >
+      <FirstItemRetry />
       {isDemo && <DemoCard />}
       {/* Začínáme is the first block while a core step is open (spec 2026-12-06 B1, open point 6);
           with only the optional budget step left it goes back to the last block, below */}
       {!isDemo && checklistAtTop && <GettingStartedCard />}
       {overview.isCheckingPortfolio ? (
-        <OverviewSkeleton />
+        <OverviewSkeleton tiles={showFreeCash ? 3 : 2} />
       ) : overview.metricsError ? (
         // A failed load is neither a new profile nor a net worth of 0 (audit C6)
         <LoadError message={t('loadError.overview')} />
       ) : overview.isEmptyPortfolio ? (
-        <EmptyOverview />
+        <EmptyOverview money={showFreeCash} />
       ) : (
         <>
           {/* Amounts the backend could not convert into the report currency (left out) */}
@@ -241,6 +253,7 @@ export default function Overview() {
             )}
           </Hero>
           <StatRow stats={stats} />
+          <ProjectionRow />
         </>
       )}
       {/* Under the net worth and its three stats (D4), only while something is due (it also asks
@@ -436,7 +449,7 @@ function MoveRows({ moves }: { moves: RecentMove[] }) {
  * A brand-new profile: the desktop's empty state with its first action, which opens the account
  * form on Finance at once (`?add=account`); the Začínáme checklist is above it, first on Přehled.
  */
-function EmptyOverview() {
+function EmptyOverview({ money }: { money: boolean }) {
   const { t } = useTranslation('dashboard');
   const { t: tm } = useTranslation('mobile');
   const [, setLocation] = useLocation();
@@ -449,16 +462,27 @@ function EmptyOverview() {
         icon={<Wallet />}
         title={t('empty.title')}
         // The desktop's sentence says "on this computer"; with sync on neither device claims it
-        description={syncOn ? tm('overview.emptyDescriptionSync') : tm('overview.emptyDescription')}
+        description={
+          money
+            ? syncOn
+              ? tm('overview.emptyDescriptionSync')
+              : tm('overview.emptyDescription')
+            : syncOn
+              ? tm('overview.emptyDescriptionNoAccountsSync')
+              : tm('overview.emptyDescriptionNoAccounts')
+        }
         className="px-5 py-10"
+        // Without "Účty a cashflow" the Začínáme card above holds the first steps
         action={
-          <Button
-            className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
-            onClick={() => setLocation(addAccountThenImportPath)}
-          >
-            <Landmark aria-hidden />
-            {t('empty.addAccount')}
-          </Button>
+          money ? (
+            <Button
+              className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
+              onClick={() => setLocation(addAccountThenImportPath)}
+            >
+              <Landmark aria-hidden />
+              {t('empty.addAccount')}
+            </Button>
+          ) : undefined
         }
       />
     </>
@@ -466,7 +490,7 @@ function EmptyOverview() {
 }
 
 /** While the metrics settle: the hero and the stats in outline. */
-function OverviewSkeleton() {
+function OverviewSkeleton({ tiles }: { tiles: 2 | 3 }) {
   return (
     <div aria-hidden>
       <div className="mb-3.5 rounded-r4 border border-line bg-paper px-4 pb-3 pt-4 shadow-e1">
@@ -475,8 +499,8 @@ function OverviewSkeleton() {
         <div className="skeleton mt-3 h-3 w-40" />
         <div className="skeleton mt-4 h-[160px] w-full" />
       </div>
-      <div className="mb-3.5 grid grid-cols-3 gap-2.5">
-        {[0, 1, 2].map((i) => (
+      <div className={cn('mb-3.5 grid gap-2.5', tiles === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+        {Array.from({ length: tiles }, (_, i) => (
           <div key={i} className="rounded-r3 border border-line bg-paper px-3 py-2.5 shadow-e1">
             <div className="skeleton h-2.5 w-3/5" />
             <div className="skeleton mt-2.5 h-4 w-4/5" />

@@ -110,7 +110,7 @@
     },
     "table": {
       "title": "Tillgångsslag",
-      "sub": "Justera parametrarna med knappen Prognosparametrar",
+      "sub": "Justera dem med reglagen vid diagrammet eller i Prognosparametrar",
       "class": "Slag",
       "today": "I dag",
       "growth": "Tillväxt per år",
@@ -149,6 +149,25 @@
       "save": "Spara parametrar",
       "saved": "Prognosparametrarna har sparats",
       "blankHint": "Tom tillväxt behåller standardvärdet: för bankkonton och obligationer den viktade räntan på dina egna konton och obligationer."
+    },
+    "controls": {
+      "title": "Testa själv",
+      "sub": "Varje tillgångsslag för sig. Ändringar sparas som prognosparametrar.",
+      "saved": "Sparat",
+      "saveFailed": "Ändringen kunde inte sparas. Reglaget är tillbaka på det sparade värdet.",
+      "rowLine": "{{value}} · {{rate}} per år · {{contribution}} per månad",
+      "rowLineGrowthOnly": "{{value}} · {{rate}} per år",
+      "derivedSavings": "Standard: den viktade räntan på dina konton",
+      "derivedBonds": "Standard: den viktade avkastningen på dina obligationer",
+      "noRate": "Utan växelkurs går insättningen inte att flytta. Ange den i Prognosparametrar.",
+      "noneActive": "Inget tillgångsslag ingår i prognosen. Slå på dem i Prognosparametrar.",
+      "draftFailed": "Prognosen kunde inte beräknas med dessa värden.",
+      "switchedOff": "Det här tillgångsslaget är avstängt. Slå på det i Prognosparametrar."
+    },
+    "loadError": {
+      "title": "Prognosen kunde inte beräknas.",
+      "hint": "Kontrollera värdena i Prognosparametrar.",
+      "retry": "Försök igen"
     },
     "categories": {
       "savings": "Bankkonton",
@@ -195,6 +214,15 @@
       "month": "månad",
       "perMonthShort": "/mån",
       "growthRatesHint": "Lämna bankkonton eller obligationer tomma för att använda den ränta som beräknas från dina egna konton och obligationer (visas i grått)."
+    },
+    "prompt": {
+      "title_one": "Vart leder det om {{count}} år?",
+      "title_other": "Vart leder det om {{count}} år?",
+      "body": "Här växer eller tillkommer ännu ingenting, så linjen skulle bli platt. Välj hur mycket du sparar varje månad så ser du utsikten direkt.",
+      "amount": "{{amount}} i månaden",
+      "target": "Sparas som månadsinsättning: {{class}}",
+      "heroLabel": "Nettoförmögenhet i dag",
+      "heroNote": "utan insättningar och utan avkastning"
     }
   },
   "stocksAnalysis": {

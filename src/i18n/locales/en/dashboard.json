@@ -80,7 +80,9 @@
     "descriptionSync": "Add an account or an investment and Moony builds your overview, charts and trends from it.",
     "addAccount": "Add a bank account and import a statement",
     "addInvestment": "Add an investment",
-    "setBudget": "Set a budget"
+    "setBudget": "Set a budget",
+    "descriptionNoAccounts": "Add an investment or another asset and Moony builds your overview, charts and trends from it. Everything stays on this computer.",
+    "descriptionNoAccountsSync": "Add an investment or another asset and Moony builds your overview, charts and trends from it."
   },
   "gettingStarted": {
     "title": "Getting started",

@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Bank accounts",
+    "areaAccounts": "Accounts & cashflow",
     "projection": "Projection",
     "loans": "Loans",
     "insurance": "Insurance",
@@ -82,7 +83,6 @@
   "labels": {
     "name": "Name",
     "surname": "Surname",
-    "email": "Email",
     "password": "Password",
     "amount": "Amount",
     "date": "Date",
@@ -125,12 +125,10 @@
   },
   "validation": {
     "required": "This field is required",
-    "invalidEmail": "Invalid email address",
     "minLength": "Must be at least {{count}} characters",
     "maxLength": "Must be at most {{count}} characters",
     "passwordMismatch": "Passwords do not match",
     "nameRequired": "Name is required",
-    "surnameRequired": "Surname is required",
     "passwordRequired": "Password is required",
     "currentPasswordRequired": "Current password is required",
     "passwordMinLength": "Password must be at least 8 characters",
@@ -204,6 +202,7 @@
     "accountNameTooLong": "Account name is too long",
     "accountTypeInvalid": "Invalid account type",
     "interestRateRange": "Interest rate must be between 0 and 100",
+    "projectionSettingInvalid": "A projection setting is not valid",
     "institutionNameRequired": "Institution name is required",
     "bicInvalid": "BIC must be 8 or 11 characters",
     "propertyNameRequired": "Property name is required",
@@ -401,7 +400,9 @@
     "syncRecoveryKitReplaced": "A newer recovery kit replaced this one on {{at, unixdate}}. Use the newer kit.",
     "syncRecoveryKitUnreadable": "Moony couldn't read this recovery kit: the data on the sync server don't match it. Nothing was changed.",
     "syncJoinSetupPending": "Finish or cancel the sync setup on this device first.",
-    "syncJoinOvertaken": "The device list changed while you were connecting. Try again."
+    "syncJoinOvertaken": "The device list changed while you were connecting. Try again.",
+    "instrumentRequired": "Pick an investment from the list, or type its ticker.",
+    "instrumentNotStorable": "This item cannot be added to the portfolio (an index, or a symbol Moony cannot store). Pick another one."
   },
   "auth": {
     "wrongPassword": "The password you entered is incorrect. Please try again.",

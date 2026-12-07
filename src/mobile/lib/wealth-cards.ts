@@ -2,10 +2,11 @@ import type { ConvertFn } from '@shared/fx';
 import { recordCurrency } from '@shared/currencies';
 import type { LinePoint } from '@/components/charts/MoonyLineChart';
 import { allocationPercents } from '@/utils/allocation-percent';
+import { clamp01 } from './clamp01';
 import { propertyPath, routes } from '@/mobile/shell/routes';
 import type { PeriodChange } from './change';
 import { pointsChange } from './class-trend';
-import type { WealthClass } from './wealth-rows';
+import type { InvestmentClass, WealthClass } from './wealth-rows';
 
 /** The cards of Majetek in today's order (owner, 6. 12.): never sorted by value. */
 export const WEALTH_CARD_ORDER: readonly WealthClass[] = [
@@ -18,7 +19,7 @@ export const WEALTH_CARD_ORDER: readonly WealthClass[] = [
 ];
 
 /** Each class's colour: its bar segment, its legend swatch and its card's icon chip (tokens only). */
-export const CLASS_COLOR: Record<WealthClass, string> = {
+export const CLASS_COLOR: Record<WealthClass, `var(--${string})`> = {
   realEstate: 'var(--s1)',
   investments: 'var(--s2)',
   savings: 'var(--s3)',
@@ -128,7 +129,34 @@ export function realEstateOwnShare(
     }
   }
   if (value <= 0) return null;
-  return Math.min(1, Math.max(0, 1 - owed / value));
+  return clamp01(1 - owed / value);
+}
+
+/** Whether the properties' linked loans have been read: the share needs every one of them. */
+export type LoansReading = 'loaded' | 'pending' | 'failed';
+
+/**
+ * The state of the linked-loan queries (one per property): a query that holds an answer counts as
+ * read, also when a later refetch failed; one without an answer is failed or still pending. A
+ * failed one decides over a pending one. Without queries (no property) nothing is missing.
+ */
+export function loansReading(
+  queries: readonly { hasData: boolean; isError: boolean }[]
+): LoansReading {
+  const missing = queries.filter((q) => !q.hasData);
+  if (missing.length === 0) return 'loaded';
+  return missing.some((q) => q.isError) ? 'failed' : 'pending';
+}
+
+/**
+ * Every property is a personal residence the profile leaves out of net worth (and there is one):
+ * the class's number is 0 for that reason, which its card says.
+ */
+export function allPropertiesExcluded(
+  properties: readonly { personal: boolean }[],
+  excludePersonal: boolean
+): boolean {
+  return excludePersonal && properties.length > 0 && properties.every((p) => p.personal);
 }
 
 export type CardGraphic =
@@ -142,6 +170,7 @@ export type CardCaption =
   | { kind: 'maturity'; years: MaturityYears }
   | { kind: 'names'; text: string }
   | { kind: 'share'; ratio: number }
+  | { kind: 'excluded' }
   | { kind: 'empty' }
   | null;
 
@@ -157,6 +186,10 @@ export interface WealthCardInput {
   names: string;
   /** Real estate: `realEstateOwnShare`. */
   ownShare: number | null;
+  /** Real estate: whether the linked loans were read; the share is never shown from missing data. */
+  loans?: LoansReading;
+  /** Real estate: every property is left out of net worth (`allPropertiesExcluded`). */
+  allExcluded?: boolean;
   todaySec: number;
 }
 
@@ -192,7 +225,8 @@ export function wealthCard(input: WealthCardInput): { graphic: CardGraphic; capt
         ? { graphic: { kind: 'none' }, caption: { kind: 'names', text: input.names } }
         : none;
     case 'realEstate':
-      return input.ownShare === null
+      if (input.allExcluded) return { graphic: { kind: 'none' }, caption: { kind: 'excluded' } };
+      return input.ownShare === null || (input.loans ?? 'loaded') !== 'loaded'
         ? none
         : {
             graphic: { kind: 'share', ratio: input.ownShare },
@@ -206,4 +240,50 @@ export function wealthCard(input: WealthCardInput): { graphic: CardGraphic; capt
 /** Where the Nemovitosti card leads: the one property itself, else the class page. */
 export function realEstateCardHref(propertyIds: readonly string[]): string {
   return propertyIds.length === 1 ? propertyPath(propertyIds[0]) : routes.realEstateList;
+}
+
+/**
+ * The cards Majetek shows, in `WEALTH_CARD_ORDER`: an investment class the menu preference leaves
+ * in; Nemovitosti when its preference is on and a property exists or the class has a value (or
+ * an unknown one, while the list is still read); Hotovost only when the accounts area is on. The
+ * bar above counts every class of the hero's total, so a class without a card has a segment only.
+ */
+export function shownWealthCards(input: {
+  visible: readonly InvestmentClass[];
+  realEstateOn: boolean;
+  hasProperty: boolean;
+  /** The properties' list could not be read: the card stays, it never reads as "no property". */
+  propertiesFailed: boolean;
+  /** The properties' list is being read: the card stays (in outline) instead of appearing later. */
+  propertiesLoading: boolean;
+  realEstateValue: number;
+  realEstateUnknown: boolean;
+  accountsOn: boolean;
+}): WealthClass[] {
+  return WEALTH_CARD_ORDER.filter((cls) => {
+    if (cls === 'realEstate') {
+      return (
+        input.realEstateOn &&
+        (input.hasProperty ||
+          input.propertiesFailed ||
+          input.propertiesLoading ||
+          input.realEstateValue > 0 ||
+          input.realEstateUnknown)
+      );
+    }
+    if (cls === 'savings') return input.accountsOn;
+    return input.visible.includes(cls);
+  });
+}
+
+/**
+ * Nemovitosti reached without a property (a stale link, the last one deleted meanwhile): once the
+ * list has loaded successfully and is empty the page has nothing to show and goes back to Majetek.
+ */
+export function leavesRealEstatePage(
+  loading: boolean,
+  failed: boolean,
+  propertyCount: number
+): boolean {
+  return !loading && !failed && propertyCount === 0;
 }

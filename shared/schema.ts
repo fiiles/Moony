@@ -602,6 +602,8 @@ export interface MenuPreferences {
   /** Serialized by Rust with `default = true`; optional on input. */
   crypto?: boolean;
   otherAssets?: boolean;
+  /** "Účty a cashflow"; serialized by Rust with `default = true`. */
+  bankAccounts?: boolean;
 }
 
 // Bank account interest-rate zones (tiers)
@@ -1131,9 +1133,7 @@ export const MIN_PASSWORD_LENGTH = 8;
 
 export const setupSchema = z
   .object({
-    name: z.string().min(1, 'validation.nameRequired'),
-    surname: z.string().min(1, 'validation.surnameRequired'),
-    email: z.string().email('validation.invalidEmail').optional().or(z.literal('')),
+    name: z.string().trim().min(1, 'validation.nameRequired'),
     password: z.string().min(MIN_PASSWORD_LENGTH, 'validation.passwordMinLength'),
     confirmPassword: z.string().min(1, 'validation.passwordRequired'),
   })
@@ -1668,6 +1668,20 @@ export interface PortfolioProjection {
 export interface CalculatedDefaults {
   savingsRate: number;
   bondsRate: number;
+}
+
+/** Input of `calculate_portfolio_projection`; the report currency is a separate argument. */
+export interface ProjectionInput {
+  horizonYears: number;
+  viewType: 'monthly' | 'yearly';
+  excludePersonalRealEstate?: boolean;
+  /** Percentage points added to every active class's annual rate (scenario band). */
+  rateShift?: number;
+  /**
+   * Unsaved parameters for this calculation only: each row replaces the stored row of its asset
+   * type; classes without one keep their stored row. Nothing is written.
+   */
+  settings?: ProjectionSettings[];
 }
 
 // Bank Accounts
@@ -2736,6 +2750,47 @@ export interface TickerValueHistoryReport {
   currency: string;
   fxQuality: ConversionQuality;
   points: TickerValueHistory[];
+}
+
+/**
+ * A daily close (or the current price) of a ticker, in the currency its source states (Yahoo's
+ * minor units already scaled to the major currency by `quote_unit`). Never converted.
+ */
+export interface DayClose {
+  /** Decimal TEXT: four decimals from a price of 1 up, six below it, trailing zeros trimmed to two. */
+  price: string;
+  /** The UTC day start (unix seconds) the price belongs to. */
+  day: number;
+  currency: string;
+}
+
+/** What the Přidat investici dialog proposes for a purchase (`get_purchase_price_proposal`). */
+export interface PurchasePriceProposal {
+  /** The validated ticker (upper case). */
+  ticker: string;
+  /** The requested purchase day (UTC day start). */
+  day: number;
+  /**
+   * The close of `day`, else the nearest earlier close at most 14 days before it; null when none
+   * is known or it is in another currency than `heldCurrency`.
+   */
+  close: DayClose | null;
+  /**
+   * The newest price: the one the app values the ticker at, else the newest fetched close; null
+   * when none is known or it is in another currency than `heldCurrency`.
+   */
+  latest: DayClose | null;
+  /** The price source was asked and failed (offline, provider error). */
+  sourceFailed: boolean;
+  /** `close` is a stored row the settle has not confirmed (it may be a mid-session price). */
+  closeUnconfirmed: boolean;
+  /** The currency the profile already holds this ticker in (upper case); null when not held. */
+  heldCurrency: string | null;
+  /**
+   * A price was left out because it is in another currency than `heldCurrency` (a stored or
+   * fetched close, the unconfirmed stored row, or the newest price).
+   */
+  currencyWithheld: boolean;
 }
 
 export interface StockInvestmentWithTags {

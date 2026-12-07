@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { translateApiError } from '@/lib/translate-api-error';
 import { isAuthApiError } from '@/lib/api-error';
+import { clearFirstItemRetry } from '@/lib/first-item-retry';
 import type { WizardEntry } from '@/utils/demo-profile';
 import type { DemoStatus, UserProfile } from '@shared/schema';
 import type { MutateOptions, UseMutationResult } from '@tanstack/react-query';
@@ -40,8 +41,6 @@ export type DemoExit = 'choice' | 'ownProfile';
 // Pending setup data (stored between prepare and confirm phases)
 interface PendingSetup {
   name: string;
-  surname: string;
-  email: string;
   password: string;
   language?: string;
   currency?: string;
@@ -70,8 +69,6 @@ type AuthContextType = {
     Error,
     {
       name: string;
-      surname: string;
-      email?: string;
       password: string;
       language?: string;
       currency?: string;
@@ -257,8 +254,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setupMutation = useMutation({
     mutationFn: async (data: {
       name: string;
-      surname: string;
-      email?: string;
       password: string;
       language?: string;
       currency?: string;
@@ -267,7 +262,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { recoveryKey } = await authApi.prepareSetup();
       return {
         ...data,
-        email: data.email || '',
         recoveryKey,
       };
     },
@@ -275,8 +269,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store pending setup data
       setPendingSetup({
         name: result.name,
-        surname: result.surname,
-        email: result.email,
         password: result.password,
         language: result.language,
         currency: result.currency,
@@ -297,7 +289,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('No pending setup to confirm');
       }
       // Now actually create the account
-      const profile = await authApi.confirmSetup(pendingSetup);
+      const profile = await authApi.confirmSetup({ ...pendingSetup, surname: '', email: '' });
       return profile;
     },
     onSuccess: (profile) => {
@@ -410,6 +402,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: () => {
       queryClient.clear();
+      // A first item still waiting to be offered again must never surface in another profile
+      clearFirstItemRetry();
       // A lock that slips through in the demo ends the demo in Rust: back to the choice screen.
       if (isDemo) {
         leaveDemoState();
@@ -512,8 +506,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return readDemoStatus();
     },
     onSuccess: (status, exit) => {
-      // The whole dataset goes, as on a lock
+      // The whole dataset goes, as on a lock, and with it a first item waiting to be offered again
       queryClient.clear();
+      clearFirstItemRetry();
       setIsDemo(false);
       setStoredDemo(status ? storedDemoFrom(status) : { exists: true, lastOpenedAt: null });
       setWizardEntry(exit === 'ownProfile' ? { from: 'demo', path: 'new' } : null);
@@ -544,6 +539,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast.error(t('demo.toast.resetFailed'), { description: translateApiError(error, tc) });
       // A failed regeneration leaves the demo closed in Rust
       queryClient.clear();
+      clearFirstItemRetry();
       leaveDemoState();
     },
   });
@@ -557,6 +553,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Discarding closes an open demo first
       if (isDemo) {
         queryClient.clear();
+        clearFirstItemRetry();
         setIsDemo(false);
         setAppStatus('needs_setup');
       }
@@ -566,6 +563,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The backend closed an open demo before the delete failed: leave it here too.
       if (isDemo) {
         queryClient.clear();
+        clearFirstItemRetry();
         leaveDemoState();
       }
     },

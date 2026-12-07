@@ -7,6 +7,8 @@ import { useCategorizeQueue } from '@/mobile/hooks/use-categorize-queue';
 import { queueSummary } from '@/mobile/lib/categorize-queue';
 import { useUpkeepDismissals } from '@/mobile/hooks/use-upkeep-dismissals';
 import { syncIsOn } from '@/utils/safe-copy';
+import { tracksMoney } from '@/utils/getting-started';
+import { useAuth } from '@/hooks/use-auth';
 import { shownProblem } from '@/utils/sync-attachments';
 import { exportsOnThisDevice } from '@/mobile/lib/export-file';
 import { buildUpkeepRows, type UpkeepRow } from '@/mobile/lib/upkeep';
@@ -39,6 +41,7 @@ export function useUpkeep(): Upkeep {
   const { lastImportByAccount, isPending: importsPending } = useLastImports(accounts);
   const queue = useCategorizeQueue();
   const { dismissals } = useUpkeepDismissals();
+  const { user } = useAuth();
   // Only with sync on (the status exists only with the feature, and says nothing while it is off)
   const featureOn = useDeviceSyncFeature();
   const { data: syncStatus } = useDeviceSyncStatus();
@@ -64,6 +67,7 @@ export function useUpkeep(): Upkeep {
         attachmentsProblem: syncOn && syncStatus ? shownProblem(syncStatus.attachments) : null,
         syncOn,
         offerSync,
+        tracksMoney: tracksMoney(user?.menuPreferences),
       }).filter((row) => !isDismissed(row, dismissals, todayDay))
     : [];
 

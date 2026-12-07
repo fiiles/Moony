@@ -73,6 +73,7 @@ import { whenVisible } from '@/mobile/lib/when-visible';
 import { FirstRun } from '@/mobile/pages/FirstRun';
 import { ChoiceScreen } from '@/mobile/pages/first-run/ChoiceScreen';
 import { firstRunScreen } from '@/utils/demo-profile';
+import { wizardSurface } from '@/utils/onboarding-flow';
 import { RestoreBackupSheet } from '@/mobile/sheets/RestoreBackupSheet';
 import { NavTextButton } from '@/mobile/shell/NavBar';
 import { routes, settingsPath } from '@/mobile/shell/routes';
@@ -193,48 +194,84 @@ export default function Lock() {
       wizardEntry,
     });
     const fromDemo = wizardEntry?.from === 'demo';
+    const languagePicker = (
+      <LanguageSelect
+        className="pointer-events-auto h-11 text-m-note"
+        showFormatSample={false}
+        value={selectedLanguage}
+        onChange={handleLanguageChange}
+        disabled={updateProfile.isPending || replacingData || openDemoMutation.isPending}
+      />
+    );
+    // A locked app (the background lock, after the profile exists) shows the unlock form; the
+    // wizard below stays mounted, hidden and inert, so its state and its held writes survive and
+    // the same step is there after the unlock. Always the same two siblings: no remount.
+    const unlocking =
+      wizardSurface({
+        wizardActive,
+        appStatus,
+        profileExists: appStatus !== 'needs_setup',
+      }) === 'unlock';
     return (
-      <div className="relative h-full overflow-y-auto overscroll-contain bg-canvas">
-        <header className="pointer-events-none absolute inset-x-0 top-[var(--safe-top)] z-10 flex h-11 items-center justify-end px-3">
-          <LanguageSelect
-            className="pointer-events-auto h-11 text-m-note"
-            showFormatSample={false}
-            value={selectedLanguage}
-            onChange={handleLanguageChange}
-            disabled={updateProfile.isPending || replacingData || openDemoMutation.isPending}
-          />
-        </header>
-        {screen === 'wizard' ? (
-          <FirstRun
+      <>
+        <div
+          hidden={unlocking}
+          inert={unlocking}
+          className="relative h-full overflow-y-auto overscroll-contain bg-canvas"
+        >
+          {/* The choice screen carries the picker in its own top row and scrolls it with the page
+              (spec 2026-12-06 G); the intro and the wizard keep it floating */}
+          {screen !== 'choice' && (
+            <header className="pointer-events-none absolute inset-x-0 top-[var(--safe-top)] z-10 flex h-11 items-center justify-end px-3">
+              {languagePicker}
+            </header>
+          )}
+          {screen === 'wizard' ? (
+            <FirstRun
+              language={selectedLanguage}
+              entryPath={wizardEntry?.path}
+              covered={unlocking}
+              back={
+                wizardEntry
+                  ? {
+                      label: fromDemo ? t('onboarding.fromDemo.back') : tc('buttons.back'),
+                      // From the demo: reopen it in the language chosen here; else the choice screen
+                      onBack: fromDemo
+                        ? () => openDemoMutation.mutate(selectedLanguage)
+                        : leaveWizard,
+                      pending: openDemoMutation.isPending,
+                      note: fromDemo ? t('onboarding.fromDemo.note') : undefined,
+                    }
+                  : undefined
+              }
+              onFinished={(to) => {
+                setWizardDone(true);
+                leaveWizard();
+                setLocation(to === 'sync' ? settingsPath('sync') : routes.overview, {
+                  replace: true,
+                });
+              }}
+            />
+          ) : screen === 'choice' ? (
+            <ChoiceScreen language={selectedLanguage} languagePicker={languagePicker} />
+          ) : (
+            <OnboardingWelcome onContinue={finishIntro} />
+          )}
+        </div>
+        {unlocking && (
+          <UnlockScreen
             language={selectedLanguage}
-            entryPath={wizardEntry?.path}
-            back={
-              wizardEntry
-                ? {
-                    label: fromDemo ? t('onboarding.fromDemo.back') : tc('buttons.back'),
-                    // From the demo: reopen it in the language chosen here; else the choice screen
-                    onBack: fromDemo
-                      ? () => openDemoMutation.mutate(selectedLanguage)
-                      : leaveWizard,
-                    pending: openDemoMutation.isPending,
-                    note: fromDemo ? t('onboarding.fromDemo.note') : undefined,
-                  }
-                : undefined
-            }
-            onFinished={(to) => {
+            onLanguageChange={handleLanguageChange}
+            onForgot={() => {
+              // The wizard ends cleanly: what was not written yet is dropped, and the recovery
+              // screens take over as on any locked profile
               setWizardDone(true);
               leaveWizard();
-              setLocation(to === 'sync' ? settingsPath('sync') : routes.overview, {
-                replace: true,
-              });
+              setPanel('recover');
             }}
           />
-        ) : screen === 'choice' ? (
-          <ChoiceScreen language={selectedLanguage} />
-        ) : (
-          <OnboardingWelcome onContinue={finishIntro} />
         )}
-      </div>
+      </>
     );
   }
 

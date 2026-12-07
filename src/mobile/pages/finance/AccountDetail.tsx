@@ -7,6 +7,7 @@ import {
   Ellipsis,
   FileClock,
   History,
+  List,
   ListFilter,
   Pencil,
   Percent,
@@ -65,7 +66,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { RowMenuItem } from '@/mobile/components/RowMenu';
-import { ButtonPair } from '@/mobile/components/ButtonPair';
+import { ButtonPair, ButtonStack, type PairButton } from '@/mobile/components/ButtonPair';
 import { DetailSub } from '@/mobile/components/DetailSub';
 import { DayHead } from '@/mobile/components/DayHead';
 import { EntityRows } from '@/mobile/components/EntityRow';
@@ -91,7 +92,13 @@ import { useTransactionDay } from '@/mobile/hooks/use-transaction-day';
 import { useRetained } from '@/mobile/hooks/use-retained';
 import { useRowIntent } from '@/mobile/hooks/use-row-intent';
 import { hasUncategorized, showsInterest } from '@/mobile/lib/account-menu';
-import { accountDetailSub, hasMonthlyAverage } from '@/mobile/lib/account-detail';
+import {
+  accountActions,
+  accountDetailSub,
+  hasMonthlyAverage,
+  transactionState,
+  type AccountAction,
+} from '@/mobile/lib/account-detail';
 import { balanceLine } from '@/mobile/lib/balance-line';
 import { hasDashedSegment, splitDerived } from '@/mobile/lib/scrub';
 import { recentCategoryIds } from '@/mobile/lib/category-pick';
@@ -145,8 +152,9 @@ export default function AccountDetail() {
 
 /**
  * The bank account detail (spec §8.4, prototype frame 04, note 8): the nav bar with the account's
- * name and `···`, its "banka · měna · číslo" line, the button pair (record a balance, import a
- * statement), the hero with the balance-record step line and the stats that have data, the flows
+ * name and `···`, its "banka · měna · číslo" line, the buttons under the hero (`accountActions`: on an
+ * account without payments the import leads, with the balance and a new payment beside it; otherwise
+ * the balance leads beside the import, or beside a new payment on a hand-kept account), the hero with the balance-record step line and the stats that have data, the flows
  * strip of 12 months (a tapped month filters the ledger), and the ledger: search, the segment, the
  * filter sheet, rows grouped by day under sticky heads, loaded page by page as it scrolls. A row
  * opens the transaction sheet on a tap or a swipe right and the category picker on a swipe left (the
@@ -318,31 +326,35 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
         imported: detail.batches.length > 0,
       })
     : null;
-  // A hand-kept account adds its payments one by one: Přidat transakci is its second button and
-  // Importovat výpis waits in `···` (C14); an account with statements keeps the import beside
-  // the balance
+  // Whether the account has payments decides its buttons (accountActions, spec 2026-12-06 G):
+  // without any, "Importovat výpis" leads whatever the account's kind
   const manual = sub?.manual ?? false;
-  // Until the complete history says otherwise the ledger is there (its own skeleton shows)
-  const hasTransactions = !historyLoaded || history.length > 0;
+  const transactions = transactionState({ loaded: historyLoaded, count: history.length });
+  const buttons = accountActions({ transactions, manual });
   const currentMonth = monthOf(today);
 
   const importStatement = () =>
     account && openImport({ accountId: id, source: 'account', from: account.name });
-  // Under the hero, side by side (D8): the balance, and the import or (hand-kept) a new payment
-  const actions = account && (
-    <ButtonPair
-      primary={{
-        label: t('account.record'),
-        icon: Pencil,
-        onClick: () => setSheet('record'),
-      }}
-      secondary={
-        manual
-          ? { label: tb('transaction.add'), icon: Plus, onClick: () => setSheet('addTransaction') }
-          : { label: t('account.import'), icon: Upload, onClick: importStatement }
-      }
-    />
-  );
+  const action: Record<AccountAction, PairButton> = {
+    record: { label: t('account.record'), icon: Pencil, onClick: () => setSheet('record') },
+    import: { label: t('account.import'), icon: Upload, onClick: importStatement },
+    addTransaction: {
+      label: tb('transaction.add'),
+      icon: Plus,
+      onClick: () => setSheet('addTransaction'),
+    },
+  };
+  // Under the hero (D8): a full-width import over the other two on an empty account, else the pair
+  const actions =
+    account &&
+    (buttons.secondary.length === 2 ? (
+      <ButtonStack
+        primary={action[buttons.primary]}
+        secondary={[action[buttons.secondary[0]], action[buttons.secondary[1]]]}
+      />
+    ) : (
+      <ButtonPair primary={action[buttons.primary]} secondary={action[buttons.secondary[0]]} />
+    ));
 
   return (
     <Screen
@@ -363,17 +375,15 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
                 {t('account.menu.edit')}
               </RowMenuItem>
               {/* What the buttons under the hero do not hold (C14) */}
-              {manual ? (
-                <RowMenuItem onSelect={importStatement}>
-                  <Upload strokeWidth={1.75} aria-hidden />
-                  {t('account.import')}
-                </RowMenuItem>
-              ) : (
-                <RowMenuItem onSelect={() => setSheet('addTransaction')}>
-                  <Plus strokeWidth={1.75} aria-hidden />
-                  {tb('transaction.add')}
-                </RowMenuItem>
-              )}
+              {buttons.menu.map((key) => {
+                const Icon = action[key].icon;
+                return (
+                  <RowMenuItem key={key} onSelect={action[key].onClick}>
+                    <Icon strokeWidth={1.75} aria-hidden />
+                    {action[key].label}
+                  </RowMenuItem>
+                );
+              })}
               <RowMenuItem onSelect={() => setSheet('balanceHistory')}>
                 <History strokeWidth={1.75} aria-hidden />
                 {t('account.menu.balanceHistory')}
@@ -466,7 +476,7 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
               </section>
             )
           )}
-          {hasTransactions ? (
+          {transactions !== 'none' ? (
             <LedgerSection
               ledger={ledger}
               state={state}
@@ -480,7 +490,15 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
                 setDeleteOpen(true);
               }}
             />
-          ) : null}
+          ) : (
+            <ScaledEmptyState
+              bare
+              icon={<List />}
+              title={t('account.noTransactions.title')}
+              description={t('account.noTransactions.text')}
+              className="px-5 py-8"
+            />
+          )}
 
           <RecordBalancesSheet
             open={sheet === 'record'}

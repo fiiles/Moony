@@ -4,7 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation, useSearch } from 'wouter';
 import { Landmark } from 'lucide-react';
 import type { BudgetGoal, CashflowActuals } from '@shared/schema';
+import { useAuth } from '@/hooks/use-auth';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
+import { useSettingsMutations } from '@/hooks/use-settings-mutations';
+import { areasFromPreferences, preferencesWithAreas } from '@/utils/tracked-areas';
 import { useCategories, useCategoryName } from '@/hooks/use-categories';
 import { useSpendingPlansOverview } from '@/hooks/use-spending-plans';
 import { budgetingApi } from '@/lib/tauri-api';
@@ -83,6 +86,7 @@ const amount = (value: string | null): number => Number(value) || 0;
 export default function Cashflow() {
   const { t } = useTranslation('mobile');
   const { t: tp } = useTranslation('spending_plans');
+  const { user } = useAuth();
   const search = useSearch();
   const [, setLocation] = useLocation();
   const [remembered, setRemembered] = useRemembered<CashflowView>('cashflow.view', 'report');
@@ -116,6 +120,15 @@ export default function Cashflow() {
       ]}
     />
   );
+
+  // "Účty a cashflow" is switched off: the whole tab says so (no report, no plans, no limits)
+  if (!areasFromPreferences(user?.menuPreferences).accounts) {
+    return (
+      <Screen title={t('tabs.cashflow')} large leading={<LockButton />}>
+        <AreaOffCashflow />
+      </Screen>
+    );
+  }
 
   return view === 'plans' ? (
     <PlansView
@@ -533,6 +546,38 @@ function ReportBody({
         />
       </section>
     </>
+  );
+}
+
+/** "Účty a cashflow" is switched off: say so and offer to switch it back on (spec D2). */
+function AreaOffCashflow() {
+  const { t } = useTranslation('mobile');
+  const { user } = useAuth();
+  const { updateMenuPreferences } = useSettingsMutations();
+  const turnOn = () =>
+    updateMenuPreferences.mutate(
+      preferencesWithAreas(user?.menuPreferences, {
+        ...areasFromPreferences(user?.menuPreferences),
+        accounts: true,
+      })
+    );
+  return (
+    <ScaledEmptyState
+      icon={<Landmark />}
+      title={t('cashflow.areaOff.title')}
+      description={t('cashflow.areaOff.description')}
+      className="px-5 py-10"
+      action={
+        <Button
+          className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
+          loading={updateMenuPreferences.isPending}
+          disabled={!user || updateMenuPreferences.isPending}
+          onClick={turnOn}
+        >
+          {t('cashflow.areaOff.turnOn')}
+        </Button>
+      }
+    />
   );
 }
 

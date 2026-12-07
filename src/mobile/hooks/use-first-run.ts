@@ -1,18 +1,24 @@
-import { useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { z } from 'zod';
 import type { CurrencyCode } from '@shared/currencies';
 import type { setupSchema } from '@shared/schema';
-import { rememberGreetingName, rememberGreetingNameFromProfile, useAuth } from '@/hooks/use-auth';
-import { useBankAccountMutations } from '@/hooks/use-bank-account-mutations';
+import { rememberGreetingNameFromProfile, useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
-import { authApi, biometricApi, categorizationApi, onboardingApi } from '@/lib/tauri-api';
-import { translateApiError } from '@/lib/translate-api-error';
-import { profileNameSchema } from '@/utils/form-schemas';
-import type { OnboardingPath } from '@/utils/onboarding-steps';
-import { todayIsoUtc, utcDayStart } from '@/utils/period';
+import { useWizardWrites } from '@/hooks/use-onboarding-writes';
+import { BIOMETRIC_STATUS_KEY } from '@/lib/biometrics';
+import { biometricApi, onboardingApi } from '@/lib/tauri-api';
+import {
+  emptyFirstItems,
+  firstItemKinds,
+  followMainCurrency,
+  shownKind,
+  type FirstItemDraft,
+  type FirstItemDrafts,
+  type FirstItemKind,
+} from '@/utils/first-item';
 import {
   RULE_PACK_COUNTRY_IDS,
   countryOptionsFromPacks,
@@ -20,57 +26,43 @@ import {
   packIdForRegion,
   regionFromLocale,
 } from '@/utils/locale-defaults';
-import { BIOMETRIC_STATUS_KEY } from '@/lib/biometrics';
-import { preferencesWithAreas, type TrackedAreas } from '@/mobile/lib/tracked-areas';
+import {
+  canGoBack,
+  initialOnboardingState,
+  isKeySaved,
+  onboardingReducer,
+} from '@/utils/onboarding-flow';
 import { exportsOnThisDevice } from '@/mobile/lib/export-file';
 import {
   firstRunSteps,
-  nextStep,
-  previousStep,
+  nextTailStep,
   type FirstRunExit,
   type FirstRunStep,
+  type TailStep,
 } from '@/mobile/lib/first-run';
 
 /** What the account form holds: the values that become the profile, and the password twice. */
 export type SetupFormValues = z.infer<typeof setupSchema>;
 
-/** The areas the person can leave out; "Účty a cashflow" is always on. */
-export type FirstRunAreas = TrackedAreas;
-
-/** What the first account is made of: a name, a typed balance (decimal text, or '' for none) and a currency. */
-export interface FirstAccountInput {
-  name: string;
-  balance: string;
-  currency: CurrencyCode;
-}
-
-/** The name the declined path asks on Co sledovat (the join path's account step asked none). */
-export interface ProfileNameValues {
-  name: string;
-  surname: string;
-  email: string;
-}
-
-/** The steps whose "Pokračovat" or "Teď ne" does nothing but move on. */
-const STEPS_THAT_JUST_CONTINUE: readonly FirstRunStep[] = ['privacy', 'biometrics'];
-
 /**
- * The phone's first run, step by step (spec §8.2). The flow is the desktop `OnboardingWizard`'s,
- * copied rather than shared (plan ruling 10): the choices of the first step (main currency and
- * country), the account form, the two-phase setup (`setupMutation` prepares the keys and hands over
- * the recovery key, `confirmSetupMutation` creates the encrypted database), the areas, the first
- * account, and then the two steps the phone adds, Biometrie and Záloha. `onFinished` is called once
- * the last step is done, with where the run ends (the overview, or Settings → Synchronizace).
+ * The phone's first run, step by step (spec 2026-12-06 D2). The flow is the desktop wizard's: the
+ * same reducer (`onboarding-flow.ts`: Co sledovat → První krok → Jméno a heslo → Klíč), the same
+ * writes after the profile exists (`useWizardWrites`), the same first-item drafts, one per
+ * kind. On top of it the phone has its own tail: Biometrie and Záloha.
  *
- * With sync built in, the first step also offers the join path (spec 2026-11-14 §5.2): the account
- * step asks only this device's password, which is kept in memory for Připojení and dropped when
- * that step ends either way; a join ends the run after Biometrie, Připojení left without sync
- * continues with the normal steps, the name asked on Co sledovat.
+ * The encrypted database exists only once the recovery key is confirmed, so the areas and the
+ * first item are remembered and written once, after `profileCreated`; the phone then moves on to
+ * its tail while the writes run, and this hook, mounted by `FirstRun` for as long as `Lock.tsx`
+ * keeps the wizard up (`wizardActive`), is what finishes them. `onFinished` is called once the last
+ * step is done, with where the run ends (the overview, or Settings → Synchronizace).
  *
- * The state is the flow's: the steps get what they show and the actions to call. `step` moves to
- * `recovery` by itself when the recovery key arrives and to the next step (`connect` on the join
- * path, else `areas`) when the database exists; from then on there is no way back. The Biometrie step is in the list only where the biometry status
- * (it needs no session, so it is read from the first screen) says biometrics can be used.
+ * With sync built in, Co sledovat also offers the join path (spec 2026-11-14 §5.2): the account
+ * step asks only this device's password, kept in memory for Připojení and dropped when that step
+ * ends either way; a join ends the run after Biometrie, Připojení left without sync continues with
+ * Co sledovat and První krok, the name asked on the first.
+ *
+ * The Biometrie step is in the list only where the biometry status (it needs no session, so it is
+ * read from the first screen) says biometrics can be used.
  */
 export function useFirstRun({
   language,
@@ -83,42 +75,52 @@ export function useFirstRun({
   entryPath?: 'new' | 'join';
 }) {
   const { t } = useTranslation('auth');
-  const { t: tc } = useTranslation('common');
   const { t: tSync } = useTranslation('deviceSync');
-  const queryClient = useQueryClient();
   const { appStatus, setupMutation, confirmSetupMutation, recoveryKey, clearRecoveryKey } =
     useAuth();
-  const { createAccount } = useBankAccountMutations();
+
+  const [state, dispatch] = useReducer(
+    onboardingReducer,
+    entryPath ?? 'new',
+    initialOnboardingState
+  );
+  /** The phone's own steps, once the core run is over. */
+  const [tail, setTail] = useState<TailStep | null>(null);
+  const step: FirstRunStep = tail ?? state.step;
 
   const systemRegion = useMemo(() => regionFromLocale(navigator.language), []);
-  const [step, setStep] = useState<FirstRunStep>(entryPath === 'join' ? 'account' : 'privacy');
-  const [path, setPath] = useState<OnboardingPath>(entryPath ?? 'new');
   /**
    * Join path: the device password typed on the account step, kept in memory only for Připojení
    * (a scanned pairing starts with it, a Kit join sends it) and dropped when that step ends.
    */
   const [joinPassword, setJoinPassword] = useState<string | null>(null);
-  const [profileName, setProfileName] = useState<ProfileNameValues>({
-    name: '',
-    surname: '',
-    email: '',
-  });
-  const [currency, setCurrency] = useState<CurrencyCode>(() =>
+  const [currency, setCurrencyState] = useState<CurrencyCode>(() =>
     defaultCurrencyForRegion(systemRegion)
   );
   // A rule-pack id ("cz"), or null for "Jiná / není v seznamu"
   const [country, setCountry] = useState<string | null>(() =>
     packIdForRegion(systemRegion, [...RULE_PACK_COUNTRY_IDS])
   );
-  const [areas, setAreas] = useState<FirstRunAreas>({
-    investments: true,
-    realEstate: true,
-    liabilities: true,
-  });
+  /** The name the declined path asks on Co sledovat (the join path's account step asked none). */
+  const [declinedName, setDeclinedName] = useState('');
   // The form's values survive a trip back from the recovery key (the desktop wizard keeps its form)
   const [accountDraft, setAccountDraft] = useState<SetupFormValues | null>(null);
-  const [savingAreas, setSavingAreas] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const finishingRef = useRef(false);
+
+  // ---------------- První krok: one draft per kind, nothing typed is lost ----------------
+  const [drafts, setDrafts] = useState<FirstItemDrafts>(() => emptyFirstItems(currency));
+  const [wantedKind, setWantedKind] = useState<FirstItemKind>('account');
+  const kinds = firstItemKinds(state.areas);
+  const kind = shownKind(state.areas, wantedKind);
+  const draft = drafts[kind];
+
+  const setCurrency = (next: CurrencyCode) => {
+    // A first-item form nobody typed into follows the main currency; a typed one keeps its own
+    setDrafts((d) => followMainCurrency(d, currency, next));
+    setCurrencyState(next);
+  };
+  const changeDraft = (next: FirstItemDraft) => setDrafts((d) => ({ ...d, [next.kind]: next }));
 
   const countryName = useMemo(
     () =>
@@ -132,7 +134,7 @@ export function useFirstRun({
 
   // Whether biometrics can be used here. The status needs neither a session nor a profile, so it is
   // known from the first screen and the step count never changes under the progress line. A status
-  // that cannot be read (the desktop shell, a browser tab) is no biometry: the six-step list.
+  // that cannot be read (the desktop shell, a browser tab) is no biometry.
   const biometry = useQuery({ queryKey: BIOMETRIC_STATUS_KEY, queryFn: biometricApi.status });
   const biometryAvailable = biometry.data?.available ?? false;
   // Where a backup cannot be made (not iOS yet) the run ends without the "Záloha" step (audit C7),
@@ -140,55 +142,56 @@ export function useFirstRun({
   const canBackup = exportsOnThisDevice(import.meta.env.TAURI_ENV_PLATFORM ?? '');
   const syncFeature = useDeviceSyncFeature();
   const steps = useMemo(
-    () => firstRunSteps({ biometryAvailable, canBackup, syncFeature, path }),
-    [biometryAvailable, canBackup, syncFeature, path]
+    () => firstRunSteps({ biometryAvailable, canBackup, syncFeature, path: state.path }),
+    [biometryAvailable, canBackup, syncFeature, state.path]
   );
 
-  // The keys are prepared: the recovery key is shown
-  if (recoveryKey && step === 'account') setStep('recovery');
+  // Keys are prepared → show the recovery step.
+  useEffect(() => {
+    if (recoveryKey && state.step === 'account') dispatch({ type: 'keyPrepared' });
+  }, [recoveryKey, state.step]);
   // A lock closes the database under Připojení: the step can join no more, the password goes
-  if (step === 'connect' && appStatus === 'locked' && joinPassword !== null) setJoinPassword(null);
+  if (state.step === 'connect' && appStatus === 'locked' && joinPassword !== null)
+    setJoinPassword(null);
 
-  /** The next step, or the end of the run after the last one (`finish`). */
-  const moveOn = (from: FirstRunStep) => {
-    const next = nextStep(steps, from);
-    if (next) setStep(next);
-    else void finish();
-  };
+  // ---------------- Jméno a heslo: prepare the keys ----------------
 
-  // ---------------- Soukromí → Účet ----------------
-
-  const goNext = () => {
-    if (STEPS_THAT_JUST_CONTINUE.includes(step)) moveOn(step);
-  };
-
-  /** "Připojit k synchronizaci": the join path's account step (this device's password only). */
-  const startJoin = () => {
-    if (step !== 'privacy') return;
-    setPath('join');
-    setStep('account');
-  };
-
-  // ---------------- Účet: prepare the keys ----------------
+  // A double tap or a second Enter must not prepare two keys
+  const settingUp = useRef(false);
+  const prepare = (name: string, password: string) =>
+    setupMutation.mutate(
+      { name, password, language, currency },
+      { onSettled: () => (settingUp.current = false) }
+    );
 
   const submitAccount = (data: SetupFormValues) => {
-    if (setupMutation.isPending) return;
+    if (settingUp.current || setupMutation.isPending) return;
+    settingUp.current = true;
     setAccountDraft(data);
-    setupMutation.mutate({ ...data, language, currency });
+    prepare(data.name, data.password);
   };
 
   /**
-   * Join path: only the device password; the synced profile brings name, surname, e-mail and
-   * currency (the backend checks only the password and the currency here). The password stays in
-   * memory for Připojení.
+   * Join path: only the device password; the synced profile brings name and currency (the backend
+   * checks only the password and the currency here). The password stays in memory for Připojení.
    */
   const submitJoinPassword = (password: string) => {
-    if (setupMutation.isPending) return;
+    if (settingUp.current || setupMutation.isPending) return;
+    settingUp.current = true;
     setJoinPassword(password);
-    setupMutation.mutate({ name: '', surname: '', email: '', password, language, currency });
+    prepare('', password);
   };
 
   // ---------------- Klíč: discard it, or create the database ----------------
+
+  // The key is shown until the profile is written; `heldKey` outlives the hook's copy only for that
+  const [heldKey, setHeldKey] = useState<string | null>(null);
+  const shownKey = state.step === 'recovery' ? (recoveryKey ?? heldKey) : null;
+  // The tick belongs to one key: a newly prepared key starts unticked
+  const [tickedKey, setTickedKey] = useState<string | null>(null);
+  const keySaved = isKeySaved(tickedKey, shownKey);
+  const creatingProfile = useRef(false);
+  const setKeySaved = (saved: boolean) => setTickedKey(saved ? shownKey : null);
 
   /** Throws the prepared key away; the next "Pokračovat" prepares a new one. */
   const backToAccount = () => {
@@ -196,42 +199,50 @@ export function useFirstRun({
     clearRecoveryKey();
     // The prepared setup (password and key) lives on in the mutation's variables and data
     setupMutation.reset();
-    setStep('account');
+    setTickedKey(null);
+    setHeldKey(null);
+    dispatch({ type: 'back' });
     toast(t('onboarding.recovery.discarded'));
   };
 
   const createDatabase = () => {
+    // Only the ticked, shown key creates the profile, and only once
+    if (!keySaved || creatingProfile.current || confirmSetupMutation.isPending) return;
+    if (state.step !== 'recovery' || state.profileExists) return;
+    creatingProfile.current = true;
+    setHeldKey(recoveryKey);
     confirmSetupMutation.mutate(undefined, {
       onSuccess: () => {
         clearRecoveryKey();
-        // The password has done its work; nothing needs it on this screen any more (the mutation
-        // held it, and the key, in its variables and data). Only the join path keeps it, in
+        // The password and the key were held in the mutation's variables and data, and the
+        // password in the form's draft: drop them. Only the join path keeps the password, in
         // `joinPassword`, for Připojení.
         setAccountDraft(null);
         setupMutation.reset();
-        setStep(nextStep(steps, 'recovery') ?? 'areas');
+        // The join path leaves the key step now; the others show it until the first writes end
+        if (state.path === 'join') setHeldKey(null);
+        dispatch({ type: 'profileCreated' });
+      },
+      onError: () => {
+        creatingProfile.current = false;
       },
     });
   };
 
   const goBack = () => {
     if (setupMutation.isPending || confirmSetupMutation.isPending) return;
-    const previous = previousStep(steps, step);
-    if (previous === null) return;
-    if (step === 'recovery') {
+    if (!canGoBack(state)) return;
+    if (state.step === 'recovery') {
       backToAccount();
       return;
     }
-    if (step === 'account') {
+    if (state.step === 'account') {
       // A failed setup keeps the password in the mutation's variables: it goes with the step
       setupMutation.reset();
-      // Back from the join path's account step: the first step offers both ways again
-      if (path === 'join') {
-        setJoinPassword(null);
-        setPath('new');
-      }
+      // Back from the join path's account step: Co sledovat offers both ways again
+      if (state.path === 'join') setJoinPassword(null);
     }
-    setStep(previous);
+    dispatch({ type: 'back' });
   };
 
   // ---------------- Připojení (join path) ----------------
@@ -242,99 +253,54 @@ export function useFirstRun({
   /** The join is done: the password goes, the run ends after Biometrie (or now). */
   const joined = () => {
     setJoinPassword(null);
+    dispatch({ type: 'joined' });
     // The profile was created without a name: the synced one is read for the lock screen's greeting
     void rememberGreetingNameFromProfile();
     toast(tSync('join.firstRunDone'));
-    moveOn('connect');
+    const next = nextTailStep(steps, null);
+    if (next) setTail(next);
+    else void finish();
   };
 
-  /** "Pokračovat bez synchronizace": the password goes, the normal steps follow. */
+  /** "Pokračovat bez synchronizace": the password goes, Co sledovat and První krok follow. */
   const declineJoin = () => {
     setJoinPassword(null);
-    setPath('declined');
-    setStep('areas');
+    dispatch({ type: 'joinDeclined' });
   };
 
-  // ---------------- Co sledovat ----------------
+  // ---------------- The writes: once, after the profile exists and while unlocked ----------------
 
-  const saveAreas = async () => {
-    if (savingAreas) return;
-    // Declined path: the profile has no name yet (the account step asked only the password)
-    let names: ProfileNameValues | null = null;
-    if (path === 'declined') {
-      const parsed = profileNameSchema.safeParse(profileName);
-      if (!parsed.success) {
-        toast.error(tc(parsed.error.issues[0]?.message ?? 'status.error'));
-        return;
-      }
-      names = { ...parsed.data, email: parsed.data.email ?? '' };
-    }
-    setSavingAreas(true);
-    try {
-      const menuPreferences = preferencesWithAreas(null, areas);
-      const profile = await authApi.updateProfile({
-        ...(names ?? {}),
-        menuPreferences,
-        ...(country !== null ? { country: country.toUpperCase() } : {}),
-      });
-      queryClient.setQueryData(['user-profile'], profile);
-      // The account step asked no name on this path: the lock screen greets by it from now on
-      if (names) rememberGreetingName(profile.name);
+  // A locked app holds the writes (the database is closed); they run once it is unlocked again.
+  // `onSettled` is read when they end, with the step list as it is by then.
+  useWizardWrites({
+    state,
+    appStatus,
+    dispatch,
+    choices: { country, name: declinedName, currency },
+    onSettled: async () => {
+      const next = nextTailStep(steps, null);
+      if (next) {
+        // The key step goes; with no tail it stays ("creating") until the wizard leaves
+        setHeldKey(null);
+        setTail(next);
+      } else await finish();
+    },
+  });
 
-      if (country !== null) {
-        const packs = await categorizationApi.getRulePacks();
-        const enabled = new Set(packs.filter((p) => p.enabled).map((p) => p.packId));
-        enabled.add('global');
-        enabled.add(country);
-        await categorizationApi.setRulePacksEnabled([...enabled]);
-        // The settings card and the rules page read this key
-        void queryClient.invalidateQueries({ queryKey: ['rulePacks'] });
-      }
-      moveOn('areas');
-    } catch (error) {
-      toast.error(tc('status.error'), { description: translateApiError(error as Error, tc) });
-    } finally {
-      setSavingAreas(false);
-    }
+  // ---------------- The tail and the end ----------------
+
+  /** "Pokračovat" or "Teď ne" of a step of the phone's own tail: the next one, or the end. */
+  const goNext = () => {
+    if (tail === null) return;
+    const next = nextTailStep(steps, tail);
+    if (next) setTail(next);
+    else void finish();
   };
-
-  // ---------------- První účet ----------------
-
-  /** Creates the account (a typed balance is today's balance: its first dated record) and moves on. */
-  const createFirstAccount = async ({
-    name,
-    balance,
-    currency: accountCurrency,
-  }: FirstAccountInput) => {
-    if (createAccount.isPending) return;
-    const trimmed = name.trim();
-    if (!trimmed) {
-      toast.error(tc('validation.nameRequired'));
-      return;
-    }
-    try {
-      await createAccount.mutateAsync({
-        data: {
-          name: trimmed,
-          accountType: 'checking',
-          currency: accountCurrency,
-          ...(balance !== '' ? { balance, balanceAsOf: utcDayStart(todayIsoUtc()) } : {}),
-        },
-      });
-    } catch {
-      // The mutation has toasted what went wrong; the step stays to try again
-      return;
-    }
-    moveOn('firstAccount');
-  };
-
-  const skipFirstAccount = () => moveOn('firstAccount');
-
-  // ---------------- The end ----------------
 
   /** Marks the onboarding done and hands control back to the lock page, which goes to `to`. */
   const finish = async (to: FirstRunExit = 'overview') => {
-    if (finishing) return;
+    if (finishingRef.current) return;
+    finishingRef.current = true;
     setFinishing(true);
     try {
       await onboardingApi.setFlag('onboarding.completedAt', String(Math.floor(Date.now() / 1000)));
@@ -351,40 +317,45 @@ export function useFirstRun({
   };
 
   return {
+    state,
     step,
     steps,
-    path,
+    dispatch,
     goNext,
     goBack,
-    startJoin,
+    submitAccount,
     submitJoinPassword,
     joinPassword,
     joined,
     forgetJoinPassword,
     declineJoin,
-    profileName,
-    setProfileName,
+    declinedName,
+    setDeclinedName,
     currency,
     setCurrency,
     country,
     setCountry,
     countryName,
-    areas,
-    setAreas,
+    drafts,
+    kinds,
+    kind,
+    draft,
+    changeDraft,
+    setWantedKind,
     accountDraft,
     setAccountDraft,
-    submitAccount,
+    shownKey,
+    keySaved,
+    setKeySaved,
     backToAccount,
     createDatabase,
-    saveAreas,
-    createFirstAccount,
-    skipFirstAccount,
     finish,
     pending: {
       setup: setupMutation.isPending,
       confirm: confirmSetupMutation.isPending,
-      areas: savingAreas,
-      account: createAccount.isPending,
+      /** The profile or its first writes are being made: the recovery and První krok buttons wait. */
+      creating:
+        confirmSetupMutation.isPending || state.writes === 'due' || state.writes === 'running',
       finishing,
     },
     biometryAvailable,

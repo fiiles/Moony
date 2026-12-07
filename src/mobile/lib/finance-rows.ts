@@ -1,86 +1,29 @@
 import { recordCurrency } from '@shared/currencies';
 import { compareConverted } from '@/utils/fx-totals';
-import { daysBetween } from '@/utils/milestones';
-import { STALE_BALANCE_DAYS } from './upkeep';
 
-/** A statement or balance older than this many days is called stale (the Údržba card's threshold). */
-export const STALE_DAYS = STALE_BALANCE_DAYS;
-
-/** How an account row's sub-line is made: the bank, the currency and the date it stands on. */
+/** How an account card's sub-line is made: the bank and the currency. */
 export interface AccountSub {
   institution: string | null;
   currency: string;
-  /**
-   * The newer of the newest imported statement and the date of the balance, with which of the two it
-   * is (a tie is the statement); `null` for a new, empty account.
-   */
-  stamp: { kind: 'statement' | 'balance'; day: number } | null;
-  /** Entered by hand: no institution and no imported statement (the row says "ručně"). */
+  /** Entered by hand: no institution and no imported statement (the card says "ručně"). */
   manual: boolean;
 }
 
-/** The parts of an account row's sub-line ("Fio · CZK · výpis 10. 10."); the component words them. */
+/** The parts of an account's sub-line ("Fio · EUR"); the component words them. */
 export function accountSub(
-  account: {
-    institution: { name: string } | null;
-    currency: string;
-    balanceAsOf: number | null;
-  },
+  account: { institution: { name: string } | null; currency: string },
   lastImport: number | null
 ): AccountSub {
-  // The date the account stands on is the newer one: a balance recorded on the phone after the last
-  // statement makes the row fresh again, as Údržba (which goes by the balance date) already says.
-  // Days compare, not instants: an import at noon and a balance of that day are a tie.
-  const stamp: AccountSub['stamp'] =
-    lastImport != null &&
-    (account.balanceAsOf == null || daysBetween(account.balanceAsOf, lastImport) >= 0)
-      ? { kind: 'statement', day: lastImport }
-      : account.balanceAsOf != null
-        ? { kind: 'balance', day: account.balanceAsOf }
-        : null;
   const institution = account.institution?.name || null;
   return {
     institution,
     currency: recordCurrency(account.currency),
-    stamp,
     manual: institution === null && lastImport == null,
   };
 }
 
-/** What stands under an account's balance on the right (prototype frame 03). */
-export type AccountTrail =
-  | { kind: 'change'; net: number }
-  | { kind: 'converted' }
-  | { kind: 'stale'; what: 'statement' | 'balance'; days: number }
-  | { kind: 'none' };
-
 /**
- * The trailing sub of an account row, by precedence: the main-currency equivalent of a balance in
- * another currency (the "≈" line of README §13, worded by `useApprox`; an empty account has none),
- * else the 30-day change when the account moved, else how old a stale statement or balance is,
- * else nothing.
- */
-export function accountTrail(args: {
-  currency: string;
-  mainCurrency: string;
-  last30: { net: number; count: number } | undefined;
-  stamp: AccountSub['stamp'];
-  todayDay: number;
-  /** The account's balance in its own currency. */
-  balance: number;
-}): AccountTrail {
-  const { currency, mainCurrency, last30, stamp, todayDay, balance } = args;
-  if (currency !== mainCurrency && balance !== 0) return { kind: 'converted' };
-  if (last30 && last30.count > 0) return { kind: 'change', net: last30.net };
-  if (stamp) {
-    const days = daysBetween(stamp.day, todayDay);
-    if (days > STALE_DAYS) return { kind: 'stale', what: stamp.kind, days };
-  }
-  return { kind: 'none' };
-}
-
-/**
- * The hero's change line: the 30-day net against the balance before it. `null` when there is
+ * The account detail's change line: the 30-day net against the balance before it. `null` when there is
  * nothing to show — no movement, or no balance before it to relate it to.
  */
 export function cashChange(
@@ -126,4 +69,20 @@ export function sortAccounts<
     }
   };
   return [...accounts].sort(compare);
+}
+
+/**
+ * Which empty Finance to show: the usual invitation to add an account; with "Účty a cashflow" off
+ * but loans or insurance tracked, a note pointing at the plus; with nothing left to add, a note
+ * saying where the tracked things are.
+ */
+export type FinanceEmptyKind = 'normal' | 'areaOff' | 'nothingToAdd';
+
+export function financeEmptyKind(shown: {
+  accounts: boolean;
+  loans: boolean;
+  insurance: boolean;
+}): FinanceEmptyKind {
+  if (shown.accounts) return 'normal';
+  return shown.loans || shown.insurance ? 'areaOff' : 'nothingToAdd';
 }

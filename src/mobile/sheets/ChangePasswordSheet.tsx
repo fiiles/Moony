@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
@@ -18,18 +18,12 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { biometricApi } from '@/lib/tauri-api';
 import { translateApiError } from '@/lib/translate-api-error';
 import { useFormat } from '@/lib/use-format';
 import { cn } from '@/lib/utils';
-import {
-  pickVerificationGroups,
-  recoveryKeyFileContents,
-  recoveryKeyGroups,
-  verifyGroups,
-} from '@/utils/recovery-key-check';
+import { recoveryKeyFileContents } from '@/utils/recovery-key-check';
 import { Sheet } from '@/mobile/components/Sheet';
 import {
   useChangePassword,
@@ -60,8 +54,6 @@ const EMPTY_FORM: ChangePasswordValues = {
   confirmPassword: '',
 };
 
-const NOT_TYPED: [string, string] = ['', ''];
-
 /** A password field never feeds the keyboard's corrections or predictions, shown or hidden. */
 const SECRET_FIELD = {
   autoCapitalize: 'none',
@@ -80,8 +72,8 @@ interface ChangePasswordSheetProps {
  * sentence and its confirmation; "Pokračovat" checks the current password (a wrong one is said
  * under its field and nothing else happens) and brings a new recovery key. The key step is the
  * first run's: the warning that the old key stops working, the key box with "Zkopírovat" and, on
- * iOS, "Uložit do Souborů", and two groups to retype; "Změnit heslo" is on once they match and
- * only then is anything written. Quiet sentences say that nothing has changed yet, that backups
+ * iOS, "Uložit do Souborů", and a checkbox that the key is saved; "Změnit heslo" is on once it is
+ * ticked and only then is anything written. Quiet sentences say that nothing has changed yet, that backups
  * made before keep the old password, and — while it is on — that biometric unlock stays on (the
  * master key is the same, ruling 14). Closing the sheet (or a lock, which unmounts it) before
  * "Změnit heslo" changes nothing; every closing forgets the passwords and the key. While the change
@@ -92,22 +84,16 @@ export function ChangePasswordSheet({ open, onOpenChange }: ChangePasswordSheetP
   const { t: ts } = useTranslation('settings');
   const { t: tc } = useTranslation('common');
   const formId = useId();
-  // The two groups retyped from the new key; every closing empties them, so each key starts with none
-  const [groups, setGroups] = useState<[string, string]>(NOT_TYPED);
+  // Whether the new key was marked as saved; every closing clears it, so each key starts unmarked
+  const [keySaved, setKeySaved] = useState(false);
   const flow = useChangePassword({
     onChanged: () => {
-      setGroups(NOT_TYPED);
+      setKeySaved(false);
       onOpenChange(false);
     },
   });
   const { recoveryKey } = flow;
   const confirming = flow.pending.confirm;
-
-  const verifyIndexes = useMemo<[number, number]>(
-    () => pickVerificationGroups(recoveryKey ? recoveryKeyGroups(recoveryKey).length : 0),
-    [recoveryKey]
-  );
-  const verified = recoveryKey !== null && verifyGroups(recoveryKey, verifyIndexes, groups);
 
   // Zrušit, the scrim, Escape and back: the passwords and the key are forgotten, nothing changes.
   // The form's own fields go with the sheet's content, which unmounts once it has slid away.
@@ -116,7 +102,7 @@ export function ChangePasswordSheet({ open, onOpenChange }: ChangePasswordSheetP
     if (!next && confirming) return;
     if (!next) {
       flow.reset();
-      setGroups(NOT_TYPED);
+      setKeySaved(false);
     }
     onOpenChange(next);
   };
@@ -142,7 +128,7 @@ export function ChangePasswordSheet({ open, onOpenChange }: ChangePasswordSheetP
           {onKey ? (
             <Button
               className={FOOTER_PRIMARY}
-              disabled={!canConfirmChange({ verified, confirming })}
+              disabled={!canConfirmChange({ keySaved, confirming })}
               loading={confirming}
               onClick={flow.confirm}
             >
@@ -165,11 +151,9 @@ export function ChangePasswordSheet({ open, onOpenChange }: ChangePasswordSheetP
       {onKey ? (
         <KeyStep
           recoveryKey={recoveryKey}
-          verifyIndexes={verifyIndexes}
-          groups={groups}
-          verified={verified}
+          keySaved={keySaved}
           confirming={confirming}
-          onGroupsChange={setGroups}
+          onKeySavedChange={setKeySaved}
         />
       ) : (
         <FormStep id={formId} pending={flow.pending.prepare} onSubmit={flow.prepare} />
@@ -298,8 +282,8 @@ function FormStep({
 
 /**
  * The new recovery key, as the first run's step shows it (`RecoveryStep`): the warning, the key
- * box, "Uložit do Souborů" where the Files picker exports, the two groups to retype, and the quiet
- * sentences under them. The file is not the first run's: it is named by the local day and time of
+ * box, "Uložit do Souborů" where the Files picker exports, the checkbox that the key is saved, and
+ * the quiet sentences under it. The file is not the first run's: it is named by the local day and time of
  * this attempt and titled by its day (`moony-recovery-key-2026-10-25-1742.txt`, „… nový od 25. 10.
  * 2026“), and its note says the key holds only once the change is done, so saving it never replaces
  * the copy of the key that stays valid when the change is abandoned, and two attempts on one day
@@ -307,18 +291,14 @@ function FormStep({
  */
 function KeyStep({
   recoveryKey,
-  verifyIndexes,
-  groups,
-  verified,
+  keySaved,
   confirming,
-  onGroupsChange,
+  onKeySavedChange,
 }: {
   recoveryKey: string;
-  verifyIndexes: [number, number];
-  groups: [string, string];
-  verified: boolean;
+  keySaved: boolean;
   confirming: boolean;
-  onGroupsChange: (groups: [string, string]) => void;
+  onKeySavedChange: (keySaved: boolean) => void;
 }) {
   const { t } = useTranslation('mobile');
   const { t: ts } = useTranslation('settings');
@@ -330,7 +310,6 @@ function KeyStep({
   // The attempt's day: this step mounts when its key arrives
   const [attemptedAt] = useState(() => new Date());
   const biometrics = useQuery({ queryKey: BIOMETRIC_STATUS_KEY, queryFn: biometricApi.status });
-  const showMismatch = !verified && groups[0].length >= 4 && groups[1].length >= 4;
 
   const saveToFiles = async () => {
     if (saving) return;
@@ -380,51 +359,16 @@ function KeyStep({
         </Button>
       )}
 
-      <div className="mt-5 space-y-1.5">
-        <Label>
-          {ta('onboarding.recovery.verifyLabel', {
-            a: verifyIndexes[0] + 1,
-            b: verifyIndexes[1] + 1,
-          })}
-        </Label>
-        <div className="grid grid-cols-2 gap-3">
-          {verifyIndexes.map((groupIndex, i) => (
-            <Input
-              key={groupIndex}
-              aria-label={ta('onboarding.recovery.groupLabel', { n: groupIndex + 1 })}
-              value={groups[i]}
-              maxLength={6}
-              inputMode="text"
-              autoCapitalize="characters"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint={i === 0 ? 'next' : 'done'}
-              readOnly={confirming}
-              className={cn(field48, 'uppercase tracking-[0.06em] num')}
-              onChange={(event) => {
-                const next: [string, string] = [groups[0], groups[1]];
-                next[i] = event.target.value;
-                onGroupsChange(next);
-              }}
-            />
-          ))}
-        </div>
-        <p
-          role="status"
-          className={cn(
-            'm-0 px-0.5 pt-0.5 text-m-sub text-ink-4',
-            showMismatch && 'font-semibold text-loss',
-            verified && 'font-semibold text-gain'
-          )}
-        >
-          {verified
-            ? ta('onboarding.recovery.verified')
-            : showMismatch
-              ? ta('onboarding.recovery.mismatch')
-              : ta('onboarding.recovery.verifyHint')}
-        </p>
-      </div>
+      {/* The whole row is the label, 44 pt tall at least */}
+      <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 py-1 text-m-body text-ink-2">
+        <Checkbox
+          className="mt-0.5 size-5"
+          checked={keySaved}
+          disabled={confirming}
+          onCheckedChange={(v) => onKeySavedChange(v === true)}
+        />
+        {t('lock.keySaved')}
+      </label>
 
       <div className="mt-5 space-y-2">
         <p className={QUIET}>{t('settings.password.confirmHint')}</p>

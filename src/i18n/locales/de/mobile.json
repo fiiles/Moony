@@ -21,7 +21,13 @@
     },
     "emptyDescription": "Fügen Sie ein Konto oder eine Geldanlage hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends. Alles bleibt auf diesem Telefon.",
     "emptyDescriptionSync": "Fügen Sie ein Konto oder eine Geldanlage hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends.",
-    "ringCenter": "Aktiva"
+    "ringCenter": "Aktiva",
+    "emptyDescriptionNoAccounts": "Fügen Sie eine Geldanlage oder einen anderen Vermögenswert hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends. Alles bleibt auf diesem Telefon.",
+    "emptyDescriptionNoAccountsSync": "Fügen Sie eine Geldanlage oder einen anderen Vermögenswert hinzu, und Moony erstellt daraus Ihre Übersicht, Diagramme und Trends.",
+    "projection": {
+      "sub": "Nettovermögen in 20 Jahren: {{amount}}",
+      "subPlain": "Wohin sich Ihr Vermögen in 20 Jahren entwickelt"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -66,7 +72,12 @@
       "title_other": "Letzte {{count}} Monate",
       "max": "höchstens {{amount}}"
     },
-    "incomeNote": "Nicht zugeordnete Zahlungseingänge zählen als Einnahmen"
+    "incomeNote": "Nicht zugeordnete Zahlungseingänge zählen als Einnahmen",
+    "areaOff": {
+      "title": "Konten & Cashflow ist ausgeschaltet",
+      "description": "Schalten Sie es ein, um zu sehen, wohin das Geld auf Ihren Konten fließt.",
+      "turnOn": "Konten & Cashflow einschalten"
+    }
   },
   "upkeep": {
     "title": "Datenpflege",
@@ -136,22 +147,23 @@
     "loans_other": "{{count}} Kredite",
     "policies_one": "{{count}} Police",
     "policies_other": "{{count}} Policen",
-    "total": "Gesamt auf Konten",
     "change30": "{{amount}} in den letzten 30 Tagen",
     "noMovements": "keine Transaktionen in 30 Tagen",
     "sections": {
       "accounts": "Konten",
       "loans": "Kredite",
-      "insurance": "Versicherungen"
+      "insurance": "Versicherungen",
+      "cashTrend": "Bargeldverlauf"
+    },
+    "cards": {
+      "accountsTotal": "gesamt {{amount}}",
+      "rate": "{{rate}} p. a.",
+      "flowLabel": "Diesen Monat: Eingang {{income}}, Ausgang {{expense}}",
+      "repaid": "{{percent}} getilgt · bis {{year}}",
+      "repaidNoEnd": "{{percent}} getilgt",
+      "anniversary": "Verlängerung {{date}}"
     },
     "manual": "manuell",
-    "trail": {
-      "change": "{{amount}} · 30 Tage",
-      "staleStatement_one": "Auszug {{count}} Tag alt",
-      "staleStatement_other": "Auszug {{count}} Tage alt",
-      "staleBalance_one": "Saldo {{count}} Tag alt",
-      "staleBalance_other": "Saldo {{count}} Tage alt"
-    },
     "nextPayment": "nächste Zahlung {{date}}",
     "menu": {
       "sort": "Sortierung",
@@ -180,7 +192,15 @@
       "showAll_other": "Alle {{count}} anzeigen"
     },
     "cashTrendLabel": "Diagramm zum Bargeldverlauf",
-    "loanPayment": "Kreditrate"
+    "loanPayment": "Kreditrate",
+    "emptyNoAccounts": {
+      "title": "Noch keine Kredite oder Policen",
+      "description": "Fügen Sie sie mit der Plus-Taste oben hinzu."
+    },
+    "emptyNothing": {
+      "title": "Hier ist gerade nichts",
+      "description": "Sie verfolgen weder Konten noch Kredite oder Versicherungen. Ihre Geldanlagen und Immobilien finden Sie unter Übersicht und Vermögen."
+    }
   },
   "queue": {
     "source": {
@@ -268,6 +288,10 @@
     "noBalance": {
       "label": "Kontostand",
       "note": "Noch kein Kontostand erfasst"
+    },
+    "noTransactions": {
+      "title": "Noch keine Transaktionen",
+      "text": "Importieren Sie einen Kontoauszug des letzten Jahres und sehen Sie sofort, wohin das Geld geflossen ist."
     }
   },
   "loan": {
@@ -547,18 +571,9 @@
   "wealth": {
     "subtitle": "Geldanlagen, Immobilien und Bargeld",
     "sections": {
-      "investments": "Geldanlagen",
-      "realEstate": "Immobilien",
-      "cash": "Bargeld"
-    },
-    "cash": {
-      "title": "Auf Konten"
+      "realEstate": "Immobilien"
     },
     "bonds": {
-      "count_one": "{{count}} Emission",
-      "count_other": "{{count}} Emissionen",
-      "nearest": "nächste Fälligkeit {{month}}",
-      "coupon": "Kupon {{amount}}",
       "upcoming": "Nächste Kupons und Fälligkeiten",
       "noUpcoming": "Im kommenden Jahr ist kein Kupon und keine Fälligkeit fällig.",
       "allRepaid": "Alle Emissionen sind getilgt. Aktivieren Sie im Menü ··· „{{action}}“, um sie zu sehen.",
@@ -568,8 +583,6 @@
       "notGiven": "nicht angegeben"
     },
     "otherAssets": {
-      "count_one": "{{count}} Posten",
-      "count_other": "{{count}} Posten",
       "valuedOn": "bewertet am {{date}}",
       "moreDetails": "Weitere Angaben",
       "loadFailed": "Die Vermögenswerte konnten nicht geladen werden.",
@@ -603,9 +616,6 @@
       "pricesOn": "Kurse {{date}}",
       "invested": "investiert {{amount}}",
       "yieldNote": "Rendite {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "noch kein Verlauf",
       "positionsTab": "Positionen · {{count}}",
       "watchedTab": "Beobachtet · {{count}}",
       "sort": {
@@ -672,12 +682,16 @@
       "notesEmpty": "Noch keine Notizen. Tippen Sie auf „Bearbeiten“, um Recherchenotizen hinzuzufügen — Markdown funktioniert."
     },
     "assetsTrendLabel": "Diagramm zum Vermögensverlauf",
-    "changeCaption": "Veränderung in den letzten 30 Tagen"
+    "cards": {
+      "maturity": "Fälligkeit {{years}}",
+      "maturityRange": "Fälligkeit {{from}}–{{to}}",
+      "ownShare": "Ihr Anteil {{percent}}"
+    }
   },
   "settings": {
     "rows": {
       "profile": "Profil",
-      "profileNoEmail": "Name und E-Mail",
+      "profileFields": "Name, Nachname und Land",
       "language": "Sprache",
       "security": "Sicherheit",
       "backup": "Sicherung und Übertragung",
@@ -771,6 +785,7 @@
       "lead": "Wählen Sie, was Sie in Moony verfolgen möchten.",
       "hideOnly": "Ausgeblendete Bereiche werden nur nicht angezeigt, die Daten bleiben erhalten.",
       "all": "Alles",
+      "accounts": "Konten & Cashflow",
       "investments": "Anlagen",
       "realEstate": "Immobilien",
       "liabilities": "Verbindlichkeiten",
@@ -850,9 +865,15 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Eine verschlüsselte Datenbank auf diesem Telefon, die nur Ihr Passwort öffnet. Der Assistent dauert etwa drei Minuten."
+      "lead": "Sehen Sie sich Moony mit erfundenen Daten an oder legen Sie gleich Ihr eigenes Profil an.",
+      "demoText": "Alex Meyer ist erfunden: Konten, Aktien, eine Wohnung mit Hypothek und vier Jahre Verlauf. Ohne Passwort.",
+      "ownText": "Sie wählen, was Sie verfolgen möchten, legen ein erstes Konto oder eine erste Anlage an und vergeben ein Passwort. Das dauert etwa drei Minuten.",
+      "peek": {
+        "assets": "Vermögen",
+        "stocks": "Aktien",
+        "cashflow": "Cashflow"
+      }
     },
-    "privacyLead": "Moony speichert alles in einer verschlüsselten Datenbank auf diesem Telefon. Keine Cloud, kein Konto bei uns.",
     "points": {
       "encryption": {
         "title": "AES-256-Verschlüsselung",
@@ -876,7 +897,6 @@
     "saveToFilesAndroid": "In Datei speichern",
     "recoveryFileNote": "Dieser Schlüssel setzt Ihr Moony-Passwort zurück. Er funktioniert nur zusammen mit den Moony-Daten auf diesem Telefon oder einer Sicherung davon, bewahren Sie diese Sicherung daher ebenfalls auf. Geben Sie diese Datei an niemanden weiter.",
     "areasLead": "Wählen Sie, was Sie in Moony erfassen möchten. Sie können dies jederzeit in den Einstellungen ändern.",
-    "firstAccountLead": "Ein Name und ein Kontostand genügen. Einen Kontoauszug importieren Sie später.",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "Biometrie",
@@ -1005,7 +1025,8 @@
     "overview": "Die Übersicht konnte nicht geladen werden.",
     "finance": "Die Finanzen konnten nicht geladen werden.",
     "wealth": "Das Vermögen konnte nicht geladen werden.",
-    "detail": "Die Angaben konnten nicht geladen werden."
+    "detail": "Die Angaben konnten nicht geladen werden.",
+    "projection": "Die Projektion konnte nicht berechnet werden."
   },
   "pull": {
     "refreshing": "Wird aktualisiert…"
@@ -1064,7 +1085,9 @@
     "value": "Wert",
     "equity": "Eigenkapital",
     "grossYield": "Bruttorendite",
-    "netCashflow": "Netto-Cashflow"
+    "netCashflow": "Netto-Cashflow",
+    "deposits20": "Einzahlungen",
+    "growth": "Wachstum aus Rendite"
   },
   "period": {
     "month": "{{amount}} / Monat",
@@ -1086,5 +1109,28 @@
       "textAndroid": "Sie sind nicht im Backup des Telefons (Google oder Computer) enthalten. Wenn Sie das Telefon verlieren, verlieren Sie auch die Daten."
     },
     "sync": "Die Synchronisierung hält eine verschlüsselte Kopie auf Ihren anderen Geräten. Dafür brauchen Sie vorerst einen eigenen Sync-Server; Moony Cloud ist in Vorbereitung."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer ist erfunden, Aktienkurse und Wechselkurse sind echt. Beginnen Sie mit einer Frage:",
+    "questions": {
+      "cashflow": "Cashflow · Einnahmen und Ausgaben nach Kategorie",
+      "stocks": "Aktien · Positionen und Rendite seit dem Kauf",
+      "projection": "Prognose · Vermögen in zwanzig Jahren"
+    }
+  },
+  "projection": {
+    "flat": "wie heute",
+    "noDeposits": "keine Einzahlungen",
+    "sum": "Einzahlungen insgesamt {{monthly}} im Monat · gewichtete erwartete Rendite {{rate}} im Jahr",
+    "whatIf": "Nur zum Ausprobieren, nichts wird gespeichert. Die Parameter werden am Computer eingestellt und gespeichert.",
+    "reset": "Ursprüngliche Werte wiederherstellen",
+    "classSub": "Wachstum {{rate}} im Jahr · Einzahlung {{amount}}",
+    "classSubGrowth": "Wachstum {{rate}} im Jahr",
+    "classOff": "nicht enthalten · bleibt beim heutigen Wert",
+    "noDeposit": "Immobilien haben keine monatliche Einzahlung.",
+    "inProjection": "In der Projektion",
+    "inProjectionSub": "Eine ausgeschaltete Klasse bleibt beim heutigen Wert.",
+    "promptTarget": "Nur zum Ausprobieren als monatliche Einzahlung in {{class}}, nichts wird gespeichert.",
+    "noRate": "Ohne Wechselkurs lässt sich die Einzahlung nicht verschieben."
   }
 }

@@ -27,7 +27,6 @@
     "description": "Il tuo nome compare nel saluto della panoramica.",
     "name": "Nome",
     "surname": "Cognome",
-    "email": "Email",
     "save": "Salva modifiche",
     "saving": "Salvataggio...",
     "country": "Paese",
@@ -46,7 +45,8 @@
     "recoveryKeyTitle": "Salva la nuova chiave di recupero",
     "recoveryKeyDescription": "La tua password verrà cambiata e verrà generata una nuova chiave di recupero.",
     "oldKeyInvalid": "La vecchia chiave di recupero non funzionerà più!",
-    "confirmHint": "Assicurati di aver annotato o copiato la chiave di recupero prima di confermare. La password verrà cambiata solo dopo aver cliccato il pulsante qui sopra."
+    "confirmChange": "Cambia password",
+    "confirmHint": "La password cambia solo dopo aver cliccato Cambia password. Fino ad allora restano valide la password attuale e la chiave."
   },
   "currency": {
     "title": "Valuta",
@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Visibilità del menu",
-    "description": "Nascondi i tipi di bene che non usi."
+    "description": "Nascondi i tipi di bene che non usi.",
+    "lastArea": "Almeno un'area deve restare attiva."
   },
   "dashboardPreferences": {
     "title": "Preferenze della dashboard",

@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "Bankovní účty",
+    "areaAccounts": "Účty a cashflow",
     "projection": "Projekce",
     "loans": "Úvěry",
     "insurance": "Pojištění",
@@ -82,7 +83,6 @@
   "labels": {
     "name": "Jméno",
     "surname": "Příjmení",
-    "email": "E-mail",
     "password": "Heslo",
     "amount": "Částka",
     "date": "Datum",
@@ -125,12 +125,10 @@
   },
   "validation": {
     "required": "Toto pole je povinné",
-    "invalidEmail": "Neplatná e-mailová adresa",
     "minLength": "Musí obsahovat alespoň {{count}} znaků",
     "maxLength": "Může obsahovat maximálně {{count}} znaků",
     "passwordMismatch": "Hesla se neshodují",
     "nameRequired": "Jméno je povinné",
-    "surnameRequired": "Příjmení je povinné",
     "passwordRequired": "Heslo je povinné",
     "currentPasswordRequired": "Současné heslo je povinné",
     "passwordMinLength": "Heslo musí mít alespoň 8 znaků",
@@ -204,6 +202,7 @@
     "accountNameTooLong": "Název účtu je příliš dlouhý",
     "accountTypeInvalid": "Neplatný typ účtu",
     "interestRateRange": "Úroková sazba musí být mezi 0 a 100",
+    "projectionSettingInvalid": "Nastavení projekce není platné",
     "institutionNameRequired": "Název instituce je povinný",
     "bicInvalid": "BIC musí mít 8 nebo 11 znaků",
     "propertyNameRequired": "Název nemovitosti je povinný",
@@ -401,7 +400,9 @@
     "syncRecoveryKitReplaced": "Tuto záchrannou sadu dne {{at, unixdate}} nahradila novější. Použijte tu novější.",
     "syncRecoveryKitUnreadable": "Záchrannou sadu se nepodařilo přečíst: data na synchronizačním serveru k ní nesedí. Nic se nezměnilo.",
     "syncJoinSetupPending": "Nejprve na tomto zařízení dokončete nebo zrušte nastavení synchronizace.",
-    "syncJoinOvertaken": "Při připojování se změnil seznam zařízení. Zkuste to znovu."
+    "syncJoinOvertaken": "Při připojování se změnil seznam zařízení. Zkuste to znovu.",
+    "instrumentRequired": "Vyberte investici z nabídky, nebo napište její ticker.",
+    "instrumentNotStorable": "Tuhle položku do portfolia přidat nejde (index nebo symbol, který Moony neumí uložit). Vyberte jinou."
   },
   "auth": {
     "wrongPassword": "Zadané heslo je nesprávné. Zkuste to prosím znovu.",

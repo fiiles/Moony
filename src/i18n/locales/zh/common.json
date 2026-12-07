@@ -1,6 +1,7 @@
 {
   "nav": {
     "bankAccounts": "银行账户",
+    "areaAccounts": "账户与现金流",
     "projection": "预测",
     "loans": "贷款",
     "insurance": "保险",
@@ -82,7 +83,6 @@
   "labels": {
     "name": "名字",
     "surname": "姓氏",
-    "email": "电子邮箱",
     "password": "密码",
     "amount": "金额",
     "date": "日期",
@@ -125,12 +125,10 @@
   },
   "validation": {
     "required": "此项为必填",
-    "invalidEmail": "电子邮箱地址无效",
     "minLength": "至少需要 {{count}} 个字符",
     "maxLength": "最多 {{count}} 个字符",
     "passwordMismatch": "两次输入的密码不一致",
     "nameRequired": "请输入名字",
-    "surnameRequired": "请输入姓氏",
     "passwordRequired": "请输入密码",
     "currentPasswordRequired": "请输入当前密码",
     "passwordMinLength": "密码至少需要 8 个字符",
@@ -204,6 +202,7 @@
     "accountNameTooLong": "账户名称过长",
     "accountTypeInvalid": "账户类型无效",
     "interestRateRange": "利率必须在 0 到 100 之间",
+    "projectionSettingInvalid": "预测设置无效",
     "institutionNameRequired": "请输入机构名称",
     "bicInvalid": "BIC 必须为 8 或 11 个字符",
     "propertyNameRequired": "请输入房产名称",
@@ -401,7 +400,9 @@
     "syncRecoveryKitReplaced": "此恢复包已于{{at, unixdate}}被较新的恢复包取代。请使用较新的恢复包。",
     "syncRecoveryKitUnreadable": "Moony 无法读取此恢复包：同步服务器上的数据与它不符。未做任何更改。",
     "syncJoinSetupPending": "请先在此设备上完成或取消同步设置。",
-    "syncJoinOvertaken": "连接期间设备列表已更改。请重试。"
+    "syncJoinOvertaken": "连接期间设备列表已更改。请重试。",
+    "instrumentRequired": "请从列表中选择投资，或输入其代码。",
+    "instrumentNotStorable": "无法将此项添加到投资组合（指数，或 Moony 无法保存的代码）。请选择其他项。"
   },
   "auth": {
     "wrongPassword": "您输入的密码不正确，请重试。",

@@ -21,7 +21,13 @@
     },
     "emptyDescription": "口座または投資を追加すると、Moony が概要、グラフ、推移を作成します。すべてのデータはこのスマートフォン内に保存されます。",
     "emptyDescriptionSync": "口座または投資を追加すると、Moony が概要、グラフ、推移を作成します。",
-    "ringCenter": "総資産"
+    "ringCenter": "総資産",
+    "emptyDescriptionNoAccounts": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。すべてのデータはこのスマートフォン内に保存されます。",
+    "emptyDescriptionNoAccountsSync": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。",
+    "projection": {
+      "sub": "20年後の純資産：{{amount}}",
+      "subPlain": "20年後の純資産の行方"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -63,7 +69,12 @@
       "title_other": "過去{{count}}か月",
       "max": "最大 {{amount}}"
     },
-    "incomeNote": "未分類の入金は収入として数えます"
+    "incomeNote": "未分類の入金は収入として数えます",
+    "areaOff": {
+      "title": "口座とキャッシュフローはオフです",
+      "description": "オンにすると、口座のお金がどこへ使われているかが分かります。",
+      "turnOn": "口座とキャッシュフローをオンにする"
+    }
   },
   "upkeep": {
     "title": "データの更新",
@@ -124,20 +135,23 @@
     "accounts_other": "{{count}}口座",
     "loans_other": "{{count}}件のローン",
     "policies_other": "{{count}}件の保険",
-    "total": "口座内の合計",
     "change30": "30日間で{{amount}}",
     "noMovements": "30日間の取引なし",
     "sections": {
       "accounts": "口座",
       "loans": "ローン",
-      "insurance": "保険"
+      "insurance": "保険",
+      "cashTrend": "現金の推移"
+    },
+    "cards": {
+      "accountsTotal": "合計 {{amount}}",
+      "rate": "年率{{rate}}",
+      "flowLabel": "今月：入金 {{income}}、出金 {{expense}}",
+      "repaid": "{{percent}}返済済み · {{year}}年まで",
+      "repaidNoEnd": "{{percent}}返済済み",
+      "anniversary": "更新日 {{date}}"
     },
     "manual": "手入力",
-    "trail": {
-      "change": "{{amount}} · 30日間",
-      "staleStatement_other": "明細は{{count}}日前",
-      "staleBalance_other": "残高は{{count}}日前"
-    },
     "nextPayment": "次回の支払い {{date}}",
     "menu": {
       "sort": "並べ替え",
@@ -164,7 +178,15 @@
       "showAll_other": "{{count}}件をすべて表示"
     },
     "cashTrendLabel": "現金の推移グラフ",
-    "loanPayment": "ローン返済"
+    "loanPayment": "ローン返済",
+    "emptyNoAccounts": {
+      "title": "ローンも保険もまだありません",
+      "description": "上部のプラスボタンから追加してください。"
+    },
+    "emptyNothing": {
+      "title": "今は何もありません",
+      "description": "口座、ローン、保険は追跡していません。投資と不動産は「概要」と「資産」にあります。"
+    }
   },
   "queue": {
     "source": {
@@ -247,6 +269,10 @@
     "noBalance": {
       "label": "残高",
       "note": "残高はまだ入力されていません"
+    },
+    "noTransactions": {
+      "title": "取引はまだありません",
+      "text": "直近1年分の明細をインポートすると、お金の行き先がすぐにわかります。"
     }
   },
   "loan": {
@@ -514,17 +540,9 @@
   "wealth": {
     "subtitle": "投資、不動産、現金",
     "sections": {
-      "investments": "投資",
-      "realEstate": "不動産",
-      "cash": "現金"
-    },
-    "cash": {
-      "title": "口座残高"
+      "realEstate": "不動産"
     },
     "bonds": {
-      "count_other": "{{count}}銘柄",
-      "nearest": "直近の満期 {{month}}",
-      "coupon": "クーポン {{amount}}",
       "upcoming": "直近のクーポンと満期",
       "noUpcoming": "今後1年間にクーポンや満期はありません。",
       "allRepaid": "すべての銘柄が償還済みです。メニュー「···」の「{{action}}」をオンにすると表示されます。",
@@ -534,7 +552,6 @@
       "notGiven": "未入力"
     },
     "otherAssets": {
-      "count_other": "{{count}}件",
       "valuedOn": "{{date}}に評価",
       "moreDetails": "その他の項目",
       "loadFailed": "資産を読み込めませんでした。",
@@ -568,9 +585,6 @@
       "pricesOn": "価格 {{date}}",
       "invested": "投資額 {{amount}}",
       "yieldNote": "利回り {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "履歴はまだありません",
       "positionsTab": "ポジション · {{count}}",
       "watchedTab": "ウォッチ中 · {{count}}",
       "sort": {
@@ -635,12 +649,16 @@
       "notesEmpty": "メモはまだありません。「編集」をタップしてリサーチメモを追加してください。Markdown が使えます。"
     },
     "assetsTrendLabel": "資産の推移グラフ",
-    "changeCaption": "過去30日間の変化"
+    "cards": {
+      "maturity": "満期 {{years}}",
+      "maturityRange": "満期 {{from}}–{{to}}",
+      "ownShare": "持分 {{percent}}"
+    }
   },
   "settings": {
     "rows": {
       "profile": "プロフィール",
-      "profileNoEmail": "名前とメールアドレス",
+      "profileFields": "名、姓、国",
       "language": "言語",
       "security": "セキュリティ",
       "backup": "バックアップと移行",
@@ -732,6 +750,7 @@
       "lead": "Moonyで追跡したい項目を選びます。",
       "hideOnly": "非表示にした項目は表示されないだけで、データは残ります。",
       "all": "すべて",
+      "accounts": "口座とキャッシュフロー",
       "investments": "投資",
       "realEstate": "不動産",
       "liabilities": "負債",
@@ -803,9 +822,15 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "この電話上の暗号化データベースで、開けるのはあなたのパスワードだけです。ウィザードは3分ほどで終わります。"
+      "lead": "架空のデータでMoonyを見て回るか、すぐに自分のプロファイルを作成できます。",
+      "demoText": "架空の Alex Meyer。口座、株式、住宅ローン付きの住まい、4年分の履歴があります。パスワードは不要です。",
+      "ownText": "追跡する項目を選び、最初の口座か投資を追加して、パスワードを設定します。3分ほどで終わります。",
+      "peek": {
+        "assets": "資産",
+        "stocks": "株式",
+        "cashflow": "収支"
+      }
     },
-    "privacyLead": "Moony はすべてをこのスマートフォン上の暗号化データベースに保存します。クラウドも、当社のアカウントも不要です。",
     "points": {
       "encryption": {
         "title": "AES-256 暗号化",
@@ -829,7 +854,6 @@
     "saveToFilesAndroid": "ファイルに保存",
     "recoveryFileNote": "このキーで Moony のパスワードをリセットできます。このスマートフォン上の Moony のデータ、またはそのバックアップと合わせてのみ使えるため、バックアップも保管してください。このファイルは誰にも渡さないでください。",
     "areasLead": "Moonyで管理する項目を選んでください。設定からいつでも変更できます。",
-    "firstAccountLead": "名前と残高だけで十分です。明細のインポートは後から行えます。",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "生体認証",
@@ -955,7 +979,8 @@
     "overview": "概要を読み込めませんでした。",
     "finance": "財務を読み込めませんでした。",
     "wealth": "資産を読み込めませんでした。",
-    "detail": "データを読み込めませんでした。"
+    "detail": "データを読み込めませんでした。",
+    "projection": "予測を計算できませんでした。"
   },
   "pull": {
     "refreshing": "更新中…"
@@ -1013,7 +1038,9 @@
     "value": "評価額",
     "equity": "自己資本",
     "grossYield": "表面利回り",
-    "netCashflow": "純キャッシュフロー"
+    "netCashflow": "純キャッシュフロー",
+    "deposits20": "20年の積立",
+    "growth": "運用による増加"
   },
   "period": {
     "month": "{{amount}}/月",
@@ -1035,5 +1062,28 @@
       "textAndroid": "スマートフォン自体のバックアップ（Google やコンピュータ）には含まれません。スマートフォンを失うと、データも失われます。"
     },
     "sync": "同期は暗号化したコピーを他のデバイスに保管します。現時点ではご自身の同期サーバーが必要です。Moony Cloud は準備中です。"
+  },
+  "demo": {
+    "cardLead": "Alex Meyer は架空の人物ですが、株価と為替レートは本物です。まずは質問から：",
+    "questions": {
+      "cashflow": "収支 · カテゴリ別の収入と支出",
+      "stocks": "株式 · 保有銘柄と購入後のリターン",
+      "projection": "予測 · 20年後の純資産"
+    }
+  },
+  "projection": {
+    "flat": "今日と同じ",
+    "noDeposits": "積立なし",
+    "sum": "積立は合計で月{{monthly}} · 加重平均の期待利回り 年{{rate}}",
+    "whatIf": "試すだけで、何も保存されません。パラメーターはコンピューターで設定・保存します。",
+    "reset": "元の値に戻す",
+    "classSub": "年間成長率 {{rate}} · 積立 {{amount}}",
+    "classSubGrowth": "年間成長率 {{rate}}",
+    "classOff": "対象外 · 今日の値のまま",
+    "noDeposit": "不動産には毎月の積立がありません。",
+    "inProjection": "予測に含める",
+    "inProjectionSub": "オフにしたクラスは今日の値のままです。",
+    "promptTarget": "{{class}}への毎月の積立として試すだけです。何も保存されません。",
+    "noRate": "為替レートがないため、積立は動かせません。"
   }
 }

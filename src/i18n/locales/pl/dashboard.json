@@ -80,7 +80,9 @@
     "descriptionSync": "Dodaj konto lub inwestycję, a Moony zbuduje z nich twój przegląd, wykresy i trendy.",
     "addAccount": "Dodaj konto bankowe i zaimportuj wyciąg",
     "addInvestment": "Dodaj inwestycję",
-    "setBudget": "Ustaw budżet"
+    "setBudget": "Ustaw budżet",
+    "descriptionNoAccounts": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy. Wszystko zostaje na tym komputerze.",
+    "descriptionNoAccountsSync": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy."
   },
   "gettingStarted": {
     "title": "Pierwsze kroki",

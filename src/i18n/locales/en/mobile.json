@@ -21,7 +21,13 @@
     },
     "emptyDescription": "Add an account or an investment and Moony builds your overview, charts and trends from it. Everything stays on this phone.",
     "emptyDescriptionSync": "Add an account or an investment and Moony builds your overview, charts and trends from it.",
-    "ringCenter": "Assets"
+    "ringCenter": "Assets",
+    "emptyDescriptionNoAccounts": "Add an investment or another asset and Moony builds your overview, charts and trends from it. Everything stays on this phone.",
+    "emptyDescriptionNoAccountsSync": "Add an investment or another asset and Moony builds your overview, charts and trends from it.",
+    "projection": {
+      "sub": "Net worth in 20 years: {{amount}}",
+      "subPlain": "Where your net worth goes in 20 years"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -66,7 +72,12 @@
       "title_other": "Last {{count}} months",
       "max": "highest {{amount}}"
     },
-    "incomeNote": "Uncategorized incoming payments count as income"
+    "incomeNote": "Uncategorized incoming payments count as income",
+    "areaOff": {
+      "title": "Accounts & cashflow is off",
+      "description": "Turn it on to see where the money in your accounts goes.",
+      "turnOn": "Turn on accounts & cashflow"
+    }
   },
   "upkeep": {
     "title": "Data upkeep",
@@ -136,22 +147,23 @@
     "loans_other": "{{count}} loans",
     "policies_one": "{{count}} policy",
     "policies_other": "{{count}} policies",
-    "total": "Total on accounts",
     "change30": "{{amount}} over 30 days",
     "noMovements": "no transactions in 30 days",
     "sections": {
       "accounts": "Accounts",
       "loans": "Loans",
-      "insurance": "Insurance"
+      "insurance": "Insurance",
+      "cashTrend": "Cash trend"
+    },
+    "cards": {
+      "accountsTotal": "total {{amount}}",
+      "rate": "{{rate}} p.a.",
+      "flowLabel": "This month: in {{income}}, out {{expense}}",
+      "repaid": "{{percent}} repaid · until {{year}}",
+      "repaidNoEnd": "{{percent}} repaid",
+      "anniversary": "renews {{date}}"
     },
     "manual": "by hand",
-    "trail": {
-      "change": "{{amount}} · 30 days",
-      "staleStatement_one": "statement {{count}} day old",
-      "staleStatement_other": "statement {{count}} days old",
-      "staleBalance_one": "balance {{count}} day old",
-      "staleBalance_other": "balance {{count}} days old"
-    },
     "nextPayment": "next payment {{date}}",
     "menu": {
       "sort": "Sort",
@@ -180,7 +192,15 @@
       "showAll_other": "Show all {{count}}"
     },
     "cashTrendLabel": "Cash trend chart",
-    "loanPayment": "Loan payment"
+    "loanPayment": "Loan payment",
+    "emptyNoAccounts": {
+      "title": "No loans or policies yet",
+      "description": "Add one with the plus button at the top."
+    },
+    "emptyNothing": {
+      "title": "Nothing here right now",
+      "description": "You are not tracking accounts, loans or insurance. Your investments and properties are on Overview and in Wealth."
+    }
   },
   "queue": {
     "source": {
@@ -268,6 +288,10 @@
     "noBalance": {
       "label": "Balance",
       "note": "No balance recorded yet"
+    },
+    "noTransactions": {
+      "title": "No transactions yet",
+      "text": "Import a statement for the last year and see right away where the money went."
     }
   },
   "loan": {
@@ -547,18 +571,9 @@
   "wealth": {
     "subtitle": "Investments, property and cash",
     "sections": {
-      "investments": "Investments",
-      "realEstate": "Property",
-      "cash": "Cash"
-    },
-    "cash": {
-      "title": "On accounts"
+      "realEstate": "Property"
     },
     "bonds": {
-      "count_one": "{{count}} issue",
-      "count_other": "{{count}} issues",
-      "nearest": "nearest maturity {{month}}",
-      "coupon": "coupon {{amount}}",
       "upcoming": "Next coupons and maturities",
       "noUpcoming": "No coupon or maturity in the coming year.",
       "allRepaid": "Every issue is repaid. Turn on “{{action}}” in the ··· menu to see them.",
@@ -568,8 +583,6 @@
       "notGiven": "not given"
     },
     "otherAssets": {
-      "count_one": "{{count}} item",
-      "count_other": "{{count}} items",
       "valuedOn": "valued {{date}}",
       "moreDetails": "More details",
       "loadFailed": "Assets could not be loaded.",
@@ -603,9 +616,6 @@
       "pricesOn": "prices {{date}}",
       "invested": "invested {{amount}}",
       "yieldNote": "yield {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "no history yet",
       "positionsTab": "Positions · {{count}}",
       "watchedTab": "Watched · {{count}}",
       "sort": {
@@ -672,12 +682,16 @@
       "notesEmpty": "No notes yet. Tap Edit to add research notes — markdown works."
     },
     "assetsTrendLabel": "Assets trend chart",
-    "changeCaption": "Change over the last 30 days"
+    "cards": {
+      "maturity": "maturing {{years}}",
+      "maturityRange": "maturing {{from}}–{{to}}",
+      "ownShare": "your share {{percent}}"
+    }
   },
   "settings": {
     "rows": {
       "profile": "Profile",
-      "profileNoEmail": "Name and email",
+      "profileFields": "Name, surname and country",
       "language": "Language",
       "security": "Security",
       "backup": "Backup and transfer",
@@ -771,6 +785,7 @@
       "lead": "Choose what you want to track in Moony.",
       "hideOnly": "Hidden areas are only not shown; the data stays.",
       "all": "All",
+      "accounts": "Accounts & cashflow",
       "investments": "Investments",
       "realEstate": "Real estate",
       "liabilities": "Liabilities",
@@ -850,9 +865,15 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "An encrypted database on this phone that only your password opens. The guide takes about three minutes."
+      "lead": "Look around Moony with made-up data, or set up your own profile right away.",
+      "demoText": "Alex Meyer is made up: accounts, stocks, a flat with a mortgage and four years of history. No password.",
+      "ownText": "Choose what to track, add a first account or investment and set a password. It takes about three minutes.",
+      "peek": {
+        "assets": "Assets",
+        "stocks": "Stocks",
+        "cashflow": "Cashflow"
+      }
     },
-    "privacyLead": "Moony stores everything in an encrypted database on this phone. No cloud, no account with us.",
     "points": {
       "encryption": {
         "title": "AES-256 encryption",
@@ -876,7 +897,6 @@
     "saveToFilesAndroid": "Save to a file",
     "recoveryFileNote": "This key resets your Moony password. It works only together with the Moony data on this phone or a backup of it, so keep that backup too. Do not give this file to anyone.",
     "areasLead": "Choose what you want to track in Moony. You can change this anytime in Settings.",
-    "firstAccountLead": "A name and a balance are enough. You can import a statement later.",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "Biometrics",
@@ -1005,7 +1025,8 @@
     "overview": "The overview could not be loaded.",
     "finance": "Finance could not be loaded.",
     "wealth": "Wealth could not be loaded.",
-    "detail": "The details could not be loaded."
+    "detail": "The details could not be loaded.",
+    "projection": "The projection could not be calculated."
   },
   "pull": {
     "refreshing": "Refreshing…"
@@ -1064,7 +1085,9 @@
     "value": "Value",
     "equity": "Equity",
     "grossYield": "Gross yield",
-    "netCashflow": "Net cashflow"
+    "netCashflow": "Net cashflow",
+    "deposits20": "20-year deposits",
+    "growth": "Growth from returns"
   },
   "period": {
     "month": "{{amount}} / mo",
@@ -1086,5 +1109,28 @@
       "textAndroid": "It is not in the phone's own backup (Google or a computer). If you lose the phone, you lose the data."
     },
     "sync": "Sync keeps an encrypted copy on your other devices. For now it needs your own sync server; Moony Cloud is on its way."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer is made up; stock prices and exchange rates are real. Start with a question:",
+    "questions": {
+      "cashflow": "Cashflow · income and spending by category",
+      "stocks": "Stocks · positions and return since purchase",
+      "projection": "Projection · net worth in twenty years"
+    }
+  },
+  "projection": {
+    "flat": "the same as today",
+    "noDeposits": "no deposits",
+    "sum": "Deposits {{monthly}} a month in total · weighted expected return {{rate}} a year",
+    "whatIf": "Just to try out; nothing is saved. Parameters are set and saved on the computer.",
+    "reset": "Restore the original values",
+    "classSub": "Growth {{rate}} a year · deposit {{amount}}",
+    "classSubGrowth": "Growth {{rate}} a year",
+    "classOff": "left out · stays at today's value",
+    "noDeposit": "Real estate has no monthly deposit.",
+    "inProjection": "In the projection",
+    "inProjectionSub": "A class switched off stays at today's value.",
+    "promptTarget": "Just to try out as the monthly deposit to {{class}}; nothing is saved.",
+    "noRate": "Without an exchange rate the deposit cannot be moved."
   }
 }

@@ -108,6 +108,8 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::models::StockPerformance>();
     types.register::<crate::models::StockBenchmark>();
     types.register::<crate::models::TickerValueHistoryReport>();
+    types.register::<crate::models::DayClose>();
+    types.register::<crate::models::PurchasePriceProposal>();
     types.register::<crate::services::history_recalc::HistoryRecalcEvent>();
     types.register::<crate::models::HistoryStatus>();
 
@@ -350,6 +352,7 @@ pub fn collect_types() -> TypeCollection {
 
     // Projection models
     types.register::<crate::models::ProjectionSettings>();
+    types.register::<crate::models::ProjectionInput>();
     types.register::<crate::models::ProjectionTimelinePoint>();
     types.register::<crate::models::CalculatedDefaults>();
     types.register::<crate::models::PortfolioProjection>();

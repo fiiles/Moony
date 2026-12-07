@@ -27,7 +27,6 @@
     "description": "Jméno se zobrazuje v pozdravu na přehledu.",
     "name": "Jméno",
     "surname": "Příjmení",
-    "email": "E-mail",
     "save": "Uložit změny",
     "saving": "Ukládám...",
     "country": "Země",
@@ -46,7 +45,8 @@
     "recoveryKeyTitle": "Uložte si nový obnovovací klíč",
     "recoveryKeyDescription": "Vaše heslo bude změněno a bude vygenerován nový obnovovací klíč.",
     "oldKeyInvalid": "Váš starý obnovovací klíč přestane fungovat!",
-    "confirmHint": "Než budete pokračovat, ujistěte se, že jste si obnovovací klíč zapsali nebo zkopírovali. Heslo se změní až po kliknutí na tlačítko výše."
+    "confirmChange": "Změnit heslo",
+    "confirmHint": "Heslo se změní až po kliknutí na Změnit heslo. Do té doby platí současné heslo i klíč."
   },
   "currency": {
     "title": "Měna",
@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Viditelnost v menu",
-    "description": "Skryjte typy majetku, které nepoužíváte."
+    "description": "Skryjte typy majetku, které nepoužíváte.",
+    "lastArea": "Aspoň jedna oblast musí zůstat zapnutá."
   },
   "dashboardPreferences": {
     "title": "Preference přehledu",

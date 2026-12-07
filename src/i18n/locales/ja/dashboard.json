@@ -80,7 +80,9 @@
     "descriptionSync": "口座または投資を追加すると、Moony が概要、グラフ、推移を作成します。",
     "addAccount": "銀行口座を追加して明細をインポート",
     "addInvestment": "投資を追加",
-    "setBudget": "予算を設定"
+    "setBudget": "予算を設定",
+    "descriptionNoAccounts": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。すべてのデータはこのコンピュータ内に保存されます。",
+    "descriptionNoAccountsSync": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。"
   },
   "gettingStarted": {
     "title": "はじめに",

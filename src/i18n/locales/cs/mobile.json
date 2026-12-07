@@ -21,7 +21,13 @@
     },
     "emptyDescription": "Přidejte účet nebo investici a Moony z nich sestaví přehled, grafy a vývoj. Všechna data zůstávají v tomto telefonu.",
     "emptyDescriptionSync": "Přidejte účet nebo investici a Moony z nich sestaví přehled, grafy a vývoj.",
-    "ringCenter": "Aktiva"
+    "ringCenter": "Aktiva",
+    "emptyDescriptionNoAccounts": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj. Všechna data zůstávají v tomto telefonu.",
+    "emptyDescriptionNoAccountsSync": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj.",
+    "projection": {
+      "sub": "Čisté jmění za 20 let: {{amount}}",
+      "subPlain": "Kam povede vaše jmění za 20 let"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -69,7 +75,12 @@
       "title_other": "Posledních {{count}} měsíců",
       "max": "nejvíc {{amount}}"
     },
-    "incomeNote": "Nezařazené příchozí platby se počítají jako příjem"
+    "incomeNote": "Nezařazené příchozí platby se počítají jako příjem",
+    "areaOff": {
+      "title": "Účty a cashflow jsou vypnuté",
+      "description": "Zapněte je a uvidíte, kam jdou peníze z vašich účtů.",
+      "turnOn": "Zapnout účty a cashflow"
+    }
   },
   "upkeep": {
     "title": "Údržba",
@@ -148,24 +159,23 @@
     "policies_one": "{{count}} pojistka",
     "policies_few": "{{count}} pojistky",
     "policies_other": "{{count}} pojistek",
-    "total": "Celkem na účtech",
     "change30": "{{amount}} za 30 dní",
     "noMovements": "bez transakcí za 30 dní",
     "sections": {
       "accounts": "Účty",
       "loans": "Úvěry",
-      "insurance": "Pojištění"
+      "insurance": "Pojištění",
+      "cashTrend": "Vývoj hotovosti"
+    },
+    "cards": {
+      "accountsTotal": "celkem {{amount}}",
+      "rate": "{{rate}} p. a.",
+      "flowLabel": "Tento měsíc: příchozí {{income}}, odchozí {{expense}}",
+      "repaid": "splaceno {{percent}} · do {{year}}",
+      "repaidNoEnd": "splaceno {{percent}}",
+      "anniversary": "výročí {{date}}"
     },
     "manual": "ručně",
-    "trail": {
-      "change": "{{amount}} · 30 dní",
-      "staleStatement_one": "výpis {{count}} den starý",
-      "staleStatement_few": "výpis {{count}} dny starý",
-      "staleStatement_other": "výpis {{count}} dní starý",
-      "staleBalance_one": "zůstatek {{count}} den starý",
-      "staleBalance_few": "zůstatek {{count}} dny starý",
-      "staleBalance_other": "zůstatek {{count}} dní starý"
-    },
     "nextPayment": "příští platba {{date}}",
     "menu": {
       "sort": "Řazení",
@@ -196,7 +206,15 @@
       "showAll_other": "Zobrazit všech {{count}}"
     },
     "cashTrendLabel": "Graf vývoje hotovosti",
-    "loanPayment": "Splátka úvěru"
+    "loanPayment": "Splátka úvěru",
+    "emptyNoAccounts": {
+      "title": "Zatím žádné úvěry ani pojistky",
+      "description": "Přidejte je tlačítkem plus nahoře."
+    },
+    "emptyNothing": {
+      "title": "Tady teď nic není",
+      "description": "Účty, úvěry ani pojištění nesledujete. Investice a nemovitosti najdete na Přehledu a v Majetku."
+    }
   },
   "queue": {
     "source": {
@@ -289,6 +307,10 @@
     "noBalance": {
       "label": "Zůstatek",
       "note": "Zůstatek zatím nezadán"
+    },
+    "noTransactions": {
+      "title": "Zatím žádné transakce",
+      "text": "Naimportujte výpis za poslední rok a hned uvidíte, kam šly peníze."
     }
   },
   "loan": {
@@ -580,19 +602,9 @@
   "wealth": {
     "subtitle": "Investice, nemovitosti a hotovost",
     "sections": {
-      "investments": "Investice",
-      "realEstate": "Nemovitosti",
-      "cash": "Hotovost"
-    },
-    "cash": {
-      "title": "Na účtech"
+      "realEstate": "Nemovitosti"
     },
     "bonds": {
-      "count_one": "{{count}} emise",
-      "count_few": "{{count}} emise",
-      "count_other": "{{count}} emisí",
-      "nearest": "nejbližší splatnost {{month}}",
-      "coupon": "kupón {{amount}}",
       "upcoming": "Nejbližší kupóny a splatnosti",
       "noUpcoming": "V nejbližším roce nepřipadá žádný kupón ani splatnost.",
       "allRepaid": "Všechny emise jsou splacené. Zapněte v nabídce ··· „{{action}}“, abyste je viděli.",
@@ -602,9 +614,6 @@
       "notGiven": "neuvedeno"
     },
     "otherAssets": {
-      "count_one": "{{count}} položka",
-      "count_few": "{{count}} položky",
-      "count_other": "{{count}} položek",
       "valuedOn": "oceněno {{date}}",
       "moreDetails": "Další údaje",
       "loadFailed": "Aktiva se nepodařilo načíst.",
@@ -638,9 +647,6 @@
       "pricesOn": "ceny {{date}}",
       "invested": "vloženo {{amount}}",
       "yieldNote": "výnos {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "zatím bez historie",
       "positionsTab": "Pozice · {{count}}",
       "watchedTab": "Sledované · {{count}}",
       "sort": {
@@ -709,12 +715,16 @@
       "notesEmpty": "Zatím žádné poznámky. Klepněte na Upravit a přidejte poznámky — markdown funguje."
     },
     "assetsTrendLabel": "Graf vývoje aktiv",
-    "changeCaption": "Změna za posledních 30 dní"
+    "cards": {
+      "maturity": "splatnost {{years}}",
+      "maturityRange": "splatnost {{from}}–{{to}}",
+      "ownShare": "vlastní podíl {{percent}}"
+    }
   },
   "settings": {
     "rows": {
       "profile": "Profil",
-      "profileNoEmail": "Jméno a e-mail",
+      "profileFields": "Jméno, příjmení a země",
       "language": "Jazyk",
       "security": "Zabezpečení",
       "backup": "Záloha a přenos",
@@ -811,6 +821,7 @@
       "lead": "Vyberte, co chcete v Moony sledovat.",
       "hideOnly": "Skryté oblasti se jen nezobrazují, data zůstávají.",
       "all": "Vše",
+      "accounts": "Účty a cashflow",
       "investments": "Investice",
       "realEstate": "Nemovitosti",
       "liabilities": "Závazky",
@@ -905,9 +916,15 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Šifrovaná databáze v tomto telefonu, kterou otevře jen vaše heslo. Průvodce zabere asi tři minuty."
+      "lead": "Projděte si Moony na smyšlených datech, nebo rovnou založte vlastní profil.",
+      "demoText": "Smyšlený Alex Meyer: účty, akcie, byt s hypotékou a čtyři roky historie. Bez hesla.",
+      "ownText": "Vyberete, co sledovat, zadáte první účet nebo investici a nastavíte heslo. Zabere asi tři minuty.",
+      "peek": {
+        "assets": "Aktiva",
+        "stocks": "Akcie",
+        "cashflow": "Cashflow"
+      }
     },
-    "privacyLead": "Moony ukládá vše do šifrované databáze v tomto telefonu. Žádný cloud, žádný účet u nás.",
     "points": {
       "encryption": {
         "title": "Šifrování AES-256",
@@ -931,7 +948,6 @@
     "saveToFilesAndroid": "Uložit do souboru",
     "recoveryFileNote": "Tento klíč resetuje vaše heslo do Moony. Funguje jen spolu s daty Moony v tomto telefonu nebo s jejich zálohou, proto si zálohu uložte také. Soubor nikomu nedávejte.",
     "areasLead": "Vyberte, co chcete v Moony sledovat. Změnit to můžete kdykoli v Nastavení.",
-    "firstAccountLead": "Stačí název a zůstatek. Výpis naimportujete později.",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "Biometrie",
@@ -1063,7 +1079,8 @@
     "overview": "Přehled se nepodařilo načíst.",
     "finance": "Finance se nepodařilo načíst.",
     "wealth": "Majetek se nepodařilo načíst.",
-    "detail": "Údaje se nepodařilo načíst."
+    "detail": "Údaje se nepodařilo načíst.",
+    "projection": "Projekci se nepodařilo spočítat."
   },
   "pull": {
     "refreshing": "Aktualizuji…"
@@ -1123,7 +1140,9 @@
     "value": "Hodnota",
     "equity": "Vlastní kapitál",
     "grossYield": "Hrubý výnos",
-    "netCashflow": "Čistý cashflow"
+    "netCashflow": "Čistý cashflow",
+    "deposits20": "Vklady za 20 let",
+    "growth": "Růst z výnosů"
   },
   "period": {
     "month": "{{amount}} / měs.",
@@ -1145,5 +1164,28 @@
       "textAndroid": "Do zálohy telefonu (Google ani počítač) se nedostanou. Když o telefon přijdete, přijdete i o ně."
     },
     "sync": "Synchronizace drží šifrovanou kopii na vašich dalších zařízeních. Zatím k ní potřebujete vlastní synchronizační server, Moony Cloud připravujeme."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer je smyšlený, ceny akcií a kurzy jsou skutečné. Začněte otázkou:",
+    "questions": {
+      "cashflow": "Cashflow · příjmy a výdaje po kategoriích",
+      "stocks": "Akcie · pozice a výnos od nákupu",
+      "projection": "Projekce · čisté jmění za dvacet let"
+    }
+  },
+  "projection": {
+    "flat": "stejně jako dnes",
+    "noDeposits": "bez vkladů",
+    "sum": "Vklady celkem {{monthly}} měsíčně · vážený očekávaný výnos {{rate}} ročně",
+    "whatIf": "Jen na zkoušku, nic se neuloží. Parametry se nastavují a ukládají na počítači.",
+    "reset": "Vrátit původní hodnoty",
+    "classSub": "Růst ročně {{rate}} · vklad {{amount}}",
+    "classSubGrowth": "Růst ročně {{rate}}",
+    "classOff": "mimo projekci · zůstává na dnešní hodnotě",
+    "noDeposit": "Nemovitosti nemají měsíční vklad.",
+    "inProjection": "V projekci",
+    "inProjectionSub": "Vypnutá třída zůstává na dnešní hodnotě.",
+    "promptTarget": "Jen na zkoušku jako měsíční vklad do třídy {{class}}, nic se neuloží.",
+    "noRate": "Bez kurzu nelze vklad posouvat."
   }
 }

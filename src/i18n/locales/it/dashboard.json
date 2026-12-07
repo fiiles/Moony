@@ -80,7 +80,9 @@
     "descriptionSync": "Aggiungi un conto o un investimento e Moony costruisce da lì panoramica, grafici e andamenti.",
     "addAccount": "Aggiungi un conto bancario e importa un estratto conto",
     "addInvestment": "Aggiungi un investimento",
-    "setBudget": "Imposta un budget"
+    "setBudget": "Imposta un budget",
+    "descriptionNoAccounts": "Aggiungi un investimento o un altro bene e Moony costruisce da lì panoramica, grafici e andamenti. Tutto resta su questo computer.",
+    "descriptionNoAccountsSync": "Aggiungi un investimento o un altro bene e Moony costruisce da lì panoramica, grafici e andamenti."
   },
   "gettingStarted": {
     "title": "Primi passi",

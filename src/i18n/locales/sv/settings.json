@@ -27,7 +27,6 @@
     "description": "Ditt namn visas i hälsningen i översikten.",
     "name": "Förnamn",
     "surname": "Efternamn",
-    "email": "E-post",
     "save": "Spara ändringar",
     "saving": "Sparar...",
     "country": "Land",
@@ -46,7 +45,8 @@
     "recoveryKeyTitle": "Spara din nya återställningsnyckel",
     "recoveryKeyDescription": "Ditt lösenord kommer att ändras och en ny återställningsnyckel skapas.",
     "oldKeyInvalid": "Din gamla återställningsnyckel kommer inte längre att fungera!",
-    "confirmHint": "Se till att du har skrivit ner eller kopierat din återställningsnyckel innan du bekräftar. Lösenordsändringen sker först när du klickar på knappen ovan."
+    "confirmChange": "Ändra lösenord",
+    "confirmHint": "Lösenordet ändras först när du klickar på Ändra lösenord. Fram till dess gäller det nuvarande lösenordet och nyckeln."
   },
   "currency": {
     "title": "Valuta",
@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Synlighet i menyn",
-    "description": "Dölj de tillgångstyper du inte använder."
+    "description": "Dölj de tillgångstyper du inte använder.",
+    "lastArea": "Minst ett område måste vara påslaget."
   },
   "dashboardPreferences": {
     "title": "Inställningar för översikten",

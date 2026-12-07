@@ -26,9 +26,7 @@ import { recordCurrency } from '@shared/currencies';
 import { useAuth } from '@/hooks/use-auth';
 import { useBankAccountMutations } from '@/hooks/use-bank-account-mutations';
 import { useLoanMutations } from '@/hooks/use-loan-mutations';
-import { useLoanText } from '@/hooks/use-loan-text';
 import { useFormat } from '@/lib/use-format';
-import { utcDayFloor } from '@/utils/chart-axis';
 import { CHART_PERIODS, chartPeriodStart } from '@/utils/period';
 import { BankAccountFormDialog } from '@/components/bank-accounts/BankAccountFormDialog';
 import { LoadError } from '@/mobile/components/LoadError';
@@ -45,19 +43,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { RowMenuItem, RowMenuRadioItem, RowMenuCheckboxItem } from '@/mobile/components/RowMenu';
+import { EntityCard, EntityCards } from '@/mobile/components/EntityCard';
 import { EntityRow, EntityRows, RowChip } from '@/mobile/components/EntityRow';
+import { FlowBars } from '@/mobile/components/FlowBars';
 import { RowBadge } from '@/mobile/components/RowBadge';
 import { UpcomingPremiums } from '@/mobile/components/finance/UpcomingPremiums';
-import { Hero } from '@/mobile/components/Hero';
 import { SectionHead } from '@/mobile/components/SectionHead';
+import { ShareBar } from '@/mobile/components/ShareBar';
+import { Sparkline } from '@/mobile/components/Sparkline';
 import { SubFacts } from '@/mobile/components/SubFacts';
+import { TrendCard } from '@/mobile/components/TrendCard';
 import { useCashTrend } from '@/mobile/hooks/use-cash-trend';
 import { useRefetchShown } from '@/mobile/hooks/use-refetch-shown';
 import { useClassExport } from '@/mobile/hooks/use-class-export';
 import { useFinance, type Finance as FinanceData } from '@/mobile/hooks/use-finance';
 import { useImportSheet } from '@/mobile/hooks/use-import-sheet';
-import { usePeriodText } from '@/mobile/hooks/use-period-text';
-import { periodUnit } from '@/mobile/lib/period-unit';
 import { useApprox } from '@/mobile/hooks/use-approx';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
 import { useOpenWithIntent } from '@/mobile/hooks/use-row-intent';
@@ -66,9 +66,15 @@ import { useChartRange } from '@/hooks/use-chart-range';
 import { CHART_RANGE_DEFAULT } from '@/utils/chart-range-memory';
 import { changeSinceDayOptions, lineChange } from '@/mobile/lib/change';
 import {
+  accountCard,
+  loanCard,
+  loanRate,
+  policyCard,
+  sectionLayout,
+} from '@/mobile/lib/finance-cards';
+import {
   accountSub,
-  accountTrail,
-  cashChange,
+  financeEmptyKind,
   sortAccounts,
   type AccountSort,
 } from '@/mobile/lib/finance-rows';
@@ -77,11 +83,12 @@ import { shortDayOptions } from '@/mobile/lib/format-day';
 import { opensAddAccount } from '@/mobile/lib/getting-started';
 import { readChecklistQuery } from '@/utils/getting-started';
 import { effectiveType, policyTypes } from '@/mobile/lib/upcoming-premiums';
+import { areasFromPreferences } from '@/utils/tracked-areas';
 import { NavIconButton } from '@/mobile/shell/NavBar';
 import { accountPath, loanPath, policyPath, routes } from '@/mobile/shell/routes';
 import { LockButton } from '@/mobile/shell/LockButton';
 import { Screen } from '@/mobile/shell/Screen';
-import { movesWithRates } from '@/mobile/lib/money-rule';
+import { movesWithRates, WHOLE } from '@/mobile/lib/money-rule';
 import { AccountChip } from '@/mobile/components/finance/AccountChip';
 
 type AddKind = 'account' | 'loan' | 'policy';
@@ -110,21 +117,21 @@ const nextDay = (row: FinanceData['insurance']['rows'][number]) =>
   row.nextPayment ?? Number.MAX_SAFE_INTEGER;
 
 /**
- * Finance tab root (spec §8.4, prototype frame 03): the total on accounts with its cash trend
- * (the hero's chart and period segment; the compact hero until there is a history to draw), the
- * payments without a category, then accounts, loans and policies as entity rows — each section
- * head carries its one number. `+` adds an account, a loan or a policy (the desktop's
- * dialogs); `···` sorts the accounts, filters the policies by type and shows the paid-off loans and
- * ended policies. The desktop's list pages have no phone equivalent beyond this (summary stats,
- * trajectory); its payment calendar is "Nejbližší platby" under the policies.
+ * Finance tab root (spec §8.4, H1): the payments without a category, then the accounts, loans and
+ * policies as cards — a name, one number, one graphic and at most one caption, the detail one tap
+ * further — and as one-line rows (name and number) from six items in a section. The cash trend
+ * ("Vývoj hotovosti") sits right under the accounts. Each section head carries its one number. `+`
+ * adds an account, a loan or a policy (the desktop's dialogs); `···` sorts the accounts, filters the
+ * policies by type and shows the paid-off loans and ended policies. The desktop's list pages have no
+ * phone equivalent beyond this (summary stats, trajectory); its payment calendar is "Nejbližší
+ * platby" under the policies.
  */
 export default function Finance() {
   const { t } = useTranslation('mobile');
   const { t: tb } = useTranslation('bank_accounts');
   const { t: tc } = useTranslation('common');
   const fmt = useFormat();
-  // Money as text (the hero sizes itself to the shown text; the trend callout, the change line and
-  // the rows only render it)
+  // Money as text (the trend's head, the cards and the rows only render it)
   const moneyText = useMoneyText();
   const finance = useFinance();
   // A pull from the top reads again what Finance shows (spec §8.8)
@@ -135,16 +142,20 @@ export default function Finance() {
   const { user } = useAuth();
   const showLoans = user?.menuPreferences?.loans ?? true;
   const showInsurance = user?.menuPreferences?.insurance ?? true;
+  // "Účty a cashflow" switched off: no accounts, their hero or their payments here (the data stays)
+  const showAccounts = areasFromPreferences(user?.menuPreferences).accounts;
   const { accounts, totals, loans, insurance, mainCurrency, fxReady, isLoading } = finance;
   // Nothing to show is a failed load, not an empty Finance: every section shown failed to load
   // (audit C6). A part that failed beside what could be read is said above it.
   const { failed } = finance;
   const blocked =
-    failed.accounts && (!showLoans || failed.loans) && (!showInsurance || failed.insurance);
+    (!showAccounts || failed.accounts) &&
+    (!showLoans || failed.loans) &&
+    (!showInsurance || failed.insurance);
   // A shown part that failed beside what could be read (a hidden section does not count)
   const partError =
     !blocked &&
-    (failed.accounts ||
+    ((showAccounts && failed.accounts) ||
       (showLoans && failed.loans) ||
       (showInsurance && failed.insurance) ||
       failed.queue);
@@ -159,7 +170,7 @@ export default function Finance() {
   // `?add=account` (the empty Přehled's first action) opens the account form at once; the query
   // is dropped so that coming back to the tab does not open it again
   const [addKind, setAddKind] = useState<AddKind | null>(() =>
-    opensAddAccount(search) ? 'account' : null
+    showAccounts && opensAddAccount(search) ? 'account' : null
   );
   // `&then=import` (Začínáme with no account yet): the import opens over the new account
   const [thenImport, setThenImport] = useState(() => readChecklistQuery(search).thenImport);
@@ -215,24 +226,23 @@ export default function Finance() {
   // Currencies the totals, the section heads or the history leave out for want of a rate
   const missing = [
     ...new Set([
-      ...totals.missing,
+      ...(showAccounts ? totals.missing : []),
       ...(showLoans ? loans.metrics.missing : []),
       ...(showInsurance ? insurance.metrics.missing : []),
-      ...trend.missing,
+      ...(showAccounts ? trend.missing : []),
     ]),
   ];
 
   const subtitle = [
-    accounts.length > 0 && t('finance.accounts', { count: accounts.length }),
+    showAccounts && accounts.length > 0 && t('finance.accounts', { count: accounts.length }),
     loanRows.length > 0 && t('finance.loans', { count: loanRows.length }),
     policyRows.length > 0 && t('finance.policies', { count: policyRows.length }),
   ]
     .filter(Boolean)
     .join(' · ');
 
-  const change = totalUnknown ? null : cashChange(totals.balance, totals.net30);
-  // The hero draws the cash trend once there is one (or a period other than the default was
-  // picked, so the segment stays to switch back); its change line then follows the chart
+  // The cash trend is drawn once there is one (or a period other than the default was picked, so
+  // the segment stays to switch back); its head's change follows the chart
   const charted = trend.points.length > 1 || period !== CHART_RANGE_DEFAULT;
   const trendChange = totalUnknown
     ? null
@@ -247,9 +257,15 @@ export default function Finance() {
     !isLoading &&
     !blocked &&
     !partError &&
-    accounts.length === 0 &&
+    (!showAccounts || accounts.length === 0) &&
     (!showLoans || loans.rows.length === 0) &&
     (!showInsurance || insurance.rows.length === 0);
+  const emptyKind = financeEmptyKind({
+    accounts: showAccounts,
+    loans: showLoans,
+    insurance: showInsurance,
+  });
+  const canAdd = emptyKind !== 'nothingToAdd';
   const close = () => {
     setAddKind(null);
     setThenImport(false);
@@ -264,28 +280,32 @@ export default function Finance() {
       subtitle={subtitle}
       trailing={
         <>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <NavIconButton aria-label={t('finance.add.title')}>
-                <Plus strokeWidth={1.75} aria-hidden />
-              </NavIconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-[200px]">
-              <RowMenuItem onSelect={() => setAddKind('account')}>
-                {t('finance.add.account')}
-              </RowMenuItem>
-              {showLoans && (
-                <RowMenuItem onSelect={() => setAddKind('loan')}>
-                  {t('finance.add.loan')}
-                </RowMenuItem>
-              )}
-              {showInsurance && (
-                <RowMenuItem onSelect={() => setAddKind('policy')}>
-                  {t('finance.add.policy')}
-                </RowMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {canAdd && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <NavIconButton aria-label={t('finance.add.title')}>
+                  <Plus strokeWidth={1.75} aria-hidden />
+                </NavIconButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[200px]">
+                {showAccounts && (
+                  <RowMenuItem onSelect={() => setAddKind('account')}>
+                    {t('finance.add.account')}
+                  </RowMenuItem>
+                )}
+                {showLoans && (
+                  <RowMenuItem onSelect={() => setAddKind('loan')}>
+                    {t('finance.add.loan')}
+                  </RowMenuItem>
+                )}
+                {showInsurance && (
+                  <RowMenuItem onSelect={() => setAddKind('policy')}>
+                    {t('finance.add.policy')}
+                  </RowMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <NavIconButton aria-label={tc('labels.actions')}>
@@ -293,18 +313,22 @@ export default function Finance() {
               </NavIconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[220px]">
-              <DropdownMenuLabel>{t('finance.menu.sort')}</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={sort}
-                onValueChange={(next) => setSort(next as AccountSort)}
-              >
-                {(Object.keys(SORT_LABELS) as AccountSort[]).map((key) => (
-                  <RowMenuRadioItem key={key} value={key}>
-                    {t(SORT_LABELS[key])}
-                  </RowMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-              <DropdownMenuSeparator />
+              {showAccounts && (
+                <>
+                  <DropdownMenuLabel>{t('finance.menu.sort')}</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={sort}
+                    onValueChange={(next) => setSort(next as AccountSort)}
+                  >
+                    {(Object.keys(SORT_LABELS) as AccountSort[]).map((key) => (
+                      <RowMenuRadioItem key={key} value={key}>
+                        {t(SORT_LABELS[key])}
+                      </RowMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               {/* Filters the policy rows and "Nejbližší platby", never the head's yearly total */}
               {types.length > 1 && (
                 <>
@@ -359,24 +383,38 @@ export default function Finance() {
       }
     >
       {isLoading ? (
-        <FinanceSkeleton />
+        <FinanceSkeleton accounts={showAccounts} />
       ) : blocked ? (
         // A failed load is not "no accounts yet" with an add button (audit C6)
         <LoadError message={t('loadError.finance')} />
       ) : isEmpty ? (
         <ScaledEmptyState
           icon={<Landmark />}
-          title={tb('empty.title')}
-          description={tb('empty.description')}
+          title={
+            emptyKind === 'normal'
+              ? tb('empty.title')
+              : emptyKind === 'areaOff'
+                ? t('finance.emptyNoAccounts.title')
+                : t('finance.emptyNothing.title')
+          }
+          description={
+            emptyKind === 'normal'
+              ? tb('empty.description')
+              : emptyKind === 'areaOff'
+                ? t('finance.emptyNoAccounts.description')
+                : t('finance.emptyNothing.description')
+          }
           className="px-5 py-10"
           action={
-            <Button
-              className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
-              onClick={() => setAddKind('account')}
-            >
-              <Plus aria-hidden />
-              {t('finance.add.account')}
-            </Button>
+            emptyKind === 'normal' ? (
+              <Button
+                className="h-auto min-h-12 w-full whitespace-normal rounded-[10px] py-3 text-m-row"
+                onClick={() => setAddKind('account')}
+              >
+                <Plus aria-hidden />
+                {t('finance.add.account')}
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -388,56 +426,42 @@ export default function Finance() {
             currency={mainCurrency}
             className="mx-0.5 mb-3.5"
           />
-          {accounts.length > 0 && (
+          {showAccounts && accounts.length > 0 && (
             <>
-              {charted ? (
-                <Hero
-                  label={t('finance.total')}
-                  value={totalUnknown ? null : totals.balance}
-                  formatValue={money0}
-                  change={
-                    trendChange
-                      ? {
-                          ratio: trendChange.ratio ?? 0,
-                          text: `${moneyText(trendChange.delta, mainCurrency, {
+              <UncategorizedRow finance={finance} />
+              <AccountsSection
+                finance={finance}
+                sort={sort}
+                note={
+                  totalUnknown
+                    ? '—'
+                    : t('finance.cards.accountsTotal', { amount: money0(totals.balance) }) + fxTail
+                }
+              />
+              {charted && (
+                <section>
+                  <SectionHead
+                    title={t('finance.sections.cashTrend')}
+                    note={
+                      trendChange
+                        ? `${moneyText(trendChange.delta, mainCurrency, {
                             signed: true,
                             decimals: 0,
-                          })} ${trendLabel}${fxTail}`,
-                        }
-                      : undefined
-                  }
-                  note={totalUnknown ? undefined : t('overview.stats.noHistory')}
-                  period={period}
-                  periods={CHART_PERIODS}
-                  onPeriodChange={setPeriod}
-                  points={trend.points}
-                  zeroBaseline={period === 'All'}
-                  chartLabel={t('finance.cashTrendLabel')}
-                />
-              ) : (
-                <Hero
-                  label={t('finance.total')}
-                  value={totalUnknown ? null : totals.balance}
-                  formatValue={money0}
-                  change={
-                    change
-                      ? {
-                          ratio: change.ratio,
-                          text:
-                            t('finance.change30', {
-                              amount: moneyText(change.delta, mainCurrency, {
-                                signed: true,
-                                decimals: 0,
-                              }),
-                            }) + fxTail,
-                        }
-                      : undefined
-                  }
-                  note={!totalUnknown && totals.net30 === 0 ? t('finance.noMovements') : undefined}
-                />
+                          })} ${trendLabel}${fxTail}`
+                        : undefined
+                    }
+                  />
+                  <TrendCard
+                    label={t('finance.cashTrendLabel')}
+                    period={period}
+                    periods={CHART_PERIODS}
+                    onPeriodChange={setPeriod}
+                    points={trend.points}
+                    zeroBaseline={period === 'All'}
+                    formatValue={money0}
+                  />
+                </section>
               )}
-              <UncategorizedRow finance={finance} />
-              <AccountsSection finance={finance} sort={sort} />
             </>
           )}
           <LoansSection finance={finance} rows={loanRows} />
@@ -528,17 +552,30 @@ function UncategorizedRow({ finance }: { finance: FinanceData }) {
   );
 }
 
-/** Účty: one row per account — bank chip, name, the bank ("Fio · EUR" when not in the main currency), balance and one trailing fact. */
-function AccountsSection({ finance, sort }: { finance: FinanceData; sort: AccountSort }) {
+/**
+ * Účty: a card per account up to five (chip, name, the bank with a savings account's rate and a
+ * foreign currency, the balance, and this month's money in and out, the balance over the year or
+ * nothing), one-line rows from six. The head carries the total.
+ */
+function AccountsSection({
+  finance,
+  sort,
+  note,
+}: {
+  finance: FinanceData;
+  sort: AccountSort;
+  note: string;
+}) {
   const { t } = useTranslation('mobile');
   const { t: tb } = useTranslation('bank_accounts');
   const { t: tc } = useTranslation('common');
+  const { t: td } = useTranslation('dashboard');
+  const fmt = useFormat();
   const openWith = useOpenWithIntent();
   const { openImport } = useImportSheet();
   const moneyText = useMoneyText();
   const approx = useApprox();
-  const { accounts, activity, lastImportByAccount, mainCurrency, convert } = finance;
-  const todayDay = utcDayFloor(Date.now() / 1000);
+  const { accounts, activity, balanceLines, lastImportByAccount, mainCurrency, convert } = finance;
 
   const sorted = useMemo(
     () =>
@@ -551,96 +588,131 @@ function AccountsSection({ finance, sort }: { finance: FinanceData; sort: Accoun
       }),
     [accounts, sort, convert, activity]
   );
+  const layout = sectionLayout(sorted.length);
 
-  const row = (account: BankAccountWithInstitution) => {
+  const entry = (account: BankAccountWithInstitution) => {
     const sub = accountSub(account, lastImportByAccount[account.id] ?? null);
     const balance = parseFloat(account.balance || '0') || 0;
-    const a = activity.get(account.id);
-    const trail = accountTrail({
+    const month = activity.get(account.id)?.month;
+    const card = accountCard({
+      accountType: account.accountType,
       currency: sub.currency,
       mainCurrency,
-      last30: a ? { net: a.last30.net, count: a.last30.count } : undefined,
-      stamp: sub.stamp,
-      todayDay,
-      balance,
+      interestRate: account.interestRate,
+      month: month && { income: month.income, expense: month.expense },
+      balance: balanceLines.get(account.id) ?? [],
     });
-    let valueSub: string | undefined;
-    switch (trail.kind) {
-      case 'change':
-        valueSub = t('finance.trail.change', {
-          amount: moneyText(trail.net, sub.currency, { signed: true, decimals: 0 }),
-        });
-        break;
-      case 'converted':
-        valueSub = approx(balance, sub.currency);
-        break;
-      case 'stale':
-        valueSub = t(
-          trail.what === 'statement'
-            ? 'finance.trail.staleStatement'
-            : 'finance.trail.staleBalance',
-          { count: trail.days }
-        );
-        break;
-      case 'none':
-        break;
+    const title = (
+      <>
+        {account.name}
+        {account.excludeFromBalance && <RowBadge>{tb('table.excluded')}</RowBadge>}
+      </>
+    );
+    const value = moneyText(balance, sub.currency, WHOLE);
+    // The account's two buttons and its new transaction, opened on the account (README §13)
+    const menu = {
+      label: tc('mobile:labelValue', { label: tc('labels.actions'), value: account.name }),
+      children: (
+        <>
+          <RowMenuItem onSelect={() => openWith(accountPath(account.id), 'record')}>
+            <Pencil strokeWidth={1.75} aria-hidden />
+            {t('account.record')}
+          </RowMenuItem>
+          <RowMenuItem onSelect={() => openImport({ accountId: account.id, source: 'account' })}>
+            <Upload strokeWidth={1.75} aria-hidden />
+            {t('account.import')}
+          </RowMenuItem>
+          <RowMenuItem onSelect={() => openWith(accountPath(account.id), 'addTransaction')}>
+            <Plus strokeWidth={1.75} aria-hidden />
+            {tb('transaction.add')}
+          </RowMenuItem>
+        </>
+      ),
+    };
+    if (layout === 'rows') {
+      return (
+        <EntityRow
+          key={account.id}
+          chip={<AccountChip type={account.accountType} />}
+          title={title}
+          value={value}
+          href={accountPath(account.id)}
+          menu={menu}
+        />
+      );
+    }
+    const { graphic } = card;
+    let graphicNode = null;
+    if (graphic.kind === 'flow') {
+      const incomeText = moneyText(graphic.income, sub.currency, WHOLE);
+      const expenseText = moneyText(graphic.expense, sub.currency, WHOLE);
+      graphicNode = (
+        <FlowBars
+          incomeShare={graphic.incomeShare}
+          expenseShare={graphic.expenseShare}
+          incomeText={incomeText}
+          expenseText={expenseText}
+          label={t('finance.cards.flowLabel', { income: incomeText, expense: expenseText })}
+        />
+      );
+    } else if (graphic.kind === 'spark') {
+      graphicNode = (
+        <Sparkline
+          points={graphic.points}
+          step
+          // No caption describes the line: the balance over the last year
+          label={tc('mobile:labelValue', {
+            label: tc('labels.balance'),
+            value: td('changePeriod.1Y'),
+          })}
+        />
+      );
     }
     return (
-      <EntityRow
+      <EntityCard
         key={account.id}
         chip={<AccountChip type={account.accountType} />}
-        title={
-          <>
-            {account.name}
-            {account.excludeFromBalance && <RowBadge>{tb('table.excluded')}</RowBadge>}
-          </>
-        }
-        // The bank, and the currency only when it is not the main one (D6); how old the
-        // statement is stands on the right when it matters
+        title={title}
+        // The bank (never cut before its facts), a savings account's rate and a foreign currency
         sub={
           <SubFacts
             lead={sub.institution ?? (sub.manual ? t('finance.manual') : null)}
-            tail={sub.currency !== mainCurrency ? sub.currency : null}
+            tail={
+              [
+                card.rate !== null &&
+                  t('finance.cards.rate', { rate: fmt.percent(card.rate / 100, 1) }),
+                card.foreign && sub.currency,
+              ]
+                .filter(Boolean)
+                .join(' · ') || null
+            }
           />
         }
-        value={moneyText(balance, sub.currency, { decimals: 0 })}
-        valueSub={valueSub}
+        value={value}
+        valueSub={card.foreign ? approx(balance, sub.currency) : undefined}
+        graphic={graphicNode}
         href={accountPath(account.id)}
-        // The account's two buttons and its new transaction, opened on the account (README §13)
-        menu={{
-          label: tc('mobile:labelValue', { label: tc('labels.actions'), value: account.name }),
-          children: (
-            <>
-              <RowMenuItem onSelect={() => openWith(accountPath(account.id), 'record')}>
-                <Pencil strokeWidth={1.75} aria-hidden />
-                {t('account.record')}
-              </RowMenuItem>
-              <RowMenuItem
-                onSelect={() => openImport({ accountId: account.id, source: 'account' })}
-              >
-                <Upload strokeWidth={1.75} aria-hidden />
-                {t('account.import')}
-              </RowMenuItem>
-              <RowMenuItem onSelect={() => openWith(accountPath(account.id), 'addTransaction')}>
-                <Plus strokeWidth={1.75} aria-hidden />
-                {tb('transaction.add')}
-              </RowMenuItem>
-            </>
-          ),
-        }}
+        menu={menu}
       />
     );
   };
 
   return (
     <section>
-      <SectionHead title={t('finance.sections.accounts')} />
-      <EntityRows>{sorted.map(row)}</EntityRows>
+      <SectionHead title={t('finance.sections.accounts')} note={note} />
+      {layout === 'cards' ? (
+        <EntityCards>{sorted.map(entry)}</EntityCards>
+      ) : (
+        <EntityRows>{sorted.map(entry)}</EntityRows>
+      )}
     </section>
   );
 }
 
-/** Úvěry: the head carries what is outstanding; a row is the name, "2,9 % · fixace do 3/2027", the balance and the payment. */
+/**
+ * Úvěry: the head carries what is outstanding; a card is the name, the rate, the balance and a bar
+ * of how much is repaid ("splaceno 38 % · do 2041"); rows from six.
+ */
 function LoansSection({
   finance,
   rows,
@@ -653,81 +725,102 @@ function LoansSection({
   const fmt = useFormat();
   const moneyText = useMoneyText();
   const approx = useApprox();
-  const { monthYear } = useLoanText();
   const openWith = useOpenWithIntent();
   if (rows.length === 0) return null;
   const { loans, mainCurrency } = finance;
+  const layout = sectionLayout(rows.length);
+
+  const entry = (row: FinanceData['loans']['rows'][number]) => {
+    const chip = (
+      <RowChip>
+        <CreditCard strokeWidth={1.75} />
+      </RowChip>
+    );
+    const value = moneyText(row.outstanding, row.currency, WHOLE);
+    // The loan's event dialogs, opened on the loan (README §13)
+    const menu = {
+      label: tc('mobile:labelValue', { label: tc('labels.actions'), value: row.loan.name }),
+      children: (
+        <>
+          <RowMenuItem onSelect={() => openWith(loanPath(row.loan.id), 'balanceCheck')}>
+            <Scale strokeWidth={1.75} aria-hidden />
+            {t('loans:actions.balanceCheck')}
+          </RowMenuItem>
+          <RowMenuItem onSelect={() => openWith(loanPath(row.loan.id), 'rateChange')}>
+            <Repeat strokeWidth={1.75} aria-hidden />
+            {t('loans:actions.rateChange')}
+          </RowMenuItem>
+        </>
+      ),
+    };
+    if (layout === 'rows') {
+      return (
+        <EntityRow
+          key={row.loan.id}
+          chip={chip}
+          title={row.loan.name}
+          value={value}
+          href={loanPath(row.loan.id)}
+          menu={menu}
+        />
+      );
+    }
+    const card = loanCard({
+      principal: row.principal,
+      repaidShare: row.repaidShare,
+      matured: row.matured,
+      payoffDay: row.payoffDay,
+      endDate: row.loan.endDate,
+    });
+    const rate = loanRate(row.loan.interestRate);
+    // The caption says what the bar shows, so the bar itself is left unlabelled
+    let caption: string | null = null;
+    if (card.kind === 'repaid') {
+      const percent = fmt.percent(card.ratio, 0);
+      caption =
+        card.endYear === null
+          ? t('finance.cards.repaidNoEnd', { percent })
+          : t('finance.cards.repaid', { percent, year: card.endYear });
+    } else if (card.kind === 'matured') {
+      caption = t('loans:table.matured');
+    }
+    return (
+      <EntityCard
+        key={row.loan.id}
+        chip={chip}
+        title={row.loan.name}
+        sub={rate === null ? undefined : fmt.percent(rate / 100, 2)}
+        value={value}
+        valueSub={approx(row.outstanding, row.currency)}
+        graphic={card.kind === 'repaid' ? <ShareBar ratio={card.ratio} /> : undefined}
+        caption={caption}
+        href={loanPath(row.loan.id)}
+        menu={menu}
+      />
+    );
+  };
 
   return (
     <section>
       <SectionHead
         title={t('finance.sections.loans')}
         note={t('loans:table.footer.outstanding', {
-          amount: moneyText(loans.metrics.totalOutstanding, mainCurrency, { decimals: 0 }),
+          amount: moneyText(loans.metrics.totalOutstanding, mainCurrency, WHOLE),
         })}
       />
-      <EntityRows>
-        {rows.map((row) => (
-          <EntityRow
-            key={row.loan.id}
-            chip={
-              <RowChip>
-                <CreditCard strokeWidth={1.75} />
-              </RowChip>
-            }
-            title={row.loan.name}
-            // The rate, then the desktop's loans table wording: the fixation still ahead, else the
-            // month an ended one ran out, else a fixed rate — shown whole or left to the detail (C1)
-            sub={
-              <SubFacts
-                mode="drop"
-                lead={fmt.percent(Number(row.loan.interestRate) / 100, 2)}
-                tail={
-                  row.fixationEnd !== null
-                    ? t('loans:table.fixedUntil', { month: monthYear(row.fixationEnd) })
-                    : row.loan.interestRateValidityDate !== null
-                      ? t('loans:table.fixationEnded', {
-                          month: monthYear(row.loan.interestRateValidityDate),
-                        })
-                      : t('loans:table.fixedRate')
-                }
-              />
-            }
-            value={moneyText(row.outstanding, row.currency, { decimals: 0 })}
-            // A balance in another currency: its "≈" comes before the payment (README §13)
-            valueSub={
-              row.matured
-                ? t('loans:table.matured')
-                : (approx(row.outstanding, row.currency) ??
-                  t('period.month', {
-                    amount: moneyText(row.payment, row.currency, { decimals: 0 }),
-                  }))
-            }
-            href={loanPath(row.loan.id)}
-            // The loan's event dialogs, opened on the loan (README §13)
-            menu={{
-              label: tc('mobile:labelValue', { label: tc('labels.actions'), value: row.loan.name }),
-              children: (
-                <>
-                  <RowMenuItem onSelect={() => openWith(loanPath(row.loan.id), 'balanceCheck')}>
-                    <Scale strokeWidth={1.75} aria-hidden />
-                    {t('loans:actions.balanceCheck')}
-                  </RowMenuItem>
-                  <RowMenuItem onSelect={() => openWith(loanPath(row.loan.id), 'rateChange')}>
-                    <Repeat strokeWidth={1.75} aria-hidden />
-                    {t('loans:actions.rateChange')}
-                  </RowMenuItem>
-                </>
-              ),
-            }}
-          />
-        ))}
-      </EntityRows>
+      {layout === 'cards' ? (
+        <EntityCards>{rows.map(entry)}</EntityCards>
+      ) : (
+        <EntityRows>{rows.map(entry)}</EntityRows>
+      )}
     </section>
   );
 }
 
-/** Pojištění: the head carries the yearly premium; a row is the name, "Kooperativa · měsíčně", the premium and the next payment. */
+/**
+ * Pojištění: the head carries the yearly premium; a card is the name, the provider, the yearly
+ * premium and the next payment (else the anniversary); rows from six.
+ */
 function PoliciesSection({
   finance,
   rows,
@@ -738,102 +831,112 @@ function PoliciesSection({
   const { t } = useTranslation('mobile');
   const fmt = useFormat();
   const moneyText = useMoneyText();
-  const periodText = usePeriodText();
   const approx = useApprox();
   const { t: tc } = useTranslation('common');
   const openWith = useOpenWithIntent();
   if (rows.length === 0) return null;
   const { insurance, mainCurrency } = finance;
+  const layout = sectionLayout(rows.length);
+
+  const entry = (row: FinanceData['insurance']['rows'][number]) => {
+    const Icon = POLICY_ICONS[row.policy.type] ?? Shield;
+    const chip = (
+      <RowChip>
+        <Icon strokeWidth={1.75} />
+      </RowChip>
+    );
+    const card = policyCard(row);
+    const amount = moneyText(card.amount.amount, card.amount.currency, WHOLE);
+    const value = card.perYear ? t('period.year', { amount }) : amount;
+    // The policy's form and its end, opened on the policy (README §13)
+    const menu = {
+      label: tc('mobile:labelValue', { label: tc('labels.actions'), value: row.policy.policyName }),
+      children: (
+        <>
+          <RowMenuItem onSelect={() => openWith(policyPath(row.policy.id), 'edit')}>
+            <Pencil strokeWidth={1.75} aria-hidden />
+            {t('insurance:actions.editPolicy')}
+          </RowMenuItem>
+          {!row.ended && (
+            <RowMenuItem onSelect={() => openWith(policyPath(row.policy.id), 'end')}>
+              <Lock strokeWidth={1.75} aria-hidden />
+              {t('insurance:actions.end')}
+            </RowMenuItem>
+          )}
+        </>
+      ),
+    };
+    if (layout === 'rows') {
+      return (
+        <EntityRow
+          key={row.policy.id}
+          chip={chip}
+          title={row.policy.policyName}
+          value={value}
+          href={policyPath(row.policy.id)}
+          menu={menu}
+        />
+      );
+    }
+    const date = (day: number) => fmt.day(day, shortDayOptions(day));
+    let caption: string | null = null;
+    if (card.date?.kind === 'next')
+      caption = t('finance.nextPayment', { date: date(card.date.day) });
+    else if (card.date?.kind === 'anniversary')
+      caption = t('finance.cards.anniversary', { date: date(card.date.day) });
+    else if (card.date?.kind === 'ended') caption = t('insurance:table.ended');
+    return (
+      <EntityCard
+        key={row.policy.id}
+        chip={chip}
+        title={row.policy.policyName}
+        sub={row.policy.provider}
+        value={value}
+        valueSub={approx(card.amount.amount, card.amount.currency)}
+        caption={caption}
+        captionOnly
+        href={policyPath(row.policy.id)}
+        menu={menu}
+      />
+    );
+  };
 
   return (
     <section>
       <SectionHead
         title={t('finance.sections.insurance')}
         note={t('period.year', {
-          amount: moneyText(insurance.metrics.yearlyTotal, mainCurrency, { decimals: 0 }),
+          amount: moneyText(insurance.metrics.yearlyTotal, mainCurrency, WHOLE),
         })}
       />
-      <EntityRows>
-        {rows.map((row) => {
-          const Icon = POLICY_ICONS[row.policy.type] ?? Shield;
-          const { nextPayment } = row;
-          return (
-            <EntityRow
-              key={row.policy.id}
-              chip={
-                <RowChip>
-                  <Icon strokeWidth={1.75} />
-                </RowChip>
-              }
-              title={row.policy.policyName}
-              sub={row.policy.provider}
-              // The premium with its period next to it, "2 270 Kč / měs." (C6)
-              value={periodText(
-                moneyText(row.premiumNative.amount, row.premiumNative.currency, { decimals: 0 }),
-                periodUnit(row.frequency)
-              )}
-              // A premium in another currency: its "≈" comes before the next payment's day,
-              // which "Nejbližší platby" under the policies lists (README §13)
-              valueSub={
-                row.ended
-                  ? t('insurance:table.ended')
-                  : (approx(row.premiumNative.amount, row.premiumNative.currency) ??
-                    (nextPayment
-                      ? t('finance.nextPayment', {
-                          date: fmt.day(nextPayment, shortDayOptions(nextPayment)),
-                        })
-                      : undefined))
-              }
-              href={policyPath(row.policy.id)}
-              // The policy's form and its end, opened on the policy (README §13)
-              menu={{
-                label: tc('mobile:labelValue', {
-                  label: tc('labels.actions'),
-                  value: row.policy.policyName,
-                }),
-                children: (
-                  <>
-                    <RowMenuItem onSelect={() => openWith(policyPath(row.policy.id), 'edit')}>
-                      <Pencil strokeWidth={1.75} aria-hidden />
-                      {t('insurance:actions.editPolicy')}
-                    </RowMenuItem>
-                    {!row.ended && (
-                      <RowMenuItem onSelect={() => openWith(policyPath(row.policy.id), 'end')}>
-                        <Lock strokeWidth={1.75} aria-hidden />
-                        {t('insurance:actions.end')}
-                      </RowMenuItem>
-                    )}
-                  </>
-                ),
-              }}
-            />
-          );
-        })}
-      </EntityRows>
+      {layout === 'cards' ? (
+        <EntityCards>{rows.map(entry)}</EntityCards>
+      ) : (
+        <EntityRows>{rows.map(entry)}</EntityRows>
+      )}
     </section>
   );
 }
 
-/** While the numbers settle: the compact hero and three rows in outline. */
-function FinanceSkeleton() {
+/** While the numbers settle: three account cards in outline (Finance has no hero). */
+function FinanceSkeleton({ accounts }: { accounts: boolean }) {
+  // Without "Účty a cashflow" there are no account cards to wait for
+  if (!accounts) return null;
   return (
-    <div aria-hidden>
-      <div className="mb-3.5 rounded-r4 border border-line bg-paper px-4 pb-3.5 pt-4 shadow-e1">
-        <div className="skeleton h-3 w-24" />
-        <div className="skeleton mt-3 h-9 w-56" />
-        <div className="skeleton mt-3 h-3 w-40" />
-      </div>
-      <div className="mb-3.5 overflow-hidden rounded-r4 border border-line bg-paper shadow-e1">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex min-h-[60px] items-center gap-3 px-3.5 py-2.5">
-            <div className="skeleton size-9 flex-none rounded-full" />
+    <div aria-hidden className="mb-3.5 grid grid-cols-1 gap-2.5">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="rounded-r4 border border-line bg-paper px-4 py-3 shadow-e1">
+          <div className="flex min-h-6 items-center gap-3">
+            <div className="skeleton size-[34px] flex-none rounded-[10px]" />
             <div className="min-w-0 flex-1">
               <div className="skeleton h-3.5 w-2/5" />
               <div className="skeleton mt-2 h-3 w-3/5" />
             </div>
+            <div className="skeleton h-4 w-20 flex-none" />
           </div>
-        ))}
-      </div>
+          <div className="skeleton mt-2.5 h-8 w-full" />
+        </div>
+      ))}
     </div>
   );
 }

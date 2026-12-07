@@ -25,21 +25,17 @@ import { SettingsCard } from '@/components/settings/SettingsCard';
 import { useAuth } from '@/hooks/use-auth';
 import { useSettingsMutations } from '@/hooks/use-settings-mutations';
 import { useLanguage } from '@/i18n/I18nProvider';
+import { profileNameSchema } from '@/utils/form-schemas';
 import { RULE_PACK_COUNTRY_IDS, countryOptionsFromPacks } from '@/utils/locale-defaults';
 
 const NONE = '__none__';
 
-const profileSchema = z.object({
-  name: z.string().min(1, 'validation.nameRequired'),
-  surname: z.string().min(1, 'validation.surnameRequired'),
-  email: z.string().email('validation.invalidEmail'),
-});
+type ProfileData = z.infer<typeof profileNameSchema>;
 
-type ProfileData = z.infer<typeof profileSchema>;
-
-/** Settings → General → Profil: name and surname in one row, e-mail under them. */
+/** Settings → General → Profil: name and surname in one row, the country under them. */
 export function ProfileCard() {
   const { t } = useTranslation('settings');
+  const { t: tc } = useTranslation('common');
   const { user } = useAuth();
   const { updateProfile } = useSettingsMutations();
   const { getLocale } = useLanguage();
@@ -50,11 +46,10 @@ export function ProfileCard() {
   const [country, setCountry] = useState<string>(user?.country?.toLowerCase() || NONE);
 
   const form = useForm<ProfileData>({
-    resolver: zodResolver(profileSchema),
+    resolver: zodResolver(profileNameSchema),
     defaultValues: {
       name: user?.name || '',
       surname: user?.surname || '',
-      email: user?.email || '',
     },
   });
 
@@ -63,11 +58,12 @@ export function ProfileCard() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit((data) => {
-            // Send the country only when the select changed it: a name or e-mail edit must not
+            // Send the country only when the select changed it: a name edit must not
             // rewrite it (or refresh the reminders that depend on it). '' clears the country.
             const chosen = country === NONE ? '' : country.toUpperCase();
             updateProfile.mutate({
-              ...data,
+              name: data.name,
+              surname: data.surname ?? '',
               ...(chosen !== (user?.country ?? '') ? { country: chosen } : {}),
             });
           })}
@@ -91,7 +87,10 @@ export function ProfileCard() {
               name="surname"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('profile.surname')}</FormLabel>
+                  <FormLabel className="flex justify-between">
+                    <span>{t('profile.surname')}</span>
+                    <span className="font-500 text-ink-5">{tc('labels.optional')}</span>
+                  </FormLabel>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
@@ -100,19 +99,6 @@ export function ProfileCard() {
               )}
             />
           </div>
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem className="mt-3">
-                <FormLabel>{t('profile.email')}</FormLabel>
-                <FormControl>
-                  <Input type="email" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
           <div className="mt-3 space-y-1.5">
             <Label htmlFor="profile-country">{t('profile.country')}</Label>
             <Select value={country} onValueChange={setCountry}>

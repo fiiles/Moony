@@ -516,3 +516,23 @@ describe('buildUpkeepRows', () => {
     });
   });
 });
+
+describe('buildUpkeepRows without "Účty a cashflow"', () => {
+  const due = input({
+    milestones: [milestone('balances_stale'), milestone('backup_stale')],
+    accounts: [account('a', { balanceAsOf: ago(STALE_BALANCE_DAYS + 5) })],
+    lastImportByAccount: { a: ago(STATEMENT_DUE_DAYS + 5) },
+    uncategorized: 4,
+    uncategorizedAccountIds: ['a'],
+  });
+
+  it('offers no balance record, categorizing or statement import', () => {
+    expect(kinds(buildUpkeepRows(due))).toEqual([
+      'balances_stale',
+      'uncategorized',
+      'statement_due',
+      'backup_stale',
+    ]);
+    expect(kinds(buildUpkeepRows({ ...due, tracksMoney: false }))).toEqual(['backup_stale']);
+  });
+});

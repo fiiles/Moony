@@ -25,12 +25,14 @@ pub async fn save_projection_settings(
 }
 
 /// Calculate the portfolio projection in `report_currency` (contributions are converted from
-/// the currency they were stored in).
+/// the currency they were stored in). Unsaved parameters in `input.settings` are validated, used
+/// for this calculation and not stored.
 #[tauri::command]
 pub async fn calculate_portfolio_projection(
     db: State<'_, Database>,
     input: ProjectionInput,
     report_currency: String,
 ) -> Result<PortfolioProjection> {
+    input.validate()?;
     db.with_conn(|conn| projection::calculate_projection(conn, &report_currency, &input))
 }

@@ -5,11 +5,14 @@
 //! and converted here, at projection time. A holding or contribution in a currency the
 //! snapshot cannot convert is left out and named in the response's `fxQuality`. The formulas
 //! live in `projection_math` (pure) and in the per-class helpers below.
+//!
+//! Unsaved parameters in the input (`ProjectionInput::settings`) are laid over the stored rows
+//! for one calculation and never written.
 
 use chrono::{DateTime, Utc};
 use rusqlite::Connection;
 
-use crate::error::Result;
+use crate::error::{AppError, Result};
 use crate::models::fx::ConversionQuality;
 use crate::models::{
     CalculatedDefaults, PortfolioProjection, ProjectionInput, ProjectionSettings,
@@ -118,7 +121,14 @@ pub fn calculate_projection_at(
     )?;
 
     // 2. Settings (defaults where not set); contributions converted into the report currency
-    let settings = get_settings_map(conn, input.rate_shift, quotes, &currency, &mut quality)?;
+    let settings = get_settings_map(
+        conn,
+        input.rate_shift,
+        &input.settings,
+        quotes,
+        &currency,
+        &mut quality,
+    )?;
 
     // 3. Timeline points
     let is_monthly = input.view_type == "monthly";
@@ -218,6 +228,23 @@ pub fn calculate_projection_at(
             &mut period_contributions,
         );
         let loans = project_loans(&current, months_elapsed).max(0.0);
+
+        // An absurd but finite input can overflow to infinity: refuse instead of emitting it
+        if ![
+            savings,
+            investments,
+            crypto,
+            bonds,
+            real_estate,
+            other,
+            loans,
+            period_contributions,
+        ]
+        .iter()
+        .all(|v| v.is_finite())
+        {
+            return Err(AppError::Validation("validation.invalidAmount".into()));
+        }
 
         if is_final_period {
             total_contributions = period_contributions;
@@ -456,12 +483,47 @@ fn weighted_rate(weighted: &[(f64, f64)]) -> f64 {
     }
 }
 
-/// Reads the settings rows. A contribution is stored in its own `contribution_currency` and
+/// One `projection_settings` row as the calculation reads it.
+struct SettingRow {
+    asset_type: String,
+    rate_text: String,
+    contribution_text: String,
+    contribution_currency: String,
+    enabled: bool,
+}
+
+impl From<&ProjectionSettings> for SettingRow {
+    fn from(s: &ProjectionSettings) -> Self {
+        SettingRow {
+            asset_type: s.asset_type.clone(),
+            rate_text: s.yearly_growth_rate.clone(),
+            contribution_text: s.monthly_contribution.clone(),
+            contribution_currency: s.contribution_currency.clone(),
+            enabled: s.enabled,
+        }
+    }
+}
+
+/// The stored rows with the unsaved ones laid over them: an unsaved row replaces the stored row
+/// of its asset type, or is added when none is stored.
+fn overlay_rows(mut stored: Vec<SettingRow>, unsaved: &[ProjectionSettings]) -> Vec<SettingRow> {
+    for row in unsaved.iter().map(SettingRow::from) {
+        match stored.iter_mut().find(|s| s.asset_type == row.asset_type) {
+            Some(slot) => *slot = row,
+            None => stored.push(row),
+        }
+    }
+    stored
+}
+
+/// Reads the settings rows, then lays the unsaved rows of the input over them (`overlay_rows`).
+/// A contribution is stored in its own `contribution_currency` and
 /// converted into `currency` here; one that cannot be converted counts as 0 and is recorded in
 /// `quality` (a frozen class contributes nothing, so it records nothing).
 fn get_settings_map(
     conn: &Connection,
     rate_shift: f64,
+    unsaved: &[ProjectionSettings],
     quotes: &Quotes,
     currency: &str,
     quality: &mut Quality,
@@ -482,28 +544,29 @@ fn get_settings_map(
         ..SettingsMap::default()
     };
 
-    let rows = stmt.query_map([], |row| {
-        Ok((
-            row.get::<_, String>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, String>(2)?,
-            row.get::<_, String>(3)?,
-            row.get::<_, i32>(4)? != 0,
-        ))
-    })?;
+    let stored: Vec<SettingRow> = stmt
+        .query_map([], |row| {
+            Ok(SettingRow {
+                asset_type: row.get(0)?,
+                rate_text: row.get(1)?,
+                contribution_text: row.get(2)?,
+                contribution_currency: row.get(3)?,
+                enabled: row.get::<_, i32>(4)? != 0,
+            })
+        })?
+        .filter_map(|r| r.ok())
+        .collect();
 
-    for (asset_type, rate_text, contrib_text, contrib_currency, enabled) in
-        rows.filter_map(|r| r.ok())
-    {
+    for row in overlay_rows(stored, unsaved) {
         // Empty / unusable text = "not set" -> class default; "0" = explicit 0 %
-        let rate = parse_rate_setting(&rate_text);
+        let rate = parse_rate_setting(&row.rate_text);
         // A disabled row freezes the class at today's value
-        let frozen = !enabled;
-        let typed: f64 = contrib_text.parse().unwrap_or(0.0);
+        let frozen = !row.enabled;
+        let typed: f64 = row.contribution_text.trim().parse().unwrap_or(0.0);
         let contrib = if typed == 0.0 || frozen {
             0.0
         } else {
-            let from = contrib_currency.trim().to_uppercase();
+            let from = row.contribution_currency.trim().to_uppercase();
             quality
                 .track_conversion(
                     quotes,
@@ -514,7 +577,7 @@ fn get_settings_map(
                 .unwrap_or(0.0)
         };
 
-        match asset_type.as_str() {
+        match row.asset_type.as_str() {
             "savings" => {
                 settings.savings_growth = rate;
                 settings.savings_contribution = contrib;
@@ -544,6 +607,7 @@ fn get_settings_map(
                 settings.other_contribution = contrib;
                 settings.other_frozen = frozen;
             }
+            // "loans" is accepted as an asset type (stored or unsaved) but has no setting here
             _ => {}
         }
     }
@@ -1352,6 +1416,7 @@ mod tests {
         get_settings_map(
             conn,
             rate_shift,
+            &[],
             &eur_quotes(),
             "CZK",
             &mut Quality::default(),
@@ -1379,7 +1444,7 @@ mod tests {
         report_currency: &str,
         quality: &mut Quality,
     ) -> f64 {
-        get_settings_map(conn, 0.0, &eur_quotes(), report_currency, quality)
+        get_settings_map(conn, 0.0, &[], &eur_quotes(), report_currency, quality)
             .expect("settings")
             .savings_contribution
     }
@@ -1683,6 +1748,7 @@ mod tests {
             view_type: "yearly".to_string(),
             exclude_personal_real_estate: false,
             rate_shift: 0.0,
+            settings: Vec::new(),
         };
         let now = Utc::now();
 
@@ -1714,6 +1780,7 @@ mod tests {
             view_type: "yearly".to_string(),
             exclude_personal_real_estate: false,
             rate_shift: 0.0,
+            settings: Vec::new(),
         };
         let projection =
             calculate_projection_at(&conn, &eur_quotes(), "KWD", &input, Utc::now()).expect("ok");
@@ -1816,5 +1883,373 @@ mod tests {
             natural("projection_settings", &["savings"])
         );
         assert_eq!(id_of("bonds"), natural("projection_settings", &["bonds"]));
+    }
+
+    // =====================================================================
+    // UNSAVED SETTINGS: the sliders' values, laid over the stored rows
+    // =====================================================================
+
+    fn unsaved(asset: &str, rate: &str, amount: &str, currency: &str) -> ProjectionSettings {
+        ProjectionSettings {
+            id: String::new(),
+            asset_type: asset.into(),
+            yearly_growth_rate: rate.into(),
+            monthly_contribution: amount.into(),
+            contribution_currency: currency.into(),
+            enabled: true,
+            created_at: 0,
+            updated_at: 0,
+        }
+    }
+
+    fn yearly_input(settings: Vec<ProjectionSettings>) -> ProjectionInput {
+        ProjectionInput {
+            horizon_years: 1,
+            view_type: "yearly".to_string(),
+            exclude_personal_real_estate: false,
+            rate_shift: 0.0,
+            settings,
+        }
+    }
+
+    #[test]
+    fn an_unsaved_row_replaces_the_stored_row_of_its_class() {
+        let conn = settings_db(&[("investments", "7", "1500"), ("savings", "", "500")]);
+        let map = get_settings_map(
+            &conn,
+            0.0,
+            &[unsaved("investments", "10", "3000", "CZK")],
+            &eur_quotes(),
+            "CZK",
+            &mut Quality::default(),
+        )
+        .expect("settings");
+        assert_eq!(map.investments_growth, 10.0);
+        assert_eq!(map.investments_contribution, 3000.0);
+        // A class that was not sent keeps its stored row
+        assert_eq!(map.savings_growth, None);
+        assert_eq!(map.savings_contribution, 500.0);
+    }
+
+    #[test]
+    fn an_unsaved_row_counts_for_a_class_without_a_stored_row() {
+        let conn = settings_db(&[]);
+        let mut quality = Quality::default();
+        let map = get_settings_map(
+            &conn,
+            0.0,
+            &[unsaved("savings", "", "500", "EUR")],
+            &eur_quotes(),
+            "CZK",
+            &mut quality,
+        )
+        .expect("settings");
+        // An empty rate keeps the derived one; the contribution converts like a stored one
+        assert_eq!(map.savings_growth, None);
+        assert!((map.savings_contribution - 12_500.0).abs() < 1e-6);
+        assert!(quality.is_complete());
+    }
+
+    #[test]
+    fn the_projection_uses_unsaved_settings_and_writes_nothing() {
+        let conn = portfolio_db();
+        conn.execute_batch(
+            "INSERT INTO bank_accounts VALUES ('1000', 'EUR', '0', 0);
+             INSERT INTO projection_settings (id, asset_type, yearly_growth_rate, monthly_contribution, contribution_currency)
+             VALUES ('a', 'savings', '0', '10', 'EUR');",
+        )
+        .unwrap();
+        let input = yearly_input(vec![unsaved("savings", "0", "20", "EUR")]);
+        let projection =
+            calculate_projection_at(&conn, &eur_quotes(), "EUR", &input, Utc::now()).expect("ok");
+        // 12 x 20 EUR instead of the stored 12 x 10 EUR
+        assert_eq!(projection.total_contributions, "240.00");
+        assert_eq!(projection.projected_net_worth, "1240.00");
+        let stored: String = conn
+            .query_row(
+                "SELECT monthly_contribution FROM projection_settings WHERE asset_type = 'savings'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored, "10");
+        let rows: i64 = conn
+            .query_row("SELECT COUNT(*) FROM projection_settings", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(rows, 1);
+    }
+
+    #[test]
+    fn an_unsaved_row_is_validated_like_a_saved_one() {
+        for bad in [
+            unsaved("savings", "", "10", "EURO"),
+            unsaved("savings", "", "", "EUR"),
+            unsaved("savings", "", "-5", "EUR"),
+            unsaved("savings", "", "NaN", "EUR"),
+            unsaved("savings", "", "inf", "EUR"),
+            unsaved("savings", "", "1e400", "EUR"),
+        ] {
+            assert!(matches!(
+                yearly_input(vec![bad]).validate(),
+                Err(crate::error::AppError::Validation(_))
+            ));
+        }
+        assert!(yearly_input(vec![unsaved("savings", "", "5", "eur")])
+            .validate()
+            .is_ok());
+        assert!(yearly_input(Vec::new()).validate().is_ok());
+    }
+
+    #[test]
+    fn an_unsaved_rate_is_empty_or_a_finite_number_in_range() {
+        for bad in ["abc", "NaN", "inf", "-inf", "1e400", "5%"] {
+            assert!(
+                matches!(
+                    yearly_input(vec![unsaved("investments", bad, "0", "EUR")]).validate(),
+                    Err(crate::error::AppError::Validation(_))
+                ),
+                "rate {bad:?} must be rejected"
+            );
+        }
+        for good in ["", "  ", "0", "-5.5", "7", "1000", " 4.2 ", "-150", "2000"] {
+            assert!(
+                yearly_input(vec![unsaved("investments", good, "0", "EUR")])
+                    .validate()
+                    .is_ok(),
+                "rate {good:?} must be accepted"
+            );
+        }
+    }
+
+    #[test]
+    fn unsaved_rows_name_known_distinct_classes_and_are_few() {
+        let unknown = yearly_input(vec![unsaved("gold", "", "0", "EUR")]);
+        assert!(matches!(
+            unknown.validate(),
+            Err(crate::error::AppError::Validation(_))
+        ));
+        let twice = yearly_input(vec![
+            unsaved("savings", "", "0", "EUR"),
+            unsaved("savings", "3", "10", "EUR"),
+        ]);
+        assert!(matches!(
+            twice.validate(),
+            Err(crate::error::AppError::Validation(_))
+        ));
+        let many = yearly_input(
+            (0..50)
+                .map(|_| unsaved("savings", "", "0", "EUR"))
+                .collect(),
+        );
+        assert!(matches!(
+            many.validate(),
+            Err(crate::error::AppError::Validation(_))
+        ));
+        let every_class = yearly_input(
+            [
+                "savings",
+                "investments",
+                "crypto",
+                "bonds",
+                "real_estate",
+                "other_assets",
+                "loans",
+            ]
+            .iter()
+            .map(|a| unsaved(a, "", "0", "EUR"))
+            .collect(),
+        );
+        assert!(every_class.validate().is_ok());
+    }
+
+    #[test]
+    fn a_stored_shaped_extreme_rate_passes_as_an_unsaved_row_and_reaches_the_map() {
+        // save_settings does not check the rate, so a stored one can be anything finite and the
+        // slider sends it straight back
+        for (rate, expected) in [("-150", -150.0), ("2000", 2000.0)] {
+            let input = yearly_input(vec![unsaved("investments", rate, "0", "CZK")]);
+            assert!(input.validate().is_ok(), "{rate}");
+            let map = get_settings_map(
+                &settings_db(&[]),
+                0.0,
+                &input.settings,
+                &eur_quotes(),
+                "CZK",
+                &mut Quality::default(),
+            )
+            .expect("settings");
+            assert_eq!(map.investments_growth, expected);
+        }
+    }
+
+    #[test]
+    fn a_contribution_with_spaces_counts_for_stored_and_unsaved_rows() {
+        let stored = get_settings_map(
+            &settings_db(&[("savings", "", " 5 ")]),
+            0.0,
+            &[],
+            &eur_quotes(),
+            "CZK",
+            &mut Quality::default(),
+        )
+        .expect("settings");
+        assert_eq!(stored.savings_contribution, 5.0);
+        let unsaved_row = get_settings_map(
+            &settings_db(&[]),
+            0.0,
+            &[unsaved("savings", "", " 7 ", "CZK")],
+            &eur_quotes(),
+            "CZK",
+            &mut Quality::default(),
+        )
+        .expect("settings");
+        assert_eq!(unsaved_row.savings_contribution, 7.0);
+    }
+
+    #[test]
+    fn an_unsaved_row_replaces_rather_than_adds() {
+        let stored = vec![SettingRow {
+            asset_type: "savings".into(),
+            rate_text: "1".into(),
+            contribution_text: "10".into(),
+            contribution_currency: "EUR".into(),
+            enabled: true,
+        }];
+        let rows = overlay_rows(stored, &[unsaved("savings", "2", "20", "EUR")]);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].contribution_text, "20");
+        // A class without a stored row is added
+        let rows = overlay_rows(rows, &[unsaved("crypto", "", "5", "EUR")]);
+        assert_eq!(rows.len(), 2);
+    }
+
+    #[test]
+    fn a_disabled_unsaved_row_freezes_its_class_like_a_stored_one() {
+        let mut row = unsaved("savings", "5", "100", "CZK");
+        row.enabled = false;
+        let from_unsaved = get_settings_map(
+            &settings_db(&[]),
+            0.0,
+            &[row],
+            &eur_quotes(),
+            "CZK",
+            &mut Quality::default(),
+        )
+        .expect("settings");
+        let conn = contribution_db(&[("savings", "100", "CZK", 0)]);
+        let from_stored = settings_for(&conn, 0.0);
+        assert!(from_unsaved.savings_frozen);
+        assert_eq!(from_unsaved.savings_contribution, 0.0);
+        assert_eq!(from_unsaved.savings_frozen, from_stored.savings_frozen);
+        assert_eq!(
+            from_unsaved.savings_contribution,
+            from_stored.savings_contribution
+        );
+    }
+
+    #[test]
+    fn an_unsaved_contribution_without_a_quote_counts_as_zero_and_is_flagged() {
+        let mut quality = Quality::default();
+        let map = get_settings_map(
+            &settings_db(&[]),
+            0.0,
+            &[unsaved("savings", "", "500", "XXX")],
+            &eur_quotes(),
+            "CZK",
+            &mut quality,
+        )
+        .expect("settings");
+        assert_eq!(map.savings_contribution, 0.0);
+        assert!(!quality.is_complete());
+        // The same as a stored row
+        let mut stored_quality = Quality::default();
+        let stored = get_settings_map(
+            &contribution_db(&[("savings", "500", "XXX", 1)]),
+            0.0,
+            &[],
+            &eur_quotes(),
+            "CZK",
+            &mut stored_quality,
+        )
+        .expect("settings");
+        assert_eq!(stored.savings_contribution, 0.0);
+        assert!(!stored_quality.is_complete());
+    }
+
+    #[test]
+    fn the_input_deserialises_with_and_without_settings() {
+        let without: ProjectionInput =
+            serde_json::from_str(r#"{"horizonYears":1,"viewType":"yearly"}"#).expect("json");
+        assert!(without.settings.is_empty());
+        let empty: ProjectionInput =
+            serde_json::from_str(r#"{"horizonYears":1,"viewType":"yearly","settings":[]}"#)
+                .expect("json");
+        assert!(empty.settings.is_empty());
+        let with: ProjectionInput = serde_json::from_str(
+            r#"{"horizonYears":1,"viewType":"yearly","settings":[{"id":"","assetType":"savings","yearlyGrowthRate":"","monthlyContribution":"5","contributionCurrency":"EUR","enabled":true}]}"#,
+        )
+        .expect("json");
+        assert_eq!(with.settings.len(), 1);
+    }
+
+    #[test]
+    fn every_run_of_the_band_honours_the_unsaved_rows() {
+        let conn = portfolio_db();
+        conn.execute_batch(
+            "INSERT INTO bank_accounts VALUES ('1000', 'EUR', '0', 0);
+             INSERT INTO projection_settings (id, asset_type, yearly_growth_rate, monthly_contribution, contribution_currency)
+             VALUES ('a', 'savings', '0', '10', 'EUR');",
+        )
+        .unwrap();
+        for shift in [-2.0, 0.0, 2.0] {
+            let mut input = yearly_input(vec![unsaved("savings", "0", "20", "EUR")]);
+            input.rate_shift = shift;
+            let projection =
+                calculate_projection_at(&conn, &eur_quotes(), "EUR", &input, Utc::now())
+                    .expect("ok");
+            assert_eq!(projection.total_contributions, "240.00", "shift {shift}");
+        }
+    }
+
+    #[test]
+    fn a_stored_shaped_huge_contribution_passes_as_an_unsaved_row() {
+        assert!(yearly_input(vec![unsaved("savings", "3", "1e15", "EUR")])
+            .validate()
+            .is_ok());
+    }
+
+    #[test]
+    fn a_huge_finite_contribution_gives_finite_text_and_an_overflow_is_refused() {
+        let conn = portfolio_db();
+        conn.execute_batch("INSERT INTO bank_accounts VALUES ('1000', 'EUR', '0', 0);")
+            .unwrap();
+        // 1e15 a month for 30 years: a large finite amount, not inf or NaN
+        let mut input = yearly_input(vec![unsaved("savings", "0", "1e15", "EUR")]);
+        input.horizon_years = 30;
+        let projection =
+            calculate_projection_at(&conn, &eur_quotes(), "EUR", &input, Utc::now()).expect("ok");
+        assert_eq!(projection.total_contributions, "360000000000000000.00");
+        for p in &projection.timeline {
+            assert!(!p.net_worth.contains("inf") && !p.net_worth.contains("NaN"));
+        }
+        // A finite input whose sum overflows f64 is refused, stored or unsaved alike
+        let mut absurd = yearly_input(vec![unsaved("savings", "0", "1e308", "EUR")]);
+        absurd.horizon_years = 30;
+        assert!(matches!(
+            calculate_projection_at(&conn, &eur_quotes(), "EUR", &absurd, Utc::now()),
+            Err(AppError::Validation(_))
+        ));
+        conn.execute_batch(
+            "INSERT INTO projection_settings (id, asset_type, yearly_growth_rate, monthly_contribution, contribution_currency)
+             VALUES ('a', 'savings', '0', '1e308', 'EUR');",
+        )
+        .unwrap();
+        let stored = yearly_input(Vec::new());
+        let mut stored = stored;
+        stored.horizon_years = 30;
+        assert!(matches!(
+            calculate_projection_at(&conn, &eur_quotes(), "EUR", &stored, Utc::now()),
+            Err(AppError::Validation(_))
+        ));
     }
 }

@@ -11,6 +11,7 @@ import {
   oldestMonthWithRows,
   recentWindowStart,
   summarizeFlow,
+  thisMonthFlow,
   type FlowTransaction,
 } from './bank-activity';
 
@@ -232,5 +233,64 @@ describe('recentWindowStart', () => {
   it('starts at the UTC midnight 30 days before today', () => {
     expect(recentWindowStart(D0 + 15 * 3600)).toBe(D0 - 30 * DAY);
     expect(recentWindowStart(D0)).toBe(D0 - 30 * DAY);
+  });
+});
+
+describe('thisMonthFlow', () => {
+  const monthTx = (id: string, iso: string, type: 'credit' | 'debit', amount: string) => ({
+    id,
+    currency: 'EUR',
+    status: 'booked',
+    type,
+    amount,
+    bookingDate: at(iso),
+  });
+
+  it('sums only the current UTC month', () => {
+    const flow = thisMonthFlow(
+      [
+        monthTx('a', '2026-11-30', 'credit', '900'),
+        monthTx('b', '2026-12-01', 'credit', '4195'),
+        monthTx('c', '2026-12-05', 'debit', '344'),
+      ],
+      'EUR',
+      at('2026-12-06') + 3600
+    );
+    expect(flow).toMatchObject({ income: 4195, expense: 344, count: 2 });
+  });
+
+  it('counts the current UTC month to the second: both edges in, the neighbours out', () => {
+    const start = at('2026-12-01');
+    const next = at('2027-01-01');
+    const flow = thisMonthFlow(
+      [
+        { ...monthTx('prev-last', '2026-11-30', 'credit', '1'), bookingDate: start - 1 },
+        { ...monthTx('first', '2026-12-01', 'credit', '10'), bookingDate: start },
+        { ...monthTx('last', '2026-12-31', 'debit', '100'), bookingDate: next - 1 },
+        { ...monthTx('next-first', '2027-01-01', 'debit', '1000'), bookingDate: next },
+      ],
+      'EUR',
+      at('2026-12-06') + 3600
+    );
+    expect(flow).toMatchObject({ income: 10, expense: 100, count: 2 });
+  });
+
+  it('leaves out a pending row and a row in another currency', () => {
+    const flow = thisMonthFlow(
+      [
+        monthTx('a', '2026-12-02', 'credit', '50'),
+        { ...monthTx('b', '2026-12-03', 'credit', '70'), status: 'pending' },
+        { ...monthTx('c', '2026-12-04', 'credit', '90'), currency: 'USD' },
+      ],
+      'EUR',
+      at('2026-12-06')
+    );
+    expect(flow).toMatchObject({ income: 50, count: 1 });
+  });
+
+  it('is always covered by the 30-day window the list reads', () => {
+    for (let day = at('2026-12-01'); day <= at('2027-03-31'); day += 86_400) {
+      expect(recentWindowStart(day + 86_399)).toBeLessThanOrEqual(monthStart(monthOf(day)));
+    }
   });
 });

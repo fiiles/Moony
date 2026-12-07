@@ -1,6 +1,4 @@
-import type { AllocationSegment } from '@/utils/allocation-percent';
-import { amountOf, compareKnown } from '@/utils/positions';
-import { tickerSummary } from '@/utils/trade-events';
+import { amountOf } from '@/utils/positions';
 import { periodChange } from './change';
 
 /** The classes of the Investice section, in the order the spec lists them (§8.8). */
@@ -8,7 +6,7 @@ export const INVESTMENT_CLASSES = ['investments', 'crypto', 'bonds', 'otherAsset
 export type InvestmentClass = (typeof INVESTMENT_CLASSES)[number];
 /** Every class Majetek counts: the investment classes, real estate and the cash on accounts. */
 export type WealthClass = InvestmentClass | 'realEstate' | 'savings';
-/** The fixed order of the allocation bar and its legend. */
+/** Every class Majetek counts, for building a record per class (the bar's order is `wealthBarSegments`'). */
 export const ALLOCATION_ORDER: readonly WealthClass[] = [
   'realEstate',
   'investments',
@@ -38,24 +36,6 @@ export function visibleClasses(prefs: {
 }
 
 /**
- * The tickers of a class row's sub-line: the open positions (quantity above zero) by value, a
- * position without a known value after the valued ones, ties by ticker, at most `max` named and
- * the rest counted ("VWCE, CSPX, AAPL +2").
- */
-export function topTickers(
-  rows: readonly { ticker: string; quantity: number; value: number | null }[],
-  max: number
-): string {
-  const open = rows
-    .filter((row) => row.quantity > 0)
-    .sort((a, b) => compareKnown(b.value, a.value) || a.ticker.localeCompare(b.ticker));
-  return tickerSummary(
-    open.map((row) => row.ticker),
-    max
-  );
-}
-
-/**
  * The change a property's row shows: its last revaluation against the one before it, dated by
  * the last. The ratio is `null` with a single valuation or a zero one before. `null` without any
  * valuation. The input may come in any order.
@@ -71,23 +51,6 @@ export function propertyChange(
     ratio: periodChange(amountOf(last.value), amountOf(previous?.value))?.ratio ?? null,
     day: last.valuedAt,
   };
-}
-
-/**
- * The allocation bar's segments: the six classes in the fixed order, a class whose value is
- * unknown (held, nothing converted) or empty left out. The bar counts every class, also one the
- * menu preference hides from the rows, because it shows the hero's total.
- */
-export function allocationInput(
-  display: Record<WealthClass, number>,
-  unknown: Record<WealthClass, boolean>,
-  labels: Record<WealthClass, string>
-): AllocationSegment[] {
-  return ALLOCATION_ORDER.filter((cls) => !unknown[cls] && display[cls] > 0).map((cls) => ({
-    key: cls,
-    label: labels[cls],
-    value: display[cls],
-  }));
 }
 
 /**

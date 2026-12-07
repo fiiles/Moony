@@ -10,7 +10,7 @@ fn default_true() -> bool {
 }
 
 /// Menu preferences for sidebar visibility
-#[derive(Debug, Clone, Serialize, Deserialize, Default, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct MenuPreferences {
     pub loans: bool,
     pub insurance: bool,
@@ -22,9 +22,26 @@ pub struct MenuPreferences {
     pub crypto: bool,
     #[serde(rename = "otherAssets", default = "default_true")]
     pub other_assets: bool,
+    /// "Účty a cashflow" (spec 2026-12-06 D2): bank accounts, cashflow, spending plans and
+    /// cashflow planning. On for every stored profile without the key.
+    #[serde(rename = "bankAccounts", default = "default_true")]
+    pub bank_accounts: bool,
+}
+
+/// An unreadable stored value shows everything rather than nothing.
+impl Default for MenuPreferences {
+    fn default() -> Self {
+        Self::all_enabled()
+    }
 }
 
 impl MenuPreferences {
+    /// Read the stored JSON; anything unparsable (including a row missing a required key) is
+    /// all enabled.
+    pub fn from_stored(json: &str) -> Self {
+        serde_json::from_str(json).unwrap_or_default()
+    }
+
     pub fn all_enabled() -> Self {
         Self {
             loans: true,
@@ -34,6 +51,7 @@ impl MenuPreferences {
             real_estate: true,
             crypto: true,
             other_assets: true,
+            bank_accounts: true,
         }
     }
 }
@@ -171,6 +189,52 @@ pub struct UpdateUserProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stored_profile_without_the_bank_accounts_flag_keeps_accounts_on() {
+        let stored = r#"{"loans":true,"insurance":true,"investments":true,"bonds":true,
+            "realEstate":true,"crypto":true,"otherAssets":true}"#;
+        let prefs: MenuPreferences = serde_json::from_str(stored).expect("parses");
+        assert!(prefs.bank_accounts);
+        let written = serde_json::to_string(&prefs).expect("serializes");
+        assert!(written.contains(r#""bankAccounts":true"#));
+    }
+
+    #[test]
+    fn the_default_shows_everything() {
+        let d = MenuPreferences::default();
+        let all = MenuPreferences::all_enabled();
+        assert_eq!(
+            serde_json::to_string(&d).expect("ser"),
+            serde_json::to_string(&all).expect("ser")
+        );
+        assert!(d.bank_accounts && d.loans && d.investments);
+    }
+
+    #[test]
+    fn an_unreadable_stored_value_shows_everything() {
+        for stored in ["{}", r#"{"loans":tr"#, "", "null", r#"{"loans":true}"#] {
+            let prefs = MenuPreferences::from_stored(stored);
+            assert!(
+                prefs.bank_accounts && prefs.loans && prefs.insurance && prefs.investments,
+                "stored {stored:?}"
+            );
+            assert!(prefs.bonds && prefs.real_estate && prefs.crypto && prefs.other_assets);
+        }
+        let off = MenuPreferences::from_stored(
+            r#"{"loans":true,"insurance":true,"investments":true,"bonds":true,"realEstate":true,"bankAccounts":false}"#,
+        );
+        assert!(!off.bank_accounts);
+    }
+
+    #[test]
+    fn bank_accounts_can_be_switched_off() {
+        let stored = r#"{"loans":true,"insurance":true,"investments":true,"bonds":true,
+            "realEstate":true,"bankAccounts":false}"#;
+        let prefs: MenuPreferences = serde_json::from_str(stored).expect("parses");
+        assert!(!prefs.bank_accounts);
+        assert!(MenuPreferences::all_enabled().bank_accounts);
+    }
 
     #[test]
     fn menu_preferences_ignore_the_retired_savings_flag() {

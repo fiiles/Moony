@@ -8,6 +8,7 @@ import {
   gettingStartedItems,
   importStatementHref,
   importTarget,
+  projectionEmptyOffers,
   readChecklistQuery,
   tracksMoney,
 } from './getting-started';
@@ -191,8 +192,49 @@ describe('readChecklistQuery', () => {
 });
 
 describe('tracksMoney', () => {
-  it('is on for every profile until the bankAccounts preference exists (package D)', () => {
+  it('follows the bankAccounts preference, on when it is missing', () => {
     expect(tracksMoney(undefined)).toBe(true);
     expect(tracksMoney(prefs())).toBe(true);
+    expect(tracksMoney({ ...prefs(), bankAccounts: false })).toBe(false);
+  });
+  it('leaves out the import and the budget without "Účty a cashflow"', () => {
+    const keys = gettingStartedItems(nothingDone, { ...prefs(), bankAccounts: false }).map(
+      (i) => i.key
+    );
+    expect(keys).not.toContain('importStatement');
+    expect(keys).not.toContain('setBudget');
+    expect(keys).toContain('addInvestment');
+  });
+});
+
+describe('projectionEmptyOffers', () => {
+  const noInvestments = { investments: false, bonds: false, crypto: false };
+  it('offers bank accounts first and stocks beside them while both are tracked', () => {
+    expect(projectionEmptyOffers(undefined)).toEqual(['bankAccounts', 'stocks']);
+    expect(projectionEmptyOffers(prefs())).toEqual(['bankAccounts', 'stocks']);
+  });
+  it('never offers bank accounts with "Účty a cashflow" off: the first area that is on', () => {
+    expect(projectionEmptyOffers(prefs({ bankAccounts: false }))).toEqual(['stocks']);
+    expect(projectionEmptyOffers(prefs({ bankAccounts: false, ...noInvestments }))).toEqual([
+      'realEstate',
+    ]);
+    expect(
+      projectionEmptyOffers(prefs({ bankAccounts: false, ...noInvestments, realEstate: false }))
+    ).toEqual(['loans']);
+  });
+  it('offers crypto where it is the only investment page shown', () => {
+    expect(projectionEmptyOffers(prefs({ bankAccounts: false, investments: false }))).toEqual([
+      'crypto',
+    ]);
+  });
+  it('leaves out the investment offer with investments off', () => {
+    expect(projectionEmptyOffers(prefs(noInvestments))).toEqual(['bankAccounts']);
+  });
+  it('offers nothing when no page it could lead to is shown', () => {
+    expect(
+      projectionEmptyOffers(
+        prefs({ bankAccounts: false, ...noInvestments, realEstate: false, loans: false })
+      )
+    ).toEqual([]);
   });
 });

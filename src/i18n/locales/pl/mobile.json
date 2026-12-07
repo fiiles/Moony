@@ -21,7 +21,13 @@
     },
     "emptyDescription": "Dodaj konto lub inwestycję, a Moony zbuduje z nich twój przegląd, wykresy i trendy. Wszystko zostaje na tym telefonie.",
     "emptyDescriptionSync": "Dodaj konto lub inwestycję, a Moony zbuduje z nich twój przegląd, wykresy i trendy.",
-    "ringCenter": "Aktywa"
+    "ringCenter": "Aktywa",
+    "emptyDescriptionNoAccounts": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy. Wszystko zostaje na tym telefonie.",
+    "emptyDescriptionNoAccountsSync": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy.",
+    "projection": {
+      "sub": "Majątek netto za 20 lat: {{amount}}",
+      "subPlain": "Dokąd zmierza Twój majątek za 20 lat"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -72,7 +78,12 @@
       "title_other": "Ostatnie {{count}} miesiąca",
       "max": "najwięcej {{amount}}"
     },
-    "incomeNote": "Wpływy bez kategorii liczą się jako przychód"
+    "incomeNote": "Wpływy bez kategorii liczą się jako przychód",
+    "areaOff": {
+      "title": "Konta i przepływy pieniężne są wyłączone",
+      "description": "Włącz je, aby zobaczyć, dokąd trafiają pieniądze z twoich kont.",
+      "turnOn": "Włącz konta i przepływy pieniężne"
+    }
   },
   "upkeep": {
     "title": "Aktualizacja danych",
@@ -160,26 +171,23 @@
     "policies_few": "{{count}} polisy",
     "policies_many": "{{count}} polis",
     "policies_other": "{{count}} polisy",
-    "total": "Łącznie na kontach",
     "change30": "{{amount}} w 30 dni",
     "noMovements": "brak transakcji w 30 dni",
     "sections": {
       "accounts": "Konta",
       "loans": "Kredyty",
-      "insurance": "Ubezpieczenia"
+      "insurance": "Ubezpieczenia",
+      "cashTrend": "Przebieg gotówki"
+    },
+    "cards": {
+      "accountsTotal": "razem {{amount}}",
+      "rate": "{{rate}} rocznie",
+      "flowLabel": "W tym miesiącu: wpływy {{income}}, wydatki {{expense}}",
+      "repaid": "spłacono {{percent}} · do {{year}}",
+      "repaidNoEnd": "spłacono {{percent}}",
+      "anniversary": "odnowienie {{date}}"
     },
     "manual": "ręcznie",
-    "trail": {
-      "change": "{{amount}} · 30 dni",
-      "staleStatement_one": "wyciąg sprzed {{count}} dnia",
-      "staleStatement_few": "wyciąg sprzed {{count}} dni",
-      "staleStatement_many": "wyciąg sprzed {{count}} dni",
-      "staleStatement_other": "wyciąg sprzed {{count}} dnia",
-      "staleBalance_one": "saldo sprzed {{count}} dnia",
-      "staleBalance_few": "saldo sprzed {{count}} dni",
-      "staleBalance_many": "saldo sprzed {{count}} dni",
-      "staleBalance_other": "saldo sprzed {{count}} dnia"
-    },
     "nextPayment": "następna płatność {{date}}",
     "menu": {
       "sort": "Sortuj",
@@ -212,7 +220,15 @@
       "showAll_other": "Pokaż wszystkie {{count}}"
     },
     "cashTrendLabel": "Wykres gotówki",
-    "loanPayment": "Rata kredytu"
+    "loanPayment": "Rata kredytu",
+    "emptyNoAccounts": {
+      "title": "Jeszcze nie ma kredytów ani polis",
+      "description": "Dodaj je przyciskiem plus u góry."
+    },
+    "emptyNothing": {
+      "title": "Na razie nic tu nie ma",
+      "description": "Nie śledzisz kont, kredytów ani ubezpieczeń. Inwestycje i nieruchomości znajdziesz w Przeglądzie i w Majątku."
+    }
   },
   "queue": {
     "source": {
@@ -310,6 +326,10 @@
     "noBalance": {
       "label": "Saldo",
       "note": "Saldo nie zostało jeszcze wpisane"
+    },
+    "noTransactions": {
+      "title": "Brak transakcji",
+      "text": "Zaimportuj wyciąg z ostatniego roku, a od razu zobaczysz, na co poszły pieniądze."
     }
   },
   "loan": {
@@ -613,20 +633,9 @@
   "wealth": {
     "subtitle": "Inwestycje, nieruchomości i gotówka",
     "sections": {
-      "investments": "Inwestycje",
-      "realEstate": "Nieruchomości",
-      "cash": "Gotówka"
-    },
-    "cash": {
-      "title": "Na kontach"
+      "realEstate": "Nieruchomości"
     },
     "bonds": {
-      "count_one": "{{count}} emisja",
-      "count_few": "{{count}} emisje",
-      "count_many": "{{count}} emisji",
-      "count_other": "{{count}} emisji",
-      "nearest": "najbliższy wykup {{month, lower}}",
-      "coupon": "kupon {{amount}}",
       "upcoming": "Najbliższe kupony i terminy wykupu",
       "noUpcoming": "W najbliższym roku nie przypada żaden kupon ani termin wykupu.",
       "allRepaid": "Wszystkie emisje zostały wykupione. Włącz w menu ··· „{{action}}”, aby je zobaczyć.",
@@ -636,10 +645,6 @@
       "notGiven": "nie podano"
     },
     "otherAssets": {
-      "count_one": "{{count}} pozycja",
-      "count_few": "{{count}} pozycje",
-      "count_many": "{{count}} pozycji",
-      "count_other": "{{count}} pozycji",
       "valuedOn": "wycena z {{date}}",
       "moreDetails": "Więcej danych",
       "loadFailed": "Nie udało się wczytać aktywów.",
@@ -673,9 +678,6 @@
       "pricesOn": "ceny {{date}}",
       "invested": "zainwestowano {{amount}}",
       "yieldNote": "stopa {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "jeszcze brak historii",
       "positionsTab": "Pozycje · {{count}}",
       "watchedTab": "Obserwowane · {{count}}",
       "sort": {
@@ -746,12 +748,16 @@
       "notesEmpty": "Brak notatek. Stuknij Edytuj, aby dodać notatki z analizy — markdown działa."
     },
     "assetsTrendLabel": "Wykres aktywów",
-    "changeCaption": "Zmiana w ostatnich 30 dniach"
+    "cards": {
+      "maturity": "wykup {{years}}",
+      "maturityRange": "wykup {{from}}–{{to}}",
+      "ownShare": "twój udział {{percent}}"
+    }
   },
   "settings": {
     "rows": {
       "profile": "Profil",
-      "profileNoEmail": "Imię i e-mail",
+      "profileFields": "Imię, nazwisko i kraj",
       "language": "Język",
       "security": "Bezpieczeństwo",
       "backup": "Kopia zapasowa i przenoszenie",
@@ -849,6 +855,7 @@
       "lead": "Wybierz, co chcesz śledzić w Moony.",
       "hideOnly": "Ukryte obszary są tylko niewyświetlane; dane zostają.",
       "all": "Wszystko",
+      "accounts": "Konta i przepływy pieniężne",
       "investments": "Inwestycje",
       "realEstate": "Nieruchomości",
       "liabilities": "Zobowiązania",
@@ -944,9 +951,15 @@
   },
   "firstRun": {
     "choice": {
-      "ownText": "Zaszyfrowana baza danych na tym telefonie, którą otwiera tylko Twoje hasło. Kreator zajmuje około trzech minut."
+      "lead": "Rozejrzyj się po Moony na zmyślonych danych albo od razu załóż własny profil.",
+      "demoText": "Alex Meyer jest zmyślony: konta, akcje, mieszkanie z hipoteką i cztery lata historii. Bez hasła.",
+      "ownText": "Wybierasz, co śledzić, dodajesz pierwsze konto lub inwestycję i ustawiasz hasło. To zajmuje około trzech minut.",
+      "peek": {
+        "assets": "Aktywa",
+        "stocks": "Akcje",
+        "cashflow": "Przepływy"
+      }
     },
-    "privacyLead": "Moony przechowuje wszystko w zaszyfrowanej bazie danych na tym telefonie. Bez chmury, bez konta u nas.",
     "points": {
       "encryption": {
         "title": "Szyfrowanie AES-256",
@@ -970,7 +983,6 @@
     "saveToFilesAndroid": "Zapisz do pliku",
     "recoveryFileNote": "Ten klucz resetuje twoje hasło do Moony. Działa tylko razem z danymi Moony na tym telefonie lub z ich kopią zapasową, więc zapisz także tę kopię. Nie przekazuj tego pliku nikomu.",
     "areasLead": "Wybierz, co chcesz śledzić w Moony. Możesz to zmienić w dowolnym momencie w Ustawieniach.",
-    "firstAccountLead": "Wystarczy nazwa i saldo. Wyciąg zaimportujesz później.",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "Biometria",
@@ -1105,7 +1117,8 @@
     "overview": "Nie udało się wczytać przeglądu.",
     "finance": "Nie udało się wczytać finansów.",
     "wealth": "Nie udało się wczytać majątku.",
-    "detail": "Nie udało się wczytać danych."
+    "detail": "Nie udało się wczytać danych.",
+    "projection": "Nie udało się obliczyć projekcji."
   },
   "pull": {
     "refreshing": "Odświeżanie…"
@@ -1166,7 +1179,9 @@
     "value": "Wartość",
     "equity": "Kapitał własny",
     "grossYield": "Stopa brutto",
-    "netCashflow": "Przepływy netto"
+    "netCashflow": "Przepływy netto",
+    "deposits20": "Wpłaty w 20 lat",
+    "growth": "Wzrost z zysków"
   },
   "period": {
     "month": "{{amount}} / mies.",
@@ -1188,5 +1203,28 @@
       "textAndroid": "Nie trafiają do kopii zapasowej telefonu (Google ani komputer). Jeśli stracisz telefon, stracisz i dane."
     },
     "sync": "Synchronizacja trzyma zaszyfrowaną kopię na Twoich innych urządzeniach. Na razie potrzebuje własnego serwera synchronizacji; Moony Cloud jest w przygotowaniu."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer jest zmyślony, ale ceny akcji i kursy walut są prawdziwe. Zacznij od pytania:",
+    "questions": {
+      "cashflow": "Przepływy · przychody i wydatki według kategorii",
+      "stocks": "Akcje · pozycje i zwrot od zakupu",
+      "projection": "Prognoza · majątek netto za dwadzieścia lat"
+    }
+  },
+  "projection": {
+    "flat": "tyle co dziś",
+    "noDeposits": "bez wpłat",
+    "sum": "Wpłaty łącznie {{monthly}} miesięcznie · ważona oczekiwana stopa zwrotu {{rate}} rocznie",
+    "whatIf": "Tylko na próbę, nic się nie zapisuje. Parametry ustawia się i zapisuje na komputerze.",
+    "reset": "Przywróć pierwotne wartości",
+    "classSub": "Wzrost {{rate}} rocznie · wpłata {{amount}}",
+    "classSubGrowth": "Wzrost {{rate}} rocznie",
+    "classOff": "poza projekcją · zostaje przy dzisiejszej wartości",
+    "noDeposit": "Nieruchomości nie mają miesięcznej wpłaty.",
+    "inProjection": "W projekcji",
+    "inProjectionSub": "Wyłączona klasa zostaje przy dzisiejszej wartości.",
+    "promptTarget": "Tylko na próbę jako miesięczna wpłata do: {{class}}, nic się nie zapisuje.",
+    "noRate": "Bez kursu wymiany nie można przesunąć wpłaty."
   }
 }

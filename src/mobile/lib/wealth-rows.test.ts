@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  allocationInput,
-  classRowState,
-  propertyChange,
-  topTickers,
-  visibleClasses,
-  INVESTMENT_CLASSES,
-} from './wealth-rows';
+import { classRowState, propertyChange, visibleClasses, INVESTMENT_CLASSES } from './wealth-rows';
 
 const DAY = 86_400;
 const T = Date.UTC(2026, 9, 16) / 1000;
@@ -23,22 +16,6 @@ describe('visibleClasses', () => {
     expect(
       visibleClasses({ investments: true, bonds: false, crypto: false, otherAssets: true })
     ).toEqual(['investments', 'otherAssets']);
-  });
-});
-
-describe('topTickers', () => {
-  const rows = [
-    { ticker: 'CEZ', quantity: 10, value: 168_400 },
-    { ticker: 'VWCE', quantity: 426, value: 1_182_600 },
-    { ticker: 'OLD', quantity: 0, value: 0 },
-    { ticker: 'CHF1', quantity: 3, value: null },
-    { ticker: 'CSPX', quantity: 20, value: 612_300 },
-    { ticker: 'AAPL', quantity: 5, value: 286_900 },
-  ];
-  it('names the open positions by value, unknown values last, the rest counted', () => {
-    expect(topTickers(rows, 3)).toBe('VWCE, CSPX, AAPL +2');
-    expect(topTickers(rows.slice(0, 2), 3)).toBe('VWCE, CEZ');
-    expect(topTickers([], 3)).toBe('');
   });
 });
 
@@ -66,46 +43,6 @@ describe('propertyChange', () => {
       ])
     ).toEqual({ ratio: 0.25, day: T });
     expect(propertyChange([])).toBeNull();
-  });
-});
-
-describe('allocationInput', () => {
-  const labels = {
-    realEstate: 'Nemovitosti',
-    investments: 'Akcie',
-    bonds: 'Dluhopisy',
-    crypto: 'Krypto',
-    otherAssets: 'Ostatní aktiva',
-    savings: 'Na účtech',
-  };
-  it('lists the six classes in the fixed order, leaving out unknown and empty ones', () => {
-    const display = {
-      realEstate: 2_860_000,
-      investments: 2_650_000,
-      bonds: 488_000,
-      crypto: 214_500,
-      otherAssets: 0,
-      savings: 214_380,
-    };
-    const unknown = {
-      realEstate: false,
-      investments: false,
-      bonds: false,
-      crypto: true,
-      otherAssets: false,
-      savings: false,
-    };
-    expect(allocationInput(display, unknown, labels).map((s) => s.key)).toEqual([
-      'realEstate',
-      'investments',
-      'bonds',
-      'savings',
-    ]);
-    expect(allocationInput(display, unknown, labels)[0]).toEqual({
-      key: 'realEstate',
-      label: 'Nemovitosti',
-      value: 2_860_000,
-    });
   });
 });
 

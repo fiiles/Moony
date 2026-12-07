@@ -432,6 +432,7 @@ async fn run_app() {
             commands::investments::get_stock_value_history,
             commands::investments::get_stock_performance,
             commands::investments::get_stock_benchmark,
+            commands::investments::get_purchase_price_proposal,
             // Crypto commands
             commands::crypto::get_all_crypto,
             commands::crypto::create_crypto,

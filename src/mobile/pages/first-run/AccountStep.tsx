@@ -1,9 +1,12 @@
+import { Check } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import { MIN_PASSWORD_LENGTH, setupSchema } from '@shared/schema';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
 import {
   Form,
   FormControl,
@@ -19,26 +22,74 @@ import { cn } from '@/lib/utils';
 import type { FirstRunFlow, SetupFormValues } from '@/mobile/hooks/use-first-run';
 import { passwordStrength } from '@/utils/password-strength';
 import { devicePasswordSchema } from '@/utils/form-schemas';
+import { phoneCopyKey } from '@/mobile/lib/platform-copy';
 import { StepHead } from './StepHead';
 import { field48, fieldMessage, primaryButton, textLink } from './styles';
 
 const EMPTY: SetupFormValues = {
   name: '',
-  surname: '',
-  email: '',
   password: '',
   confirmPassword: '',
 };
 
 /**
- * Účet: name, surname, an optional e-mail (only for the person's own orientation) and the password
- * that encrypts the database. "Pokračovat" prepares the keys; the recovery key arrives and the flow
- * moves to its step. Validation messages show under their field, one column of 48 pt fields. On
- * the join path only this device's password is asked (`JoinPasswordStep`).
+ * Jméno a heslo: one name and the password that encrypts the database. "Pokračovat" prepares the
+ * keys; the recovery key arrives and the flow moves to its step. Validation messages show under
+ * their field, one column of 48 pt fields; three short lines say what happens to the data, and
+ * "Podrobnosti" opens the phone's longer points. On the join path only this device's password is
+ * asked (`JoinPasswordStep`).
  */
 export function AccountStep({ flow }: { flow: FirstRunFlow }) {
-  if (flow.path === 'join') return <JoinPasswordStep flow={flow} />;
+  if (flow.state.path === 'join') return <JoinPasswordStep flow={flow} />;
   return <NewAccountStep flow={flow} />;
+}
+
+const POINTS = ['encryption', 'localOnly', 'marketData'] as const;
+
+/** The three lines about privacy under the password, and the phone's own points behind a link. */
+function PrivacyFacts() {
+  const { t } = useTranslation('auth');
+  const { t: tm } = useTranslation('mobile');
+  const syncFeature = useDeviceSyncFeature();
+  const fact = (children: React.ReactNode) => (
+    <li className="flex items-start gap-2">
+      <Check className="mt-px size-3.5 shrink-0 text-gain" aria-hidden />
+      <span>{children}</span>
+    </li>
+  );
+  return (
+    <Collapsible className="rounded-r3 bg-well px-4 py-3.5 text-m-sub text-ink-2">
+      <ul className="m-0 grid list-none gap-2 p-0">
+        {fact(t('onboarding.account.facts.localPhone'))}
+        {fact(t('onboarding.account.facts.marketData'))}
+        {fact(t('onboarding.account.facts.noAccount'))}
+      </ul>
+      <CollapsibleTrigger asChild>
+        <button
+          type="button"
+          className="mt-1 flex min-h-11 items-center text-m-lead font-650 text-ink underline underline-offset-[3px] [-webkit-touch-callout:none] active:text-ink-2"
+        >
+          {t('onboarding.account.facts.details')}
+        </button>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="mt-2 grid gap-2 border-t border-line-soft pt-3">
+          {POINTS.map((key) => (
+            <p key={key} className="m-0">
+              <b className="font-650 text-ink">{tm(`firstRun.points.${key}.title`)}</b>{' '}
+              {tm(
+                phoneCopyKey(
+                  key === 'localOnly' && syncFeature
+                    ? 'firstRun.points.localOnly.textSync'
+                    : `firstRun.points.${key}.text`
+                )
+              )}
+            </p>
+          ))}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
 }
 
 function NewAccountStep({ flow }: { flow: FirstRunFlow }) {
@@ -52,7 +103,7 @@ function NewAccountStep({ flow }: { flow: FirstRunFlow }) {
   const pending = flow.pending.setup;
   const strength = passwordStrength(form.watch('password'));
 
-  // Back to Soukromí: what was typed comes back when the person returns to this step
+  // Back to Co sledovat / První krok: what was typed comes back when the person returns here
   const goBack = () => {
     flow.setAccountDraft(form.getValues());
     flow.goBack();
@@ -60,7 +111,10 @@ function NewAccountStep({ flow }: { flow: FirstRunFlow }) {
 
   return (
     <div data-testid="first-run-account">
-      <StepHead title={t('onboarding.account.title')} lead={t('onboarding.account.subtitle')} />
+      <StepHead
+        title={t('onboarding.account.title')}
+        lead={t('onboarding.account.subtitlePhone')}
+      />
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(flow.submitAccount)}
@@ -79,56 +133,8 @@ function NewAccountStep({ flow }: { flow: FirstRunFlow }) {
                     autoCapitalize="words"
                     autoCorrect="off"
                     enterKeyHint="next"
-                    className={field48}
-                    readOnly={pending}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage className={fieldMessage} />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="surname"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('onboarding.account.surname')}</FormLabel>
-                <FormControl>
-                  <Input
-                    autoComplete="family-name"
-                    autoCapitalize="words"
-                    autoCorrect="off"
-                    enterKeyHint="next"
-                    className={field48}
-                    readOnly={pending}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage className={fieldMessage} />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex justify-between">
-                  <span>{t('onboarding.account.email')}</span>
-                  <span className="font-500 text-ink-5">{tc('labels.optional')}</span>
-                </FormLabel>
-                <FormControl>
-                  {/* Text, not `email`: the schema validates, and the browser's own message would not be translated */}
-                  <Input
-                    type="text"
-                    inputMode="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    enterKeyHint="next"
-                    placeholder={t('onboarding.account.emailPlaceholder')}
+                    maxLength={100}
+                    placeholder={t('onboarding.account.namePlaceholder')}
                     className={field48}
                     readOnly={pending}
                     {...field}
@@ -189,6 +195,7 @@ function NewAccountStep({ flow }: { flow: FirstRunFlow }) {
               </FormItem>
             )}
           />
+          <PrivacyFacts />
           <div className="pt-2">
             <Button type="submit" className={primaryButton} disabled={pending} loading={pending}>
               {tc('buttons.continue')}
@@ -207,8 +214,8 @@ type DevicePasswordValues = z.infer<typeof devicePasswordSchema>;
 
 /**
  * The join path's account step (spec 2026-11-14 §5.2): this device's password, twice, with the
- * strength hint. Name, surname and e-mail come from the synced profile; the password unlocks this
- * phone only and may differ from the other devices'. "Zpět" returns to Soukromí and to the normal
+ * strength hint. Name and surname come from the synced profile; the password unlocks this
+ * phone only and may differ from the other devices'. "Zpět" returns to Co sledovat and to the normal
  * path, and the typed password does not come back.
  */
 function JoinPasswordStep({ flow }: { flow: FirstRunFlow }) {

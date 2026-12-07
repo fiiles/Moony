@@ -27,7 +27,6 @@
     "description": "Twoje imię pojawia się w powitaniu w przeglądzie.",
     "name": "Imię",
     "surname": "Nazwisko",
-    "email": "E-mail",
     "save": "Zapisz zmiany",
     "saving": "Zapisywanie...",
     "country": "Kraj",
@@ -46,7 +45,8 @@
     "recoveryKeyTitle": "Zapisz nowy klucz odzyskiwania",
     "recoveryKeyDescription": "Twoje hasło zostanie zmienione i wygenerowany zostanie nowy klucz odzyskiwania.",
     "oldKeyInvalid": "Twój stary klucz odzyskiwania przestanie działać!",
-    "confirmHint": "Upewnij się, że klucz odzyskiwania jest zapisany lub skopiowany, zanim potwierdzisz. Hasło zostanie zmienione dopiero po kliknięciu przycisku powyżej."
+    "confirmChange": "Zmień hasło",
+    "confirmHint": "Hasło zmieni się dopiero po kliknięciu Zmień hasło. Do tego czasu obowiązują obecne hasło i klucz."
   },
   "currency": {
     "title": "Waluta",
@@ -72,7 +72,8 @@
   },
   "menuVisibility": {
     "title": "Widoczność menu",
-    "description": "Ukryj typy aktywów, których nie używasz."
+    "description": "Ukryj typy aktywów, których nie używasz.",
+    "lastArea": "Co najmniej jeden obszar musi pozostać włączony."
   },
   "dashboardPreferences": {
     "title": "Preferencje przeglądu",

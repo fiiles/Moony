@@ -220,6 +220,7 @@ describe('visibleGroups', () => {
 describe('menuToggleItems', () => {
   it('lists one toggle per flag, in sidebar order', () => {
     expect(menuToggleItems().map((i) => i.prefKey)).toEqual([
+      'bankAccounts',
       'investments',
       'crypto',
       'bonds',
@@ -228,6 +229,22 @@ describe('menuToggleItems', () => {
       'loans',
       'insurance',
     ]);
+  });
+});
+
+describe('the "Účty a cashflow" area', () => {
+  const all = NAV_GROUPS.flatMap((g) => g.items);
+  it('hides the four money pages together', () => {
+    expect(
+      all
+        .filter((i) => i.prefKey === 'bankAccounts')
+        .map((i) => i.id)
+        .sort()
+    ).toEqual(['bankAccounts', 'cashflow', 'cashflowPlanning', 'spendingPlans']);
+  });
+  it('names its toggle after the area, not the first page', () => {
+    const toggle = menuToggleItems().find((i) => i.prefKey === 'bankAccounts');
+    expect(toggle?.toggleLabelKey).toBe('nav.areaAccounts');
   });
 });
 

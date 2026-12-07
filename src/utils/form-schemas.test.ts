@@ -131,39 +131,21 @@ describe('devicePasswordSchema', () => {
 });
 
 describe('profileNameSchema', () => {
-  it('accepts a name and surname with an empty e-mail', () => {
-    expect(profileNameSchema.safeParse({ name: 'Alex', surname: 'Novák', email: '' }).success).toBe(
-      true
-    );
+  it('accepts a name alone', () => {
+    expect(profileNameSchema.parse({ name: 'Alex' })).toEqual({ name: 'Alex' });
   });
-
-  it('accepts a missing e-mail', () => {
-    expect(profileNameSchema.safeParse({ name: 'Alex', surname: 'Novák' }).success).toBe(true);
+  it('keeps an optional surname, trimmed', () => {
+    expect(profileNameSchema.parse({ name: ' Alex ', surname: ' Novák ' })).toEqual({
+      name: 'Alex',
+      surname: 'Novák',
+    });
   });
-
   it('refuses a name of blanks with the name-required key', () => {
-    expect(issues(profileNameSchema, { name: '  ', surname: 'N' })).toEqual([
+    expect(issues(profileNameSchema, { name: '  ' })).toEqual([
       { path: ['name'], message: 'validation.nameRequired' },
     ]);
   });
-
-  it('refuses a surname of blanks with the surname-required key', () => {
-    expect(issues(profileNameSchema, { name: 'Alex', surname: ' ' })).toEqual([
-      { path: ['surname'], message: 'validation.surnameRequired' },
-    ]);
-  });
-
-  it('refuses a bad e-mail with the invalid-email key', () => {
-    expect(
-      issues(profileNameSchema, { name: 'Alex', surname: 'Novák', email: 'not-an-email' })
-    ).toEqual([{ path: ['email'], message: 'validation.invalidEmail' }]);
-  });
-
-  it('sends the trimmed name and surname', () => {
-    expect(profileNameSchema.parse({ name: ' Alex ', surname: ' Novák ', email: '' })).toEqual({
-      name: 'Alex',
-      surname: 'Novák',
-      email: '',
-    });
+  it('drops an e-mail it is given (the field is gone, the column stays)', () => {
+    expect(profileNameSchema.parse({ name: 'Alex', email: 'a@b.cz' })).toEqual({ name: 'Alex' });
   });
 });

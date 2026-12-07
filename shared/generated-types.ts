@@ -875,6 +875,20 @@ previousAmount: string | null;
 count: number | null }
 
 /**
+ * A daily close (or the current price) of a ticker, in the currency its source states (Yahoo's
+ * minor units already scaled to the major currency by `quote_unit`). Never converted.
+ */
+export type DayClose = { 
+/**
+ * Decimal TEXT: four decimals from a price of 1 up, six below it, trailing zeros trimmed to two.
+ */
+price: string; 
+/**
+ * The UTC day start (unix seconds) the price belongs to.
+ */
+day: number; currency: string }
+
+/**
  * A closing balance the source declares (CAMT `CLBD`, MT940 `:62F:`, OFX
  * `LEDGERBAL`), in the statement's own currency. `asOf` is the calendar day as
  * written in the file, stored as UTC midnight.
@@ -1719,7 +1733,12 @@ export type McpServerStatus = { running: boolean; port: number; url: string; tok
 /**
  * Menu preferences for sidebar visibility
  */
-export type MenuPreferences = { loans: boolean; insurance: boolean; investments: boolean; bonds: boolean; realEstate: boolean; crypto?: boolean; otherAssets?: boolean }
+export type MenuPreferences = { loans: boolean; insurance: boolean; investments: boolean; bonds: boolean; realEstate: boolean; crypto?: boolean; otherAssets?: boolean; 
+/**
+ * "Účty a cashflow" (spec 2026-12-06 D2): bank accounts, cashflow, spending plans and
+ * cashflow planning. On for every stored profile without the key.
+ */
+bankAccounts?: boolean }
 
 /**
  * One occurrence of something the user should act on or know about.
@@ -2126,6 +2145,22 @@ missingCurrencies: string[];
 staleCurrencies: string[] }
 
 /**
+ * Input for calculating a projection (the report currency is a separate command argument).
+ */
+export type ProjectionInput = { horizonYears: number; viewType: string; excludePersonalRealEstate?: boolean; 
+/**
+ * Scenario shift in percentage points added to every active class's
+ * annual rate (design system §7 Outlook: the ± 2 p.p. band). Default 0.
+ */
+rateShift?: number; 
+/**
+ * Unsaved parameters for this calculation only (the desktop's sliders while they move, the
+ * phone's projection screen): each row replaces the stored row of its asset type, a class
+ * without one keeps its stored row. Nothing is written. Empty = the stored parameters.
+ */
+settings?: ProjectionSettings[] }
+
+/**
  * Projection settings for a specific asset type
  */
 export type ProjectionSettings = { id: string; assetType: string; 
@@ -2147,6 +2182,49 @@ monthlyContribution: string; contributionCurrency: string; enabled: boolean; cre
  * currency, rounded at its minor unit.
  */
 export type ProjectionTimelinePoint = { date: number; totalAssets: string; totalLiabilities: string; netWorth: string; savings: string; investments: string; crypto: string; bonds: string; realEstate: string; otherAssets: string; loans: string }
+
+/**
+ * What the Přidat investici dialog proposes for a purchase (`get_purchase_price_proposal`).
+ */
+export type PurchasePriceProposal = { 
+/**
+ * The validated ticker (upper case).
+ */
+ticker: string; 
+/**
+ * The requested purchase day (UTC day start).
+ */
+day: number; 
+/**
+ * The close of `day`, else the nearest earlier close at most 14 days before it; `null` when
+ * none is known, or when it is in another currency than `heldCurrency`.
+ */
+close: DayClose | null; 
+/**
+ * The newest price: the one the app values the ticker at (price cache or a newer manual
+ * price), else the newest fetched close; `null` when none is known, or when it is in another
+ * currency than `heldCurrency`.
+ */
+latest: DayClose | null; 
+/**
+ * The price source was asked and failed (offline, provider error).
+ */
+sourceFailed: boolean; 
+/**
+ * `close` is a stored row the settle has not confirmed yet (ADR 0033): it may be a price from
+ * the middle of that day's session.
+ */
+closeUnconfirmed: boolean; 
+/**
+ * The currency the profile already holds this ticker in (upper case); `null` when it is not
+ * held. A purchase of a held ticker is stored only in this currency.
+ */
+heldCurrency: string | null; 
+/**
+ * A price was left out because it is in another currency than `heldCurrency` (a stored or
+ * fetched close, the unconfirmed stored row, or the newest price).
+ */
+currencyWithheld: boolean }
 
 /**
  * Real estate property

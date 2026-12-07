@@ -22,6 +22,7 @@
 //! barrier this device has crossed is refused (§14).
 
 mod attachments;
+mod menu;
 mod stream;
 
 pub use stream::{read_record, EpochKey, Head, Record};
@@ -265,6 +266,8 @@ pub fn join(
     in_savepoint(conn, "sync_snapshot_join", || {
         state::ensure_row(conn, device)?;
         let report = replace(conn, snapshot, now)?;
+        // The device's menu is its own, chosen before it had the vault's data
+        menu::show_areas_with_data(conn)?;
         capture::install(conn, device)?;
         state::note_starting_barrier(conn)?;
         Ok(report)

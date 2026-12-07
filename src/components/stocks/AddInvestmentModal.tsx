@@ -176,6 +176,9 @@ export function AddInvestmentModal({
   if (open !== wasOpen) {
     setWasOpen(open);
     setFormReady(!(open && initial));
+    // Every opening ends the "currency changed" note (as `currencyMoveAfter` does on `opened`),
+    // also one without `initial`, whose draft otherwise stays as it was left
+    if (shouldResetOnOpen(wasOpen, open)) setMoved(null);
     if (shouldResetOnOpen(wasOpen, open) && initial) {
       setPicked({
         symbol: initial.ticker,

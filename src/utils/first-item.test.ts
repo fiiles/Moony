@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { utcDayStart } from '@/utils/period';
 import { ALL_AREAS } from '@/utils/tracked-areas';
 import {
+  clearEditedErrors,
+  emptyFirstItem,
+  emptyFirstItems,
   firstItemKinds,
   firstItemPayload,
   firstItemPreview,
+  followMainCurrency,
+  retryableFirstItem,
+  shownKind,
   validateFirstItem,
   type FirstItemDraft,
 } from './first-item';
@@ -237,5 +243,38 @@ describe('firstItemPreview never shows a negative amount for a typed negative', 
     expect(firstItemPreview({ ...stock, price: '-1' })).toBeNull();
     expect(firstItemPreview({ ...flat, value: '-5' })).toBeNull();
     expect(firstItemPreview({ ...mortgage, outstanding: '-5' })).toBeNull();
+  });
+});
+
+describe('the step keeps what was typed per kind', () => {
+  const onlyInvestments = { ...ALL_AREAS, accounts: false, realEstate: false, liabilities: false };
+
+  it('shows the asked kind while its area is on, else the first one offered', () => {
+    expect(shownKind(ALL_AREAS, 'loan')).toBe('loan');
+    expect(shownKind(onlyInvestments, 'loan')).toBe('investment');
+    expect(shownKind({ ...ALL_AREAS, accounts: false }, 'account')).toBe('investment');
+  });
+
+  it('lets an untouched form follow a changed main currency and keeps a typed one', () => {
+    const drafts = { ...emptyFirstItems('CZK'), account: { ...account, currency: 'CZK' } };
+    const next = followMainCurrency(drafts, 'CZK', 'EUR');
+    expect(next.account).toEqual(drafts.account);
+    expect(next.investment).toEqual(emptyFirstItem('investment', 'EUR'));
+    expect(next.property).toEqual(emptyFirstItem('property', 'EUR'));
+    expect(next.loan).toEqual(emptyFirstItem('loan', 'EUR'));
+  });
+
+  it('clears the error of an edited field only', () => {
+    const errors = { name: 'validation.nameRequired', balance: 'validation.invalidAmount' };
+    expect(clearEditedErrors(errors, account, { ...account, name: 'x' })).toEqual({
+      balance: 'validation.invalidAmount',
+    });
+    expect(clearEditedErrors(errors, account, account)).toEqual(errors);
+  });
+
+  it('offers a failed item again only while its area is on', () => {
+    expect(retryableFirstItem(account, ALL_AREAS)).toEqual(account);
+    expect(retryableFirstItem(account, { ...ALL_AREAS, accounts: false })).toBeNull();
+    expect(retryableFirstItem(stock, { ...ALL_AREAS, accounts: false })).toEqual(stock);
   });
 });

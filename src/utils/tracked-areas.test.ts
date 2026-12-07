@@ -6,6 +6,7 @@ import {
   areasFromPreferences,
   canHidePreference,
   canSwitchArea,
+  onlyOneAreaOn,
   preferencesWithAreas,
 } from './tracked-areas';
 
@@ -88,6 +89,11 @@ describe('the last area stays on', () => {
   it('knows when an area is on', () => {
     expect(anyAreaOn(onlyInvestments)).toBe(true);
     expect(anyAreaOn({ ...onlyInvestments, investments: false })).toBe(false);
+  });
+  it('knows when exactly one area is left', () => {
+    expect(onlyOneAreaOn(onlyInvestments)).toBe(true);
+    expect(onlyOneAreaOn({ ...onlyInvestments, accounts: true })).toBe(false);
+    expect(onlyOneAreaOn(ALL_AREAS)).toBe(false);
   });
   it('refuses to switch the last area off, allows everything else', () => {
     expect(canSwitchArea(onlyInvestments, 'investments', false)).toBe(false);

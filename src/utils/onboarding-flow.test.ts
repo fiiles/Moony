@@ -7,6 +7,7 @@ import {
   onboardingSteps,
   type OnboardingEvent,
   type OnboardingState,
+  wizardPreviewItem,
 } from './onboarding-flow';
 
 const account: FirstItemDraft = {
@@ -164,5 +165,50 @@ describe('a declined join', () => {
       step: 'firstItem',
       writes: 'due',
     });
+  });
+});
+
+describe('wizardPreviewItem', () => {
+  const stock: FirstItemDraft = {
+    kind: 'investment',
+    ticker: 'VWCE.DE',
+    companyName: '',
+    quantity: '10',
+    price: '100',
+    currency: 'EUR',
+    date: '2026-11-02',
+  };
+  const atFirstItem = run(initialOnboardingState(), { type: 'areasDone' });
+
+  it('shows nothing on Co sledovat and on the join path', () => {
+    expect(wizardPreviewItem(initialOnboardingState(), account)).toBeNull();
+    expect(wizardPreviewItem(initialOnboardingState('join'), account)).toBeNull();
+  });
+  it('follows the form while the first step is open', () => {
+    expect(wizardPreviewItem(atFirstItem, account)).toEqual({
+      slot: 'accounts',
+      amount: 1200,
+      currency: 'CZK',
+    });
+    expect(wizardPreviewItem(atFirstItem, stock)).toEqual({
+      slot: 'investments',
+      amount: 1000,
+      currency: 'EUR',
+    });
+    expect(wizardPreviewItem(atFirstItem, { ...account, balance: '' })).toBeNull();
+  });
+  it('shows the chosen item on the later steps, nothing after a skip', () => {
+    const chosen = run(atFirstItem, { type: 'firstItemChosen', draft: account });
+    expect(wizardPreviewItem(chosen, stock)?.slot).toBe('accounts');
+    const skipped = run(atFirstItem, { type: 'firstItemSkipped' });
+    expect(wizardPreviewItem(skipped, account)).toBeNull();
+  });
+  it('shows nothing for a form whose area is off', () => {
+    const noAccounts = run(
+      initialOnboardingState(),
+      { type: 'toggleArea', area: 'accounts', on: false },
+      { type: 'areasDone' }
+    );
+    expect(wizardPreviewItem(noAccounts, account)).toBeNull();
   });
 });

@@ -67,6 +67,68 @@ export function emptyFirstItem(kind: FirstItemKind, currency: string): FirstItem
   }
 }
 
+/** What the person typed per kind, so switching the kind or going back loses none of it. */
+export type FirstItemDrafts = Record<FirstItemKind, FirstItemDraft>;
+
+export function emptyFirstItems(currency: string): FirstItemDrafts {
+  return {
+    account: emptyFirstItem('account', currency),
+    investment: emptyFirstItem('investment', currency),
+    property: emptyFirstItem('property', currency),
+    loan: emptyFirstItem('loan', currency),
+  };
+}
+
+/** The kind the step shows: the one asked for while its area is on, else the first offered. */
+export function shownKind(areas: TrackedAreas, wanted: FirstItemKind): FirstItemKind {
+  const kinds = firstItemKinds(areas);
+  return kinds.includes(wanted) ? wanted : kinds[0];
+}
+
+/**
+ * The main currency changed on Co sledovat after the step was filled: a form still untouched
+ * follows it, one the person typed into keeps the currency it shows.
+ */
+export function followMainCurrency(
+  drafts: FirstItemDrafts,
+  from: string,
+  to: string
+): FirstItemDrafts {
+  const next = { ...drafts };
+  for (const kind of Object.keys(drafts) as FirstItemKind[]) {
+    if (JSON.stringify(drafts[kind]) === JSON.stringify(emptyFirstItem(kind, from)))
+      next[kind] = emptyFirstItem(kind, to);
+  }
+  return next;
+}
+
+/** An edited field loses its error (the others keep theirs until the next Continue). */
+export function clearEditedErrors(
+  errors: FirstItemErrors,
+  before: FirstItemDraft,
+  after: FirstItemDraft
+): FirstItemErrors {
+  const next: FirstItemErrors = {};
+  for (const [field, message] of Object.entries(errors)) {
+    const edited =
+      (before as unknown as Record<string, unknown>)[field] !==
+      (after as unknown as Record<string, unknown>)[field];
+    if (!edited) next[field] = message;
+  }
+  return next;
+}
+
+/**
+ * The failed first item as the Overview may open it again: only while its area is on, so a
+ * profile without the accounts area is never offered an account.
+ */
+export function retryableFirstItem(
+  draft: FirstItemDraft,
+  areas: TrackedAreas
+): FirstItemDraft | null {
+  return firstItemKinds(areas).includes(draft.kind) ? draft : null;
+}
+
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 const decimal = (text: string): number | null => (DECIMAL.test(text.trim()) ? Number(text) : null);
 const positive = (text: string) => (decimal(text) ?? 0) > 0;

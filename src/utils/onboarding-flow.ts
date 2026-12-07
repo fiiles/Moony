@@ -5,7 +5,12 @@
  * its profile already and writes as soon as the first step is decided. Pure: the hooks run the
  * commands and dispatch what happened.
  */
-import { firstItemKinds, type FirstItemDraft } from '@/utils/first-item';
+import {
+  firstItemKinds,
+  firstItemPreview,
+  type FirstItemDraft,
+  type PreviewSlot,
+} from '@/utils/first-item';
 import { ALL_AREAS, canSwitchArea, type TrackedAreas } from '@/utils/tracked-areas';
 
 export type OnboardingPath = 'new' | 'join' | 'declined';
@@ -134,4 +139,24 @@ export function onboardingReducer(state: OnboardingState, event: OnboardingEvent
     case 'writesFinished':
       return state.writes === 'running' ? { ...state, writes: 'done' } : state;
   }
+}
+
+/**
+ * What the wizard's preview shows of the first item: the form's value while it is being filled,
+ * the chosen item on the later steps, nothing on Co sledovat, on the join path or when the item's
+ * area is off. `open` is the draft of the kind the first step shows.
+ */
+export function wizardPreviewItem(
+  state: OnboardingState,
+  open: FirstItemDraft
+): { slot: PreviewSlot; amount: number; currency: string } | null {
+  if (state.step === 'areas') return null;
+  const draft =
+    state.step === 'firstItem'
+      ? open
+      : state.firstItem.status === 'chosen'
+        ? state.firstItem.draft
+        : null;
+  if (!draft || !firstItemKinds(state.areas).includes(draft.kind)) return null;
+  return firstItemPreview(draft);
 }

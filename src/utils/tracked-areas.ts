@@ -51,6 +51,11 @@ export function anyAreaOn(areas: TrackedAreas): boolean {
   return areas.accounts || areas.investments || areas.realEstate || areas.liabilities;
 }
 
+/** Exactly one area is on: the one that stays (the wizard says so under the cards). */
+export function onlyOneAreaOn(areas: TrackedAreas): boolean {
+  return Object.values(areas).filter(Boolean).length === 1;
+}
+
 /** Whether `area` may become `on`: switching off is refused for the last area that is on. */
 export function canSwitchArea(areas: TrackedAreas, area: keyof TrackedAreas, on: boolean): boolean {
   return on || anyAreaOn({ ...areas, [area]: false });

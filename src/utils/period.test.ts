@@ -5,6 +5,7 @@ import {
   getUtcPeriodRange,
   isoDateFromUtcTimestamp,
   monthOffsetOf,
+  todayIsoLocal,
   utcDayEnd,
   utcDayStart,
 } from './period';
@@ -162,5 +163,15 @@ describe('monthOffsetOf', () => {
 
   it('treats a future day as the current month', () => {
     expect(monthOffsetOf(day(2027, 0, 5), now)).toBe(0);
+  });
+});
+
+describe('todayIsoLocal', () => {
+  it('is the local calendar day, not the UTC one', () => {
+    // Built from local parts: 00:30 on 7 December wherever the test runs
+    const localMorning = new Date(2026, 11, 7, 0, 30);
+    expect(todayIsoLocal(localMorning)).toBe('2026-12-07');
+    const localNight = new Date(2026, 0, 3, 23, 50);
+    expect(todayIsoLocal(localNight)).toBe('2026-01-03');
   });
 });

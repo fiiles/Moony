@@ -1,28 +1,28 @@
 /**
- * First-run onboarding.
+ * First-run onboarding, desktop (spec 2026-12-06 D2).
  *
- * Two columns: the five steps on the left (privacy, account, recovery key,
- * areas, first account), a live miniature of the future overview on the
- * right that follows the chosen areas. The wizard stays mounted after the
- * account is created (steps 4–5 run unlocked); `onFinished` hands control
- * back to the auth page.
+ * Two columns: the steps on the left, a live miniature of the future overview on the right.
+ * The order asks about the person's money first: Co sledovat → První krok → Jméno a heslo → Klíč.
+ * The database exists only once the key is confirmed, so the areas and the first item are kept in
+ * the shared reducer (`onboarding-flow.ts`) and written once, after `profileCreated`
+ * (`useOnboardingWrites`). The wizard stays mounted after the profile is created (the writes run
+ * unlocked); `onFinished` hands control back to the auth page.
  *
- * With sync built in, the first step also offers the join path (spec 2026-11-14 §5.1): the
- * account step asks only this device's password, and Připojení replaces the last two steps. Left
- * without sync, Připojení is followed by the normal steps, with the name asked on Co sledovat.
+ * With sync built in, Co sledovat also offers the join path (spec 2026-11-14 §5.1): the account
+ * step asks only this device's password, and Připojení replaces the money steps. Left without
+ * sync, Připojení is followed by Co sledovat and První krok, with the name asked on the first.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ArrowLeft, Check, Info, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Info, RefreshCw } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input, InputWrap } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Form,
@@ -40,33 +40,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  setupSchema,
-  MIN_PASSWORD_LENGTH,
-  type MenuPreferences,
-  type ReplaceOutcomeView,
-} from '@shared/schema';
+import { setupSchema, MIN_PASSWORD_LENGTH, type ReplaceOutcomeView } from '@shared/schema';
 import { FX_SUPPORTED_CODES, type CurrencyCode } from '@shared/currencies';
 import { CurrencyCombobox } from '@/components/common/CurrencyCombobox';
 import { MoonMark } from '@/components/common/MoonMark';
 import { WizardSteps } from '@/components/common/WizardSteps';
-import { rememberGreetingName, rememberGreetingNameFromProfile, useAuth } from '@/hooks/use-auth';
+import { rememberGreetingNameFromProfile, useAuth } from '@/hooks/use-auth';
 import { replaceOutcomeToast } from '@/components/settings/sync/replace-outcome';
-import { useBankAccountMutations } from '@/hooks/use-bank-account-mutations';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
-import { useFormat } from '@/lib/use-format';
-import { authApi, categorizationApi, onboardingApi } from '@/lib/tauri-api';
+import { useOnboardingWrites } from '@/hooks/use-onboarding-writes';
+import { offerFirstItemRetry } from '@/lib/first-item-retry';
+import { onboardingApi } from '@/lib/tauri-api';
 import { translateApiError } from '@/lib/translate-api-error';
+import { useFormat } from '@/lib/use-format';
 import { cn } from '@/lib/utils';
+import {
+  clearEditedErrors,
+  emptyFirstItems,
+  firstItemKinds,
+  followMainCurrency,
+  retryableFirstItem,
+  shownKind,
+  validateFirstItem,
+  type FirstItemDraft,
+  type FirstItemDrafts,
+  type FirstItemErrors,
+  type FirstItemKind,
+} from '@/utils/first-item';
+import {
+  canGoBack,
+  initialOnboardingState,
+  onboardingReducer,
+  onboardingSteps,
+  wizardPreviewItem,
+  type OnboardingStep,
+} from '@/utils/onboarding-flow';
+import { planOnboardingWrites } from '@/utils/onboarding-writes';
 import { passwordStrength } from '@/utils/password-strength';
 import { profileNameSchema } from '@/utils/form-schemas';
-import {
-  onboardingSteps,
-  stepAfterRecovery,
-  type OnboardingPath,
-  type OnboardingStep,
-} from '@/utils/onboarding-steps';
-import { todayIsoUtc, utcDayStart } from '@/utils/period';
+import { todayIsoLocal, todayIsoUtc, utcDayStart } from '@/utils/period';
 import {
   RULE_PACK_COUNTRY_IDS,
   countryOptionsFromPacks,
@@ -74,17 +86,22 @@ import {
   packIdForRegion,
   regionFromLocale,
 } from '@/utils/locale-defaults';
-import { StatementImportDialog } from '@/components/bank-accounts/StatementImportDialog';
+import { canSwitchArea, onlyOneAreaOn } from '@/utils/tracked-areas';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { RecoveryKeyBox } from '@/components/auth/RecoveryKeyBox';
-import { OnboardingPreview, type PreviewAreas } from '@/components/auth/OnboardingPreview';
+import { OnboardingPreview } from '@/components/auth/OnboardingPreview';
 import { RestoreBackup } from '@/components/common/RestoreBackup';
 import { ConnectStep } from '@/components/auth/onboarding/ConnectStep';
 import { DevicePasswordForm } from '@/components/auth/onboarding/DevicePasswordForm';
+import { FirstItemStep } from '@/components/auth/onboarding/FirstItemStep';
+import { PrivacyFacts } from '@/components/auth/onboarding/PrivacyFacts';
+import { StepFrame, StepNav } from '@/components/auth/onboarding/StepFrame';
 import { StepHead } from '@/components/auth/onboarding/StepHead';
 import './onboarding.css';
 
 const NONE = '__none__';
+
+const AREA_CARDS = ['accounts', 'investments', 'realEstate', 'liabilities'] as const;
 
 interface OnboardingWizardProps {
   language: string;
@@ -123,19 +140,14 @@ export function OnboardingWizard({
   const { t: tSync } = useTranslation('deviceSync');
   const fmt = useFormat();
   const syncFeature = useDeviceSyncFeature();
-  const queryClient = useQueryClient();
   const { appStatus, setupMutation, confirmSetupMutation, recoveryKey, clearRecoveryKey } =
     useAuth();
-  const { createAccount } = useBankAccountMutations();
+  const runWrites = useOnboardingWrites();
   const wizardRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    wizardRef.current?.querySelector('h1')?.focus({ preventScroll: true });
-  }, []);
+  const [state, dispatch] = useReducer(onboardingReducer, entryPath, initialOnboardingState);
 
   const systemRegion = useMemo(() => regionFromLocale(navigator.language), []);
-  const [step, setStep] = useState<OnboardingStep>(entryPath === 'join' ? 'account' : 'welcome');
-  const [path, setPath] = useState<OnboardingPath>(entryPath);
   /**
    * Join path: the device password typed on the account step, kept in memory only for Připojení
    * (a pairing starts with it, a Kit join sends it) and dropped when that step ends either way.
@@ -147,7 +159,6 @@ export function OnboardingWizard({
   const [country, setCountry] = useState<string>(
     () => packIdForRegion(systemRegion, [...RULE_PACK_COUNTRY_IDS]) ?? NONE
   );
-  const privacyPoints = ['encryption', 'localOnly', 'marketData'] as const;
 
   const countryOptions = useMemo(
     () => countryOptionsFromPacks([...RULE_PACK_COUNTRY_IDS], language),
@@ -156,57 +167,129 @@ export function OnboardingWizard({
   const countryName = countryOptions.find((o) => o.packId === country)?.name ?? null;
 
   const stepLabels: Record<OnboardingStep, string> = {
-    welcome: t('onboarding.steps.welcome'),
-    account: t('onboarding.steps.account'),
+    areas: t('onboarding.steps.areas'),
+    firstItem: t('onboarding.steps.firstItem'),
+    account: t(
+      state.path === 'join' ? 'onboarding.steps.devicePassword' : 'onboarding.steps.account'
+    ),
     recovery: t('onboarding.steps.recovery'),
     connect: t('onboarding.steps.connect'),
-    areas: t('onboarding.steps.areas'),
-    firstAccount: t('onboarding.steps.firstAccount'),
   };
 
-  // ---------------- Step 2: account form ----------------
+  // ---------------- Co sledovat: the declined path asks the name here ----------------
+  const nameForm = useForm<z.infer<typeof profileNameSchema>>({
+    resolver: zodResolver(profileNameSchema),
+    defaultValues: { name: '' },
+  });
+
+  // ---------------- První krok: one draft per kind, nothing typed is lost ----------------
+  const [drafts, setDrafts] = useState<FirstItemDrafts>(() => emptyFirstItems(currency));
+  const [wantedKind, setWantedKind] = useState<FirstItemKind>('account');
+  const [itemErrors, setItemErrors] = useState<FirstItemErrors>({});
+  const [focusInvalid, setFocusInvalid] = useState(0);
+  const kinds = firstItemKinds(state.areas);
+  const kind = shownKind(state.areas, wantedKind);
+  const draft = drafts[kind];
+
+  const changeCurrency = (next: CurrencyCode) => {
+    // A first-item form nobody typed into follows the main currency; a typed one keeps its own
+    setDrafts((d) => followMainCurrency(d, currency, next));
+    setCurrency(next);
+  };
+
+  const changeDraft = (next: FirstItemDraft) => {
+    setItemErrors((errors) => clearEditedErrors(errors, drafts[next.kind], next));
+    setDrafts((d) => ({ ...d, [next.kind]: next }));
+  };
+  const changeKind = (next: FirstItemKind) => {
+    setWantedKind(next);
+    setItemErrors({});
+  };
+  const continueFirstItem = () => {
+    // The validation date is the person's own calendar day; the write takes the UTC day start
+    const errors = validateFirstItem(draft, todayIsoLocal());
+    setItemErrors(errors);
+    if (Object.keys(errors).length === 0) dispatch({ type: 'firstItemChosen', draft });
+    else setFocusInvalid((n) => n + 1);
+  };
+  useEffect(() => {
+    if (focusInvalid === 0) return;
+    wizardRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [focusInvalid]);
+
+  // ---------------- Jméno a heslo ----------------
   const setupForm = useForm<z.infer<typeof setupSchema>>({
     resolver: zodResolver(setupSchema),
     defaultValues: { name: '', password: '', confirmPassword: '' },
   });
-  // Set once the account exists, when the form is emptied: the name the preview greets by
+  // Set once the profile exists, when the form is emptied: the name the preview greets by
   const [confirmedName, setConfirmedName] = useState<string | null>(null);
   const passwordValue = setupForm.watch('password');
   const strength = passwordStrength(passwordValue);
+  // A double click or a second Enter must not prepare two keys
+  const settingUp = useRef(false);
 
-  // Join path: only the device password; the synced profile brings name, surname and
-  // currency (the backend checks only the password and the currency here).
+  const submitSetup = (data: z.infer<typeof setupSchema>) => {
+    if (settingUp.current || setupMutation.isPending) return;
+    settingUp.current = true;
+    setupMutation.mutate(
+      { name: data.name, password: data.password, language, currency },
+      { onSettled: () => (settingUp.current = false) }
+    );
+  };
+  // Join path: only the device password; the synced profile brings the name and the currency
+  // (the backend checks only the password and the currency here).
   const submitDevicePassword = (password: string) => {
+    if (settingUp.current || setupMutation.isPending) return;
+    settingUp.current = true;
     joinPassword.current = password;
-    setupMutation.mutate({ name: '', password, language, currency });
+    setupMutation.mutate(
+      { name: '', password, language, currency },
+      { onSettled: () => (settingUp.current = false) }
+    );
   };
   const leaveJoinPath = () => {
     joinPassword.current = null;
     // A failed setup keeps the password in the mutation's variables
     setupMutation.reset();
-    setPath('new');
-    setStep('welcome');
+    dispatch({ type: 'back' });
+  };
+  const backFromAccount = () => {
+    // A failed setup keeps the password in the mutation's variables
+    setupMutation.reset();
+    dispatch({ type: 'back' });
   };
 
   // Keys are prepared → show the recovery step.
   useEffect(() => {
-    if (recoveryKey && step === 'account') setStep('recovery');
-  }, [recoveryKey, step]);
+    if (recoveryKey && state.step === 'account') dispatch({ type: 'keyPrepared' });
+  }, [recoveryKey, state.step]);
 
-  // ---------------- Step 3: recovery key ----------------
-  const [keySaved, setKeySaved] = useState(false);
+  // ---------------- Klíč ----------------
+  // The key is shown until the profile is written; `heldKey` outlives the hook's copy only for that
+  const [heldKey, setHeldKey] = useState<string | null>(null);
+  const shownKey = recoveryKey ?? heldKey;
+  // The tick belongs to one key: a newly prepared key starts unticked
+  const [tickedKey, setTickedKey] = useState<string | null>(null);
+  const keySaved = shownKey !== null && tickedKey === shownKey;
+  const creatingProfile = useRef(false);
 
   const backToAccount = () => {
     joinPassword.current = null;
     clearRecoveryKey();
     // The prepared setup (password and key) lives on in the mutation's variables and data
     setupMutation.reset();
-    setKeySaved(false);
-    setStep('account');
+    setTickedKey(null);
+    setHeldKey(null);
+    dispatch({ type: 'back' });
     toast(t('onboarding.recovery.discarded'));
   };
 
-  const createAccountNow = () => {
+  const createProfile = () => {
+    if (!keySaved || creatingProfile.current || confirmSetupMutation.isPending) return;
+    if (state.step !== 'recovery' || state.profileExists) return;
+    creatingProfile.current = true;
+    setHeldKey(recoveryKey);
     confirmSetupMutation.mutate(undefined, {
       onSuccess: () => {
         clearRecoveryKey();
@@ -216,14 +299,19 @@ export function OnboardingWizard({
         // (the preview greets by it); nothing reads the form's values after this
         setConfirmedName(setupForm.getValues('name'));
         setupForm.reset();
-        setStep(stepAfterRecovery(path));
+        dispatch({ type: 'profileCreated' });
+      },
+      onError: () => {
+        creatingProfile.current = false;
       },
     });
   };
+  const creating =
+    confirmSetupMutation.isPending || state.writes === 'due' || state.writes === 'running';
 
-  // ---------------- Join path, step 4: Připojení ----------------
+  // ---------------- Připojení (join path) ----------------
   const unlocked = appStatus === 'unlocked';
-  const connectShown = step === 'connect' && unlocked;
+  const connectShown = state.step === 'connect' && unlocked;
   // However the step ends (joined, left without sync, the wizard unmounted), the password goes.
   useEffect(() => {
     if (!connectShown) return;
@@ -234,75 +322,10 @@ export function OnboardingWizard({
 
   const declineSync = useCallback(() => {
     joinPassword.current = null;
-    setPath('declined');
-    setStep('areas');
+    dispatch({ type: 'joinDeclined' });
   }, []);
 
-  // ---------------- Step 4: areas ----------------
-  const [areas, setAreas] = useState<PreviewAreas>({
-    investments: true,
-    realEstate: true,
-    liabilities: true,
-  });
-  const [savingAreas, setSavingAreas] = useState(false);
-  // Declined path: the profile has no name yet (the account step asked only the password)
-  const nameForm = useForm<z.infer<typeof profileNameSchema>>({
-    resolver: zodResolver(profileNameSchema),
-    defaultValues: { name: '' },
-  });
-  const firstName = (
-    path === 'declined' ? nameForm.watch('name') : (confirmedName ?? setupForm.watch('name'))
-  ).trim();
-
-  const saveAreas = async (names?: z.infer<typeof profileNameSchema>) => {
-    if (savingAreas) return;
-    setSavingAreas(true);
-    try {
-      const menuPreferences: MenuPreferences = {
-        investments: areas.investments,
-        bonds: areas.investments,
-        crypto: areas.investments,
-        otherAssets: true,
-        realEstate: areas.realEstate,
-        loans: areas.liabilities,
-        insurance: areas.liabilities,
-      };
-      const profile = await authApi.updateProfile({
-        ...(names ? { name: names.name } : {}),
-        menuPreferences,
-        ...(country !== NONE ? { country: country.toUpperCase() } : {}),
-      });
-      queryClient.setQueryData(['user-profile'], profile);
-      // The account step asked no name on this path: the lock screen greets by it from now on
-      if (names) rememberGreetingName(profile.name);
-
-      if (country !== NONE) {
-        const packs = await categorizationApi.getRulePacks();
-        const enabled = new Set(packs.filter((p) => p.enabled).map((p) => p.packId));
-        enabled.add('global');
-        enabled.add(country);
-        await categorizationApi.setRulePacksEnabled([...enabled]);
-        // The settings card and the rules page read this key (was `rule-packs`).
-        queryClient.invalidateQueries({ queryKey: ['rulePacks'] });
-      }
-      setStep('firstAccount');
-    } catch (error) {
-      toast.error(tc('status.error'), { description: translateApiError(error as Error, tc) });
-    } finally {
-      setSavingAreas(false);
-    }
-  };
-
-  // ---------------- Step 5: first account ----------------
-  const [accountName, setAccountName] = useState('');
-  const [accountCurrency, setAccountCurrency] = useState<CurrencyCode>(currency);
-  const [accountBalance, setAccountBalance] = useState('');
-  const [createdAccountId, setCreatedAccountId] = useState<string | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
   const [finishing, setFinishing] = useState(false);
-
-  useEffect(() => setAccountCurrency(currency), [currency]);
-
   const finish = async () => {
     setFinishing(true);
     try {
@@ -319,44 +342,9 @@ export function OnboardingWizard({
     onFinished();
   };
 
-  const createFirstAccount = async (thenImport: boolean) => {
-    if (createdAccountId) {
-      if (thenImport) setImportOpen(true);
-      else await finish();
-      return;
-    }
-
-    const name = accountName.trim();
-    if (!name) {
-      toast.error(tc('validation.nameRequired'));
-      return;
-    }
-    // A typed balance is today's balance: the account's first dated record.
-    const typedBalance = accountBalance.trim().replace(',', '.');
-    const hasBalance = typedBalance !== '' && Number.isFinite(Number(typedBalance));
-    try {
-      const account = await createAccount.mutateAsync({
-        data: {
-          name,
-          accountType: 'checking',
-          currency: accountCurrency,
-          ...(typedBalance !== '' ? { balance: typedBalance } : {}),
-          ...(hasBalance ? { balanceAsOf: utcDayStart(todayIsoUtc()) } : {}),
-        },
-      });
-      setCreatedAccountId(account.id);
-      if (thenImport) {
-        setImportOpen(true);
-      } else {
-        await finish();
-      }
-    } catch (error) {
-      toast.error(tc('status.error'), { description: translateApiError(error as Error, tc) });
-    }
-  };
-
   const joinedSync = async (outcome: ReplaceOutcomeView) => {
     joinPassword.current = null;
+    dispatch({ type: 'joined' });
     toast(tSync('join.firstRunDone'));
     // A backup the backend kept (the wizard was left on Připojení for a day) says where it is
     if (outcome.kept) {
@@ -367,34 +355,80 @@ export function OnboardingWizard({
     await finish();
   };
 
-  const balanceNumber = Number(accountBalance.replace(/\s/g, '').replace(',', '.'));
-  const previewNetWorth =
-    step === 'firstAccount' && accountBalance.trim() !== '' && Number.isFinite(balanceNumber)
-      ? fmt.money(balanceNumber, accountCurrency, { decimals: 0 })
-      : undefined;
+  // ---------------- The writes: once, after the profile exists ----------------
+  const writesStarted = useRef(false);
+  useEffect(() => {
+    if (state.writes !== 'due' || writesStarted.current) return;
+    writesStarted.current = true;
+    dispatch({ type: 'writesStarted' });
+    void (async () => {
+      try {
+        const outcome = await runWrites(
+          planOnboardingWrites({
+            areas: state.areas,
+            country: country === NONE ? null : country,
+            ...(state.path === 'declined' ? { name: nameForm.getValues('name').trim() } : {}),
+            firstItem: state.firstItem,
+            today: utcDayStart(todayIsoUtc()),
+          })
+        );
+        if (outcome.failed.length > 0) toast.error(t('onboarding.writes.partFailed'));
+        if (outcome.firstItem.status === 'failed') {
+          const retry = retryableFirstItem(outcome.firstItem.draft, state.areas);
+          if (retry) offerFirstItemRetry(retry);
+          toast.error(t('onboarding.firstItem.failed'), {
+            description: translateApiError(outcome.firstItem.error as Error, tc),
+          });
+        }
+      } finally {
+        dispatch({ type: 'writesFinished' });
+        await finish();
+      }
+    })();
+  }, [state.writes]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per due phase
 
-  const nav = (back: (() => void) | null, forward: React.ReactNode) => (
-    <div className="mt-2 flex items-center justify-between">
-      {back ? (
-        <Button type="button" variant="ghost" onClick={back}>
-          {tc('buttons.back')}
-        </Button>
-      ) : (
-        <span />
-      )}
-      {forward}
-    </div>
-  );
+  // ---------------- Focus: the step's first field, else its heading ----------------
+  useEffect(() => {
+    const root = wizardRef.current;
+    if (!root) return;
+    const active = document.activeElement;
+    // A field that took focus itself (autoFocus) keeps it
+    if (active && active !== document.body && root.contains(active)) return;
+    const target =
+      root.querySelector<HTMLElement>('[data-first-field]') ??
+      root.querySelector<HTMLElement>('h1');
+    target?.focus({ preventScroll: true });
+  }, [state.step, state.path, connectShown]);
+
+  // ---------------- The preview ----------------
+  const previewItem = wizardPreviewItem(state, draft);
+  const item = previewItem
+    ? {
+        slot: previewItem.slot,
+        text: fmt.money(previewItem.amount, previewItem.currency, { decimals: 0 }),
+      }
+    : undefined;
+  const firstName = (
+    state.path === 'declined' ? nameForm.watch('name') : (confirmedName ?? setupForm.watch('name'))
+  ).trim();
+
+  const submitAreas = () => {
+    if (state.path !== 'declined') {
+      dispatch({ type: 'areasDone' });
+      return;
+    }
+    void nameForm.handleSubmit(() => dispatch({ type: 'areasDone' }))();
+  };
 
   return (
     <div
       ref={wizardRef}
-      className="onboarding-wizard grid min-h-svh grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+      className="onboarding-wizard grid min-h-svh grid-cols-1 lg:h-svh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
     >
       {/* --safe-top / --safe-bottom are 0 on the desktop; on the phone they clear the status bar and the home indicator. */}
-      <section className="flex flex-col justify-center px-6 pb-[calc(2rem+var(--safe-bottom))] pt-[calc(5rem+var(--safe-top))] lg:px-10 lg:py-12 xl:px-14">
-        <div className="mx-auto w-full max-w-[480px]">
-          <div className="mb-9 flex items-center gap-[11px]">
+      <section className="flex min-h-0 flex-col px-6 pb-[calc(2rem+var(--safe-bottom))] pt-[calc(5rem+var(--safe-top))] lg:px-10 lg:pb-8 lg:pt-12 xl:px-14">
+        <div className="mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col">
+          <div className="mb-7 flex shrink-0 items-center gap-[11px]">
             <MoonMark />
             <div>
               <b className="block text-[18px] font-650 leading-tight tracking-[-0.08em] text-ink">
@@ -406,144 +440,207 @@ export function OnboardingWizard({
             </div>
           </div>
           <WizardSteps
-            className="mb-[26px]"
-            steps={onboardingSteps(path).map((id) => ({ id, label: stepLabels[id] }))}
-            current={step}
+            className="mb-[22px] shrink-0"
+            steps={onboardingSteps(state.path).map((id) => ({ id, label: stepLabels[id] }))}
+            current={state.step}
           />
 
-          {/* ---------------- 1. Privacy ---------------- */}
-          {step === 'welcome' && (
-            <div className="onboarding-step" data-testid="onboarding-welcome">
-              <StepHead
-                title={t('onboarding.welcome.title')}
-                lead={t('onboarding.welcome.subtitle')}
-              />
-              <div className="mb-[18px] grid gap-2 rounded-r3 bg-well px-4 py-3.5 text-caption text-ink-2">
-                {privacyPoints.map((key) => (
-                  <div key={key} className="flex items-start gap-2">
-                    <Check className="mt-px size-3.5 shrink-0 text-gain" aria-hidden />
-                    <span>
-                      <b className="font-650 text-ink">
-                        {t(`onboarding.welcome.points.${key}.title`)}
-                      </b>{' '}
-                      {t(
-                        key === 'localOnly' && syncFeature
-                          ? 'onboarding.welcome.points.localOnly.textSync'
-                          : `onboarding.welcome.points.${key}.text`
-                      )}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="onboarding-currency">{t('onboarding.welcome.currency')}</Label>
-                  <CurrencyCombobox
-                    id="onboarding-currency"
-                    data-testid="onboarding-currency"
-                    value={currency}
-                    onChange={setCurrency}
-                    options={FX_SUPPORTED_CODES}
-                  />
-                  <p className="text-micro font-500 text-ink-4">
-                    {t('onboarding.welcome.currencyHint')}
-                  </p>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="onboarding-country">{t('onboarding.welcome.country')}</Label>
-                  <Select value={country} onValueChange={setCountry}>
-                    <SelectTrigger id="onboarding-country" data-testid="onboarding-country">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE}>{t('onboarding.welcome.countryNone')}</SelectItem>
-                      {countryOptions.map((o) => (
-                        <SelectItem key={o.packId} value={o.packId}>
-                          {o.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-micro font-500 text-ink-4">
-                    {t('onboarding.welcome.countryHint')}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-2 flex items-center justify-between">
-                {back ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={back.onBack}
-                    disabled={back.pending}
-                    loading={back.pending}
-                    data-testid="onboarding-back-out"
-                  >
-                    <ArrowLeft aria-hidden />
-                    {back.label}
-                  </Button>
-                ) : (
-                  <span />
-                )}
-                <Button
-                  data-testid="onboarding-continue"
-                  disabled={back?.pending}
-                  onClick={() => setStep('account')}
-                >
-                  {tc('buttons.continue')}
-                </Button>
-              </div>
-              {back?.note && <p className="m-0 mt-3 text-micro font-500 text-ink-4">{back.note}</p>}
-              {/* Moving from another device or reinstalling: join sync or skip the setup entirely */}
-              <RestoreBackup fresh>
-                {(pick, busy) => {
-                  const restore = (
-                    <button
-                      type="button"
-                      onClick={pick}
-                      disabled={busy}
-                      className={TEXT_BUTTON}
-                      data-testid="onboarding-restore-backup"
-                    >
-                      {t('onboarding.welcome.restoreBackup')}
-                    </button>
-                  );
-                  return (
-                    <p className="m-0 mt-4 border-t border-line-soft pt-4 text-caption font-500 text-ink-3">
-                      {syncFeature ? (
-                        <>
-                          {t('onboarding.welcome.otherDeviceLead')}
-                          <span className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPath('join');
-                                setStep('account');
-                              }}
-                              disabled={busy}
-                              className={TEXT_BUTTON}
-                              data-testid="onboarding-join-sync"
-                            >
-                              {t('onboarding.welcome.joinSync')}
-                            </button>
-                            {restore}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          {t('onboarding.welcome.restoreLead')} {restore}
-                        </>
-                      )}
+          {/* ---------------- Co sledovat ---------------- */}
+          {state.step === 'areas' && (
+            <Form {...nameForm}>
+              <StepFrame
+                testId="onboarding-areas"
+                onSubmit={submitAreas}
+                nav={
+                  <>
+                    <StepNav
+                      back={
+                        state.path === 'new' && back ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={back.onBack}
+                            disabled={back.pending}
+                            loading={back.pending}
+                            data-testid="onboarding-back-out"
+                          >
+                            <ArrowLeft aria-hidden />
+                            {back.label}
+                          </Button>
+                        ) : undefined
+                      }
+                      forward={
+                        <Button
+                          type="submit"
+                          disabled={back?.pending}
+                          data-testid="onboarding-areas-continue"
+                        >
+                          {tc('buttons.continue')}
+                        </Button>
+                      }
+                    />
+                    {state.path === 'new' && back?.note && (
+                      <p className="m-0 mt-3 text-micro font-500 text-ink-4">{back.note}</p>
+                    )}
+                  </>
+                }
+              >
+                <StepHead
+                  title={t('onboarding.areas.title')}
+                  lead={t('onboarding.areas.subtitle')}
+                />
+                {state.path === 'declined' && (
+                  <div className="mb-5 space-y-3" data-testid="onboarding-areas-name">
+                    <p className="m-0 text-caption font-500 text-ink-3">
+                      {t('onboarding.areas.nameLead')}
                     </p>
-                  );
-                }}
-              </RestoreBackup>
-            </div>
+                    <FormField
+                      control={nameForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('onboarding.account.name')}</FormLabel>
+                          <FormControl>
+                            <Input data-first-field autoComplete="given-name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+                <div className="mb-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {AREA_CARDS.map((area) => (
+                    <AreaCard
+                      key={area}
+                      title={t(`onboarding.areas.${area}.title`)}
+                      description={t(`onboarding.areas.${area}.description`)}
+                      checked={state.areas[area]}
+                      disabled={state.areas[area] && !canSwitchArea(state.areas, area, false)}
+                      onChange={(on) => dispatch({ type: 'toggleArea', area, on })}
+                    />
+                  ))}
+                </div>
+                {onlyOneAreaOn(state.areas) && (
+                  <p className="mb-3 text-micro font-500 text-ink-4">
+                    {t('onboarding.areas.atLeastOne')}
+                  </p>
+                )}
+                <div className="mb-4 mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="onboarding-currency">{t('onboarding.welcome.currency')}</Label>
+                    <CurrencyCombobox
+                      id="onboarding-currency"
+                      data-testid="onboarding-currency"
+                      value={currency}
+                      onChange={changeCurrency}
+                      options={FX_SUPPORTED_CODES}
+                    />
+                    <p className="text-micro font-500 text-ink-4">
+                      {t('onboarding.welcome.currencyHint')}
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="onboarding-country">{t('onboarding.welcome.country')}</Label>
+                    <Select value={country} onValueChange={setCountry}>
+                      <SelectTrigger id="onboarding-country" data-testid="onboarding-country">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE}>{t('onboarding.welcome.countryNone')}</SelectItem>
+                        {countryOptions.map((o) => (
+                          <SelectItem key={o.packId} value={o.packId}>
+                            {o.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-micro font-500 text-ink-4">
+                      {t('onboarding.welcome.countryHint')}
+                    </p>
+                  </div>
+                </div>
+                {countryName ? (
+                  <Alert className="mb-1">
+                    <Info aria-hidden />
+                    <AlertTitle>
+                      {t('onboarding.areas.rulesTitle', { country: countryName })}
+                    </AlertTitle>
+                    <AlertDescription>{t('onboarding.areas.rulesNote')}</AlertDescription>
+                  </Alert>
+                ) : (
+                  <p className="mb-1 text-micro font-500 text-ink-4">
+                    {t('onboarding.areas.hint')}
+                  </p>
+                )}
+                {/* Moving from another device or reinstalling: join sync or restore a backup */}
+                {state.path === 'new' && (
+                  <RestoreBackup fresh>
+                    {(pick, busy) => {
+                      const restore = (
+                        <button
+                          type="button"
+                          onClick={pick}
+                          disabled={busy}
+                          className={TEXT_BUTTON}
+                          data-testid="onboarding-restore-backup"
+                        >
+                          {t('onboarding.welcome.restoreBackup')}
+                        </button>
+                      );
+                      return (
+                        <p className="m-0 mt-4 border-t border-line-soft pt-4 text-caption font-500 text-ink-3">
+                          {syncFeature ? (
+                            <>
+                              {t('onboarding.welcome.otherDeviceLead')}
+                              <span className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
+                                <button
+                                  type="button"
+                                  onClick={() => dispatch({ type: 'startJoin' })}
+                                  disabled={busy}
+                                  className={TEXT_BUTTON}
+                                  data-testid="onboarding-join-sync"
+                                >
+                                  {t('onboarding.welcome.joinSync')}
+                                </button>
+                                {restore}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              {t('onboarding.welcome.restoreLead')} {restore}
+                            </>
+                          )}
+                        </p>
+                      );
+                    }}
+                  </RestoreBackup>
+                )}
+              </StepFrame>
+            </Form>
           )}
 
-          {/* ---------------- 2. Account (join path: this device's password) ---------------- */}
-          {step === 'account' && path === 'join' && (
-            <div className="onboarding-step" data-testid="onboarding-join-account">
+          {/* ---------------- První krok ---------------- */}
+          {state.step === 'firstItem' && (
+            <FirstItemStep
+              kinds={kinds}
+              draft={draft}
+              errors={itemErrors}
+              onDraftChange={changeDraft}
+              onKindChange={changeKind}
+              onContinue={continueFirstItem}
+              onSkip={() => dispatch({ type: 'firstItemSkipped' })}
+              onBack={() => dispatch({ type: 'back' })}
+              pending={creating || finishing}
+            />
+          )}
+
+          {/* ---------------- Join path: this device's password ---------------- */}
+          {state.step === 'account' && state.path === 'join' && (
+            <div
+              className="onboarding-step min-h-0 flex-1 overflow-y-auto"
+              data-testid="onboarding-join-account"
+            >
               <StepHead
                 title={t('onboarding.joinAccount.title')}
                 lead={t('onboarding.joinAccount.subtitle')}
@@ -556,105 +653,156 @@ export function OnboardingWizard({
             </div>
           )}
 
-          {/* ---------------- 2. Account ---------------- */}
-          {step === 'account' && path !== 'join' && (
+          {/* ---------------- Jméno a heslo ---------------- */}
+          {state.step === 'account' && state.path !== 'join' && (
             <Form {...setupForm}>
-              <form
-                onSubmit={setupForm.handleSubmit((data) =>
-                  setupMutation.mutate({ ...data, language, currency })
-                )}
-                className="onboarding-step space-y-4"
-                data-testid="onboarding-account"
+              <StepFrame
+                testId="onboarding-account"
+                onSubmit={() => void setupForm.handleSubmit(submitSetup)()}
+                nav={
+                  <StepNav
+                    back={
+                      canGoBack(state) ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={backFromAccount}
+                          disabled={setupMutation.isPending}
+                        >
+                          {tc('buttons.back')}
+                        </Button>
+                      ) : undefined
+                    }
+                    forward={
+                      <Button
+                        type="submit"
+                        disabled={setupMutation.isPending}
+                        loading={setupMutation.isPending}
+                        data-testid="onboarding-account-continue"
+                      >
+                        {tc('buttons.continue')}
+                      </Button>
+                    }
+                  />
+                }
               >
                 <StepHead
                   title={t('onboarding.account.title')}
                   lead={t('onboarding.account.subtitle')}
                 />
-                <FormField
-                  control={setupForm.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('onboarding.account.name')}</FormLabel>
-                      <FormControl>
-                        <Input autoFocus autoComplete="given-name" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-4">
                   <FormField
                     control={setupForm.control}
-                    name="password"
+                    name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>{t('onboarding.account.password')}</FormLabel>
+                        <FormLabel>{t('onboarding.account.name')}</FormLabel>
                         <FormControl>
-                          <PasswordInput autoComplete="new-password" {...field} />
-                        </FormControl>
-                        {strength && (
-                          <FormDescription
-                            className={cn(
-                              strength === 'weak' && 'text-loss',
-                              strength === 'strong' && 'text-gain'
-                            )}
-                          >
-                            {t(`onboarding.account.strength.${strength}`, {
-                              min: MIN_PASSWORD_LENGTH,
-                            })}
-                          </FormDescription>
-                        )}
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={setupForm.control}
-                    name="confirmPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('onboarding.account.confirmPassword')}</FormLabel>
-                        <FormControl>
-                          <PasswordInput autoComplete="new-password" {...field} />
+                          <Input
+                            data-first-field
+                            autoComplete="given-name"
+                            maxLength={100}
+                            placeholder={t('onboarding.account.namePlaceholder')}
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+                  <div className="grid grid-cols-2 gap-3">
+                    <FormField
+                      control={setupForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('onboarding.account.password')}</FormLabel>
+                          <FormControl>
+                            <PasswordInput autoComplete="new-password" {...field} />
+                          </FormControl>
+                          {strength && (
+                            <FormDescription
+                              className={cn(
+                                strength === 'weak' && 'text-loss',
+                                strength === 'strong' && 'text-gain'
+                              )}
+                            >
+                              {t(`onboarding.account.strength.${strength}`, {
+                                min: MIN_PASSWORD_LENGTH,
+                              })}
+                            </FormDescription>
+                          )}
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={setupForm.control}
+                      name="confirmPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('onboarding.account.confirmPassword')}</FormLabel>
+                          <FormControl>
+                            <PasswordInput autoComplete="new-password" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <PrivacyFacts />
                 </div>
-                {nav(
-                  () => {
-                    // A failed setup keeps the password in the mutation's variables
-                    setupMutation.reset();
-                    setStep('welcome');
-                  },
-                  <Button
-                    type="submit"
-                    disabled={setupMutation.isPending}
-                    loading={setupMutation.isPending}
-                    data-testid="onboarding-account-continue"
-                  >
-                    {tc('buttons.continue')}
-                  </Button>
-                )}
-              </form>
+              </StepFrame>
             </Form>
           )}
 
-          {/* ---------------- 3. Recovery key ---------------- */}
-          {step === 'recovery' && recoveryKey && (
-            <div className="onboarding-step" data-testid="onboarding-recovery">
+          {/* ---------------- Klíč ---------------- */}
+          {state.step === 'recovery' && shownKey && (
+            <StepFrame
+              testId="onboarding-recovery"
+              onSubmit={createProfile}
+              nav={
+                <StepNav
+                  back={
+                    canGoBack(state) && !creating ? (
+                      <Button type="button" variant="ghost" onClick={backToAccount}>
+                        {tc('buttons.back')}
+                      </Button>
+                    ) : undefined
+                  }
+                  forward={
+                    creating ? (
+                      <span
+                        className="flex items-center gap-2 text-caption font-500 text-ink-3"
+                        role="status"
+                      >
+                        <RefreshCw className="size-[13px] animate-spin" aria-hidden />
+                        {t('onboarding.recovery.creating')}
+                      </span>
+                    ) : (
+                      <Button
+                        type="submit"
+                        disabled={!keySaved}
+                        data-testid="onboarding-create-account"
+                      >
+                        {t('onboarding.recovery.create')}
+                      </Button>
+                    )
+                  }
+                />
+              }
+            >
               <StepHead
                 title={t('onboarding.recovery.title')}
                 lead={t('onboarding.recovery.subtitle')}
               />
-              <RecoveryKeyBox recoveryKey={recoveryKey} touch={touch} />
+              <RecoveryKeyBox recoveryKey={shownKey} touch={touch} />
               <label className="mt-4 flex cursor-pointer items-start gap-[9px] text-table font-500 text-ink-2">
                 <Checkbox
                   className="mt-0.5"
                   checked={keySaved}
-                  onCheckedChange={(v) => setKeySaved(v === true)}
+                  disabled={creating}
+                  onCheckedChange={(v) => setTickedKey(v === true ? shownKey : null)}
                   data-testid="recovery-key-saved"
                 />
                 {t('recoveryKey.savedElsewhere')}
@@ -662,233 +810,17 @@ export function OnboardingWizard({
               <p className="mb-2 mt-3 text-micro font-500 text-ink-4">
                 {t('recoveryKey.folderNote')}
               </p>
-              {nav(
-                confirmSetupMutation.isPending ? null : backToAccount,
-                confirmSetupMutation.isPending ? (
-                  <span className="flex items-center gap-2 text-caption font-500 text-ink-3">
-                    <RefreshCw className="size-[13px] animate-spin" aria-hidden />
-                    {t('onboarding.recovery.creating')}
-                  </span>
-                ) : (
-                  <Button
-                    disabled={!keySaved}
-                    onClick={createAccountNow}
-                    data-testid="onboarding-create-account"
-                  >
-                    {t('onboarding.recovery.create')}
-                  </Button>
-                )
-              )}
-            </div>
+            </StepFrame>
           )}
 
-          {/* ---------------- 4. Připojení (join path) ---------------- */}
+          {/* ---------------- Připojení (join path) ---------------- */}
           {connectShown && (
-            <ConnectStep
-              password={joinPassword.current ?? ''}
-              onJoined={(outcome) => void joinedSync(outcome)}
-              onDecline={declineSync}
-            />
-          )}
-
-          {/* ---------------- 4. Areas ---------------- */}
-          {step === 'areas' && unlocked && (
-            <div className="onboarding-step" data-testid="onboarding-areas">
-              <StepHead title={t('onboarding.areas.title')} lead={t('onboarding.areas.subtitle')} />
-              {path === 'declined' && (
-                <Form {...nameForm}>
-                  <form
-                    className="mb-5 space-y-4"
-                    data-testid="onboarding-areas-name"
-                    onSubmit={nameForm.handleSubmit((names) => saveAreas(names))}
-                  >
-                    <p className="m-0 text-caption font-500 text-ink-3">
-                      {t('onboarding.areas.nameLead')}
-                    </p>
-                    <FormField
-                      control={nameForm.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>{t('onboarding.account.name')}</FormLabel>
-                          <FormControl>
-                            <Input autoFocus autoComplete="given-name" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </form>
-                </Form>
-              )}
-              <div className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <AreaCard
-                  title={t('onboarding.areas.accounts.title')}
-                  description={t('onboarding.areas.accounts.description')}
-                  checked
-                  locked
-                />
-                <AreaCard
-                  title={t('onboarding.areas.investments.title')}
-                  description={t('onboarding.areas.investments.description')}
-                  checked={areas.investments}
-                  onChange={(v) => setAreas((a) => ({ ...a, investments: v }))}
-                />
-                <AreaCard
-                  title={t('onboarding.areas.realEstate.title')}
-                  description={t('onboarding.areas.realEstate.description')}
-                  checked={areas.realEstate}
-                  onChange={(v) => setAreas((a) => ({ ...a, realEstate: v }))}
-                />
-                <AreaCard
-                  title={t('onboarding.areas.liabilities.title')}
-                  description={t('onboarding.areas.liabilities.description')}
-                  checked={areas.liabilities}
-                  onChange={(v) => setAreas((a) => ({ ...a, liabilities: v }))}
-                />
-              </div>
-              {countryName ? (
-                <Alert className="mb-[18px]">
-                  <Info aria-hidden />
-                  <AlertTitle>
-                    {t('onboarding.areas.rulesTitle', { country: countryName })}
-                  </AlertTitle>
-                  <AlertDescription>{t('onboarding.areas.rulesNote')}</AlertDescription>
-                </Alert>
-              ) : (
-                <p className="mb-[18px] text-micro font-500 text-ink-4">
-                  {t('onboarding.areas.hint')}
-                </p>
-              )}
-              {nav(
-                null,
-                <Button
-                  onClick={
-                    path === 'declined'
-                      ? nameForm.handleSubmit((names) => saveAreas(names))
-                      : () => void saveAreas()
-                  }
-                  disabled={savingAreas}
-                  loading={savingAreas}
-                  data-testid="onboarding-areas-continue"
-                >
-                  {tc('buttons.continue')}
-                </Button>
-              )}
-            </div>
-          )}
-
-          {/* ---------------- 5. First account ---------------- */}
-          {step === 'firstAccount' && unlocked && (
-            <div className="onboarding-step" data-testid="onboarding-first-account">
-              <StepHead
-                title={t('onboarding.firstAccount.title')}
-                lead={t('onboarding.firstAccount.subtitle')}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <ConnectStep
+                password={joinPassword.current ?? ''}
+                onJoined={(outcome) => void joinedSync(outcome)}
+                onDecline={declineSync}
               />
-              {createdAccountId && (
-                <Alert className="mb-5" data-testid="first-account-saved">
-                  <Check aria-hidden />
-                  <AlertTitle>{t('onboarding.firstAccount.saved')}</AlertTitle>
-                  <AlertDescription>{t('onboarding.firstAccount.savedHint')}</AlertDescription>
-                </Alert>
-              )}
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="first-account-name">{t('onboarding.firstAccount.name')}</Label>
-                  <Input
-                    id="first-account-name"
-                    autoFocus
-                    value={accountName}
-                    disabled={createdAccountId !== null}
-                    onChange={(e) => setAccountName(e.target.value)}
-                    placeholder={t('onboarding.firstAccount.namePlaceholder')}
-                    data-testid="first-account-name"
-                  />
-                </div>
-                <div className="grid grid-cols-[1fr_138px] gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="first-account-balance">
-                      {t('onboarding.firstAccount.balance')}
-                    </Label>
-                    <InputWrap unit={accountCurrency}>
-                      <Input
-                        id="first-account-balance"
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        value={accountBalance}
-                        disabled={createdAccountId !== null}
-                        onChange={(e) => setAccountBalance(e.target.value)}
-                        placeholder="0"
-                      />
-                    </InputWrap>
-                    <p className="text-micro font-500 text-ink-4">
-                      {t('onboarding.firstAccount.balanceHint')}
-                    </p>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="first-account-currency">
-                      {t('onboarding.firstAccount.currency')}
-                    </Label>
-                    <CurrencyCombobox
-                      id="first-account-currency"
-                      value={accountCurrency}
-                      onChange={setAccountCurrency}
-                      showName={false}
-                      disabled={createdAccountId !== null}
-                    />
-                  </div>
-                </div>
-              </div>
-              <div className="mb-3.5 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Button
-                  variant="outline"
-                  onClick={() => createFirstAccount(true)}
-                  disabled={createAccount.isPending || finishing}
-                  data-testid="first-account-import"
-                >
-                  {t(
-                    createdAccountId
-                      ? 'onboarding.firstAccount.importTransactions'
-                      : 'onboarding.firstAccount.createAndImport'
-                  )}
-                </Button>
-                <Button
-                  onClick={() => createFirstAccount(false)}
-                  disabled={createAccount.isPending || finishing}
-                  loading={createAccount.isPending}
-                  data-testid="first-account-create"
-                >
-                  {t(
-                    createdAccountId
-                      ? 'onboarding.firstAccount.continueToApp'
-                      : 'onboarding.firstAccount.create'
-                  )}
-                </Button>
-              </div>
-              {!createdAccountId && (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={finish}
-                    disabled={createAccount.isPending || finishing}
-                    className="text-table font-600 text-ink-3 underline-offset-[3px] hover:text-ink hover:underline disabled:pointer-events-none disabled:opacity-50"
-                    data-testid="first-account-skip"
-                  >
-                    {t('onboarding.firstAccount.skip')} →
-                  </button>
-                </div>
-              )}
-
-              {importOpen && createdAccountId && (
-                <StatementImportDialog
-                  open
-                  onOpenChange={(open) => {
-                    setImportOpen(open);
-                  }}
-                  accountId={createdAccountId}
-                />
-              )}
             </div>
           )}
         </div>
@@ -896,14 +828,10 @@ export function OnboardingWizard({
 
       {preview && (
         <OnboardingPreview
-          areas={areas}
+          areas={state.areas}
           name={firstName || undefined}
-          netWorth={previewNetWorth}
-          caption={
-            step === 'firstAccount'
-              ? t('onboarding.preview.captionAccount')
-              : t('onboarding.preview.caption')
-          }
+          item={item}
+          caption={item ? t('onboarding.preview.captionAccount') : t('onboarding.preview.caption')}
         />
       )}
     </div>
@@ -918,35 +846,32 @@ function AreaCard({
   description,
   checked,
   onChange,
-  locked = false,
+  disabled = false,
 }: {
   title: string;
   description: string;
   checked: boolean;
-  onChange?: (checked: boolean) => void;
-  locked?: boolean;
+  onChange: (checked: boolean) => void;
+  /** The last area that is on cannot be switched off. */
+  disabled?: boolean;
 }) {
-  const { t } = useTranslation('auth');
   return (
     <label
       className={cn(
         'flex cursor-pointer items-start gap-3 rounded-r3 border border-line-strong bg-paper px-3.5 py-[13px] transition-[border-color,box-shadow] duration-fast hover:border-ink-5',
         checked && 'border-dark shadow-[inset_0_0_0_1px_var(--dark)] hover:border-dark',
-        locked && 'cursor-default bg-well'
+        disabled && 'cursor-default'
       )}
     >
       <Checkbox
         checked={checked}
-        disabled={locked}
-        onCheckedChange={(v) => onChange?.(v === true)}
+        disabled={disabled}
+        onCheckedChange={(v) => onChange(v === true)}
         className="mt-px"
       />
       <span>
         <b className="block text-body font-650 text-ink">{title}</b>
-        <small className="mt-[3px] block text-micro leading-[1.4] text-ink-4">
-          {description}
-          {locked && ` ${t('onboarding.areas.alwaysOn')}`}
-        </small>
+        <small className="mt-[3px] block text-micro leading-[1.4] text-ink-4">{description}</small>
       </span>
     </label>
   );

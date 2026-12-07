@@ -294,24 +294,28 @@ export interface SaveOutcome {
 }
 
 /**
- * What a finished slider save means. While a newer save is queued the outcome of an older one is
- * skipped: the newer save carries every unsaved row, shows its own mark and reports its own
- * failure. With nothing newer queued, what is on screen is what that save carried (or an
- * unsent change the interaction end resolves), so the draft goes: after a save the stored rows
- * are the truth, after a failure the sliders go back to them and the person is told.
+ * What a finished slider save means, row by row against what the save carried. While a newer
+ * save is queued the outcome of an older one is skipped: the newer save carries every unsaved
+ * row, shows its own mark and reports its own failure. With nothing newer queued, the rows still
+ * equal to the carried ones leave the draft (after a save they are stored, after a failure the
+ * sliders go back to the stored values and the person is told); rows changed since (another
+ * class mid-drag, the same class moved again) stay, and their release commits them.
  */
 export function saveOutcome(
   draft: ProjectionDraft,
   track: SaveTrack,
-  generation: number,
+  save: { rows: readonly ProjectionSettings[]; generation: number },
   result: 'saved' | 'failed'
 ): SaveOutcome {
-  if (generation < track.queued) {
+  if (save.generation < track.queued) {
     return { draft, track, showSaved: false, notifyFailure: false };
   }
   return {
-    draft: { rows: [], generation: draft.generation },
-    track: { ...track, settled: generation },
+    draft: {
+      rows: draft.rows.filter((r) => !save.rows.some((c) => sameRow(c, r))),
+      generation: draft.generation,
+    },
+    track: { ...track, settled: save.generation },
     showSaved: result === 'saved',
     notifyFailure: result === 'failed',
   };
@@ -331,9 +335,16 @@ export type InteractionEnd =
 export function endInteraction(
   draft: ProjectionDraft,
   track: SaveTrack,
-  stored: readonly ProjectionSettings[]
+  stored: readonly ProjectionSettings[],
+  pointerDown = false
 ): InteractionEnd {
-  if (savePending(track) || draft.rows.length === 0 || draft.generation <= track.queued) {
+  // A pointer still down on any slider: that interaction settles the draft when it ends
+  if (
+    pointerDown ||
+    savePending(track) ||
+    draft.rows.length === 0 ||
+    draft.generation <= track.queued
+  ) {
     return { action: 'none' };
   }
   const unchanged = draft.rows.every((r) => {

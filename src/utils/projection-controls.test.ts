@@ -396,31 +396,39 @@ describe('resolveOpenClass', () => {
   });
 });
 
+const saveOf = (draft: ProjectionDraft) => ({ rows: draft.rows, generation: draft.generation });
+
 describe('saveOutcome', () => {
   const one = draftChanged(EMPTY_DRAFT, row('savings'));
   const queuedOne = trackQueued(EMPTY_TRACK, one.generation);
 
-  it('clears the draft and shows the mark when the newest save landed', () => {
-    const out = saveOutcome(one, queuedOne, one.generation, 'saved');
+  it('removes what the save carried and shows the mark when the newest save landed', () => {
+    const out = saveOutcome(one, queuedOne, saveOf(one), 'saved');
     expect(out.draft.rows).toEqual([]);
     expect(out.track.settled).toBe(one.generation);
     expect(out).toMatchObject({ showSaved: true, notifyFailure: false });
   });
   it('rolls back and tells the person when the newest save failed', () => {
-    const out = saveOutcome(one, queuedOne, one.generation, 'failed');
+    const out = saveOutcome(one, queuedOne, saveOf(one), 'failed');
     expect(out.draft.rows).toEqual([]);
     expect(out.draft.generation).toBe(one.generation);
     expect(out).toMatchObject({ showSaved: false, notifyFailure: true });
   });
-  it('leaves a draft alone while a newer save is queued, whichever way the older one ended', () => {
+  it('leaves the draft alone while a newer save is queued, whichever way the older one ended', () => {
     const newer = draftChanged(one, row('crypto'));
     const track = trackQueued(queuedOne, newer.generation);
     for (const result of ['saved', 'failed'] as const) {
-      const out = saveOutcome(newer, track, one.generation, result);
+      const out = saveOutcome(newer, track, saveOf(one), result);
       expect(out.draft).toBe(newer);
       expect(out.track).toBe(track);
       expect(out).toMatchObject({ showSaved: false, notifyFailure: false });
     }
+  });
+  it('keeps rows that differ from what the save carried', () => {
+    const moved = draftChanged(one, row('savings', { yearlyGrowthRate: '3' }));
+    const other = draftChanged(moved, row('crypto', { yearlyGrowthRate: '4' }));
+    const out = saveOutcome(other, queuedOne, saveOf(one), 'saved');
+    expect(out.draft.rows.map((r) => r.assetType).sort()).toEqual(['crypto', 'savings']);
   });
 });
 
@@ -441,43 +449,53 @@ describe('slidersUsable', () => {
   });
 });
 
-/** The page's bookkeeping folded over events, as the page wires it. */
+/** The page's bookkeeping folded over events, as the page wires it (two classes). */
 function walk() {
   let draft = EMPTY_DRAFT;
   let track = EMPTY_TRACK;
-  const stored = [row('crypto', { yearlyGrowthRate: '9' })];
-  const queue: number[] = [];
+  let pointerDown = false;
+  const stored = [
+    row('crypto', { yearlyGrowthRate: '9' }),
+    row('investments', { yearlyGrowthRate: '7' }),
+  ];
+  const queue: { rows: ProjectionSettings[]; generation: number }[] = [];
   const messages: string[] = [];
   const state = () => ({
-    rows: draft.rows.map((r) => r.yearlyGrowthRate),
-    queued: queue.slice(),
-    track,
+    rows: Object.fromEntries(draft.rows.map((r) => [r.assetType, r.yearlyGrowthRate])),
+    queued: queue.map((q) => q.generation),
     messages: messages.slice(),
   });
   const send = (d: ProjectionDraft) => {
     track = trackQueued(track, d.generation);
-    queue.push(d.generation);
+    queue.push(saveOf(d));
+  };
+  const at = (generation: number) => queue.find((q) => q.generation === generation)!;
+  const change = (key: 'crypto' | 'investments', value: number) => {
+    draft = draftAfterChange(stored, draft, key, { field: 'rate', value }, 'EUR');
   };
   return {
-    stored,
-    state,
-    move: (value: number) => {
-      draft = draftAfterChange(stored, draft, 'crypto', { field: 'rate', value }, 'EUR');
+    down: () => {
+      pointerDown = true;
+    },
+    move: (key: 'crypto' | 'investments', value: number) => {
+      change(key, value);
       return state();
     },
-    commit: (value: number) => {
-      draft = draftAfterChange(stored, draft, 'crypto', { field: 'rate', value }, 'EUR');
+    commit: (key: 'crypto' | 'investments', value: number) => {
+      change(key, value);
       send(draft);
       return state();
     },
-    end: () => {
-      const end = endInteraction(draft, track, stored);
+    /** Pointer up (or blur) on a slider. */
+    end: (kind: 'pointer' | 'blur' = 'pointer') => {
+      if (kind === 'pointer') pointerDown = false;
+      const end = endInteraction(draft, track, stored, pointerDown);
       if (end.action === 'clear') draft = end.draft;
       if (end.action === 'commit') send(end.draft);
       return { ...state(), action: end.action };
     },
     land: (generation: number, result: 'saved' | 'failed') => {
-      const out = saveOutcome(draft, track, generation, result);
+      const out = saveOutcome(draft, track, at(generation), result);
       draft = out.draft;
       track = out.track;
       if (out.notifyFailure) messages.push('failed');
@@ -490,59 +508,121 @@ function walk() {
 describe('the walks that leave a draft without a commit', () => {
   it('drag away and back to the start, release: the draft goes and nothing is saved', () => {
     const w = walk();
-    expect(w.move(6).rows).toEqual(['6']);
-    expect(w.move(9).rows).toEqual(['9']);
+    w.down();
+    expect(w.move('crypto', 6).rows).toEqual({ crypto: '6' });
+    expect(w.move('crypto', 9).rows).toEqual({ crypto: '9' });
     const end = w.end();
     expect(end.action).toBe('clear');
-    expect(end.rows).toEqual([]);
+    expect(end.rows).toEqual({});
     expect(end.queued).toEqual([]);
     expect(end.messages).toEqual([]);
   });
 
   it('drag, release, drag again and end at the same value, then the first save fails', () => {
     const w = walk();
-    w.move(6);
-    const released = w.commit(6);
-    expect(released.queued).toEqual([1]);
-    w.move(7);
-    w.move(6);
-    // Save 1 is in flight: the interaction end waits
+    w.down();
+    w.move('crypto', 6);
+    w.commit('crypto', 6);
+    w.end();
+    w.down();
+    w.move('crypto', 7);
+    w.move('crypto', 6);
     expect(w.end().action).toBe('none');
     const failed = w.land(1, 'failed');
-    expect(failed.rows).toEqual([]);
+    expect(failed.rows).toEqual({});
     expect(failed.messages).toEqual(['failed']);
   });
 
   it('the same walk with the first save landing leaves no draft and shows the mark', () => {
     const w = walk();
-    w.move(6);
-    w.commit(6);
-    w.move(7);
-    w.move(6);
+    w.move('crypto', 6);
+    w.commit('crypto', 6);
+    w.end();
+    w.down();
+    w.move('crypto', 7);
+    w.move('crypto', 6);
     w.end();
     const landed = w.land(1, 'saved');
-    expect(landed.rows).toEqual([]);
+    expect(landed.rows).toEqual({});
     expect(landed.messages).toEqual(['saved']);
   });
 
   it('an end that finds an unsent change saves it as it stands', () => {
     const w = walk();
-    w.move(6);
-    w.commit(6);
+    w.move('crypto', 6);
+    w.commit('crypto', 6);
+    w.end();
     w.land(1, 'saved');
-    w.move(7);
+    w.down();
+    w.move('crypto', 7);
     const end = w.end();
     expect(end.action).toBe('commit');
     expect(end.queued).toEqual([1, 2]);
-    expect(w.land(2, 'failed').rows).toEqual([]);
+    expect(w.land(2, 'failed').rows).toEqual({});
   });
 
   it('a key step or a pick that commits without a drag saves once and the end does nothing', () => {
     const w = walk();
-    const stepped = w.commit(9.5);
+    const stepped = w.commit('crypto', 9.5);
     expect(stepped.queued).toEqual([1]);
-    expect(w.end().action).toBe('none');
-    expect(w.land(1, 'saved').rows).toEqual([]);
+    expect(w.end('blur').action).toBe('none');
+    expect(w.land(1, 'saved').rows).toEqual({});
+  });
+});
+
+describe('a save landing while another class is mid-drag', () => {
+  /** Release A (save 1 in flight), grab B and drag. */
+  const walkToMidDrag = () => {
+    const w = walk();
+    w.down();
+    w.move('crypto', 6);
+    w.commit('crypto', 6);
+    w.end();
+    w.down();
+    w.move('investments', 8);
+    return w;
+  };
+
+  it('keeps B’s dragged value and removes A, nothing queued; B’s release commits B', () => {
+    const w = walkToMidDrag();
+    expect(w.end('blur').action).toBe('none'); // A's thumb blurs while B's pointer is down
+    const landed = w.land(1, 'saved');
+    expect(landed.rows).toEqual({ investments: '8' });
+    expect(landed.queued).toEqual([1]);
+    expect(landed.messages).toEqual(['saved']);
+    expect(w.end('blur').action).toBe('none'); // still B's pointer
+    const released = w.end();
+    expect(released.action).toBe('commit');
+    expect(released.queued).toEqual([1, 2]);
+    expect(w.land(2, 'saved').rows).toEqual({});
+  });
+
+  it('holding still and releasing commits B although Radix fires no commit', () => {
+    const w = walkToMidDrag();
+    w.land(1, 'saved');
+    expect(w.end().action).toBe('commit');
+  });
+
+  it('with the first save failing: A rolls back with a message, B stays and is committed', () => {
+    const w = walkToMidDrag();
+    const failed = w.land(1, 'failed');
+    expect(failed.rows).toEqual({ investments: '8' });
+    expect(failed.messages).toEqual(['failed']);
+    const released = w.end();
+    expect(released.action).toBe('commit');
+    expect(released.queued).toEqual([1, 2]);
+  });
+
+  it('the same class moved again during its own save keeps the newer value', () => {
+    const w = walk();
+    w.move('crypto', 6);
+    w.commit('crypto', 6);
+    w.end();
+    w.down();
+    w.move('crypto', 7);
+    const landed = w.land(1, 'saved');
+    expect(landed.rows).toEqual({ crypto: '7' });
+    expect(w.end().action).toBe('commit');
   });
 });
 

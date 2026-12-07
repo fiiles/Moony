@@ -137,7 +137,7 @@ export default function Projection() {
   const trackRef = useRef<SaveTrack>(EMPTY_TRACK);
   const saveSlider = useProjectionSliderSave({
     onSaved: (save) => {
-      const outcome = saveOutcome(draftRef.current, trackRef.current, save.generation, 'saved');
+      const outcome = saveOutcome(draftRef.current, trackRef.current, save, 'saved');
       trackRef.current = outcome.track;
       setDraft(outcome.draft);
       if (!outcome.showSaved) return;
@@ -146,7 +146,7 @@ export default function Projection() {
       savedTimer.current = window.setTimeout(() => setSaved(false), 1600);
     },
     onFailed: (save, error) => {
-      const outcome = saveOutcome(draftRef.current, trackRef.current, save.generation, 'failed');
+      const outcome = saveOutcome(draftRef.current, trackRef.current, save, 'failed');
       trackRef.current = outcome.track;
       setDraft(outcome.draft);
       if (!outcome.notifyFailure) return;
@@ -175,8 +175,13 @@ export default function Projection() {
   };
   // Pointer up or cancel, blur: Radix commits only a changed value, a drag back to the start
   // leaves a draft that nothing would clear. Runs after Radix's own pointer-up commit.
-  const interactionEnded = () => {
-    const end = endInteraction(draftRef.current, trackRef.current, settings);
+  const pointerDown = useRef(false);
+  const interactionStarted = () => {
+    pointerDown.current = true;
+  };
+  const interactionEnded = (kind: 'pointer' | 'blur') => {
+    if (kind === 'pointer') pointerDown.current = false;
+    const end = endInteraction(draftRef.current, trackRef.current, settings, pointerDown.current);
     if (end.action === 'clear') setDraft(end.draft);
     if (end.action === 'commit') sendDraft(end.draft);
   };
@@ -375,6 +380,7 @@ export default function Projection() {
             onOpenChange={setOpenChoice}
             onChange={applyChange}
             onCommit={commitChange}
+            onInteractionStart={interactionStarted}
             onInteractionEnd={interactionEnded}
             saved={saved}
             draftFailed={draftFailed}
@@ -470,6 +476,7 @@ export default function Projection() {
           onOpenChange={setOpenChoice}
           onChange={applyChange}
           onCommit={commitChange}
+          onInteractionStart={interactionStarted}
           onInteractionEnd={interactionEnded}
           saved={saved}
           draftFailed={draftFailed}

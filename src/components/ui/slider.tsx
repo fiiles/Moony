@@ -9,8 +9,10 @@ type SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> &
   /** The value as read aloud ("5 000 Kč", "7,5 %"). */
   valueText: string;
   thumbId?: string;
+  /** A pointer went down on the slider. */
+  onInteractionStart?: () => void;
   /** The interaction ended: pointer up or cancel, or the thumb lost focus. After Radix's own commit. */
-  onInteractionEnd?: () => void;
+  onInteractionEnd?: (kind: 'pointer' | 'blur') => void;
 };
 
 /**
@@ -20,10 +22,13 @@ type SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> &
  * steps, Home/End the ends.
  */
 const Slider = React.forwardRef<React.ComponentRef<typeof SliderPrimitive.Root>, SliderProps>(
-  ({ className, thumbLabel, valueText, thumbId, onInteractionEnd, ...props }, ref) => {
+  (
+    { className, thumbLabel, valueText, thumbId, onInteractionStart, onInteractionEnd, ...props },
+    ref
+  ) => {
     // A microtask, so Radix's pointer-up commit (which runs after this handler) is seen first
-    const ended = () => {
-      if (onInteractionEnd) queueMicrotask(onInteractionEnd);
+    const ended = (kind: 'pointer' | 'blur') => () => {
+      if (onInteractionEnd) queueMicrotask(() => onInteractionEnd(kind));
     };
     return (
       <SliderPrimitive.Root
@@ -32,9 +37,10 @@ const Slider = React.forwardRef<React.ComponentRef<typeof SliderPrimitive.Root>,
           'relative flex h-6 w-full touch-none select-none items-center data-[disabled]:opacity-45',
           className
         )}
-        onPointerUp={ended}
-        onPointerCancel={ended}
-        onBlur={ended}
+        onPointerDown={onInteractionStart}
+        onPointerUp={ended('pointer')}
+        onPointerCancel={ended('pointer')}
+        onBlur={ended('blur')}
         {...props}
       >
         <SliderPrimitive.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-well-3">

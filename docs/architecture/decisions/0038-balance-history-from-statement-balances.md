@@ -48,8 +48,10 @@ QIF (not covered yet, see below), and a new per-day table (records already carry
    skipped, errored or filtered out between the two cannot hide behind a stated balance. A day
    with no stored line after it proves nothing (duplicates, zero lines or a later-dated closing
    may follow it), so it is written from the history only when it is the closing balance's own
-   day, where the closing writes it anyway. A skipped day leaves a gap, never a wrong point; the
-   outcome counts them (`skippedUnproven`, the closing's own day excluded).
+   day, where the closing writes it anyway. A skipped day leaves a gap rather than a
+   point the check can disprove; the one residual case is named under "Known limits" (unstored
+   lines summing to zero across a day boundary). The outcome counts the skipped days
+   (`skippedUnproven`, the closing's own day excluded).
 5. **Together with the closing balance.** The history can be written only together with the
    statement's closing balance (`InsertStatementBalances.closing`), so the account's current
    balance changes only through it. If a hand-entered record holds the closing day, the closing

@@ -128,6 +128,16 @@ pub struct StoredFacts {
 /// begun there.
 const RUN_READ_BACK_SECONDS: i64 = 7 * SECONDS_PER_DAY;
 
+/// Two stored prices of consecutive days are the same price when they read the same as a proposal
+/// (`price_text`), or when they are one float32 value. Yahoo's daily bars are float32 widened to
+/// f64 (`141.17999267578125`), while the live snapshot writes the quote at display precision
+/// (`141.18`). From 1024 up one float32 step is wider than `price_text`'s four decimals, so a bar
+/// reads `1234.5601` against the quote's `1234.56`; within the source's own resolution they are
+/// still one price.
+fn same_price(a: f64, b: f64) -> bool {
+    price_text(a) == price_text(b) || (a as f32) == (b as f32)
+}
+
 /// A run of one price in a stored history: its first row, and whether the calendar day before
 /// that row is among the rows read (else the day the price was first seen is unknown).
 struct Run {
@@ -140,25 +150,24 @@ struct Run {
 /// as the settled bar (`plan_ticker_history` priced with `price_at_or_before`, the f64 as
 /// `to_string` writes it) or as the quote the live snapshot wrote that day
 /// (`record_current_values`, e.g. `141.18` after a settled `141.17999267578125`). Two rows are the
-/// same price when they read the same as a proposal (`price_text`) in the same currency, and only
-/// on consecutive days: a gap (a day not held, a stale day) begins a new run. A carried row is no
+/// same price when `same_price` says so and the currency is the same, and only on consecutive
+/// days: a gap (a day not held, a stale day) begins a new run. A carried row is no
 /// close of its own day; its run's first row is the day the price was first seen. Two trading
 /// days with the same close read as one run too: the earlier day is named, the price is still
 /// true.
 fn runs(rows: Vec<HistoricalPrice>) -> Vec<Run> {
     let mut runs: Vec<Run> = Vec::new();
-    let mut previous: Option<(i64, String, String)> = None;
+    let mut previous: Option<(i64, f64, String)> = None;
     for row in rows {
         let row_day = day_start(row.timestamp);
-        let shown = price_text(row.price);
         let follows = previous
             .as_ref()
             .is_some_and(|(day, _, _)| *day + SECONDS_PER_DAY == row_day);
         let carried = follows
-            && previous
-                .as_ref()
-                .is_some_and(|(_, price, currency)| *price == shown && *currency == row.currency);
-        previous = Some((row_day, shown, row.currency.clone()));
+            && previous.as_ref().is_some_and(|(_, price, currency)| {
+                same_price(*price, row.price) && *currency == row.currency
+            });
+        previous = Some((row_day, row.price, row.currency.clone()));
         if !carried {
             runs.push(Run {
                 first: row,
@@ -1266,6 +1275,137 @@ mod tests {
         let fri = stored_facts(&conn, "VWCE.DE", day(2026, 9, 25), TODAY).expect("facts");
         assert_eq!(fri.close, Some(friday));
         assert!(!needs_fetch(&fri, day(2026, 9, 25)), "Friday's own close");
+    }
+
+    // ---- fix round 3: float32 bars of 1024 and up (I1) ----------------
+
+    #[test]
+    fn a_price_is_the_same_as_shown_or_within_the_sources_float32_resolution() {
+        // only the float32 comparison matches: one float32 step is wider than four decimals
+        assert_ne!(price_text(1234.560_058_593_75), price_text(1234.56));
+        assert!(same_price(1234.560_058_593_75, 1234.56));
+        assert!(same_price(4436.700_195_312_5, 4436.7));
+        assert!(same_price(12_345.669_921_875, 12_345.67));
+        // only the shown text matches
+        assert_ne!(141.180_01_f64 as f32, 141.18_f64 as f32);
+        assert!(same_price(141.180_01, 141.18));
+        assert_ne!(0.500_000_4_f64 as f32, 0.5_f64 as f32);
+        assert!(same_price(0.500_000_4, 0.5));
+        // below 1: six decimals, as before
+        assert!(same_price(0.123_456_001_281_738_28, 0.123456));
+        assert!(!same_price(0.123456, 0.123457));
+        // two closes one float32 step apart at a low price stay two prices
+        assert!(!same_price(141.18, 141.19));
+        assert!(!same_price(141.179_992_675_781_25, 141.190_002_441_406_25));
+    }
+
+    /// Thu a settled bar, Fri `friday` settled (a float32 bar widened to f64), Sat and Sun `quote`
+    /// written by the live snapshot, Mon its own bar; settled through Monday, a current price stored.
+    fn app_written_weekend_at(
+        conn: &Connection,
+        thursday: &str,
+        friday: &str,
+        quote: &str,
+        monday: &str,
+    ) {
+        store_days(
+            conn,
+            "VWCE.DE",
+            &[
+                (day(2026, 9, 24), thursday),
+                (day(2026, 9, 25), friday),
+                (day(2026, 9, 26), quote),
+                (day(2026, 9, 27), quote),
+                (day(2026, 9, 28), monday),
+            ],
+        );
+        settle_through(conn, day(2026, 9, 28));
+        conn.execute(
+            "INSERT INTO stock_data (ticker, original_price, currency, fetched_at)
+             VALUES ('VWCE.DE', '20000', 'EUR', ?1)",
+            [TODAY],
+        )
+        .expect("quote");
+    }
+
+    #[test]
+    fn a_weekend_quote_row_of_a_price_from_1024_up_carries_fridays_float32_close() {
+        for (thursday, friday, quote, monday) in [
+            (
+                "1220.1099853515625",
+                "1234.56005859375",
+                "1234.56",
+                "1240.3800048828125",
+            ),
+            (
+                "4401.2998046875",
+                "4436.7001953125",
+                "4436.7",
+                "4450.10009765625",
+            ),
+            ("12300.1201171875", "12345.669921875", "12345.67", "12400.5"),
+        ] {
+            let conn = setup_test_db();
+            app_written_weekend_at(&conn, thursday, friday, quote, monday);
+            let friday_close = close(day(2026, 9, 25), &price_text(friday.parse().expect("f64")));
+            for weekend in [day(2026, 9, 26), day(2026, 9, 27)] {
+                let facts = stored_facts(&conn, "VWCE.DE", weekend, TODAY).expect("facts");
+                assert_eq!(
+                    facts.close,
+                    Some(friday_close.clone()),
+                    "{quote}: Friday, an earlier day"
+                );
+                assert_eq!(facts.unsettled, None);
+            }
+            let mon = stored_facts(&conn, "VWCE.DE", day(2026, 9, 28), TODAY).expect("facts");
+            assert_eq!(
+                mon.close,
+                Some(close(
+                    day(2026, 9, 28),
+                    &price_text(monday.parse().expect("f64"))
+                )),
+                "{quote}: Monday's own close"
+            );
+            assert!(!needs_fetch(&mon, day(2026, 9, 28)));
+        }
+    }
+
+    #[test]
+    fn closes_one_float32_step_apart_at_a_low_price_are_two_runs() {
+        let conn = setup_test_db();
+        store_days(
+            &conn,
+            "VWCE.DE",
+            &[
+                (day(2026, 9, 28), "140"),
+                (day(2026, 9, 29), "141.17999267578125"),
+                (day(2026, 9, 30), "141.19000244140625"),
+            ],
+        );
+        settle_through(&conn, day(2026, 9, 30));
+        assert_eq!(
+            stored_close(&conn, day(2026, 9, 30)),
+            Some(close(day(2026, 9, 30), "141.19"))
+        );
+    }
+
+    #[test]
+    fn a_price_below_one_still_matches_at_six_decimals() {
+        let conn = setup_test_db();
+        store_days(
+            &conn,
+            "VWCE.DE",
+            &[
+                (day(2026, 9, 24), "0.12"),
+                (day(2026, 9, 25), "0.12345600128173828"),
+                (day(2026, 9, 26), "0.123456"),
+            ],
+        );
+        settle_through(&conn, day(2026, 9, 26));
+        assert_eq!(
+            stored_close(&conn, day(2026, 9, 26)),
+            Some(close(day(2026, 9, 25), "0.123456"))
+        );
     }
 
     // ---- fix round 2: a run whose beginning cannot be seen (R2) --------

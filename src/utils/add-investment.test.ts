@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { DayClose, PurchasePriceProposal } from '@shared/schema';
 import {
+  instrumentDetail,
   isProposedPrice,
   nextPrice,
+  pickedFromResult,
   proposalHint,
   purchaseSummary,
   resolveInstrument,
+  suggestionDetail,
   typedTicker,
 } from './add-investment';
 
@@ -193,5 +196,36 @@ describe('purchaseSummary', () => {
     expect(
       purchaseSummary({ quantity: 1, price: 100, fee: '', currency: 'EUR', latest: null })
     ).toBeNull();
+  });
+});
+
+describe('picked instrument rows', () => {
+  it('turns a search result into a row with the exchange currency', () => {
+    expect(
+      pickedFromResult({ symbol: 'VWCE.DE', shortname: 'Vanguard FTSE', exchange: 'GER' })
+    ).toEqual({
+      symbol: 'VWCE.DE',
+      name: 'Vanguard FTSE',
+      exchange: 'GER',
+      currency: 'EUR',
+    });
+  });
+
+  it('falls back to the symbol when the result has no name', () => {
+    expect(pickedFromResult({ symbol: 'X', shortname: '', exchange: 'NMS' }).name).toBe('X');
+  });
+
+  it('joins what is known with a dot and leaves out the rest', () => {
+    expect(instrumentDetail({ symbol: 'AAPL', exchange: 'NMS', currency: 'USD' })).toBe(
+      `AAPL · ${suggestionDetail('NMS').split(' · ')[0]} · USD`
+    );
+    expect(instrumentDetail({ symbol: 'AAPL', exchange: null, currency: null })).toBe('AAPL');
+    expect(instrumentDetail({ symbol: 'AAPL', exchange: null, currency: 'USD' })).toBe(
+      'AAPL · USD'
+    );
+  });
+
+  it('shows the exchange and its usual currency in a suggestion', () => {
+    expect(suggestionDetail('GER')).toMatch(/ · EUR$/);
   });
 });

@@ -3,15 +3,25 @@ import { invalidateAfterPriceRefresh } from '@/lib/price-refresh';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRefreshAfterStockTransaction } from '@/hooks/use-investment-mutations';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Loader2, Search } from 'lucide-react';
 import { requiredNumber, optionalFee, feeForCreate } from '@/utils/form-schemas';
 import { investmentsApi, priceApi, type StockSearchResult } from '@/lib/tauri-api';
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { exchangeName, resolveTickerCurrency } from '@/utils/exchange-names';
+import { useInstrumentSearch } from '@/hooks/use-instrument-search';
+import { resolveTickerCurrency } from '@/utils/exchange-names';
+import { todayIsoUtc } from '@/utils/period';
+import { isoDayToUnix } from '@/utils/stock-splits';
+import { instrumentEnter, instrumentSearchStatus } from '@/utils/first-item';
+import {
+  instrumentDetail,
+  pickedFromResult,
+  resolveInstrument,
+  suggestionDetail,
+  type PickedInstrument,
+} from '@/utils/add-investment';
 import { currencyCodeSchema, type CurrencyCode } from '@shared/currencies';
 import {
   Dialog,
@@ -34,34 +44,39 @@ import { Input, InputWrap } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { CurrencyCombobox } from '@/components/common/CurrencyCombobox';
 
-const formSchema = z.object({
-  companyName: z.string().min(1, 'validation.companyNameRequired'),
-  ticker: z.string().min(1, 'validation.tickerRequired'),
-  quantity: requiredNumber('validation.quantityRequired').positive('validation.quantityPositive'),
-  pricePerUnit: requiredNumber('validation.priceRequired').positive('validation.pricePositive'),
-  currency: currencyCodeSchema,
-  fee: optionalFee(),
-  date: z.string().optional(), // Input type="date" returns string
-});
-
-/** Pause after the last keystroke before the ticker search starts. */
-const SEARCH_DEBOUNCE_MS = 400;
-/** Typing shorter than this does not search; the search button still does. */
-const MIN_AUTO_SEARCH_CHARS = 2;
-/** The search result is cached for the session so retyping a name is instant. */
-const SEARCH_STALE_MS = 5 * 60 * 1000;
+const formSchema = z
+  .object({
+    /** The instrument field's text while nothing is chosen. */
+    query: z.string(),
+    /** Set by choosing a search result (or `initial`); empty while only typed. */
+    ticker: z.string(),
+    companyName: z.string(),
+    quantity: requiredNumber('validation.quantityRequired').positive('validation.quantityPositive'),
+    pricePerUnit: requiredNumber('validation.priceRequired').positive('validation.pricePositive'),
+    currency: currencyCodeSchema,
+    fee: optionalFee(),
+    // Input type="date" returns 'YYYY-MM-DD', or '' until a day is chosen
+    date: z
+      .string()
+      .min(1, 'validation.dateRequired')
+      .refine((iso) => iso <= todayIsoUtc(), 'validation.purchaseDateInFuture'),
+  })
+  .superRefine((values, ctx) => {
+    if (!resolveInstrument(values)) {
+      ctx.addIssue({ code: 'custom', path: ['query'], message: 'validation.instrumentRequired' });
+    }
+  });
 
 interface AddInvestmentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Prefill when buying a watched stock ("Koupit do portfolia"). */
+  /** The instrument is already chosen ("Koupit do portfolia", a retried first item); the date is today. */
   initial?: { ticker: string; companyName?: string | null; currency?: string | null };
 }
 
 /**
- * "Přidat investici" (design system §6 Modal, prototype stocks.html): ticker
- * search against Yahoo Finance fills the name, then date + quantity and
- * price + currency in paired rows.
+ * "Přidat investici" (design system §6 Modal): one "Název nebo ticker" field that searches Yahoo
+ * Finance as you type, then the purchase date and quantity, price and currency in paired rows.
  */
 export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmentModalProps) {
   const { t } = useTranslation('stocks');
@@ -72,94 +87,87 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      companyName: '',
+      query: '',
       ticker: '',
+      companyName: '',
       quantity: 0,
       pricePerUnit: 0,
       currency: 'USD',
       fee: '',
-      date: new Date().toISOString().split('T')[0],
+      date: '',
     },
   });
 
-  // A watched stock arrives with its ticker, name and currency already known
+  const [picked, setPicked] = useState<PickedInstrument | null>(null);
+
+  // A caller that already knows the instrument (a watched stock, a retried first item) hands it in
+  // chosen, with today's date: it is a purchase made now.
   useEffect(() => {
     if (!open || !initial) return;
+    const name = initial.companyName || initial.ticker;
     form.reset({
-      companyName: initial.companyName ?? '',
+      query: '',
       ticker: initial.ticker,
+      companyName: name,
       quantity: 0,
       pricePerUnit: 0,
       currency: (initial.currency as CurrencyCode | null) ?? 'USD',
       fee: '',
-      date: new Date().toISOString().split('T')[0],
+      date: todayIsoUtc(),
+    });
+    setPicked({
+      symbol: initial.ticker,
+      name,
+      exchange: null,
+      currency: initial.currency ?? null,
     });
   }, [open, initial, form]);
 
-  // the ticker search runs once typing pauses and shows its results inline
-  const [typedQuery, setTypedQuery] = useState('');
-  const debouncedQuery = useDebouncedValue(typedQuery, SEARCH_DEBOUNCE_MS);
-  // The search button skips the debounce and the minimum length
-  const [forcedQuery, setForcedQuery] = useState<string | null>(null);
-  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-  const queryText = (forcedQuery ?? typedQuery).trim();
-  const minChars = forcedQuery === null ? MIN_AUTO_SEARCH_CHARS : 1;
-  const showSuggestions = open && suggestionsOpen && queryText.length >= minChars;
-  const typingPending = forcedQuery === null && debouncedQuery !== typedQuery;
-
-  const {
-    data: searchResults = [],
-    isFetching: searching,
-    isError: searchFailed,
-  } = useQuery<StockSearchResult[]>({
-    queryKey: ['stock-ticker-search', queryText],
-    queryFn: () => priceApi.searchStockTickers(queryText),
-    enabled: showSuggestions && !typingPending,
-    staleTime: SEARCH_STALE_MS,
+  // The same search and status rules as the first-item wizard's instrument field
+  const query = form.watch('query');
+  const { results, searching, failed, tooShort } = useInstrumentSearch(picked ? '' : query);
+  const searchStatus = instrumentSearchStatus({
+    chosen: picked !== null,
+    tooShort,
+    failed,
+    searching,
+    resultCount: results.length,
   });
-  const waiting = typingPending || searching;
-
-  const handleSearchTyping = (value: string) => {
-    setTypedQuery(value);
-    setForcedQuery(null);
-    setSuggestionsOpen(true);
-  };
-  const searchNow = (value: string) => {
-    const query = value.trim();
-    if (!query) return;
-    setForcedQuery(query);
-    setSuggestionsOpen(true);
-  };
-  const closeSuggestions = () => {
-    setSuggestionsOpen(false);
-    setForcedQuery(null);
-    setTypedQuery('');
-  };
 
   const selectTicker = (result: StockSearchResult) => {
     form.setValue('ticker', result.symbol, { shouldValidate: true });
     form.setValue('companyName', result.shortname || result.symbol, { shouldValidate: true });
-    // the quote's currency, or the exchange's usual one; still editable below
+    // the exchange's usual currency; still editable below
     form.setValue('currency', resolveTickerCurrency(result.exchange).currency, {
       shouldValidate: true,
     });
-    setSuggestionsOpen(false);
+    form.setValue('query', '', { shouldValidate: true });
+    setPicked(pickedFromResult(result));
+  };
+
+  const changeInstrument = () => {
+    form.setValue('ticker', '');
+    form.setValue('companyName', '');
+    form.setValue('query', '');
+    setPicked(null);
   };
 
   const createInvestment = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
-      const investmentData = { ticker: values.ticker, companyName: values.companyName };
-      const initialTransaction = {
-        type: 'buy',
+      const instrument = resolveInstrument(values) ?? {
         ticker: values.ticker,
         companyName: values.companyName,
+      };
+      const investmentData = { ticker: instrument.ticker, companyName: instrument.companyName };
+      const initialTransaction = {
+        type: 'buy',
+        ticker: instrument.ticker,
+        companyName: instrument.companyName,
         quantity: values.quantity.toString(),
         pricePerUnit: values.pricePerUnit.toString(),
         currency: values.currency,
         fee: feeForCreate(values.fee),
-        transactionDate: values.date
-          ? Math.floor(new Date(values.date).getTime() / 1000)
-          : Math.floor(Date.now() / 1000),
+        transactionDate: isoDayToUnix(values.date) ?? Math.floor(Date.now() / 1000),
       };
       return investmentsApi.create(investmentData, initialTransaction);
     },
@@ -167,6 +175,7 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
       void refreshAfterChange();
       onOpenChange(false);
       form.reset();
+      setPicked(null);
       toast(t('toast.added'));
 
       // Prices and dividends for the new stock refresh in the background
@@ -191,13 +200,7 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
   const currency = form.watch('currency');
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) closeSuggestions();
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('modal.add.title')}</DialogTitle>
@@ -209,92 +212,80 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
             onSubmit={form.handleSubmit((values) => createInvestment.mutate(values))}
             className="space-y-4"
           >
-            <div className="grid grid-cols-[1fr_1.4fr] gap-3">
-              <FormField
-                control={form.control}
-                name="ticker"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('modal.add.ticker')}</FormLabel>
-                    <div className="flex gap-2">
-                      <FormControl>
-                        <Input
-                          placeholder="AAPL"
-                          autoFocus
-                          autoComplete="off"
-                          {...field}
-                          onChange={(e) => {
-                            field.onChange(e);
-                            handleSearchTyping(e.target.value);
-                          }}
-                        />
-                      </FormControl>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="size-input shrink-0"
-                        onClick={() => searchNow(field.value || form.getValues('companyName'))}
-                        disabled={!field.value && !form.getValues('companyName')}
-                        aria-label={t('modal.add.search')}
-                        title={t('modal.add.search')}
-                      >
-                        {waiting && showSuggestions ? (
-                          <Loader2 className="animate-spin" />
-                        ) : (
-                          <Search />
-                        )}
+            <FormField
+              control={form.control}
+              name="query"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('modal.add.instrument')}</FormLabel>
+                  {picked ? (
+                    <div className="flex items-center gap-3 rounded-r3 border border-line px-3 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <b className="block truncate text-table font-650 text-ink">{picked.name}</b>
+                        <small className="block truncate text-micro font-500 text-ink-4 num">
+                          {instrumentDetail(picked)}
+                        </small>
+                      </div>
+                      <Button type="button" variant="link" size="sm" onClick={changeInstrument}>
+                        {t('modal.add.change')}
                       </Button>
                     </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="companyName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('modal.add.companyName')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Apple Inc."
-                        autoComplete="off"
-                        {...field}
-                        onChange={(e) => {
-                          field.onChange(e);
-                          handleSearchTyping(e.target.value);
-                        }}
-                      />
-                    </FormControl>
-                    {!showSuggestions && (
-                      <FormDescription>{t('modal.add.searchHint')}</FormDescription>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+                  ) : (
+                    <>
+                      <InputWrap
+                        icon={
+                          searchStatus === 'searching' ? (
+                            <Loader2 className="animate-spin" />
+                          ) : (
+                            <Search />
+                          )
+                        }
+                      >
+                        <FormControl>
+                          <Input
+                            placeholder={t('modal.add.instrumentPlaceholder')}
+                            autoFocus
+                            autoComplete="off"
+                            spellCheck={false}
+                            {...field}
+                            onKeyDown={(e) => {
+                              // With results showing Enter picks the first one instead of submitting
+                              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                              if (instrumentEnter(searchStatus) === 'choose-first') {
+                                e.preventDefault();
+                                selectTicker(results[0]);
+                              }
+                            }}
+                          />
+                        </FormControl>
+                      </InputWrap>
+                      {searchStatus === 'idle' && (
+                        <FormDescription>{t('modal.add.instrumentHint')}</FormDescription>
+                      )}
+                    </>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-            {showSuggestions && (
+            {searchStatus !== 'idle' && (
               <div
                 className="overflow-hidden rounded-r3 border border-line-strong bg-paper shadow-pop"
                 aria-live="polite"
               >
-                {waiting && searchResults.length === 0 ? (
+                {searchStatus === 'searching' ? (
                   <p className="flex items-center gap-2 px-3 py-2.5 text-table text-ink-3">
                     <Loader2 className="size-3.5 animate-spin" />
                     {t('modal.add.searching')}
                   </p>
-                ) : searchFailed ? (
+                ) : searchStatus === 'failed' ? (
                   <p className="px-3 py-2.5 text-table text-loss">{t('modal.add.searchError')}</p>
-                ) : searchResults.length === 0 ? (
-                  <p className="px-3 py-2.5 text-table text-ink-3">
-                    {t('modal.add.noTickerFound')}
-                  </p>
+                ) : searchStatus === 'noResults' ? (
+                  <p className="px-3 py-2.5 text-table text-ink-3">{t('modal.add.noResults')}</p>
                 ) : (
                   <ul className="m-0 max-h-56 list-none overflow-y-auto p-1">
-                    {searchResults.map((result) => (
+                    {results.map((result) => (
                       <li key={`${result.symbol}-${result.exchange}`}>
                         <button
                           type="button"
@@ -306,7 +297,7 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
                             {result.shortname}
                           </span>
                           <span className="shrink-0 text-micro font-500 text-ink-4">
-                            {exchangeName(result.exchange)}
+                            {suggestionDetail(result.exchange)}
                           </span>
                         </button>
                       </li>
@@ -324,8 +315,9 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
                   <FormItem>
                     <FormLabel>{t('modal.add.purchaseDate')}</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" max={todayIsoUtc()} {...field} />
                     </FormControl>
+                    <FormDescription>{t('modal.add.purchaseDateHint')}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

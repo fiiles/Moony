@@ -399,7 +399,8 @@
     "syncRecoveryKitReplaced": "Ten zestaw odzyskiwania został zastąpiony nowszym {{at, unixdate}}. Użyj nowszego zestawu.",
     "syncRecoveryKitUnreadable": "Moony nie może odczytać tego zestawu odzyskiwania: dane na serwerze synchronizacji do niego nie pasują. Nic nie zostało zmienione.",
     "syncJoinSetupPending": "Najpierw dokończ lub anuluj konfigurację synchronizacji na tym urządzeniu.",
-    "syncJoinOvertaken": "Lista urządzeń zmieniła się podczas łączenia. Spróbuj ponownie."
+    "syncJoinOvertaken": "Lista urządzeń zmieniła się podczas łączenia. Spróbuj ponownie.",
+    "instrumentRequired": "Wybierz inwestycję z listy albo wpisz jej ticker."
   },
   "auth": {
     "wrongPassword": "Wpisane hasło jest nieprawidłowe. Spróbuj ponownie.",

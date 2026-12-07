@@ -399,7 +399,8 @@
     "syncRecoveryKitReplaced": "Un kit de recuperación más reciente sustituyó a este el {{at, unixdate}}. Usa el kit más reciente.",
     "syncRecoveryKitUnreadable": "Moony no ha podido leer este kit de recuperación: los datos del servidor de sincronización no coinciden con él. No se ha cambiado nada.",
     "syncJoinSetupPending": "Primero termina o cancela la configuración de la sincronización en este dispositivo.",
-    "syncJoinOvertaken": "La lista de dispositivos cambió mientras te conectabas. Inténtalo de nuevo."
+    "syncJoinOvertaken": "La lista de dispositivos cambió mientras te conectabas. Inténtalo de nuevo.",
+    "instrumentRequired": "Elige una inversión de la lista o escribe su ticker."
   },
   "auth": {
     "wrongPassword": "La contraseña introducida es incorrecta. Inténtalo de nuevo.",

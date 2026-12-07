@@ -399,7 +399,8 @@
     "syncRecoveryKitReplaced": "A newer recovery kit replaced this one on {{at, unixdate}}. Use the newer kit.",
     "syncRecoveryKitUnreadable": "Moony couldn't read this recovery kit: the data on the sync server don't match it. Nothing was changed.",
     "syncJoinSetupPending": "Finish or cancel the sync setup on this device first.",
-    "syncJoinOvertaken": "The device list changed while you were connecting. Try again."
+    "syncJoinOvertaken": "The device list changed while you were connecting. Try again.",
+    "instrumentRequired": "Pick an investment from the list, or type its ticker."
   },
   "auth": {
     "wrongPassword": "The password you entered is incorrect. Please try again.",

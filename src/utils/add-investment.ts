@@ -5,6 +5,7 @@
  */
 import type { DayClose, PurchasePriceProposal } from '@shared/schema';
 import { currencyCodeSchema, type CurrencyCode } from '@shared/currencies';
+import { currencyForExchange, exchangeName } from '@/utils/exchange-names';
 
 /** What a stock position accepts (`InsertStockInvestment::validate`): 1–10 of A–Z, 0–9, `.`, `-`. */
 const TICKER = /^[A-Z0-9.-]{1,10}$/;
@@ -27,6 +28,42 @@ export function resolveInstrument(entry: {
   if (entry.ticker) return { ticker: entry.ticker, companyName: entry.companyName || entry.ticker };
   const ticker = typedTicker(entry.query);
   return ticker ? { ticker, companyName: ticker } : null;
+}
+
+/** The instrument chosen from the search (or handed in by a caller) that the dialog shows as a row. */
+export interface PickedInstrument {
+  symbol: string;
+  name: string;
+  exchange: string | null;
+  currency: string | null;
+}
+
+/** A search result as a picked row; the currency is the exchange's usual one (search states none). */
+export function pickedFromResult(result: {
+  symbol: string;
+  shortname: string;
+  exchange: string;
+}): PickedInstrument {
+  return {
+    symbol: result.symbol,
+    name: result.shortname || result.symbol,
+    exchange: result.exchange,
+    currency: currencyForExchange(result.exchange),
+  };
+}
+
+/** "SYMBOL · Exchange · CUR", leaving out what is not known. */
+export function instrumentDetail(parts: {
+  symbol: string;
+  exchange: string | null;
+  currency: string | null;
+}): string {
+  return [parts.symbol, exchangeName(parts.exchange), parts.currency].filter(Boolean).join(' · ');
+}
+
+/** The right-hand cell of a suggestion row: "Exchange · CUR". */
+export function suggestionDetail(exchange: string): string {
+  return [exchangeName(exchange), currencyForExchange(exchange)].filter(Boolean).join(' · ');
 }
 
 export type ProposalHint =

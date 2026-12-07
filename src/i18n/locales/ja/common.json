@@ -399,7 +399,8 @@
     "syncRecoveryKitReplaced": "このリカバリーキットは{{at, unixdate}}に新しいキットに置き換えられました。新しいキットを使ってください。",
     "syncRecoveryKitUnreadable": "このリカバリーキットを読み取れませんでした。同期サーバー上のデータがキットと一致しません。何も変更されていません。",
     "syncJoinSetupPending": "先にこのデバイスで同期の設定を完了するか、キャンセルしてください。",
-    "syncJoinOvertaken": "接続中にデバイスの一覧が変わりました。もう一度お試しください。"
+    "syncJoinOvertaken": "接続中にデバイスの一覧が変わりました。もう一度お試しください。",
+    "instrumentRequired": "一覧から投資先を選ぶか、ティッカーを入力してください。"
   },
   "auth": {
     "wrongPassword": "入力したパスワードが正しくありません。もう一度お試しください。",

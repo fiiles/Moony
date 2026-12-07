@@ -399,7 +399,8 @@
     "syncRecoveryKitReplaced": "Et nyere gjenopprettingssett erstattet dette {{at, unixdate}}. Bruk det nyere settet.",
     "syncRecoveryKitUnreadable": "Moony kunne ikke lese dette gjenopprettingssettet: Dataene på synkroniseringsserveren stemmer ikke med det. Ingenting ble endret.",
     "syncJoinSetupPending": "Fullfør eller avbryt oppsettet av synkronisering på denne enheten først.",
-    "syncJoinOvertaken": "Enhetslisten endret seg mens du koblet til. Prøv igjen."
+    "syncJoinOvertaken": "Enhetslisten endret seg mens du koblet til. Prøv igjen.",
+    "instrumentRequired": "Velg en investering fra listen, eller skriv inn tickeren."
   },
   "auth": {
     "wrongPassword": "Passordet du skrev inn er feil. Prøv igjen.",

@@ -399,7 +399,8 @@
     "syncRecoveryKitReplaced": "Ett nyare återställningskit ersatte det här {{at, unixdate}}. Använd det nyare kitet.",
     "syncRecoveryKitUnreadable": "Moony kunde inte läsa det här återställningskitet: data på synkroniseringsservern stämmer inte med det. Inget har ändrats.",
     "syncJoinSetupPending": "Slutför eller avbryt konfigurationen av synkroniseringen på den här enheten först.",
-    "syncJoinOvertaken": "Enhetslistan ändrades medan du anslöt. Försök igen."
+    "syncJoinOvertaken": "Enhetslistan ändrades medan du anslöt. Försök igen.",
+    "instrumentRequired": "Välj en investering i listan eller skriv dess ticker."
   },
   "auth": {
     "wrongPassword": "Lösenordet du angav är fel. Försök igen.",

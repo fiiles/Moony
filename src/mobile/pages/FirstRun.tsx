@@ -16,7 +16,8 @@ import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
 import { ChevronLeft } from 'lucide-react';
 import { StepProgress } from '@/mobile/components/StepProgress';
 import { useFirstRun } from '@/mobile/hooks/use-first-run';
-import { stepIndex, type FirstRunExit, type FirstRunStep } from '@/mobile/lib/first-run';
+import { stepIndex, type FirstRunExit, type TailStep } from '@/mobile/lib/first-run';
+import { onboardingStepLabelKey } from '@/utils/onboarding-flow';
 import { AccountStep } from '@/mobile/pages/first-run/AccountStep';
 import { AreasStep } from '@/mobile/pages/first-run/AreasStep';
 import { BackupStep } from '@/mobile/pages/first-run/BackupStep';
@@ -46,9 +47,20 @@ interface FirstRunProps {
   entryPath?: 'new' | 'join';
   /** The control above the first step, when the run was entered from the choice or the demo. */
   back?: FirstRunBack;
+  /**
+   * `Lock.tsx` shows the unlock form over the run (the app locked once the profile exists): the run
+   * is hidden and inert meanwhile, and its step's heading takes the focus back when it is uncovered.
+   */
+  covered?: boolean;
 }
 
-export function FirstRun({ language, onFinished, entryPath, back }: FirstRunProps) {
+export function FirstRun({
+  language,
+  onFinished,
+  entryPath,
+  back,
+  covered = false,
+}: FirstRunProps) {
   const { t } = useTranslation('auth');
   const { t: tm } = useTranslation('mobile');
   // With sync built in the last step leads with sync: "Ochrana dat", not "Záloha"
@@ -62,17 +74,27 @@ export function FirstRun({ language, onFinished, entryPath, back }: FirstRunProp
     scroller.current?.scrollTo({ top: 0 });
   }, [step]);
 
-  const stepName: Record<FirstRunStep, string> = {
-    areas: t('onboarding.steps.areas'),
-    firstItem: t('onboarding.steps.firstItem'),
-    account: t(
-      flow.state.path === 'join' ? 'onboarding.steps.devicePassword' : 'onboarding.steps.account'
-    ),
-    recovery: t('onboarding.steps.recovery'),
-    connect: t('onboarding.steps.connect'),
+  // Back from the unlock form (the password field it focused is gone): the step's heading takes
+  // the focus, as when the step opened (`StepHead`)
+  const wasCovered = useRef(covered);
+  useEffect(() => {
+    if (covered) {
+      wasCovered.current = true;
+      return;
+    }
+    if (!wasCovered.current) return;
+    wasCovered.current = false;
+    scroller.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+  }, [covered]);
+
+  const tailName: Record<TailStep, string> = {
     biometrics: tm('firstRun.steps.biometrics'),
     backup: tm(syncFeature ? 'firstRun.steps.protect' : 'firstRun.steps.backup'),
   };
+  const stepName =
+    step === 'biometrics' || step === 'backup'
+      ? tailName[step]
+      : t(onboardingStepLabelKey(step, flow.state.path));
   const { index, total } = stepIndex(flow.steps, step);
 
   return (
@@ -108,7 +130,7 @@ export function FirstRun({ language, onFinished, entryPath, back }: FirstRunProp
         <StepProgress
           index={index}
           total={total}
-          label={tm('firstRun.stepLabel', { index, total, step: stepName[step] })}
+          label={tm('firstRun.stepLabel', { index, total, step: stepName })}
         />
 
         {step === 'areas' && <AreasStep flow={flow} />}

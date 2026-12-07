@@ -7,16 +7,13 @@ import type { CurrencyCode } from '@shared/currencies';
 import type { setupSchema } from '@shared/schema';
 import { rememberGreetingNameFromProfile, useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
-import { useOnboardingWrites } from '@/hooks/use-onboarding-writes';
+import { useWizardWrites } from '@/hooks/use-onboarding-writes';
 import { BIOMETRIC_STATUS_KEY } from '@/lib/biometrics';
-import { offerFirstItemRetry } from '@/lib/first-item-retry';
 import { biometricApi, onboardingApi } from '@/lib/tauri-api';
-import { translateApiError } from '@/lib/translate-api-error';
 import {
   emptyFirstItems,
   firstItemKinds,
   followMainCurrency,
-  retryableFirstItem,
   shownKind,
   type FirstItemDraft,
   type FirstItemDrafts,
@@ -35,12 +32,9 @@ import {
   isKeySaved,
   onboardingReducer,
 } from '@/utils/onboarding-flow';
-import { planOnboardingWrites } from '@/utils/onboarding-writes';
-import { todayIsoUtc, utcDayStart } from '@/utils/period';
 import { exportsOnThisDevice } from '@/mobile/lib/export-file';
 import {
   firstRunSteps,
-  mayStartWrites,
   nextTailStep,
   type FirstRunExit,
   type FirstRunStep,
@@ -53,7 +47,7 @@ export type SetupFormValues = z.infer<typeof setupSchema>;
 /**
  * The phone's first run, step by step (spec 2026-12-06 D2). The flow is the desktop wizard's: the
  * same reducer (`onboarding-flow.ts`: Co sledovat → První krok → Jméno a heslo → Klíč), the same
- * writes after the profile exists (`useOnboardingWrites`), the same first-item drafts, one per
+ * writes after the profile exists (`useWizardWrites`), the same first-item drafts, one per
  * kind. On top of it the phone has its own tail: Biometrie and Záloha.
  *
  * The encrypted database exists only once the recovery key is confirmed, so the areas and the
@@ -81,11 +75,9 @@ export function useFirstRun({
   entryPath?: 'new' | 'join';
 }) {
   const { t } = useTranslation('auth');
-  const { t: tc } = useTranslation('common');
   const { t: tSync } = useTranslation('deviceSync');
   const { appStatus, setupMutation, confirmSetupMutation, recoveryKey, clearRecoveryKey } =
     useAuth();
-  const runWrites = useOnboardingWrites();
 
   const [state, dispatch] = useReducer(
     onboardingReducer,
@@ -153,9 +145,6 @@ export function useFirstRun({
     () => firstRunSteps({ biometryAvailable, canBackup, syncFeature, path: state.path }),
     [biometryAvailable, canBackup, syncFeature, state.path]
   );
-  // The writes' effect ends a long time after it started: it reads the list as it is by then
-  const stepsRef = useRef(steps);
-  stepsRef.current = steps;
 
   // Keys are prepared → show the recovery step.
   useEffect(() => {
@@ -279,50 +268,24 @@ export function useFirstRun({
     dispatch({ type: 'joinDeclined' });
   };
 
-  // ---------------- The writes: once, after the profile exists ----------------
+  // ---------------- The writes: once, after the profile exists and while unlocked ----------------
 
-  const writesStarted = useRef(false);
-  useEffect(() => {
-    // A locked app holds the writes (the database is closed); they run once it is unlocked again
-    if (!mayStartWrites(state.writes, appStatus) || writesStarted.current) return;
-    writesStarted.current = true;
-    dispatch({ type: 'writesStarted' });
-    const { areas, firstItem, path } = state;
-    void (async () => {
-      try {
-        const outcome = await runWrites(
-          planOnboardingWrites({
-            areas,
-            country,
-            ...(path === 'declined' ? { name: declinedName.trim() } : {}),
-            path,
-            currency,
-            firstItem,
-            today: utcDayStart(todayIsoUtc()),
-          })
-        );
-        if (outcome.failed.length > 0) toast.error(t('onboarding.writes.partFailed'));
-        if (outcome.firstItem.status === 'failed') {
-          const retry = retryableFirstItem(outcome.firstItem.draft, areas);
-          if (retry) offerFirstItemRetry(retry);
-          toast.error(t('onboarding.firstItem.failed'), {
-            description: translateApiError(outcome.firstItem.error as Error, tc),
-          });
-        }
-      } catch (error) {
-        console.error('Onboarding writes failed:', error);
-        toast.error(t('onboarding.writes.partFailed'));
-      } finally {
-        dispatch({ type: 'writesFinished' });
-        const next = nextTailStep(stepsRef.current, null);
-        if (next) {
-          // The key step goes; with no tail it stays ("creating") until the wizard leaves
-          setHeldKey(null);
-          setTail(next);
-        } else await finish();
-      }
-    })();
-  }, [state.writes, appStatus]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per due phase
+  // A locked app holds the writes (the database is closed); they run once it is unlocked again.
+  // `onSettled` is read when they end, with the step list as it is by then.
+  useWizardWrites({
+    state,
+    appStatus,
+    dispatch,
+    choices: { country, name: declinedName, currency },
+    onSettled: async () => {
+      const next = nextTailStep(steps, null);
+      if (next) {
+        // The key step goes; with no tail it stays ("creating") until the wizard leaves
+        setHeldKey(null);
+        setTail(next);
+      } else await finish();
+    },
+  });
 
   // ---------------- The tail and the end ----------------
 

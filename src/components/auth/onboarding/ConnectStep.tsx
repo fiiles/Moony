@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
@@ -25,7 +25,9 @@ interface ConnectStepProps {
  * (a phone that syncs, another computer's pairing code or the recovery kit), then that join's flow as in Settings, without
  * the replace warning, the impact list and the password field (the profile is brand new and the
  * password was typed a step earlier). It has no way back; "Continue without sync" leaves it, but
- * never while a pairing starts or a join runs.
+ * never while a pairing starts or a join runs. Without the password in memory (a lock closed the
+ * database and dropped it; the step comes back after the unlock) only the way on without sync is
+ * offered, as on the phone.
  */
 export function ConnectStep({ password, onJoined, onDecline }: ConnectStepProps) {
   const { t } = useTranslation('auth');
@@ -45,12 +47,9 @@ export function ConnectStep({ password, onJoined, onDecline }: ConnectStepProps)
   const deviceName = name.trim();
   const context = useMemo<JoinContext>(() => ({ kind: 'firstRun', password }), [password]);
 
-  // Only an unexpected remount loses the password (a finished join drops it too, and stays):
-  // without it the step cannot join.
+  // A lock drops the password (a finished join drops it too, and stays): without it the step
+  // cannot join
   const noPassword = password === '' && !joined;
-  useEffect(() => {
-    if (noPassword) onDecline();
-  }, [noPassword, onDecline]);
 
   const proceed = (event: FormEvent) => {
     event.preventDefault();
@@ -76,7 +75,13 @@ export function ConnectStep({ password, onJoined, onDecline }: ConnectStepProps)
     </div>
   );
 
-  if (noPassword) return null;
+  if (noPassword)
+    return (
+      <div className="onboarding-step" data-testid="onboarding-connect">
+        <StepHead title={t('onboarding.connect.title')} lead={t('onboarding.connect.subtitle')} />
+        {footer(null)}
+      </div>
+    );
   const flowProps = {
     context,
     deviceName,

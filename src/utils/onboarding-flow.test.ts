@@ -4,11 +4,14 @@ import {
   canGoBack,
   initialOnboardingState,
   isKeySaved,
+  mayStartWrites,
   onboardingReducer,
+  onboardingStepLabelKey,
   onboardingSteps,
   type OnboardingEvent,
   type OnboardingState,
   wizardPreviewItem,
+  wizardSurface,
 } from './onboarding-flow';
 
 const account: FirstItemDraft = {
@@ -35,6 +38,21 @@ describe('onboardingSteps', () => {
       'areas',
       'firstItem',
     ]);
+  });
+});
+
+describe('onboardingStepLabelKey', () => {
+  it('names the account step by what it asked: name and password, or only the password', () => {
+    expect(onboardingStepLabelKey('account', 'new')).toBe('onboarding.steps.account');
+    expect(onboardingStepLabelKey('account', 'join')).toBe('onboarding.steps.devicePassword');
+  });
+  it('keeps the join path label for that step after a declined join (no name was asked there)', () => {
+    expect(onboardingStepLabelKey('account', 'declined')).toBe('onboarding.steps.devicePassword');
+  });
+  it('names the other steps alike on every path', () => {
+    for (const path of ['new', 'join', 'declined'] as const)
+      for (const step of ['areas', 'firstItem', 'recovery', 'connect'] as const)
+        expect(onboardingStepLabelKey(step, path)).toBe(`onboarding.steps.${step}`);
   });
 });
 
@@ -223,5 +241,41 @@ describe('isKeySaved', () => {
   it('is not saved when no key is shown', () => {
     expect(isKeySaved('AAAA', null)).toBe(false);
     expect(isKeySaved(null, null)).toBe(false);
+  });
+});
+
+describe('mayStartWrites', () => {
+  it('starts the due writes only while the app is unlocked', () => {
+    expect(mayStartWrites('due', 'unlocked')).toBe(true);
+    expect(mayStartWrites('due', 'locked')).toBe(false);
+    expect(mayStartWrites('due', 'needs_setup')).toBe(false);
+  });
+  it('starts nothing that is not due', () => {
+    for (const writes of ['waiting', 'running', 'done'] as const)
+      expect(mayStartWrites(writes, 'unlocked')).toBe(false);
+  });
+});
+
+describe('wizardSurface', () => {
+  it('shows the wizard while it is active, whatever the app does before a profile exists', () => {
+    expect(
+      wizardSurface({ wizardActive: true, appStatus: 'needs_setup', profileExists: false })
+    ).toBe('wizard');
+    expect(wizardSurface({ wizardActive: true, appStatus: 'unlocked', profileExists: true })).toBe(
+      'wizard'
+    );
+  });
+  it('shows the unlock form over a wizard whose profile exists once the app is locked', () => {
+    expect(wizardSurface({ wizardActive: true, appStatus: 'locked', profileExists: true })).toBe(
+      'unlock'
+    );
+  });
+  it('never asks for an unlock where no profile exists, or no wizard is up', () => {
+    expect(wizardSurface({ wizardActive: true, appStatus: 'locked', profileExists: false })).toBe(
+      'wizard'
+    );
+    expect(wizardSurface({ wizardActive: false, appStatus: 'locked', profileExists: true })).toBe(
+      'none'
+    );
   });
 });

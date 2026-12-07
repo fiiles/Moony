@@ -26,6 +26,16 @@ export function onboardingSteps(path: OnboardingPath): OnboardingStep[] {
   return [...STEPS[path]];
 }
 
+/**
+ * The `auth` key of a step's name in the step list (both platforms). The account step is named by
+ * what it asked: "Jméno a heslo", or only this device's password on the join path, and still after a
+ * declined join, where no name was asked on it (the name comes on Co sledovat).
+ */
+export function onboardingStepLabelKey(step: OnboardingStep, path: OnboardingPath): string {
+  if (step === 'account' && path !== 'new') return 'onboarding.steps.devicePassword';
+  return `onboarding.steps.${step}`;
+}
+
 export type FirstItemChoice =
   { status: 'open' } | { status: 'skipped' } | { status: 'chosen'; draft: FirstItemDraft };
 
@@ -164,4 +174,30 @@ export function wizardPreviewItem(
 /** The "I have saved the key" tick counts only for the key that is shown; no key, not saved. */
 export function isKeySaved(tickedKey: string | null, shownKey: string | null): boolean {
   return shownKey !== null && tickedKey === shownKey;
+}
+
+/**
+ * Whether the due writes may start now: only while the app is unlocked (both wizards). After a lock
+ * (the phone's background lock, the desktop's idle lock: the declined path has its profile, so the
+ * lock can land before the first step is decided) the writes wait and run, once, when the app is
+ * unlocked again.
+ */
+export function mayStartWrites(writes: OnboardingState['writes'], appStatus: string): boolean {
+  return writes === 'due' && appStatus === 'unlocked';
+}
+
+/**
+ * What the auth page (`auth-page.tsx`, the phone's `Lock.tsx`) puts on screen while a first run may
+ * be up: `wizard` (its step), `unlock` (the unlock form over the wizard, which stays mounted
+ * underneath, hidden and inert: the profile exists and the app was locked, by the phone's background
+ * lock or the desktop's idle lock) or `none` (no wizard: the page's own screens). Before the profile
+ * exists nothing can be locked (`needs_setup`), so the wizard is always shown.
+ */
+export function wizardSurface(input: {
+  wizardActive: boolean;
+  appStatus: string;
+  profileExists: boolean;
+}): 'wizard' | 'unlock' | 'none' {
+  if (!input.wizardActive) return 'none';
+  return input.profileExists && input.appStatus === 'locked' ? 'unlock' : 'wizard';
 }

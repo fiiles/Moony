@@ -4,12 +4,7 @@
  * state lives in `use-first-run.ts` (the shared reducer), the steps in `src/mobile/pages/first-run/`.
  */
 import { amountInputText, signedAmountInput } from '@/mobile/lib/amount-input';
-import {
-  onboardingSteps,
-  type OnboardingPath,
-  type OnboardingState,
-  type OnboardingStep,
-} from '@/utils/onboarding-flow';
+import { onboardingSteps, type OnboardingPath, type OnboardingStep } from '@/utils/onboarding-flow';
 
 export type TailStep = 'biometrics' | 'backup';
 export type FirstRunStep = OnboardingStep | TailStep;
@@ -86,28 +81,4 @@ export function amountToText(
   const negative = splitSign && /^-\d/.test(value.trim());
   const magnitude = negative ? value.trim().slice(1) : value;
   return { text: amountInputText(magnitude, locale), negative };
-}
-
-/**
- * Whether the due writes may start now: only while the app is unlocked. After a lock in the
- * background (the declined path has its profile, so the lock can land before the first step is
- * decided) the writes wait and run, once, when the app is unlocked again.
- */
-export function mayStartWrites(writes: OnboardingState['writes'], appStatus: string): boolean {
-  return writes === 'due' && appStatus === 'unlocked';
-}
-
-/**
- * What `Lock.tsx` puts on screen while a first run may be up: `wizard` (its step), `unlock` (the
- * unlock form over the wizard, which stays mounted underneath: the profile exists and the app was
- * locked, e.g. by the background lock) or `none` (no wizard: the lock page's own screens). Before
- * the profile exists nothing can be locked (`needs_setup`), so the wizard is always shown.
- */
-export function wizardSurface(input: {
-  wizardActive: boolean;
-  appStatus: string;
-  profileExists: boolean;
-}): 'wizard' | 'unlock' | 'none' {
-  if (!input.wizardActive) return 'none';
-  return input.profileExists && input.appStatus === 'locked' ? 'unlock' : 'wizard';
 }

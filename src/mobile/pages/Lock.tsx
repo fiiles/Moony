@@ -72,8 +72,8 @@ import { takeQuietLock } from '@/mobile/lib/quiet-lock';
 import { whenVisible } from '@/mobile/lib/when-visible';
 import { FirstRun } from '@/mobile/pages/FirstRun';
 import { ChoiceScreen } from '@/mobile/pages/first-run/ChoiceScreen';
-import { wizardSurface } from '@/mobile/lib/first-run';
 import { firstRunScreen } from '@/utils/demo-profile';
+import { wizardSurface } from '@/utils/onboarding-flow';
 import { RestoreBackupSheet } from '@/mobile/sheets/RestoreBackupSheet';
 import { NavTextButton } from '@/mobile/shell/NavBar';
 import { routes, settingsPath } from '@/mobile/shell/routes';
@@ -223,6 +223,7 @@ export default function Lock() {
             <FirstRun
               language={selectedLanguage}
               entryPath={wizardEntry?.path}
+              covered={unlocking}
               back={
                 wizardEntry
                   ? {

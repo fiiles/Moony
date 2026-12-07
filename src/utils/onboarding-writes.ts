@@ -5,7 +5,12 @@
  * reported and the run goes on; a failed first item is handed back to be offered again.
  */
 import type { MenuPreferences } from '@shared/schema';
-import { firstItemPayload, type FirstItemDraft, type FirstItemPayload } from '@/utils/first-item';
+import {
+  firstItemPayload,
+  retryableFirstItem,
+  type FirstItemDraft,
+  type FirstItemPayload,
+} from '@/utils/first-item';
 import type { FirstItemChoice, OnboardingPath } from '@/utils/onboarding-flow';
 import { preferencesWithAreas, type TrackedAreas } from '@/utils/tracked-areas';
 
@@ -91,4 +96,40 @@ export async function runOnboardingWrites(
     }
   }
   return outcome;
+}
+
+/** How the person hears about the writes: the wizard's toasts and the first item's hand-over. */
+export interface OnboardingWritesReport {
+  /** A preference or the rule pack was not written (the person still gets in). */
+  partFailed: () => void;
+  /** The first item was not written; `error` is what its create command threw. */
+  firstItemFailed: (error: unknown) => void;
+  /** The failed first item, for the Overview to open in its dialog again. */
+  offerRetry: (draft: FirstItemDraft) => void;
+}
+
+/**
+ * Runs the planned writes and reports how they went, the same on both platforms: a failed
+ * preference or rule pack → `partFailed`; a failed first item → offered again only while its area
+ * is on (never an account with "Účty a cashflow" off), then `firstItemFailed`; a run that throws
+ * (planning included) → `partFailed` too, and the promise still resolves. What follows the outcome
+ * is each wizard's own (the desktop finishes, the phone moves on to its tail).
+ */
+export async function settleOnboardingWrites(
+  run: () => Promise<OnboardingWritesOutcome>,
+  areas: TrackedAreas,
+  report: OnboardingWritesReport
+): Promise<void> {
+  try {
+    const outcome = await run();
+    if (outcome.failed.length > 0) report.partFailed();
+    if (outcome.firstItem.status === 'failed') {
+      const retry = retryableFirstItem(outcome.firstItem.draft, areas);
+      if (retry) report.offerRetry(retry);
+      report.firstItemFailed(outcome.firstItem.error);
+    }
+  } catch (error) {
+    console.error('Onboarding writes failed:', error);
+    report.partFailed();
+  }
 }

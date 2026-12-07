@@ -5,8 +5,11 @@
  * The order asks about the person's money first: Co sledovat → První krok → Jméno a heslo → Klíč.
  * The database exists only once the key is confirmed, so the areas and the first item are kept in
  * the shared reducer (`onboarding-flow.ts`) and written once, after `profileCreated`
- * (`useOnboardingWrites`). The wizard stays mounted after the profile is created (the writes run
- * unlocked); `onFinished` hands control back to the auth page.
+ * (`useWizardWrites`). The wizard stays mounted after the profile is created (the writes run
+ * unlocked); `onFinished` hands control back to the auth page. Should the app lock once the profile
+ * exists (the idle lock), the auth page shows its unlock form over the wizard, which stays mounted,
+ * hidden and inert (`covered`): what was typed survives, the writes wait for the unlock, and the
+ * step's heading or first field takes the focus again after it.
  *
  * With sync built in, Co sledovat also offers the join path (spec 2026-11-14 §5.1): the account
  * step asks only this device's password, and Připojení replaces the money steps. Left without
@@ -48,10 +51,8 @@ import { WizardSteps } from '@/components/common/WizardSteps';
 import { rememberGreetingNameFromProfile, useAuth } from '@/hooks/use-auth';
 import { replaceOutcomeToast } from '@/components/settings/sync/replace-outcome';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
-import { useOnboardingWrites } from '@/hooks/use-onboarding-writes';
-import { offerFirstItemRetry } from '@/lib/first-item-retry';
+import { useWizardWrites } from '@/hooks/use-onboarding-writes';
 import { onboardingApi } from '@/lib/tauri-api';
-import { translateApiError } from '@/lib/translate-api-error';
 import { useFormat } from '@/lib/use-format';
 import { cn } from '@/lib/utils';
 import {
@@ -59,7 +60,6 @@ import {
   emptyFirstItems,
   firstItemKinds,
   followMainCurrency,
-  retryableFirstItem,
   shownKind,
   validateFirstItem,
   type FirstItemDraft,
@@ -72,14 +72,13 @@ import {
   initialOnboardingState,
   isKeySaved,
   onboardingReducer,
+  onboardingStepLabelKey,
   onboardingSteps,
   wizardPreviewItem,
-  type OnboardingStep,
 } from '@/utils/onboarding-flow';
-import { planOnboardingWrites } from '@/utils/onboarding-writes';
 import { passwordStrength } from '@/utils/password-strength';
 import { profileNameSchema } from '@/utils/form-schemas';
-import { todayIsoUtc, utcDayStart } from '@/utils/period';
+import { todayIsoUtc } from '@/utils/period';
 import {
   RULE_PACK_COUNTRY_IDS,
   countryOptionsFromPacks,
@@ -107,10 +106,11 @@ const AREA_CARDS = ['accounts', 'investments', 'realEstate', 'liabilities'] as c
 interface OnboardingWizardProps {
   language: string;
   onFinished: () => void;
-  /** The live miniature beside (desktop) or below the steps; the phone leaves it out (spec §8.2). */
-  preview?: boolean;
-  /** Phone: the recovery-key actions are 48 pt buttons (`RecoveryKeyBox touch`); the rest stays as is. */
-  touch?: boolean;
+  /**
+   * The auth page's unlock form is over the wizard (the app locked once the profile exists): the
+   * wizard is hidden and inert meanwhile, and takes the focus back when it is uncovered.
+   */
+  covered?: boolean;
   /** Desktop, entered from the choice screen's "Připojit k synchronizaci": start on the join path. */
   entryPath?: 'new' | 'join';
   /**
@@ -131,8 +131,7 @@ export interface WizardBack {
 export function OnboardingWizard({
   language,
   onFinished,
-  preview = true,
-  touch = false,
+  covered = false,
   entryPath = 'new',
   back,
 }: OnboardingWizardProps) {
@@ -143,7 +142,6 @@ export function OnboardingWizard({
   const syncFeature = useDeviceSyncFeature();
   const { appStatus, setupMutation, confirmSetupMutation, recoveryKey, clearRecoveryKey } =
     useAuth();
-  const runWrites = useOnboardingWrites();
   const wizardRef = useRef<HTMLDivElement>(null);
 
   const [state, dispatch] = useReducer(onboardingReducer, entryPath, initialOnboardingState);
@@ -166,16 +164,6 @@ export function OnboardingWizard({
     [language]
   );
   const countryName = countryOptions.find((o) => o.packId === country)?.name ?? null;
-
-  const stepLabels: Record<OnboardingStep, string> = {
-    areas: t('onboarding.steps.areas'),
-    firstItem: t('onboarding.steps.firstItem'),
-    account: t(
-      state.path === 'join' ? 'onboarding.steps.devicePassword' : 'onboarding.steps.account'
-    ),
-    recovery: t('onboarding.steps.recovery'),
-    connect: t('onboarding.steps.connect'),
-  };
 
   // ---------------- Co sledovat: the declined path asks the name here ----------------
   const nameForm = useForm<z.infer<typeof profileNameSchema>>({
@@ -300,6 +288,8 @@ export function OnboardingWizard({
         // (the preview greets by it); nothing reads the form's values after this
         setConfirmedName(setupForm.getValues('name'));
         setupForm.reset();
+        // The join path leaves the key step now: the key is not kept in memory under a lock
+        if (state.path === 'join') setHeldKey(null);
         dispatch({ type: 'profileCreated' });
       },
       onError: () => {
@@ -360,44 +350,25 @@ export function OnboardingWizard({
     await finish();
   };
 
-  // ---------------- The writes: once, after the profile exists ----------------
-  const writesStarted = useRef(false);
-  useEffect(() => {
-    if (state.writes !== 'due' || writesStarted.current) return;
-    writesStarted.current = true;
-    dispatch({ type: 'writesStarted' });
-    void (async () => {
-      try {
-        const outcome = await runWrites(
-          planOnboardingWrites({
-            areas: state.areas,
-            country: country === NONE ? null : country,
-            ...(state.path === 'declined' ? { name: nameForm.getValues('name').trim() } : {}),
-            path: state.path,
-            currency,
-            firstItem: state.firstItem,
-            today: utcDayStart(todayIsoUtc()),
-          })
-        );
-        if (outcome.failed.length > 0) toast.error(t('onboarding.writes.partFailed'));
-        if (outcome.firstItem.status === 'failed') {
-          const retry = retryableFirstItem(outcome.firstItem.draft, state.areas);
-          if (retry) offerFirstItemRetry(retry);
-          toast.error(t('onboarding.firstItem.failed'), {
-            description: translateApiError(outcome.firstItem.error as Error, tc),
-          });
-        }
-      } finally {
-        dispatch({ type: 'writesFinished' });
-        await finish();
-      }
-    })();
-  }, [state.writes]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per due phase
+  // ---------------- The writes: once, after the profile exists and while unlocked ----------------
+  useWizardWrites({
+    state,
+    appStatus,
+    dispatch,
+    choices: {
+      country: country === NONE ? null : country,
+      name: nameForm.getValues('name'),
+      currency,
+    },
+    onSettled: finish,
+  });
 
   // ---------------- Focus: the step's first field, else its heading ----------------
+  // Also when the unlock form over the wizard goes (`covered` turns false): the focused password
+  // field is gone with it
   useEffect(() => {
     const root = wizardRef.current;
-    if (!root) return;
+    if (!root || covered) return;
     const active = document.activeElement;
     // A field that took focus itself (autoFocus) keeps it
     if (active && active !== document.body && root.contains(active)) return;
@@ -405,7 +376,7 @@ export function OnboardingWizard({
       root.querySelector<HTMLElement>('[data-first-field]') ??
       root.querySelector<HTMLElement>('h1');
     target?.focus({ preventScroll: true });
-  }, [state.step, state.path, connectShown]);
+  }, [state.step, state.path, connectShown, covered]);
 
   // ---------------- The preview ----------------
   const previewItem = wizardPreviewItem(state, draft);
@@ -448,7 +419,10 @@ export function OnboardingWizard({
           </div>
           <WizardSteps
             className="mb-[22px] shrink-0"
-            steps={onboardingSteps(state.path).map((id) => ({ id, label: stepLabels[id] }))}
+            steps={onboardingSteps(state.path).map((id) => ({
+              id,
+              label: t(onboardingStepLabelKey(id, state.path)),
+            }))}
             current={state.step}
           />
 
@@ -803,7 +777,7 @@ export function OnboardingWizard({
                 title={t('onboarding.recovery.title')}
                 lead={t('onboarding.recovery.subtitle')}
               />
-              <RecoveryKeyBox recoveryKey={shownKey} touch={touch} />
+              <RecoveryKeyBox recoveryKey={shownKey} />
               <label className="mt-4 flex cursor-pointer items-start gap-[9px] text-table font-500 text-ink-2">
                 <Checkbox
                   className="mt-0.5"
@@ -833,15 +807,13 @@ export function OnboardingWizard({
         </div>
       </section>
 
-      {preview && (
-        <OnboardingPreview
-          areas={state.areas}
-          name={firstName || undefined}
-          item={item}
-          profileExists={state.profileExists || state.path === 'declined'}
-          caption={item ? t('onboarding.preview.captionAccount') : t('onboarding.preview.caption')}
-        />
-      )}
+      <OnboardingPreview
+        areas={state.areas}
+        name={firstName || undefined}
+        item={item}
+        profileExists={state.profileExists || state.path === 'declined'}
+        caption={item ? t('onboarding.preview.captionAccount') : t('onboarding.preview.caption')}
+      />
     </div>
   );
 }

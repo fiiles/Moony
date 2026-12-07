@@ -8,7 +8,7 @@ import type { EntityRowMenu } from './EntityRow';
 
 /** The stack of cards of a section (`.x-acards`): the cards of Majetek and Finance. */
 export function EntityCards({ children }: { children: ReactNode }) {
-  return <div className="mb-3.5 grid gap-2.5">{children}</div>;
+  return <div className="mb-3.5 grid grid-cols-1 gap-2.5">{children}</div>;
 }
 
 /**
@@ -92,7 +92,7 @@ export function EntityCard({
   const hasCaption = caption !== undefined && caption !== null;
 
   const className = cn(
-    'relative block w-full min-h-11 rounded-r4 border border-line bg-[linear-gradient(180deg,var(--paper),var(--paper-2))] px-4 py-3 text-left text-inherit shadow-e1 transition-[box-shadow,border-color] duration-base ease-moony [-webkit-touch-callout:none]',
+    'relative block w-full min-w-0 min-h-11 rounded-r4 border border-line bg-[linear-gradient(180deg,var(--paper),var(--paper-2))] px-4 py-3 text-left text-inherit shadow-e1 transition-[box-shadow,border-color] duration-base ease-moony [-webkit-touch-callout:none]',
     (href || onClick || menu) && 'select-none',
     (href || onClick) && 'active:bg-well',
     flash ? 'border-focus shadow-focus' : null
@@ -125,7 +125,9 @@ export function EntityCard({
             <span
               className={cn(
                 'text-m-sub font-medium text-ink-3 num',
-                captionOnly ? 'flex-1 whitespace-normal' : 'flex-none whitespace-nowrap'
+                captionOnly
+                  ? 'min-w-0 flex-1 whitespace-normal break-words'
+                  : 'min-w-0 max-w-full truncate'
               )}
             >
               {caption}
@@ -166,7 +168,7 @@ export function EntityCard({
 
   if (!menu) return card;
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       {card}
       <RowMenu open={menuOpen} onOpenChange={setMenuOpen} label={menu.label}>
         {menu.children}

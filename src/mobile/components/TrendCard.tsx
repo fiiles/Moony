@@ -51,8 +51,15 @@ export function TrendCard<P extends ChartPeriod>({
         className="mb-2"
       />
       {/* Always real text (a no-break space while idle), so its height never changes with the text size */}
-      <div aria-hidden className="min-h-5 whitespace-nowrap text-m-sub text-ink-3 num">
-        {scrub ? `${fmt.day(scrub.t)} · ${formatValue(scrub.value)}` : '\u00a0'}
+      <div aria-hidden className="flex min-h-5 gap-1 whitespace-nowrap text-m-sub text-ink-3 num">
+        {scrub ? (
+          <>
+            <span className="min-w-0 truncate">{fmt.day(scrub.t)} ·</span>
+            <span className="flex-none">{formatValue(scrub.value)}</span>
+          </>
+        ) : (
+          '\u00a0'
+        )}
       </div>
       <ScrubChart
         key={period}

@@ -86,15 +86,14 @@ const ASSET_TYPES: [&str; 7] = [
 /// More unsaved rows than there are asset types cannot be a valid request.
 const MAX_UNSAVED_ROWS: usize = ASSET_TYPES.len();
 
-/// (The rate has no range: a stored row can hold any finite rate and the sliders send it back.)
-/// A monthly contribution above this is not a plausible slider value (and keeps sums finite).
-const MAX_CONTRIBUTION: f64 = 1e12;
+// An unsaved row is never held to a stricter rule than a stored one: no range on the rate or
+// the amount (a stored row can hold any finite value and the sliders send it back). The
+// calculation refuses a result that overflows instead.
 
 impl ProjectionInput {
     /// Validate input data at the trust boundary: every unsaved row as a saved one would be,
     /// plus what only an unsaved row can get wrong: an unknown or repeated asset type, a rate
-    /// that is not a finite number (an empty one means "not set"), an absurd amount,
-    /// more rows than asset types.
+    /// that is not a finite number (an empty one means "not set"), more rows than asset types.
     pub fn validate(&self) -> Result<()> {
         let invalid = || AppError::Validation("validation.projectionSettingInvalid".into());
         if self.settings.len() > MAX_UNSAVED_ROWS {
@@ -115,15 +114,6 @@ impl ProjectionInput {
                     .ok()
                     .filter(|r| r.is_finite())
                     .ok_or_else(invalid)?;
-            }
-            // validate() accepted the amount as a finite, non-negative number
-            if row
-                .monthly_contribution
-                .trim()
-                .parse::<f64>()
-                .is_ok_and(|a| a > MAX_CONTRIBUTION)
-            {
-                return Err(AppError::Validation("validation.invalidAmount".into()));
             }
         }
         Ok(())

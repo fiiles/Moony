@@ -12,7 +12,7 @@
 use chrono::{DateTime, Utc};
 use rusqlite::Connection;
 
-use crate::error::Result;
+use crate::error::{AppError, Result};
 use crate::models::fx::ConversionQuality;
 use crate::models::{
     CalculatedDefaults, PortfolioProjection, ProjectionInput, ProjectionSettings,
@@ -228,6 +228,23 @@ pub fn calculate_projection_at(
             &mut period_contributions,
         );
         let loans = project_loans(&current, months_elapsed).max(0.0);
+
+        // An absurd but finite input can overflow to infinity: refuse instead of emitting it
+        if ![
+            savings,
+            investments,
+            crypto,
+            bonds,
+            real_estate,
+            other,
+            loans,
+            period_contributions,
+        ]
+        .iter()
+        .all(|v| v.is_finite())
+        {
+            return Err(AppError::Validation("validation.invalidAmount".into()));
+        }
 
         if is_final_period {
             total_contributions = period_contributions;
@@ -1971,7 +1988,6 @@ mod tests {
             unsaved("savings", "", "NaN", "EUR"),
             unsaved("savings", "", "inf", "EUR"),
             unsaved("savings", "", "1e400", "EUR"),
-            unsaved("savings", "", "1e13", "EUR"),
         ] {
             assert!(matches!(
                 yearly_input(vec![bad]).validate(),
@@ -2193,5 +2209,47 @@ mod tests {
                     .expect("ok");
             assert_eq!(projection.total_contributions, "240.00", "shift {shift}");
         }
+    }
+
+    #[test]
+    fn a_stored_shaped_huge_contribution_passes_as_an_unsaved_row() {
+        assert!(yearly_input(vec![unsaved("savings", "3", "1e15", "EUR")])
+            .validate()
+            .is_ok());
+    }
+
+    #[test]
+    fn a_huge_finite_contribution_gives_finite_text_and_an_overflow_is_refused() {
+        let conn = portfolio_db();
+        conn.execute_batch("INSERT INTO bank_accounts VALUES ('1000', 'EUR', '0', 0);")
+            .unwrap();
+        // 1e15 a month for 30 years: a large finite amount, not inf or NaN
+        let mut input = yearly_input(vec![unsaved("savings", "0", "1e15", "EUR")]);
+        input.horizon_years = 30;
+        let projection =
+            calculate_projection_at(&conn, &eur_quotes(), "EUR", &input, Utc::now()).expect("ok");
+        assert_eq!(projection.total_contributions, "360000000000000000.00");
+        for p in &projection.timeline {
+            assert!(!p.net_worth.contains("inf") && !p.net_worth.contains("NaN"));
+        }
+        // A finite input whose sum overflows f64 is refused, stored or unsaved alike
+        let mut absurd = yearly_input(vec![unsaved("savings", "0", "1e308", "EUR")]);
+        absurd.horizon_years = 30;
+        assert!(matches!(
+            calculate_projection_at(&conn, &eur_quotes(), "EUR", &absurd, Utc::now()),
+            Err(AppError::Validation(_))
+        ));
+        conn.execute_batch(
+            "INSERT INTO projection_settings (id, asset_type, yearly_growth_rate, monthly_contribution, contribution_currency)
+             VALUES ('a', 'savings', '0', '1e308', 'EUR');",
+        )
+        .unwrap();
+        let stored = yearly_input(Vec::new());
+        let mut stored = stored;
+        stored.horizon_years = 30;
+        assert!(matches!(
+            calculate_projection_at(&conn, &eur_quotes(), "EUR", &stored, Utc::now()),
+            Err(AppError::Validation(_))
+        ));
     }
 }

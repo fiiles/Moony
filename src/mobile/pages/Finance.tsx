@@ -88,13 +88,10 @@ import { NavIconButton } from '@/mobile/shell/NavBar';
 import { accountPath, loanPath, policyPath, routes } from '@/mobile/shell/routes';
 import { LockButton } from '@/mobile/shell/LockButton';
 import { Screen } from '@/mobile/shell/Screen';
-import { movesWithRates } from '@/mobile/lib/money-rule';
+import { movesWithRates, WHOLE } from '@/mobile/lib/money-rule';
 import { AccountChip } from '@/mobile/components/finance/AccountChip';
 
 type AddKind = 'account' | 'loan' | 'policy';
-
-/** Whole amounts: Finance shows no decimals. */
-const WHOLE = { decimals: 0 } as const;
 
 const SORT_LABELS: Record<AccountSort, string> = {
   balance: 'finance.menu.sortBalance',
@@ -572,6 +569,7 @@ function AccountsSection({
   const { t } = useTranslation('mobile');
   const { t: tb } = useTranslation('bank_accounts');
   const { t: tc } = useTranslation('common');
+  const { t: td } = useTranslation('dashboard');
   const fmt = useFormat();
   const openWith = useOpenWithIntent();
   const { openImport } = useImportSheet();
@@ -658,7 +656,17 @@ function AccountsSection({
         />
       );
     } else if (graphic.kind === 'spark') {
-      graphicNode = <Sparkline points={graphic.points} step />;
+      graphicNode = (
+        <Sparkline
+          points={graphic.points}
+          step
+          // No caption describes the line: the balance over the last year
+          label={tc('mobile:labelValue', {
+            label: tc('labels.balance'),
+            value: td('changePeriod.1Y'),
+          })}
+        />
+      );
     }
     return (
       <EntityCard
@@ -910,28 +918,25 @@ function PoliciesSection({
   );
 }
 
-/** While the numbers settle: the compact hero and three rows in outline. */
+/** While the numbers settle: three account cards in outline (Finance has no hero). */
 function FinanceSkeleton({ accounts }: { accounts: boolean }) {
-  // Without "Účty a cashflow" there is no hero and no account rows to wait for
+  // Without "Účty a cashflow" there are no account cards to wait for
   if (!accounts) return null;
   return (
-    <div aria-hidden>
-      <div className="mb-3.5 rounded-r4 border border-line bg-paper px-4 pb-3.5 pt-4 shadow-e1">
-        <div className="skeleton h-3 w-24" />
-        <div className="skeleton mt-3 h-9 w-56" />
-        <div className="skeleton mt-3 h-3 w-40" />
-      </div>
-      <div className="mb-3.5 overflow-hidden rounded-r4 border border-line bg-paper shadow-e1">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex min-h-[60px] items-center gap-3 px-3.5 py-2.5">
-            <div className="skeleton size-9 flex-none rounded-full" />
+    <div aria-hidden className="mb-3.5 grid grid-cols-1 gap-2.5">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="rounded-r4 border border-line bg-paper px-4 py-3 shadow-e1">
+          <div className="flex min-h-6 items-center gap-3">
+            <div className="skeleton size-[34px] flex-none rounded-[10px]" />
             <div className="min-w-0 flex-1">
               <div className="skeleton h-3.5 w-2/5" />
               <div className="skeleton mt-2 h-3 w-3/5" />
             </div>
+            <div className="skeleton h-4 w-20 flex-none" />
           </div>
-        ))}
-      </div>
+          <div className="skeleton mt-2.5 h-8 w-full" />
+        </div>
+      ))}
     </div>
   );
 }

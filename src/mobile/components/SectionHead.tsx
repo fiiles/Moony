@@ -16,18 +16,19 @@ interface SectionHeadProps {
  * Section head (README §13, `.m-sec`): the 16 / 620 title and a 12 / 600 `ink-3` link with a
  * chevron, whose hit area reaches 44 pt (an `::after` extension, as the contract's small buttons
  * do) — or, when there is nothing to open, the section's one number (`.m-sec__n`). One form for
- * every head that leads to a fuller list or screen (audit 2026-11-15 C8): never a text arrow.
+ * every head that leads to a fuller list or screen (audit 2026-11-15 C8): never a text arrow. The
+ * title is never cut: when it and the note do not fit on one line, the note wraps under it.
  */
 export function SectionHead({ title, action, note, caption }: SectionHeadProps) {
   const head = (
     <div
       className={
         caption
-          ? 'flex items-baseline justify-between gap-3'
-          : 'mx-0.5 mb-2 mt-4 flex items-baseline justify-between gap-3'
+          ? 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5'
+          : 'mx-0.5 mb-2 mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5'
       }
     >
-      <h2 className="m-0 min-w-0 truncate text-m-section text-ink">{title}</h2>
+      <h2 className="m-0 min-w-0 max-w-full break-words text-m-section text-ink">{title}</h2>
       {action && (
         <Link
           href={action.href}
@@ -38,9 +39,7 @@ export function SectionHead({ title, action, note, caption }: SectionHeadProps) 
         </Link>
       )}
       {!action && note && (
-        <span className="flex-none whitespace-nowrap text-m-sub font-semibold text-ink-3 num">
-          {note}
-        </span>
+        <span className="min-w-0 max-w-full text-m-sub font-semibold text-ink-3 num">{note}</span>
       )}
     </div>
   );

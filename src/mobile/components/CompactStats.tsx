@@ -7,11 +7,16 @@ import type { StatItem } from './StatRow';
 /** A fixed 12 px floor, like `StatRow`: a floor that grew with the text size would cut a figure. */
 const FLOOR = '12px';
 
+/** Before the first measure the value is sized by its cell (as `StatRow`'s container rule does). */
+const CONTAINER_RATIO = 17;
+const FALLBACK_SIZE = `clamp(${FLOOR}, ${CONTAINER_RATIO}cqi, var(--m-fs-row))`;
+
 /**
  * The stats of a class in one compact line (spec H2, prototype `.x-mini`): one card, three cells
  * on `minmax(0, 1fr)` tracks, label above value, no note line. Every value shrinks (one size for
  * the line, floor 12 px) to hold its cell rather than widen it or end in an ellipsis; the label is
- * the only thing that may be cut.
+ * the only thing that may be cut. The caller writes the amounts so that they fit the floor
+ * (`lineMoneyOptions`: compact from six digits).
  */
 export function CompactStats({ stats }: { stats: Omit<StatItem, 'note'>[] }) {
   const { t } = useTranslation('common');
@@ -35,18 +40,28 @@ export function CompactStats({ stats }: { stats: Omit<StatItem, 'note'>[] }) {
               <span className="sr-only">{t('status.loading')}</span>
             </span>
           ) : (
-            <span
-              data-fit-text
-              className={cn(
-                'block overflow-hidden whitespace-nowrap text-m-row num',
-                stat.tone === 'gain' ? 'text-gain' : stat.tone === 'loss' ? 'text-loss' : 'text-ink'
-              )}
-              style={{
-                fontSize: fit === null ? undefined : `clamp(${FLOOR}, ${fit}px, var(--m-fs-row))`,
-              }}
-            >
-              <span>{stat.value}</span>
-            </span>
+            // The value's own query container, so that a size is known before the first measure
+            <div className="min-w-0 [container-type:inline-size]">
+              <span
+                data-fit-text
+                className={cn(
+                  'block overflow-hidden whitespace-nowrap text-m-row num',
+                  stat.tone === 'gain'
+                    ? 'text-gain'
+                    : stat.tone === 'loss'
+                      ? 'text-loss'
+                      : 'text-ink'
+                )}
+                style={{
+                  fontSize:
+                    fit === null
+                      ? FALLBACK_SIZE
+                      : `clamp(${FLOOR}, min(${fit}px, ${CONTAINER_RATIO}cqi), var(--m-fs-row))`,
+                }}
+              >
+                <span>{stat.value}</span>
+              </span>
+            </div>
           )}
         </div>
       ))}

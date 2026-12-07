@@ -10,6 +10,15 @@ export function sectionLayout(count: number): 'cards' | 'rows' {
   return count >= ROWS_FROM ? 'rows' : 'cards';
 }
 
+/**
+ * Whether the accounts section draws balance lines at all: only its cards do (not the one-line
+ * rows from `ROWS_FROM` accounts on), and only while the accounts area is tracked. The records the
+ * lines are drawn from are read only then.
+ */
+export function needsBalanceLines(accountCount: number, accountsOn: boolean): boolean {
+  return accountsOn && sectionLayout(accountCount) === 'cards';
+}
+
 export type AccountGraphic =
   | { kind: 'flow'; income: number; expense: number; incomeShare: number; expenseShare: number }
   | { kind: 'spark'; points: LinePoint[] }

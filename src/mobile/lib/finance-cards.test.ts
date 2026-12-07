@@ -5,6 +5,7 @@ import {
   loanRate,
   policyCard,
   sectionLayout,
+  needsBalanceLines,
   type AccountCardInput,
 } from './finance-cards';
 
@@ -26,6 +27,15 @@ describe('sectionLayout', () => {
   it('turns a section into one-line rows from six items', () => {
     expect(sectionLayout(5)).toBe('cards');
     expect(sectionLayout(6)).toBe('rows');
+  });
+});
+
+describe('needsBalanceLines', () => {
+  it('is for cards of a tracked accounts area only', () => {
+    expect(needsBalanceLines(5, true)).toBe(true);
+    expect(needsBalanceLines(6, true)).toBe(false);
+    expect(needsBalanceLines(5, false)).toBe(false);
+    expect(needsBalanceLines(0, true)).toBe(true);
   });
 });
 

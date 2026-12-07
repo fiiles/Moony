@@ -30,8 +30,8 @@ interface HeroProps<E extends ChartEvent, P extends string> {
   /** A quiet second line under the change line ("Vloženo 1 234 Kč"), so neither is cut. */
   detail?: ReactNode;
   /**
-   * The chart and its period segment. Without `points` the hero is the compact one (Finance's
-   * "Celkem na účtech"): no segment, no chart. With `points` the chart is drawn; the segment above
+   * The chart and its period segment. Without `points` the hero is the compact one (a number
+   * and its change line, as the position pages use it): no segment, no chart. With `points` the chart is drawn; the segment above
    * it needs `period`, `periods` (two at least) and `onPeriodChange` as well — a chart without them
    * has no segment (the property trace of a property that has one horizon). `P` is the segment's
    * value: a `ChartPeriod` by default, or the loan's own horizons with `periodLabel`.
@@ -57,8 +57,8 @@ interface HeroProps<E extends ChartEvent, P extends string> {
   /** The chart's height; 160 pt by default (spec §10.4), lower where the list under it matters more (Akcie, spec H2). */
   chartHeight?: number;
   /**
-   * Content that belongs to the hero's number: after the chart when it is charted, right after the
-   * change line in the compact hero (Majetek's allocation bar and legend, a chart legend).
+   * Content that belongs to the hero's number: after the chart when it is charted (Majetek's class bar
+   * and legend, a chart legend), right after the change line in the compact hero.
    */
   children?: ReactNode;
 }

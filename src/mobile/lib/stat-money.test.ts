@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCompactAmount, statMoneyOptions, statTone } from './stat-money';
+import { isCompactAmount, lineMoneyOptions, statMoneyOptions, statTone } from './stat-money';
 
 describe('statMoneyOptions', () => {
   it('shows whole amounts under a million', () => {
@@ -36,5 +36,29 @@ describe('statTone', () => {
   it('is green above zero and red under it', () => {
     expect(statTone(2)).toBe('gain');
     expect(statTone(-1)).toBe('loss');
+  });
+});
+
+describe('lineMoneyOptions', () => {
+  it('shows whole amounts up to five digits', () => {
+    expect(lineMoneyOptions(99_999)).toEqual({ decimals: 0 });
+    expect(lineMoneyOptions(-12_345)).toEqual({ decimals: 0 });
+    expect(lineMoneyOptions(0)).toEqual({ decimals: 0 });
+  });
+
+  it('goes compact from six whole digits, whatever the sign', () => {
+    expect(lineMoneyOptions(123_456)).toEqual({ compact: true, decimals: 0 });
+    expect(lineMoneyOptions(-123_456)).toEqual({ compact: true, decimals: 0 });
+    expect(lineMoneyOptions(1_234_567)).toEqual({ compact: true, decimals: 1 });
+  });
+
+  it('reads the digits the amount rounds to, and never goes compact on a non-number', () => {
+    expect(lineMoneyOptions(99_999.6)).toEqual({ compact: true, decimals: 0 });
+    expect(lineMoneyOptions(Number.NaN)).toEqual({ decimals: 0 });
+  });
+
+  it('leaves the tiles one digit later', () => {
+    expect(isCompactAmount(123_456)).toBe(false);
+    expect(isCompactAmount(123_456, 6)).toBe(true);
   });
 });

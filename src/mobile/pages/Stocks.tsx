@@ -57,7 +57,7 @@ import {
 } from '@/mobile/hooks/use-stock-positions';
 import { useTickerSearch } from '@/mobile/hooks/use-ticker-search';
 import { stocksView, type StocksTab } from '@/mobile/lib/position-rows';
-import { statMoneyOptions, statTone } from '@/mobile/lib/stat-money';
+import { lineMoneyOptions, statTone } from '@/mobile/lib/stat-money';
 import { ClosedPositionsSheet } from '@/mobile/sheets/ClosedPositionsSheet';
 import { ConfirmSheet } from '@/mobile/sheets/ConfirmSheet';
 import { NavIconButton, NavTextButton } from '@/mobile/shell/NavBar';
@@ -172,7 +172,7 @@ export default function Stocks() {
       }
     >
       {isLoading || (!hasPositions && watchedLoading) ? (
-        <ClassSkeleton />
+        <ClassSkeleton chartHeight={96} statsLine />
       ) : view.kind === 'error' ? (
         <LoadFailed>{t('wealth.stocks.loadFailed')}</LoadFailed>
       ) : (
@@ -372,7 +372,7 @@ function PortfolioStats({
   const dividends = totalOf(totals?.yearlyDividend);
 
   const statMoney = (amount: number, signed = false) =>
-    moneyText(amount, currency, { ...statMoneyOptions(amount), signed });
+    moneyText(amount, currency, { ...lineMoneyOptions(amount), signed });
 
   const stats: Omit<StatItem, 'note'>[] = [
     {

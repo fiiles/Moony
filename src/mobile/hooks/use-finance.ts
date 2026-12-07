@@ -16,7 +16,10 @@ import { chartPeriodStart } from '@/utils/period';
 import { accountTotals } from '@/utils/bank-account-summary';
 import { useLastImports } from '@/mobile/hooks/use-account-upkeep';
 import { useCategorizeQueue } from '@/mobile/hooks/use-categorize-queue';
+import { useAuth } from '@/hooks/use-auth';
+import { areasFromPreferences } from '@/utils/tracked-areas';
 import { balanceLine } from '@/mobile/lib/balance-line';
+import { needsBalanceLines } from '@/mobile/lib/finance-cards';
 import { queueSummary } from '@/mobile/lib/categorize-queue';
 
 export interface Finance {
@@ -86,10 +89,18 @@ export function useFinance(): Finance {
       ),
     [accounts, currencyCode]
   );
+  // Read only where the cards that draw them are shown: not as one-line rows, not with the
+  // accounts area off
+  const { user } = useAuth();
+  const linesNeeded = needsBalanceLines(
+    accounts.length,
+    areasFromPreferences(user?.menuPreferences).accounts
+  );
   const records = useQueries({
     queries: savings.map((a) => ({
       queryKey: ['bank-balance-records', a.id],
       queryFn: () => bankAccountsApi.getBalanceRecords(a.id),
+      enabled: linesNeeded,
     })),
   });
   const recordsSignature = records.map((q) => q.dataUpdatedAt).join(',');

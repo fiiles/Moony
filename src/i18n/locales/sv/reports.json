@@ -208,6 +208,15 @@
       "month": "månad",
       "perMonthShort": "/mån",
       "growthRatesHint": "Lämna bankkonton eller obligationer tomma för att använda den ränta som beräknas från dina egna konton och obligationer (visas i grått)."
+    },
+    "prompt": {
+      "title_one": "Vart leder det om {{count}} år?",
+      "title_other": "Vart leder det om {{count}} år?",
+      "body": "Här växer eller tillkommer ännu ingenting, så linjen skulle bli platt. Välj hur mycket du sparar varje månad så ser du utsikten direkt.",
+      "amount": "{{amount}} i månaden",
+      "target": "Sparas som månadsinsättning: {{class}}",
+      "heroLabel": "Nettoförmögenhet i dag",
+      "heroNote": "utan insättningar och utan avkastning"
     }
   },
   "stocksAnalysis": {

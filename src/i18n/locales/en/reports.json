@@ -208,6 +208,15 @@
       "month": "month",
       "perMonthShort": "/mo",
       "growthRatesHint": "Leave bank accounts or bonds empty to use the rate calculated from your own accounts and bonds (shown in grey)."
+    },
+    "prompt": {
+      "title_one": "Where will it lead in {{count}} year?",
+      "title_other": "Where will it lead in {{count}} years?",
+      "body": "Nothing here grows or gets added yet, so the line would stay flat. Pick how much you put aside each month and see the outlook right away.",
+      "amount": "{{amount}} a month",
+      "target": "Saved as the monthly contribution to {{class}}",
+      "heroLabel": "Net worth today",
+      "heroNote": "no contributions and no returns"
     }
   },
   "stocksAnalysis": {

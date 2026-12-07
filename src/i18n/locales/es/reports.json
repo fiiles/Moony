@@ -218,6 +218,16 @@
       "month": "mes",
       "perMonthShort": "/mes",
       "growthRatesHint": "Deja vacíos los de cuentas bancarias o bonos para usar el tipo calculado a partir de tus propias cuentas y bonos (se muestra en gris)."
+    },
+    "prompt": {
+      "title_one": "¿Adónde llegará dentro de {{count}} año?",
+      "title_many": "¿Adónde llegará dentro de {{count}} años?",
+      "title_other": "¿Adónde llegará dentro de {{count}} años?",
+      "body": "Aquí aún nada crece ni se añade, así que saldría una línea plana. Elige cuánto apartas al mes y verás la perspectiva al instante.",
+      "amount": "{{amount}} al mes",
+      "target": "Se guarda como aportación mensual: {{class}}",
+      "heroLabel": "Patrimonio neto hoy",
+      "heroNote": "sin aportaciones ni rentabilidad"
     }
   },
   "stocksAnalysis": {

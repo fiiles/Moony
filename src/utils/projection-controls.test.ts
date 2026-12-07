@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ProjectionSettings } from '@shared/schema';
+import type { PortfolioProjection, ProjectionSettings } from '@shared/schema';
 import { toProjectionPoint } from './projection-assumptions';
 import { resolveClassParams } from './projection-classes';
 import {
@@ -19,6 +19,7 @@ import {
   overlaySettings,
   promptClass,
   rateRange,
+  showsPrompt,
   sliderRow,
   stepDecimals,
   type Convert,
@@ -41,6 +42,33 @@ const row = (
   enabled: true,
   ...patch,
 });
+/** A flat expected run: today's assets for `assets`, the same at the end, `contributions` set. */
+function projection(contributions: number, endGrowth = 0, assets = 48500): PortfolioProjection {
+  const point = (v: number) => ({
+    date: 0,
+    totalAssets: assets.toFixed(2),
+    totalLiabilities: '0.00',
+    netWorth: v.toFixed(2),
+    savings: assets.toFixed(2),
+    investments: '0.00',
+    crypto: '0.00',
+    bonds: '0.00',
+    realEstate: '0.00',
+    otherAssets: '0.00',
+    loans: '0.00',
+  });
+  return {
+    currency: 'EUR',
+    fxQuality: { missingCurrencies: [], missingCount: 0, estimated: false },
+    horizonYears: 10,
+    viewType: 'yearly',
+    timeline: [point(assets), point(assets + endGrowth)],
+    projectedNetWorth: (assets + endGrowth).toFixed(2),
+    totalContributions: contributions.toFixed(2),
+    totalGrowth: '0.00',
+    calculatedDefaults: { savingsRate: 0, bondsRate: 0 },
+  };
+}
 const derived = { savingsRate: 1.25, bondsRate: 0 };
 const zeroPoint = toProjectionPoint({
   date: 0,
@@ -174,6 +202,39 @@ describe('promptClass', () => {
       row(k, { enabled: false })
     );
     expect(promptClass(resolveClassParams(off, derived))).toBeNull();
+  });
+});
+
+describe('showsPrompt', () => {
+  const flat = projection(0);
+  const base = { mid: flat, fromDraft: false, draftFailed: false, target: 'savings' as const };
+  it('shows for a flat result of stored values with a class to receive the amount', () => {
+    expect(showsPrompt(base)).toBe(true);
+  });
+  it('waits for a result and for a class to receive the amount', () => {
+    expect(showsPrompt({ ...base, mid: undefined })).toBe(false);
+    expect(showsPrompt({ ...base, target: null })).toBe(false);
+  });
+  it('gives way to the chart while the shown runs come from unsaved values, or failed', () => {
+    expect(showsPrompt({ ...base, fromDraft: true })).toBe(false);
+    expect(showsPrompt({ ...base, draftFailed: true })).toBe(false);
+  });
+  it('is off once something grows, is contributed, or the profile is empty', () => {
+    expect(showsPrompt({ ...base, mid: projection(1000) })).toBe(false);
+    expect(showsPrompt({ ...base, mid: projection(0, 0, 0) })).toBe(false);
+  });
+});
+
+describe('contributionScale prompt amounts', () => {
+  it('offers round amounts per currency scale', () => {
+    expect(contributionScale('CZK', convert)?.prompt).toEqual([2000, 5000, 10000]);
+    expect(contributionScale('EUR', convert)?.prompt).toEqual([80, 200, 400]);
+    expect(contributionScale('USD', convert)?.prompt).toEqual([80, 200, 400]);
+    const perEur = (_: number, __: string, to: string) => (to === 'JPY' ? 3200 : null);
+    expect(contributionScale('JPY', perEur)?.prompt).toEqual([20000, 50000, 100000]);
+  });
+  it('is null, so no amounts, without a rate', () => {
+    expect(contributionScale('KWD', convert)).toBeNull();
   });
 });
 

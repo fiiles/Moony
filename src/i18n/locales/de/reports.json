@@ -208,6 +208,15 @@
       "month": "Monat",
       "perMonthShort": "/Mon.",
       "growthRatesHint": "Lassen Sie Bankkonten oder Anleihen leer, um den aus Ihren eigenen Konten und Anleihen berechneten Zinssatz zu verwenden (grau dargestellt)."
+    },
+    "prompt": {
+      "title_one": "Wohin führt das in {{count}} Jahr?",
+      "title_other": "Wohin führt das in {{count}} Jahren?",
+      "body": "Hier wächst und kommt noch nichts dazu, die Linie bliebe also flach. Wählen Sie, wie viel Sie monatlich zurücklegen, und sehen Sie die Aussicht sofort.",
+      "amount": "{{amount}} im Monat",
+      "target": "Wird als monatliche Einzahlung gespeichert: {{class}}",
+      "heroLabel": "Nettovermögen heute",
+      "heroNote": "ohne Einzahlungen und ohne Rendite"
     }
   },
   "stocksAnalysis": {

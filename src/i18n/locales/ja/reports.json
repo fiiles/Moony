@@ -198,6 +198,14 @@
       "month": "か月",
       "perMonthShort": "/月",
       "growthRatesHint": "銀行口座や債券を空欄にすると、ご自身の口座と債券から算出した金利が使われます（グレーで表示）。"
+    },
+    "prompt": {
+      "title_other": "{{count}}年後、どうなりますか？",
+      "body": "今のところ何も増えず、追加もないため、グラフは平らな線になります。毎月いくら積み立てるかを選ぶと、見通しがすぐに表示されます。",
+      "amount": "毎月{{amount}}",
+      "target": "毎月の積立として保存されます：{{class}}",
+      "heroLabel": "現在の純資産",
+      "heroNote": "積立も運用益もなし"
     }
   },
   "stocksAnalysis": {

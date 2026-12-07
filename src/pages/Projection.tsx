@@ -50,14 +50,18 @@ import { resolveClassParams } from '@/utils/projection-classes';
 import { ProjectionControls } from '@/components/projection/ProjectionControls';
 import {
   EMPTY_DRAFT,
+  contributionScale,
   draftAfterChange,
   overlaySettings,
+  promptClass,
   resolveOpenClass,
   saveOutcome,
+  showsPrompt,
   type ControlClassKey,
   type ProjectionDraft,
   type SliderChange,
 } from '@/utils/projection-controls';
+import { ProjectionPrompt } from '@/components/projection/ProjectionPrompt';
 import { ConversionQualityNote } from '@/components/reports/ReportQualityNote';
 import { cn } from '@/lib/utils';
 
@@ -95,7 +99,7 @@ export default function Projection() {
     draftRef.current = next;
     setDraftState(next);
   };
-  const { runs, isLoading, draftFailed } = useProjectionRuns({
+  const { runs, isLoading, fromDraft, draftFailed } = useProjectionRuns({
     years,
     excludePersonalRealEstate: excludePersonalRE,
     draft: draft.rows,
@@ -154,6 +158,17 @@ export default function Projection() {
   const commitChange = (key: ControlClassKey, change: SliderChange) => {
     const next = applyChange(key, change);
     saveSlider({ rows: next.rows, generation: next.generation });
+  };
+  const target = promptClass(params);
+  // After a pick the prompt stays until the first draft result arrives (fromDraft), then the
+  // chart replaces it; the focus has gone to the slider the pick set, not to a removed button.
+  const pick = (amount: number) => {
+    if (!target) return;
+    setOpenChoice(target);
+    commitChange(target, { field: 'contribution', value: amount, currency: reportCurrency });
+    requestAnimationFrame(() =>
+      document.getElementById(`projection-${target}-contribution`)?.focus()
+    );
   };
   const money = (v: number) => fmt.money(v, reportCurrency, { decimals: 0 });
   const short = (v: number) => fmt.money(v, reportCurrency, { compact: true });
@@ -302,6 +317,47 @@ export default function Projection() {
             ) : undefined
           }
         />
+        {dialog}
+      </>
+    );
+  }
+
+  if (showsPrompt({ mid: runs.mid, fromDraft, draftFailed, target })) {
+    const targetLabelKey = params.find((p) => p.cls.key === target)?.cls.labelKey ?? 'savings';
+    return (
+      <>
+        {head}
+        <ConversionQualityNote quality={runs.mid.fxQuality} currency={reportCurrency} />
+        <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1fr)_320px]">
+          <HeroCard
+            chart={
+              <ProjectionPrompt
+                years={years}
+                scale={contributionScale(reportCurrency, convert)}
+                classLabel={t(`projection.categories.${targetLabelKey}`)}
+                onPick={pick}
+                onOpenParams={() => setParamsOpen(true)}
+              />
+            }
+          >
+            <HeroValue
+              label={t('projection.prompt.heroLabel')}
+              value={money(today)}
+              deltaNote={t('projection.prompt.heroNote')}
+            />
+          </HeroCard>
+          <ProjectionControls
+            params={params}
+            today={first}
+            reportCurrency={reportCurrency}
+            open={resolveOpenClass(openChoice, params, first)}
+            onOpenChange={setOpenChoice}
+            onChange={applyChange}
+            onCommit={commitChange}
+            saved={saved}
+            draftFailed={draftFailed}
+          />
+        </div>
         {dialog}
       </>
     );

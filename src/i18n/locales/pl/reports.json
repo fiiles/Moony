@@ -228,6 +228,17 @@
       "month": "miesiąc",
       "perMonthShort": "/mies.",
       "growthRatesHint": "Zostaw puste dla kont bankowych lub obligacji, aby użyć stopy obliczonej z twoich kont i obligacji (pokazana na szaro)."
+    },
+    "prompt": {
+      "title_one": "Dokąd to doprowadzi za {{count}} rok?",
+      "title_few": "Dokąd to doprowadzi za {{count}} lata?",
+      "title_many": "Dokąd to doprowadzi za {{count}} lat?",
+      "title_other": "Dokąd to doprowadzi za {{count}} lat?",
+      "body": "Na razie nic tu nie rośnie ani nie przybywa, więc wyszłaby płaska linia. Wybierz, ile odkładasz miesięcznie, a od razu zobaczysz prognozę.",
+      "amount": "{{amount}} miesięcznie",
+      "target": "Zapisze się jako wpłata miesięczna: {{class}}",
+      "heroLabel": "Majątek netto dziś",
+      "heroNote": "bez wpłat i bez zysków"
     }
   },
   "stocksAnalysis": {

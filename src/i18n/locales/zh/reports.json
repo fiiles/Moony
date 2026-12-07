@@ -198,6 +198,14 @@
       "month": "月",
       "perMonthShort": "/月",
       "growthRatesHint": "银行账户或债券留空，则使用根据您自己账户和债券计算出的利率（以灰色显示）。"
+    },
+    "prompt": {
+      "title_other": "{{count}}年后会怎样？",
+      "body": "目前这里没有增长，也没有新增资金，所以只会得到一条平线。选择每月存多少，即可立即看到前景。",
+      "amount": "每月{{amount}}",
+      "target": "将保存为每月存入金额：{{class}}",
+      "heroLabel": "当前净资产",
+      "heroNote": "无存入且无收益"
     }
   },
   "stocksAnalysis": {

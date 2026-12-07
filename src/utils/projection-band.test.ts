@@ -171,6 +171,16 @@ describe('isTooLittleData', () => {
     ).toBe(false);
   });
 
+  it('is false with deposits even when their rates are 0 % and the line stays flat', () => {
+    expect(isTooLittleData(projection([point(48500), point(48500)], 12000))).toBe(false);
+  });
+
+  it('treats the same amount as flat and a cent of change, up or down, as growth', () => {
+    expect(isTooLittleData(projection([point(48500), point(48500.0)]))).toBe(true);
+    expect(isTooLittleData(projection([point(48500), point(48500.01)]))).toBe(false);
+    expect(isTooLittleData(projection([point(48500), point(48499.99)]))).toBe(false);
+  });
+
   it('leaves an empty profile to the empty state and needs two points', () => {
     expect(isTooLittleData(projection([point(0), point(0)]))).toBe(false);
     expect(isTooLittleData(projection([point(48500)]))).toBe(false);

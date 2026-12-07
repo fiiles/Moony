@@ -3,7 +3,8 @@
  * phone's projection screen (H3): slider ranges and steps, the contribution scale per currency,
  * the prompt's amounts, which classes get a row, and the unsaved rows a slider produces. Pure.
  */
-import type { ProjectionSettings } from '@shared/schema';
+import type { PortfolioProjection, ProjectionSettings } from '@shared/schema';
+import { isTooLittleData } from '@/utils/projection-band';
 import type { ProjectionPoint } from '@/utils/projection-assumptions';
 import type { ClassParams, ProjectionClass } from '@/utils/projection-classes';
 
@@ -124,6 +125,23 @@ export function promptClass(params: readonly ClassParams[]): ControlClassKey | n
   const savings = params.find((p) => p.cls.key === 'savings');
   if (savings?.enabled) return 'savings';
   return params.find((p) => p.enabled && p.cls.hasContribution)?.cls.key ?? null;
+}
+
+/**
+ * Whether the "too little data" prompt replaces the chart. Only a settled, calculated result that
+ * is flat: not while loading, not when the draft could not be calculated (the chart and the
+ * failure note tell that), not while the shown runs come from unsaved slider values (a slider
+ * dragged to 0 keeps the chart until release), and only where an amount has a class to go into.
+ * An empty profile never gets it: the empty state with its offers comes first.
+ */
+export function showsPrompt(args: {
+  mid: PortfolioProjection | undefined;
+  fromDraft: boolean;
+  draftFailed: boolean;
+  target: ControlClassKey | null;
+}): boolean {
+  const { mid, fromDraft, draftFailed, target } = args;
+  return !!mid && !fromDraft && !draftFailed && target !== null && isTooLittleData(mid);
 }
 
 /** The stored rows with the unsaved ones over them (the same rule as the backend's `overlay_rows`). */

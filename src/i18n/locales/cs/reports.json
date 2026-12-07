@@ -218,6 +218,16 @@
       "month": "měsíc",
       "perMonthShort": "/měs.",
       "growthRatesHint": "Nechte bankovní účty nebo dluhopisy prázdné, použije se sazba vypočtená z vašich vlastních účtů a dluhopisů (zobrazená šedě)."
+    },
+    "prompt": {
+      "title_one": "Kam to povede za {{count}} rok?",
+      "title_few": "Kam to povede za {{count}} roky?",
+      "title_other": "Kam to povede za {{count}} let?",
+      "body": "Zatím tu nic neroste ani nepřibývá, takže by vyšla rovná čára. Zvolte, kolik měsíčně odkládáte, a výhled uvidíte hned.",
+      "amount": "{{amount}} měsíčně",
+      "target": "Uloží se jako měsíční vklad: {{class}}",
+      "heroLabel": "Čisté jmění dnes",
+      "heroNote": "bez vkladů a bez výnosu"
     }
   },
   "stocksAnalysis": {

@@ -208,6 +208,15 @@
       "month": "måned",
       "perMonthShort": "/mnd.",
       "growthRatesHint": "La bankkontoer eller obligasjoner stå tomme for å bruke raten beregnet fra dine egne kontoer og obligasjoner (vist i grått)."
+    },
+    "prompt": {
+      "title_one": "Hvor fører dette om {{count}} år?",
+      "title_other": "Hvor fører dette om {{count}} år?",
+      "body": "Ingenting vokser eller tilføres her ennå, så linjen ville blitt flat. Velg hvor mye du setter av hver måned, så ser du utsiktene med en gang.",
+      "amount": "{{amount}} i måneden",
+      "target": "Lagres som månedlig innskudd: {{class}}",
+      "heroLabel": "Nettoformue i dag",
+      "heroNote": "uten innskudd og uten avkastning"
     }
   },
   "stocksAnalysis": {

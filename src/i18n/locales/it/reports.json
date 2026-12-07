@@ -218,6 +218,16 @@
       "month": "mese",
       "perMonthShort": "/mese",
       "growthRatesHint": "Lascia vuoti conti bancari o obbligazioni per usare il tasso calcolato dai tuoi conti e dalle tue obbligazioni (mostrato in grigio)."
+    },
+    "prompt": {
+      "title_one": "Dove porterà tra {{count}} anno?",
+      "title_many": "Dove porterà tra {{count}} anni?",
+      "title_other": "Dove porterà tra {{count}} anni?",
+      "body": "Qui ancora nulla cresce né si aggiunge, quindi verrebbe una linea piatta. Scegli quanto metti da parte ogni mese e vedrai subito le prospettive.",
+      "amount": "{{amount}} al mese",
+      "target": "Viene salvato come versamento mensile: {{class}}",
+      "heroLabel": "Patrimonio netto oggi",
+      "heroNote": "senza versamenti e senza rendimento"
     }
   },
   "stocksAnalysis": {

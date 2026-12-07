@@ -279,7 +279,11 @@ try {
   // 2b · Cashflow, for the website stills only: the year view of the period switch.
   if (opt.shots) {
     await nav('/reports/cashflow', chart);
-    const year = await centre(lastRadio);
+    // the page keeps the scroll position of the Stocks scene: back to the top, where the period switch is
+    await evaluate(`(() => { document.querySelectorAll('main, main *').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); let p = document.querySelector('main'); while (p) { p.scrollTop = 0; p = p.parentElement; } return true; })()`);
+    await sleep(600);
+    // the period switch (month, quarter, year) is the first group of three radios on the page, the year its last
+    const year = await centre(`(Array.from(document.querySelectorAll('main [role=radiogroup]')).find((g) => g.querySelectorAll('[role=radio]').length === 3)?.querySelectorAll('[role=radio]')[2])`);
     await moveTo(year.x, year.y, 300);
     await click();
     await sleep(1500);

@@ -895,6 +895,136 @@ button.m-sec__a { padding: 0; border: 0; background: none; font: inherit; font-s
 .m-rows__more:active { background: var(--well); }
 .m-row + .m-rows__more::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--line-soft); }
 
+/* ===== Cards of Majetek and Finance (spec 2026-12-06 H1; `EntityCard.tsx`, `Sparkline.tsx`, `ShareBar.tsx`,
+   `MaturityAxis.tsx`, `FlowBars.tsx`, `CompactStats.tsx`, `SliderRow.tsx`; README §13 "Cards on Majetek and Finance") =====
+   One rule: a name, one number, one graphic, at most one short caption; the detail is one tap further.
+   The stack is one explicit column that may shrink (`minmax(0, 1fr)`), so a long name never widens the
+   page: the name ends with an ellipsis, the number is nowrap and never cut. The card is a link, a button
+   or a plain box; a long press opens its menu (the row's). `.is-flash` is the focus border and ring a
+   tap on a legend entry of Majetek's bar leaves for 1.4 s. */
+.m-acards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 14px; }
+.m-acard {
+  position: relative; display: block; width: 100%; min-width: 0; min-height: 44px; padding: 12px 16px;
+  border: 1px solid var(--line); border-radius: var(--r-4); background: linear-gradient(180deg, var(--paper), var(--paper-2));
+  box-shadow: var(--sh-1); color: inherit; font: inherit; text-align: left; text-decoration: none;
+  transition: box-shadow var(--t-base) var(--ease), border-color var(--t-base) var(--ease); -webkit-touch-callout: none;
+}
+.m-acard:is(a, button):active { background: var(--well); }
+.m-acard.is-flash { border-color: var(--focus-border); box-shadow: var(--focus-ring); }
+.m-acard__top { display: flex; align-items: center; gap: 12px; min-height: 24px; }
+/* The class icon chip: 34 px rounded square, the class colour (`--c`, always a token) mixed into the paper and the ink. */
+.m-acard__ic {
+  display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+  background: color-mix(in oklab, var(--c) 22%, var(--paper)); color: color-mix(in oklab, var(--c) 62%, var(--ink));
+}
+.m-acard__ic svg { width: 18px; height: 18px; stroke-width: 1.75; }
+.m-acard__main { display: block; flex: 1 1 0%; min-width: 0; }
+.m-acard__name, .m-acard__sub { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-acard__name { color: var(--ink); font-size: var(--m-fs-row); font-weight: var(--m-fw-row); letter-spacing: var(--m-ls-row); line-height: 1.3; }
+.m-acard__sub { margin-top: 1px; color: var(--ink-4); font-size: var(--m-fs-sub); font-weight: var(--m-fw-sub); line-height: 1.3; }
+/* A sub-line whose first part gives way to the rest (a savings account's "bank · 2,1 % p. a."): the bank ends with an
+   ellipsis, the rate after it stays (`SubFacts`, the same rule as `.m-row__s--split`). */
+.m-acard__sub--split { display: flex; }
+.m-acard__sub--split > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.m-acard__sub--split > :not(:first-child) { flex: none; white-space: pre; }
+.m-acard__end { display: flex; flex: none; flex-direction: column; align-items: flex-end; max-width: 100%; margin-left: auto; text-align: right; }
+.m-acard__v, .m-acard__vs { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.m-acard__v { color: var(--ink); font-size: var(--m-fs-stat); font-weight: var(--m-fw-stat); letter-spacing: var(--m-ls-stat); line-height: 1.15; }
+.m-acard__vs { color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: var(--m-fw-caption); line-height: 1.35; }
+/* The graphic and its caption share a 32 px line; a caption of words that may wrap (the names of other assets)
+   takes the whole line (`--wrap`). */
+.m-acard__g { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-top: 10px; }
+.m-acard__gr { display: flex; flex: 1 1 0%; align-items: center; min-width: 0; }
+.m-acard__cap {
+  min-width: 0; max-width: 100%; overflow: hidden; color: var(--ink-3); text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--m-fs-sub); font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums;
+}
+.m-acard__cap--wrap { flex: 1 1 0%; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
+
+/* Sparkline: the value line in a 100 × 32 box stretched to the card's width, with the even `chart-fill`
+   tint under it; a balance that changes only at a record is drawn as steps. */
+.m-spark { display: block; width: 100%; height: 32px; }
+.m-spark__area { fill: var(--chart-fill); }
+.m-spark__line { fill: none; stroke: var(--chart-line); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+/* Share bar: a share of a whole as a slim 8 px bar (the owner's share of a property, how much of a loan is
+   repaid); the caption says the number, the bar carries no text. */
+.m-sharebar { display: block; flex: 1 1 0%; min-width: 0; height: 8px; overflow: hidden; border-radius: 999px; background: var(--well-3); }
+.m-sharebar > i { display: block; height: 100%; border-radius: 999px; background: var(--s1); }
+
+/* Maturity axis (Dluhopisy): a 2 px `line-strong` line from today to the last maturity, one 10 px dot per
+   maturity day in `chart-line` with a 2 px paper ring; `left` is set per dot as calc(5px + f × (100% − 10px)). */
+.m-mat { position: relative; display: block; flex: 1 1 0%; min-width: 0; height: 14px; }
+.m-mat::before { content: ""; position: absolute; top: 6px; right: 0; left: 0; border-top: 2px solid var(--line-strong); }
+.m-mat > i { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--chart-line); box-shadow: 0 0 0 2px var(--paper); }
+
+/* Flow bars (a current account): this month's money in (`s1`) and out (`s3`) as two 6 px bars scaled to the
+   larger of the two. One grid holds both rows (a subgrid each), so the tracks have the same width. */
+.m-flowbars { display: grid; flex: 1 1 0%; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 6px 8px; min-width: 0; }
+.m-flowbars__r { display: grid; grid-column: span 3; grid-template-columns: subgrid; align-items: center; column-gap: 8px; color: var(--ink-4); }
+.m-flowbars__r svg { width: 14px; height: 14px; stroke-width: 1.75; }
+.m-flowbars__t { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--well-2); }
+.m-flowbars__t > i { display: block; height: 100%; border-radius: 3px; background: var(--s1); }
+.m-flowbars__t--out > i { background: var(--s3); }
+.m-flowbars__a { color: var(--ink); font-size: var(--m-fs-sub); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Compact stats (Akcie, under the 96 px chart): one card, three cells on `minmax(0, 1fr)` tracks, the label
+   above the value, no note line, a `line-soft` hairline between the cells. The app measures the line and shrinks every value
+   of it together (floor 12 px) to hold its cell; this mirror approximates that with the card's width (`cqi`, same
+   floor). The label is the only thing that may be cut. */
+.m-mini { container-type: inline-size; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; padding: 10px 0; border: 1px solid var(--line); border-radius: var(--r-3); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+.m-mini__c { min-width: 0; padding: 0 12px; }
+.m-mini__c + .m-mini__c { border-left: 1px solid var(--line-soft); }
+.m-mini__l { display: block; overflow: hidden; color: var(--ink-3); text-overflow: ellipsis; white-space: nowrap; font-size: var(--m-fs-caption); font-weight: var(--m-fw-caption); line-height: 1.35; }
+.m-mini__v { display: block; overflow: hidden; color: var(--ink); white-space: nowrap; font-size: clamp(12px, 4.4cqi, var(--m-fs-row)); font-weight: var(--m-fw-row); letter-spacing: var(--m-ls-row); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.m-mini__v--gain { color: var(--gain); }
+.m-mini__v--loss { color: var(--loss); }
+/* A hero chart of 96 px (Akcie): the stats move up under it. */
+.m-hero__chart--short { height: 96px; }
+
+/* Majetek's class bar (`ClassBar.tsx`): `.m-abar` with `--classes` has one `<i>` per class in the class's own
+   colour (`s1` Nemovitosti, `s2` Akcie, `s3` Hotovost, `s4` Ostatní aktiva, `s2-tint` Krypto, `s4-tint` Dluhopisy),
+   nothing folded, a 1 px gap between the segments and at least 3 px each. The legend is a list of buttons: a tap on
+   one (or on a segment) scrolls to the class's card and flashes it; the hit area reaches 44 px. */
+.m-abar--classes { gap: 1px; overflow: visible; background: none; }
+.m-abar--classes > i { min-width: 3px; }
+.m-abar--classes > i:first-child { border-radius: 999px 0 0 999px; }
+.m-abar--classes > i:last-child { border-radius: 0 999px 999px 0; }
+.m-abar--classes > i:only-child { border-radius: 999px; }
+.m-legend__btn { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.m-legend__btn::after { content: ""; position: absolute; inset: -8px 0; }
+
+/* A slider row of the phone's what-if screens (`SliderRow.tsx`, Projekce): the 15 / 600 label and its value on
+   one line, a native range input under them with a 44 px hit area and the `dark` accent. The value is the
+   input's `<output>`; a slider that cannot move (no exchange rate) is dimmed to 45 %. */
+.m-slider { padding: 8px 0; }
+.m-slider__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.m-slider__l { min-width: 0; color: var(--ink); font-size: var(--m-fs-body); font-weight: 600; line-height: 1.45; }
+.m-slider__o { flex: none; color: var(--ink); font-size: var(--m-fs-row); font-weight: var(--m-fw-row); letter-spacing: var(--m-ls-row); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.m-slider__i { display: block; width: 100%; height: 44px; margin: 2px 0 0; accent-color: var(--dark); }
+.m-slider__i:disabled { opacity: 0.45; }
+
+/* ===== Projekce on the phone (spec 2026-12-06 H3; `pages/Projection.tsx`) =====
+   The hero is pinned (`.m-card--pinned`: sticky at the top of the scroll area, over the rows that scroll under it) with
+   the 20-year number, its change line, the band chart (120 px) and its legend. Under it two stats, the sum line, the
+   what-if sentence with "Vrátit původní hodnoty" and one row per asset class; the open row unfolds a `well` panel
+   (`.m-row__below`, inset to the title's left edge) with its sliders (`.m-slider`) and the "V projekci" switch. Nothing
+   is saved. When the money neither grows nor gets added, the chart gives way to `.m-pjprompt`: a `well` box with
+   three amounts that only set the draft. */
+.m-card--pinned { position: sticky; top: 0; z-index: 3; }
+.m-hero__chart--mid { height: 120px; }
+.m-row__below { padding: 4px 14px 12px 62px; background: var(--well); }
+.m-pjsum { margin: 0 4px 6px; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: var(--m-fw-sub); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.m-pjnote { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; margin: 0 4px 8px; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: var(--m-fw-caption); line-height: 1.35; }
+.m-pjnote > span { min-width: 0; }
+.m-pjnote > button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; }
+.m-pjprompt { margin-top: 12px; padding: 16px 20px; border-radius: var(--r-3); background: var(--well); text-align: center; }
+.m-pjprompt__t { margin: 0; color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; line-height: 1.3; }
+.m-pjprompt__s { margin: 4px 0 0; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: var(--m-fw-sub); line-height: 1.3; }
+.m-pjprompt__a { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.m-pjprompt__b { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: var(--m-fs-sub); font-weight: 600; font-variant-numeric: tabular-nums; }
+.m-pjprompt__n { margin: 8px 0 0; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: var(--m-fw-caption); line-height: 1.35; }
+
 /* ===== Position detail (spec §8.8, prototype frame 12) =====
    The page is the pushed screen of Akcie (nav sub-line, hero, `.m-btn-pair`, stats, rows) plus two
    pieces of its own: the trade row's flash and the card of key-value rows (the rows are the

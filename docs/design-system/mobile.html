@@ -99,6 +99,7 @@
     <p>Komponenty telefonu z <code>mobile.css</code> na tokenech z <code>tokens.css</code>: obrazovka s navigační lištou a jednou posuvnou plochou, tab bar, Údržba, hero (i kompaktní), řádek statistik, entitní řádky (i s datovým čipem, štítkem v názvu a panelem přejetí), rozložení majetku, segment, karta vývoje, pole, tlačítka, sheet a Cashflow (období, stepper, pruhy, poznámka, řádek s ukazatelem). React shell v <code>src/mobile/</code> jim odpovídá vizuálně. Rámečky mají šířky 360 (nejužší běžný Android), 390 (reference) a 430 pt s bezpečnými okraji daného zařízení; texty jsou německy, protože němčina běží nejdéle.</p>
     <p>Pod každým rámečkem je výsledek kontroly vodorovného přetečení (nic nesmí přesáhnout obrazovku, posuvná plocha se nesmí posouvat do stran) a seznam textů, které se zkrátí výpustkou; zkrácený text s číslicí (částka, datum, počet) je chyba (README §13, „Sub-lines and ellipses“). Obrazovky se dají posouvat: velký titulek se po odjetí složí do navigační lišty.</p>
     <p>Majetek přidává alokační pruh s legendou (<code>.m-abar</code>, <code>.m-legend</code>), řádek změny (<code>.m-change</code>), stránku třídy Akcie (podřádek, hero s legendou značek, nástrojová lišta s řazením, složený seznam) a detail pozice (přerušovaná čára „Vloženo“, dvojice tlačítek, dvě řady statistik, řádky obchodů se zábleskem, karta řádků štítek–hodnota).</p>
+    <p>Karty Majetku a Financí (spec 2026-12-06 H1–H3) přidávají <code>.m-acard</code> s grafy <code>.m-spark</code>, <code>.m-sharebar</code>, <code>.m-mat</code> a <code>.m-flowbars</code>, pruh tříd <code>.m-abar--classes</code> s legendou tlačítek, řádek statistik <code>.m-mini</code> (Akcie), posuvník <code>.m-slider</code> a obrazovku Prognose s připnutým herem <code>.m-card--pinned</code> a výzvou <code>.m-pjprompt</code>; samé tokeny, žádná barevná konstanta.</p>
     <p>Ostatní aktivum přidává pod dvojici tlačítek plnošířkové sekundární (<code>.m-btn-pair--stack</code>), pole bez jednotky uvnitř (<code>.m-field__i--plain</code>: název, datum) a formulář se sbaleným řádkem „Weitere Angaben“ (<code>.m-disclose</code> mimo sheet transakce).</p>
     <p>Sledované přidává detail sledovaného tickeru: hero s přerušovanou čárou cíle (<code>cost</code>), dvojici Nastavit cíl · Koupit, statistiky dnes · cíl · od sledování a poznámky jako markdown v kartě <code>.m-notes</code> (nadpisy, seznamy, odkazy, kód, citace, tabulka; v úpravě prosté textové pole).</p>
     <p>Přepínač Světlý / Tmavý (nebo klávesa <code>D</code>, nebo <code>?theme=dark</code> v adrese) přepíše <code>data-theme</code> na <code>&lt;html&gt;</code>: každý rámeček se vykreslí na tmavých tokenech z <code>tokens.css</code> a kontrola přetečení pod nimi proběhne znovu.</p>
@@ -134,8 +135,8 @@
   </section>
 
   <section class="part">
-    <h2>Finance na třech šířkách</h2>
-    <p>Kořen záložky Finance (spec §8.4): kompaktní hero bez segmentu a grafu (<code>.m-card--compact</code>), tmavý řádek nezařazených plateb, čtyři účty se třemi druhy podřádku vpravo (změna za 30 dní, ekvivalent v hlavní měně, stáří výpisu nebo zůstatku) a štítkem „Ausgeschlossen“ v názvu (<code>.m-row__badge</code>), úvěry a pojistky s jediným číslem v hlavičce sekce (<code>.m-sec__n</code>) a karta vývoje hotovosti s grafem 120 pt (<code>.m-trend</code>).</p>
+    <h2>Finance na třech šířkách: karty a řádky</h2>
+    <p>Kořen záložky Finance (spec 2026-12-06 H1) bez hera: tmavý řádek nezařazených plateb a sekce <code>Konten</code> s karty <code>.m-acard</code> v jednom sloupci <code>.m-acards</code> (<code>minmax(0, 1fr)</code>). Běžný účet má dva pruhy toků tohoto měsíce <code>.m-flowbars</code> (příchozí <code>s1</code>, odchozí <code>s3</code>), spořicí účet čáru zůstatku <code>.m-spark</code> (po krocích, mezi záznamy se zůstatek drží) a „2,1 % p. a.“ v podřádku, účet v cizí měně svou částku a pod ní „≈“ v hlavní měně, bez grafu. <code>Bargeldverlauf</code> (<code>.m-trend</code>) stojí hned pod účty. <code>Kredite</code>: karta s pruhem splaceného podílu <code>.m-sharebar</code> a větou „31 % getilgt · bis 2044“. <code>Versicherungen</code> má šest pojistek, od šesti položek se sekce mění na jednořádkové <code>.m-row</code> (jméno a číslo, <code>ROWS_FROM</code>). Jméno se zkrátí výpustkou dřív než částka.</p>
     <div class="phones" id="finance"></div>
   </section>
 
@@ -253,15 +254,22 @@
   </section>
 
   <section class="part">
-    <h2>Majetek: alokační pruh a řádky tříd</h2>
-    <p>Kořen záložky Majetek na 360, 390 a 430: kompaktní hero (číslo a řádek změny, bez grafu) s <code>.m-abar</code> (8 pt pruh, čtyři největší třídy v <code>s1</code>–<code>s4</code>, zbytek složený do „Sonstiges“ v <code>s-other</code>) a legendou <code>.m-legend</code> (barva, název, podíl). Pod ním sekce řádků: řádek třídy se změnou <code>.m-change</code> (odznak ▲ / ▼ a částka, u nemovitosti datum), prázdná třída s šipkou („noch nichts“) a třída bez kurzu s „—“ bez změny. Částky se v ukázce nemusí sčítat: ukazuje stavy, ne jeden portfolio.</p>
+    <h2>Majetek: pruh tříd a karty</h2>
+    <p>Kořen záložky Majetek na 360, 390 a 430 (spec 2026-12-06 H1): hero „Vermögenswerte“ s grafem za rok a pod ním pruh tříd <code>.m-abar--classes</code> — jeden úsek na třídu ve vlastní barvě (<code>s1</code> Immobilien, <code>s2</code> Aktien, <code>s3</code> Bargeld, <code>s4</code> Sonstiges Vermögen, <code>s2-tint</code> Krypto, <code>s4-tint</code> Anleihen), nic se neskládá do „Sonstiges“ — a legenda tlačítek <code>.m-legend__btn</code> (barva, název, podíl). Klepnutí na úsek nebo na položku legendy odroluje ke kartě třídy a rozsvítí ji (<code>.is-flash</code>, tady Anleihen). Pod tím karty <code>.m-acard</code> v pořadí Aktien und ETFs, Krypto, Anleihen, Sonstiges Vermögen, Immobilien, Bargeld: jméno, jedno číslo, jeden graf a nejvýš jedna krátká věta. Aktien a Krypto mají čáru roku <code>.m-spark</code> a odznak změny, Anleihen osu splatností <code>.m-mat</code> a „Fälligkeit 2027 und 2029“, Sonstiges Vermögen jen jména (věta přes celou šířku, smí se zalomit), Immobilien pruh podílu <code>.m-sharebar</code> a „Ihr Anteil 52 %“, Bargeld je štíhlá karta bez grafu.</p>
     <div class="phones" id="wealth"></div>
   </section>
 
   <section class="part">
     <h2>Akcie: stránka třídy s podřádkem, heroem a pozicemi</h2>
-    <p>Třída otevřená z Majetku na 360, 390 a 430: zpět s názvem rodiče, jeden titulek a dvě tlačítka vpravo (<code>···</code> a <code>+</code>); podřádek <code>.m-nav__sub</code> (počet pozic a stáří cen) je první řádek těla; hero s grafem a legendou značek nákupu a prodeje, tři statistiky (nerealizovaný výnos, dividendy za rok a „Rendite dieses Jahr“ s TWR a MWR), segment Pozice · Sledované a <code>.m-toolbar</code> s tlačítkem řazení <code>.m-sortpill</code> a s 44 pt přepínačem hledání <code>.m-iconbtn</code>. Pozice jsou řádky s hodnotou, odznakem změny a částkou, jeden má štítek „manuell“ za tickerem; poslední řádek <code>.m-rows__more</code> rozbalí zbytek seznamu.</p>
+    <p>Třída otevřená z Majetku na 360, 390 a 430: zpět s názvem rodiče, jeden titulek a dvě tlačítka vpravo (<code>···</code> a <code>+</code>); podřádek <code>.m-nav__sub</code> (počet pozic a stáří cen) je první řádek těla; hero s grafem 96 pt (<code>.m-hero__chart--short</code>) a legendou značek nákupu a prodeje, tři statistiky v jednom řádku <code>.m-mini</code> (nerealizovaný výnos, dividendy za rok a „Rendite dieses Jahr“; popisek nad hodnotou, bez řádku poznámky, hodnoty se zmenšují společně) — nad prvním přeložením jsou tak vidět tři pozice, segment Pozice · Sledované a <code>.m-toolbar</code> s tlačítkem řazení <code>.m-sortpill</code> a s 44 pt přepínačem hledání <code>.m-iconbtn</code>. Pozice jsou řádky s hodnotou, odznakem změny a částkou, jeden má štítek „manuell“ za tickerem; poslední řádek <code>.m-rows__more</code> rozbalí zbytek seznamu.</p>
     <div class="phones" id="stocks"></div>
+  </section>
+
+  <section class="part">
+    <h2>Prognose: připnuté číslo, třídy s posuvníky a výzva</h2>
+    <p>Projekce otevřená z Přehledu (spec 2026-12-06 H3) na 360, 390 a 430. Hero <code>.m-card--pinned</code> zůstává nahoře, když třídy pod ním rolují: číslo za 20 let, řádek změny, rozpětí scénářů, pásový graf 120 pt (<code>.m-hero__chart--mid</code>) a legenda. Pod ním dvě statistiky, řádek součtu <code>.m-pjsum</code> (vklady za měsíc a vážený výnos) a věta „nur zum Ausprobieren“ s textovou akcí „Ursprüngliche Werte wiederherstellen“ (<code>.m-pjnote</code>, 44 pt). Každá třída je entitní řádek; otevřený (jen jeden, Aktien první) rozbalí panel <code>.m-row__below</code> na <code>well</code> se dvěma posuvníky <code>.m-slider</code> (Wachstum pro Jahr, Einzahlung pro Monat) a přepínačem „In der Prognose“. Posuvníky nic neukládají; parametry se ukládají na počítači. Druhá sada rámečků ukazuje výzvu <code>.m-pjprompt</code> místo grafu, když nic neroste ani nepřibývá: tři částky, které jen nastaví koncept.</p>
+    <div class="phones" id="projection"></div>
+    <div class="phones" id="projectionPrompt" style="margin-top: 26px"></div>
   </section>
 
   <section class="part">
@@ -459,25 +467,23 @@
       <p class="m-title-sub">Geldanlagen, Immobilien und Bargeld</p>
       <div class="m-card m-card--hero">
         <div class="m-hero__label">Vermögenswerte</div>
-        <div class="m-hero__value">6&nbsp;775&nbsp;680 Kč</div>
-        <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 1,4 %</span><span>+ 92&nbsp;100 Kč in 30 Tagen</span></div>
-        <div class="m-abar" role="img" aria-label="Immobilien 42 % (2 860 000 Kč), Aktien 39 % (2 650 000 Kč), Anleihen 7 % (488 000 Kč), Sonstiges Vermögen 5 % (348 800 Kč), Sonstiges 7 % (428 880 Kč)">
-          <i style="flex-basis: 42%; background: var(--s1)"></i><i style="flex-basis: 39%; background: var(--s2)"></i><i style="flex-basis: 7%; background: var(--s3)"></i><i style="flex-basis: 5%; background: var(--s4)"></i><i class="m-abar__other" style="flex-basis: 7%; background: var(--s-other)"></i>
+        <div class="m-hero__value">6&nbsp;829&nbsp;800 Kč</div>
+        <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 6,4 %</span><span>+ 410&nbsp;300 Kč im letzten Jahr</span></div>
+        <div class="m-hero__seg"><div class="m-seg"><button class="m-seg__btn" type="button">30 Tage</button><button class="m-seg__btn" type="button">3 Monate</button><button class="m-seg__btn" type="button">Dieses Jahr</button><button class="m-seg__btn is-active" type="button">Jahr</button><button class="m-seg__btn" type="button">Alle</button></div></div>
+        <svg class="m-hero__chart demo-chart" data-chart></svg>
+        <div class="m-abar m-abar--classes" aria-hidden="true">
+          <i style="flex-basis: 42%; background: var(--s1)"></i><i style="flex-basis: 33%; background: var(--s2)"></i><i style="flex-basis: 10%; background: var(--s3)"></i><i style="flex-basis: 7%; background: var(--s4-tint)"></i><i style="flex-basis: 5%; background: var(--s4)"></i><i style="flex-basis: 3%; background: var(--s2-tint)"></i>
         </div>
         <ul class="m-legend">
-          <li class="m-legend__item"><i class="m-legend__swatch" style="background: var(--s1)"></i><b>Immobilien</b><span>42 %</span></li>
-          <li class="m-legend__item"><i class="m-legend__swatch" style="background: var(--s2)"></i><b>Aktien</b><span>39 %</span></li>
-          <li class="m-legend__item"><i class="m-legend__swatch" style="background: var(--s3)"></i><b>Anleihen</b><span>7 %</span></li>
-          <li class="m-legend__item"><i class="m-legend__swatch" style="background: var(--s4)"></i><b>Sonstiges Vermögen</b><span>5 %</span></li>
-          <li class="m-legend__item"><i class="m-legend__swatch m-abar__other" style="background: var(--s-other)"></i><b>Sonstiges</b><span>7 %</span></li>
+          <li class="m-legend__item"><button class="m-legend__btn" type="button" aria-label="Immobilien: 42 % (2&nbsp;860&nbsp;000 Kč)"><i class="m-legend__swatch" style="background: var(--s1)"></i><b>Immobilien</b><span>42 %</span></button></li>
+          <li class="m-legend__item"><button class="m-legend__btn" type="button" aria-label="Aktien und ETFs: 33 % (2&nbsp;250&nbsp;000 Kč)"><i class="m-legend__swatch" style="background: var(--s2)"></i><b>Aktien und ETFs</b><span>33 %</span></button></li>
+          <li class="m-legend__item"><button class="m-legend__btn" type="button" aria-label="Bargeld: 10 % (680&nbsp;000 Kč)"><i class="m-legend__swatch" style="background: var(--s3)"></i><b>Bargeld</b><span>10 %</span></button></li>
+          <li class="m-legend__item"><button class="m-legend__btn" type="button" aria-label="Anleihen: 7 % (488&nbsp;000 Kč)"><i class="m-legend__swatch" style="background: var(--s4-tint)"></i><b>Anleihen</b><span>7 %</span></button></li>
+          <li class="m-legend__item"><button class="m-legend__btn" type="button" aria-label="Sonstiges Vermögen: 5 % (348&nbsp;800 Kč)"><i class="m-legend__swatch" style="background: var(--s4)"></i><b>Sonstiges Vermögen</b><span>5 %</span></button></li>
+          <li class="m-legend__item"><button class="m-legend__btn" type="button" aria-label="Krypto: 3 % (203&nbsp;000 Kč)"><i class="m-legend__swatch" style="background: var(--s2-tint)"></i><b>Krypto</b><span>3 %</span></button></li>
         </ul>
       </div>
-      <div class="m-sec"><span class="m-sec__t">Geldanlagen</span><span class="m-sec__n">3&nbsp;138&nbsp;000 Kč</span></div>
-      <div data-rows="wealthInvest"></div>
-      <div class="m-sec"><span class="m-sec__t">Immobilien</span><span class="m-sec__n">2&nbsp;860&nbsp;000 Kč</span></div>
-      <div data-rows="wealthProperty"></div>
-      <div class="m-sec"><span class="m-sec__t">Bargeld</span><span class="m-sec__n">214&nbsp;380 Kč</span></div>
-      <div data-rows="wealthCash"></div>
+      <div data-acards="wealth"></div>
     </main>
     <nav class="m-tabbar" data-active="wealth"></nav>
   </div>
@@ -498,17 +504,17 @@
         <div class="m-hero__value">2&nbsp;650&nbsp;000 Kč</div>
         <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 3,2 %</span><span>+ 82&nbsp;300 Kč in 30 Tagen · investiert 2&nbsp;237&nbsp;400 Kč</span></div>
         <div class="m-hero__seg"><div class="m-seg"><button class="m-seg__btn is-active" type="button">30 Tage</button><button class="m-seg__btn" type="button">3 Monate</button><button class="m-seg__btn" type="button">Dieses Jahr</button><button class="m-seg__btn" type="button">1 Jahr</button><button class="m-seg__btn" type="button">Alle</button></div></div>
-        <svg class="m-hero__chart demo-chart" data-chart></svg>
+        <svg class="m-hero__chart m-hero__chart--short demo-chart" data-chart></svg>
         <div class="demo-legend">
           <span><i class="demo-legend__line"></i>Wert</span>
           <span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><polygon points="5,0 10,10 0,10" fill="var(--chart-line)"/></svg>Kauf</span>
           <span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><polygon points="0.75,0.75 9.25,0.75 5,9.25" fill="var(--paper)" stroke="var(--chart-line)" stroke-width="1.5"/></svg>Verkauf</span>
         </div>
       </div>
-      <div class="m-stats">
-        <div class="m-stat"><div class="m-stat__l">Nicht realisierte Rendite</div><div class="m-stat__v m-stat__v--gain">+ 412&nbsp;600</div><div class="m-stat__n">▲ 18,4 % · realisiert + 21&nbsp;300</div></div>
-        <div class="m-stat"><div class="m-stat__l">Dividenden / Jahr</div><div class="m-stat__v">38&nbsp;900 Kč</div><div class="m-stat__n">Rendite 1,5 %</div></div>
-        <div class="m-stat"><div class="m-stat__l">Rendite dieses Jahr</div><div class="m-stat__v m-stat__v--gain">+ 7,8 %</div><div class="m-stat__n">TWR · MWR + 7,1 %</div></div>
+      <div class="m-mini">
+        <div class="m-mini__c"><span class="m-mini__l">Nicht realisierte Rendite</span><span class="m-mini__v m-mini__v--gain">+ 412&nbsp;600</span></div>
+        <div class="m-mini__c"><span class="m-mini__l">Dividenden / Jahr</span><span class="m-mini__v">38&nbsp;900 Kč</span></div>
+        <div class="m-mini__c"><span class="m-mini__l">Rendite dieses Jahr</span><span class="m-mini__v m-mini__v--gain">+ 7,8 %</span></div>
       </div>
       <div class="m-seg" style="margin-bottom: 8px"><button class="m-seg__btn is-active" type="button">Positionen · 12</button><button class="m-seg__btn" type="button">Beobachtet · 6</button></div>
       <div class="m-toolbar">
@@ -518,6 +524,87 @@
       <div data-rows="stocksPositions"></div>
     </main>
     <nav class="m-tabbar" data-active="wealth"></nav>
+  </div>
+</template>
+
+<!-- Prognose on the phone (H3): the pinned hero, the stats, the sum line, the what-if note and the class rows with the open one. -->
+<template id="projection-frame">
+  <div class="m-screen" lang="de">
+    <header class="m-nav">
+      <div class="m-nav__side"><button class="m-nav__back" type="button" data-icon="chevron-left" data-size="22"><span>Übersicht</span></button></div>
+      <h1 class="m-nav__title">Prognose</h1>
+      <div class="m-nav__side m-nav__side--end"></div>
+    </header>
+    <main class="m-screen__body">
+      <p class="m-title-sub" style="margin-bottom: 8px">Basierend auf dem Stand vom 7.&nbsp;12.&nbsp;2026</p>
+      <div class="m-card m-card--hero m-card--pinned">
+        <div class="m-hero__label">Nettovermögen in 20 Jahren</div>
+        <div class="m-hero__value">14&nbsp;820&nbsp;000 Kč</div>
+        <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 117 %</span><span>+ 8&nbsp;000&nbsp;000 Kč</span></div>
+        <div class="m-hero__delta" style="white-space: normal"><span>ggü. heute · Szenarien 12,1 Mio. bis 17,9 Mio. Kč</span></div>
+        <svg class="m-hero__chart m-hero__chart--mid demo-chart" data-chart></svg>
+        <div class="demo-legend">
+          <span><i class="demo-legend__line"></i>Erwarteter Verlauf</span>
+          <span><i style="background: var(--s4)"></i>Szenariobereich</span>
+          <span><i class="demo-legend__dash"></i>Heute + Einzahlungen</span>
+        </div>
+      </div>
+      <div class="m-stats m-stats--2">
+        <div class="m-stat"><div class="m-stat__l">Einzahlungen in 20 J.</div><div class="m-stat__v">1&nbsp;800&nbsp;000 Kč</div><div class="m-stat__n">7&nbsp;500 Kč pro Monat</div></div>
+        <div class="m-stat"><div class="m-stat__l">Wachstum aus Rendite</div><div class="m-stat__v m-stat__v--gain">+ 6&nbsp;200&nbsp;000 Kč</div><div class="m-stat__n">Zinseszins</div></div>
+      </div>
+      <p class="m-pjsum">Einzahlungen insgesamt 7&nbsp;500 Kč im Monat · gewichtete erwartete Rendite 5,2 % im Jahr</p>
+      <div class="m-pjnote"><span>Nur zum Ausprobieren, nichts wird gespeichert. Die Parameter werden am Computer eingestellt und gespeichert.</span><button type="button">Ursprüngliche Werte wiederherstellen</button></div>
+      <div class="m-rows">
+        <button class="m-row" type="button" aria-expanded="true"><div class="m-row__chip" data-icon="trending-up" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t">Aktien</span><span class="m-row__v">9&nbsp;100&nbsp;000 Kč</span></div><div class="m-row__line"><span class="m-row__s">Wachstum 7,0 % im Jahr · Einzahlung 5&nbsp;000 Kč / Monat</span></div></div></button>
+        <div class="m-row__below">
+          <div class="m-slider"><div class="m-slider__head"><label class="m-slider__l" for="pj-inv-rate">Wachstum pro Jahr</label><output class="m-slider__o" for="pj-inv-rate">7,0 %</output></div><input class="m-slider__i" id="pj-inv-rate" type="range" min="0" max="12" step="0.5" value="7" aria-valuetext="7,0 %"></div>
+          <div class="m-slider"><div class="m-slider__head"><label class="m-slider__l" for="pj-inv-dep">Einzahlung pro Monat</label><output class="m-slider__o" for="pj-inv-dep">5&nbsp;000 Kč</output></div><input class="m-slider__i" id="pj-inv-dep" type="range" min="0" max="30000" step="500" value="5000" aria-valuetext="5 000 Kč"></div>
+          <label class="m-switchrow"><span class="m-switchrow__main"><span class="m-switchrow__t">In der Prognose</span><span class="m-switchrow__s">Eine ausgeschaltete Klasse bleibt beim heutigen Wert.</span></span><span class="m-switchrow__sw" role="switch" aria-checked="true"></span></label>
+        </div>
+        <button class="m-row" type="button" aria-expanded="false"><div class="m-row__chip" data-icon="landmark" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t">Bankkonten</span><span class="m-row__v">1&nbsp;400&nbsp;000 Kč</span></div><div class="m-row__line"><span class="m-row__s">Wachstum 2,1 % im Jahr · Einzahlung 2&nbsp;500 Kč / Monat</span></div></div></button>
+        <button class="m-row" type="button" aria-expanded="false"><div class="m-row__chip" data-icon="house" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t">Immobilien</span><span class="m-row__v">3&nbsp;900&nbsp;000 Kč</span></div><div class="m-row__line"><span class="m-row__s">Wachstum 3,0 % im Jahr</span></div></div></button>
+        <button class="m-row" type="button" aria-expanded="false"><div class="m-row__chip" data-icon="gem" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t" style="color: var(--ink-4)">Sonstiges Vermögen</span><span class="m-row__v" style="color: var(--ink-4)">348&nbsp;800 Kč</span></div><div class="m-row__line"><span class="m-row__s">nicht enthalten · bleibt beim heutigen Wert</span></div></div></button>
+      </div>
+      <p class="m-pjsum" style="margin-top: 4px">Verbindlichkeiten sinken mit dem Tilgungsplan der Kredite. Prognosen sind Schätzungen, keine Beratung.</p>
+    </main>
+    <nav class="m-tabbar" data-active="overview"></nav>
+  </div>
+</template>
+
+<!-- Prognose with too little data: the prompt in the hero in place of the chart; its amounts only set the draft. -->
+<template id="projection-prompt-frame">
+  <div class="m-screen" lang="de">
+    <header class="m-nav">
+      <div class="m-nav__side"><button class="m-nav__back" type="button" data-icon="chevron-left" data-size="22"><span>Übersicht</span></button></div>
+      <h1 class="m-nav__title">Prognose</h1>
+      <div class="m-nav__side m-nav__side--end"></div>
+    </header>
+    <main class="m-screen__body">
+      <p class="m-title-sub" style="margin-bottom: 8px">Basierend auf dem Stand vom 7.&nbsp;12.&nbsp;2026</p>
+      <div class="m-card m-card--hero m-card--pinned">
+        <div class="m-hero__label">Nettovermögen in 20 Jahren</div>
+        <div class="m-hero__value">214&nbsp;380 Kč</div>
+        <div class="m-hero__delta"><span>wie heute</span></div>
+        <div class="m-pjprompt">
+          <p class="m-pjprompt__t">Wohin führt das in 20 Jahren?</p>
+          <p class="m-pjprompt__s">Hier wächst und kommt noch nichts dazu, die Linie bliebe also flach. Wählen Sie, wie viel Sie monatlich zurücklegen, und sehen Sie die Aussicht sofort.</p>
+          <div class="m-pjprompt__a"><button class="m-pjprompt__b" type="button">2&nbsp;000 Kč im Monat</button><button class="m-pjprompt__b" type="button">5&nbsp;000 Kč im Monat</button><button class="m-pjprompt__b" type="button">10&nbsp;000 Kč im Monat</button></div>
+          <p class="m-pjprompt__n">Nur zum Ausprobieren als monatliche Einzahlung in Bankkonten, nichts wird gespeichert.</p>
+        </div>
+      </div>
+      <p class="m-pjsum">Einzahlungen insgesamt 0 Kč im Monat · gewichtete erwartete Rendite 0,0 % im Jahr</p>
+      <div class="m-pjnote"><span>Nur zum Ausprobieren, nichts wird gespeichert. Die Parameter werden am Computer eingestellt und gespeichert.</span></div>
+      <div class="m-rows">
+        <button class="m-row" type="button" aria-expanded="true"><div class="m-row__chip" data-icon="landmark" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t">Bankkonten</span><span class="m-row__v">214&nbsp;380 Kč</span></div><div class="m-row__line"><span class="m-row__s">Wachstum 0,0 % im Jahr · Einzahlung 0 Kč / Monat</span></div></div></button>
+        <div class="m-row__below">
+          <div class="m-slider"><div class="m-slider__head"><label class="m-slider__l" for="pj-sav-rate">Wachstum pro Jahr</label><output class="m-slider__o" for="pj-sav-rate">0,0 %</output></div><input class="m-slider__i" id="pj-sav-rate" type="range" min="0" max="12" step="0.5" value="0" aria-valuetext="0,0 %"></div>
+          <div class="m-slider"><div class="m-slider__head"><label class="m-slider__l" for="pj-sav-dep">Einzahlung pro Monat</label><output class="m-slider__o" for="pj-sav-dep">0 Kč</output></div><input class="m-slider__i" id="pj-sav-dep" type="range" min="0" max="30000" step="500" value="0" aria-valuetext="0 Kč"></div>
+          <label class="m-switchrow"><span class="m-switchrow__main"><span class="m-switchrow__t">In der Prognose</span><span class="m-switchrow__s">Eine ausgeschaltete Klasse bleibt beim heutigen Wert.</span></span><span class="m-switchrow__sw" role="switch" aria-checked="true"></span></label>
+        </div>
+      </div>
+    </main>
+    <nav class="m-tabbar" data-active="overview"></nav>
   </div>
 </template>
 
@@ -1273,26 +1360,21 @@ Fondsvorschuss 2&nbsp;000 Kč monatlich.</p></div>
     </header>
     <main class="m-screen__body">
       <h1 class="m-title-lg">Finanzen</h1>
-      <p class="m-title-sub">4 Konten · 1 Kredit · 3 Versicherungen</p>
-      <div class="m-card m-card--hero m-card--compact">
-        <div class="m-hero__label">Gesamt auf Konten</div>
-        <div class="m-hero__value">214&nbsp;380 Kč</div>
-        <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 6,1 %</span><span>+ 12&nbsp;400 Kč in 30 Tagen</span></div>
-      </div>
+      <p class="m-title-sub">3 Konten · 2 Kredite · 6 Policen</p>
       <div class="m-rows">
         <a class="m-row m-row--chev" href="#"><div class="m-row__chip m-row__chip--dark" data-icon="tag" data-size="16"></div><div class="m-row__main"><div class="m-row__line"><span class="m-row__t">Nicht kategorisierte Zahlungen</span><span class="m-row__v">12</span></div><div class="m-row__line"><span class="m-row__s">Fio Girokonto · aus dem Auszug vom 10. 10.</span></div></div><span class="m-row__chev" data-icon="chevron-right" data-size="16"></span></a>
       </div>
-      <div class="m-sec"><span class="m-sec__t">Konten</span></div>
-      <div data-rows="financeAccounts"></div>
-      <div class="m-sec"><span class="m-sec__t">Kredite</span><span class="m-sec__n">Restschuld 2&nbsp;418&nbsp;760 Kč</span></div>
-      <div data-rows="financeLoans"></div>
-      <div class="m-sec"><span class="m-sec__t">Versicherungen</span><span class="m-sec__n">31&nbsp;400 Kč pro Jahr</span></div>
-      <div data-rows="financePolicies"></div>
-      <div class="m-sec"><span class="m-sec__t">Bargeld im Zeitverlauf</span><span class="m-sec__n">in 30 Tagen</span></div>
+      <div class="m-sec"><span class="m-sec__t">Konten</span><span class="m-sec__n">gesamt 196&nbsp;020 Kč</span></div>
+      <div data-acards="financeAccounts"></div>
+      <div class="m-sec"><span class="m-sec__t">Bargeldverlauf</span><span class="m-sec__n">+ 12&nbsp;400 Kč in den letzten 30 Tagen</span></div>
       <div class="m-card m-trend">
-        <div class="m-seg"><button class="m-seg__btn is-active" type="button">30 Tage</button><button class="m-seg__btn" type="button">3 Monate</button><button class="m-seg__btn" type="button">Dieses Jahr</button><button class="m-seg__btn" type="button">1 Jahr</button><button class="m-seg__btn" type="button">Alle</button></div>
+        <div class="m-seg"><button class="m-seg__btn" type="button">30 Tage</button><button class="m-seg__btn" type="button">3 Monate</button><button class="m-seg__btn" type="button">Dieses Jahr</button><button class="m-seg__btn is-active" type="button">Jahr</button><button class="m-seg__btn" type="button">Alle</button></div>
         <svg class="m-trend__chart demo-chart" data-chart></svg>
       </div>
+      <div class="m-sec"><span class="m-sec__t">Kredite</span><span class="m-sec__n">Restschuld 1&nbsp;136&nbsp;400 Kč</span></div>
+      <div data-acards="financeLoans"></div>
+      <div class="m-sec"><span class="m-sec__t">Versicherungen</span><span class="m-sec__n">31&nbsp;400 Kč / Jahr</span></div>
+      <div data-rows="financePolicies"></div>
     </main>
     <nav class="m-tabbar" data-active="finance"></nav>
   </div>
@@ -2346,13 +2428,60 @@ Starkes **Servicegeschäft** mit hohen Margen. Nachkaufen unter `165 $`.
       '<div class="m-pillrow">' + o.pills + '</div>' + (o.more || "") + '</div>';
   }
   var QUEUE_MORE = '<div class="m-queue__more"><label class="m-switchrow"><span class="m-switchrow__main"><span class="m-switchrow__t">Auch 3 weitere Zahlungen von Lidl Praha 4 kategorisiert</span><span class="m-switchrow__s">Gleiche Gegenpartei und Richtung auf diesem Konto</span></span><span class="m-switchrow__sw" role="switch" aria-checked="true"></span></label></div>';
-  var ROWS = {
-    wealthInvest: [
-      row("", "Aktien und ETFs", "12 Positionen · VWCE, CSPX, AAPL +9", "2&nbsp;650&nbsp;000 Kč", '<span class="m-change"><span class="m-change__badge m-change__badge--gain">▲ 3,2 %</span>+ 82&nbsp;300 Kč</span>', { icon: "trending-up" }),
-      row("", "Krypto", "noch nichts", "", "", { icon: "bitcoin" }),
-      row("", "Anleihen", "4 Emissionen · nächste Fälligkeit Juni 2027", "488&nbsp;000 Kč", "Kupon 24&nbsp;400 Kč / Jahr", { icon: "file-text" }),
-      row("", "Sonstiges Vermögen", "2 Posten · Gold, Auto", "—", "", { icon: "gem" })
+  /* The cards of Majetek and Finance (`.m-acard`, README §13 "Cards on Majetek and Finance"): a name, one number, one
+     graphic, at most one caption. `o.chip` is the chip's markup, `o.graphic` the graphic's, `o.cap` the caption's. */
+  function acard(o) {
+    var chip = o.color
+      ? '<span class="m-acard__ic" style="--c: var(--' + o.color + ')" data-icon="' + o.icon + '" data-size="18" aria-hidden="true"></span>'
+      : '<span class="m-row__chip" data-icon="' + o.icon + '" data-size="16" aria-hidden="true"></span>';
+    var sub = o.sub
+      ? (o.lead ? '<span class="m-acard__sub m-acard__sub--split"><span>' + o.lead + '</span><span>' + o.sub + '</span></span>' : '<span class="m-acard__sub">' + o.sub + '</span>')
+      : "";
+    var vs = o.valueSub ? '<span class="m-acard__vs">' + o.valueSub + '</span>' : "";
+    var g = o.graphic || o.cap
+      ? '<span class="m-acard__g">' + (o.graphic ? '<span class="m-acard__gr">' + o.graphic + '</span>' : "") +
+        (o.cap ? '<span class="m-acard__cap' + (o.wrap ? " m-acard__cap--wrap" : "") + '">' + o.cap + '</span>' : "") + '</span>'
+      : "";
+    return '<a class="m-acard' + (o.flash ? " is-flash" : "") + '" href="#"><span class="m-acard__top">' + chip +
+      '<span class="m-acard__main"><span class="m-acard__name">' + o.title + '</span>' + sub + '</span>' +
+      '<span class="m-acard__end"><span class="m-acard__v">' + o.value + '</span>' + vs + '</span></span>' + g + '</a>';
+  }
+  /* The value line in the card's 100 × 32 box: `vals` are 0–1 heights, a step line holds each value until the next. */
+  function spark(vals, step) {
+    var pts = vals.map(function (v, i) { return [i * 100 / (vals.length - 1), 28 - v * 24]; }), line = "";
+    pts.forEach(function (p, i) { line += step ? (i ? "H" + p[0].toFixed(1) + "V" + p[1].toFixed(1) : "M0 " + p[1].toFixed(1)) : (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); });
+    return '<svg class="m-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path class="m-spark__area" d="' + line + 'V32H0Z"/><path class="m-spark__line" d="' + line + '"/></svg>';
+  }
+  function shareBar(ratio) { return '<span class="m-sharebar" aria-hidden="true"><i style="width: ' + Math.round(ratio * 100) + '%"></i></span>'; }
+  function axis(dots) {
+    return '<span class="m-mat" aria-hidden="true">' + dots.map(function (d) { return '<i style="left: calc(5px + ' + d + ' * (100% - 10px))"></i>'; }).join("") + '</span>';
+  }
+  function flowBars(inShare, outShare, inText, outText) {
+    return '<span class="m-flowbars" role="img" aria-label="Diesen Monat: Eingang ' + inText + ', Ausgang ' + outText + '">' +
+      '<span class="m-flowbars__r"><span data-icon="arrow-down-right" data-size="14" aria-hidden="true"></span><span class="m-flowbars__t"><i style="width: ' + inShare * 100 + '%"></i></span><span class="m-flowbars__a">' + inText + '</span></span>' +
+      '<span class="m-flowbars__r"><span data-icon="arrow-up-right" data-size="14" aria-hidden="true"></span><span class="m-flowbars__t m-flowbars__t--out"><i style="width: ' + outShare * 100 + '%"></i></span><span class="m-flowbars__a">' + outText + '</span></span></span>';
+  }
+  function chg(dir, text) { return '<span class="m-change"><span class="m-change__badge m-change__badge--' + dir + '">' + (dir === "gain" ? "▲ " : "▼ ") + text + '</span></span>'; }
+  var CARDS = {
+    wealth: [
+      acard({ color: "s2", icon: "trending-up", title: "Aktien und ETFs", value: "2&nbsp;250&nbsp;000 Kč", graphic: spark([0.1, 0.18, 0.15, 0.3, 0.42, 0.38, 0.55, 0.7, 0.66, 0.85], false), cap: chg("gain", "12,2 %") }),
+      acard({ color: "s2-tint", icon: "bitcoin", title: "Krypto", value: "203&nbsp;000 Kč", graphic: spark([0.6, 0.85, 0.7, 0.9, 0.5, 0.4, 0.55, 0.3, 0.35, 0.28], false), cap: chg("loss", "4,8 %") }),
+      acard({ color: "s4-tint", icon: "file-text", title: "Anleihen", value: "488&nbsp;000 Kč", graphic: axis([0.28, 1]), cap: "Fälligkeit 2027 und 2029", flash: true }),
+      acard({ color: "s4", icon: "gem", title: "Sonstiges Vermögen", value: "348&nbsp;800 Kč", cap: "Gold, Uhren +1", wrap: true }),
+      acard({ color: "s1", icon: "house", title: "Immobilien", value: "2&nbsp;860&nbsp;000 Kč", graphic: shareBar(0.52), cap: "Ihr Anteil 52 %" }),
+      acard({ color: "s3", icon: "landmark", title: "Bargeld", value: "680&nbsp;000 Kč" })
     ],
+    financeAccounts: [
+      acard({ icon: "landmark", title: "Girokonto", sub: "Fio banka", value: "86&nbsp;420 Kč", graphic: flowBars(1, 0.66, "48&nbsp;200 Kč", "31&nbsp;800 Kč") }),
+      acard({ icon: "landmark", title: "Sparkonto", lead: "ČSOB", sub: " · 2,1 % p. a.", value: "95&nbsp;300 Kč", graphic: spark([0.2, 0.2, 0.35, 0.35, 0.5, 0.5, 0.5, 0.7, 0.7, 0.85], true) }),
+      acard({ icon: "landmark", title: "USD-Konto", lead: "Chase", sub: " · USD", value: "3&nbsp;200 $", valueSub: "≈ 76&nbsp;800 Kč" })
+    ],
+    financeLoans: [
+      acard({ icon: "credit-card", title: "Hypothek Lipová", sub: "3,10 %", value: "950&nbsp;000 Kč", graphic: shareBar(0.31), cap: "31 % getilgt · bis 2044" }),
+      acard({ icon: "credit-card", title: "Renovierungskredit der Wohnung in der Vinohradská", sub: "5,90 %", value: "186&nbsp;400 Kč", graphic: shareBar(0.62), cap: "62 % getilgt · bis 2029" })
+    ]
+  };
+  var ROWS = {
     propertyLoans: [
       row("", "Hypothek Lipová", "Rate 12&nbsp;340 Kč / Monat", "950&nbsp;000 Kč", "", { icon: "credit-card" }),
       row("", "Renovierungskredit der Wohnung in der Vinohradská, zweiter Abschnitt", "Rate 4&nbsp;120 Kč / Monat", "186&nbsp;400 Kč", "", { icon: "credit-card" })
@@ -2377,12 +2506,6 @@ Starkes **Servicegeschäft** mit hohen Margen. Nachkaufen unter `165 $`.
     ],
     propertyPolicies: [
       row("", "Haushaltsversicherung", "Kooperativa pojišťovna, a.s., Vienna Insurance Group", "2&nbsp;150 Kč", "vierteljährlich", { icon: "shield" })
-    ],
-    wealthProperty: [
-      row("", "Wohnung Lipová", "Anlageimmobilie · Miete 14&nbsp;500 Kč / Monat", "2&nbsp;860&nbsp;000 Kč", '<span class="m-change"><span class="m-change__badge m-change__badge--gain">▲ 1,3 %</span>5. 10.</span>', { icon: "house" })
-    ],
-    wealthCash: [
-      row("", "Auf Konten", "4 Konten", "214&nbsp;380 Kč", '<span class="m-change"><span class="m-change__badge m-change__badge--gain">▲ 6,1 %</span>+ 12&nbsp;400 Kč</span>', { icon: "landmark" })
     ],
     stocksPositions: [
       row("VW", "VWCE", "Vanguard FTSE All-World", "1&nbsp;182&nbsp;600 Kč", up("12,2", "+ 128&nbsp;300 Kč")),
@@ -2427,18 +2550,13 @@ Starkes **Servicegeschäft** mit hohen Margen. Nachkaufen unter `165 $`.
        balance, the main-currency equivalent, a stale statement) and the excluded badge in a title;
        a loan's sub-line has no bank (the data model has none); a policy's next payment sits under
        its premium. */
-    financeAccounts: [
-      row("FIO", "Girokonto", "Fio · CZK · Auszug 10. 10.", "86&nbsp;420 Kč", "+ 9&nbsp;870 Kč · 30 Tage"),
-      row("ČS", "Sparkonto", "Česká spořitelna · CZK · Saldo 2. 9.", "95&nbsp;300 Kč", "Saldo 44 Tage alt"),
-      row("R", "EUR-Konto", "Revolut · EUR · Saldo 12. 9.", "1&nbsp;240 €", "≈ 30&nbsp;660 Kč"),
-      row("UC", 'Girokonto<span class="m-row__badge">Ausgeschlossen</span>', "UniCredit · CZK · Auszug 8. 9.", "2&nbsp;000 Kč", "Auszug 38 Tage alt")
-    ],
-    financeLoans: [
-      row("", "Hypothek Lipová", "3,1 % · fest bis 10/2026", "2&nbsp;418&nbsp;760 Kč", "12&nbsp;340 Kč / Monat", { icon: "credit-card" })
-    ],
     financePolicies: [
-      row("", "Lebensversicherung", "Kooperativa · monatlich", "1&nbsp;200 Kč", "nächste Zahlung 1. 11.", { icon: "shield" }),
-      row("", "Hausratversicherung", "Kooperativa · vierteljährlich", "2&nbsp;150 Kč", "nächste Zahlung 4. 11.", { icon: "house" })
+      row("", "Lebensversicherung", "", "14&nbsp;400 Kč / Jahr", "", { icon: "shield" }),
+      row("", "Hausratversicherung", "", "6&nbsp;200 Kč / Jahr", "", { icon: "house" }),
+      row("", "Reiseversicherung", "", "4&nbsp;100 Kč / Jahr", "", { icon: "shield" }),
+      row("", "Haftpflichtversicherung", "", "3&nbsp;400 Kč / Jahr", "", { icon: "shield" }),
+      row("", "Unfallversicherung", "", "2&nbsp;150 Kč / Jahr", "", { icon: "shield" }),
+      row("", "Rechtsschutzversicherung", "", "1&nbsp;150 Kč / Jahr", "", { icon: "shield" })
     ],
     loans: [
       row("", "Hypothek Lipová", "Česká spořitelna · 3,1 % · Zinsbindung bis 20. 10.", "2&nbsp;418&nbsp;760 Kč", "12&nbsp;340 Kč / Monat", { icon: "credit-card", chip: "m-row__chip--sq" })
@@ -2627,6 +2745,8 @@ Starkes **Servicegeschäft** mit hohen Margen. Nachkaufen unter `165 $`.
   frames("otherAssetAddOpen", "other-asset-add-open-frame", "Weitere Angaben");
   frames("watch", "watch-frame", "Beobachtet");
   frames("watchEdit", "watch-edit-frame", "Notizen bearbeiten");
+  frames("projection", "projection-frame", "Prognose");
+  frames("projectionPrompt", "projection-prompt-frame", "Prognose: Aufforderung");
 
   /* Budget rows: category chip as on the Cashflow rows, the limit as the value, validity and the changes to
      come in the sub-line, "Geplant" / "beendet" under the value (an ended row at half strength); the rows of
@@ -2744,6 +2864,9 @@ Starkes **Servicegeschäft** mit hohen Margen. Nachkaufen unter `165 $`.
     box.insertAdjacentHTML("afterbegin", '<svg width="110" height="110" viewBox="0 0 110 110" aria-hidden="true">' + circles + '</svg>');
   });
 
+  document.querySelectorAll("[data-acards]").forEach(function (el) {
+    el.outerHTML = '<div class="m-acards">' + CARDS[el.dataset.acards].join("") + '</div>';
+  });
   document.querySelectorAll("[data-rows]").forEach(function (el) {
     el.outerHTML = '<div class="m-rows">' + ROWS[el.dataset.rows].join("") + '</div>';
   });

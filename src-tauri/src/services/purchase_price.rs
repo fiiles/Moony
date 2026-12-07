@@ -67,8 +67,19 @@ pub fn validate_request(ticker: &str, day: i64, now: i64) -> Result<(String, i64
 
 /// A proposed price as decimal TEXT: rounded to four decimals from 1 up, six below 1, trailing
 /// zeros dropped down to two decimals. Drops the float noise of Yahoo's closes (141.18 held as a
-/// 32-bit float arrives as 141.17999267578125) and keeps a pence-scaled price (4.4365, 0.000123).
+/// 32-bit float arrives as 141.17999267578125; from 1024 up the noise reaches the fourth decimal,
+/// 1234.56005859375, so a float32 value is read from its shortest text first) and keeps a
+/// pence-scaled price (4.4365, 0.000123).
 pub fn price_text(price: f64) -> String {
+    // A daily bar is a float32 widened to f64 (1234.56 arrives as 1234.56005859375): start from the
+    // float32's shortest text, which is the close the exchange published. Display never writes an
+    // exponent, and the parse of a float32's text cannot fail; a price that is no float32 (a stored
+    // quote, a hand-entered price) is read as it is.
+    let price = if f64::from(price as f32) == price {
+        (price as f32).to_string().parse::<f64>().unwrap_or(price)
+    } else {
+        price
+    };
     let decimals = if price.abs() >= 1.0 { 4 } else { 6 };
     let mut text = format!("{price:.decimals$}");
     while text.ends_with('0')
@@ -131,9 +142,10 @@ const RUN_READ_BACK_SECONDS: i64 = 7 * SECONDS_PER_DAY;
 /// Two stored prices of consecutive days are the same price when they read the same as a proposal
 /// (`price_text`), or when they are one float32 value. Yahoo's daily bars are float32 widened to
 /// f64 (`141.17999267578125`), while the live snapshot writes the quote at display precision
-/// (`141.18`). From 1024 up one float32 step is wider than `price_text`'s four decimals, so a bar
-/// reads `1234.5601` against the quote's `1234.56`; within the source's own resolution they are
-/// still one price.
+/// (`141.18`). `price_text` reads a float32 bar from its shortest text, but from 1024 up one
+/// float32 step is wider than its four decimals, so a quote written at another precision than the
+/// bar's shortest text (`1234.5601` against the bar `1234.56005859375`) can still read
+/// differently; within the source's own resolution they are one price.
 fn same_price(a: f64, b: f64) -> bool {
     price_text(a) == price_text(b) || (a as f32) == (b as f32)
 }
@@ -528,6 +540,47 @@ mod tests {
         assert_eq!(price_text(5.2345), "5.2345");
         assert_eq!(price_text(0.123_456_7), "0.123457");
         assert_eq!(price_text(42.0), "42.00");
+    }
+
+    #[test]
+    fn a_float32_bar_reads_as_the_close_the_exchange_published() {
+        // a daily bar is a float32 widened to f64: its shortest float32 text is the close
+        assert_eq!(price_text(1234.560_058_593_75), "1234.56");
+        assert_eq!(price_text(4436.700_195_312_5), "4436.70");
+        assert_eq!(price_text(141.179_992_675_781_25), "141.18");
+        assert_eq!(price_text(12_345.669_921_875), "12345.67");
+        // the existing rules still apply to it
+        assert_eq!(price_text(f64::from(1.234_567_8_f32)), "1.2346");
+        assert_eq!(price_text(f64::from(0.123_456_f32)), "0.123456");
+        assert_eq!(price_text(f64::from(0.000_123_f32)), "0.000123");
+        assert_eq!(price_text(f64::from(-0.0_f32)), "0.00");
+    }
+
+    #[test]
+    fn a_price_that_is_no_float32_reads_as_before() {
+        assert_eq!(price_text(141.18), "141.18");
+        assert_eq!(price_text(1234.5678), "1234.5678");
+        assert_eq!(price_text(1234.567_89), "1234.5679");
+        assert_eq!(price_text(0.123_456_7), "0.123457");
+    }
+
+    #[test]
+    fn a_price_never_reads_in_scientific_notation() {
+        for price in [
+            f64::from(f32::MIN_POSITIVE),
+            f64::from(1e-10_f32),
+            f64::from(1e-7_f32),
+            f64::from(1e20_f32),
+            f64::from(f32::MAX),
+            1e-300,
+            1e20,
+        ] {
+            let text = price_text(price);
+            assert!(
+                text.chars().all(|c| c.is_ascii_digit() || c == '.'),
+                "{price:e} reads {text}"
+            );
+        }
     }
 
     #[test]
@@ -1281,8 +1334,11 @@ mod tests {
 
     #[test]
     fn a_price_is_the_same_as_shown_or_within_the_sources_float32_resolution() {
-        // only the float32 comparison matches: one float32 step is wider than four decimals
-        assert_ne!(price_text(1234.560_058_593_75), price_text(1234.56));
+        // only the float32 comparison matches: one float32 step is wider than four decimals, so a
+        // quote row at four decimals can read differently from the bar it rounds to
+        assert_ne!(price_text(1234.560_058_593_75), price_text(1234.5601));
+        assert!(same_price(1234.560_058_593_75, 1234.5601));
+        // the production pairs (both checks match since a float32 bar reads from its own text)
         assert!(same_price(1234.560_058_593_75, 1234.56));
         assert!(same_price(4436.700_195_312_5, 4436.7));
         assert!(same_price(12_345.669_921_875, 12_345.67));

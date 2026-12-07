@@ -1168,16 +1168,14 @@
   "projection": {
     "flat": "come oggi",
     "noDeposits": "senza versamenti",
-    "sum": "Versamenti in totale {{monthly}} al mese · rendimento atteso ponderato {{rate}} all'anno",
-    "whatIf": "Solo per provare, non viene salvato nulla. I parametri si impostano e si salvano sul computer.",
-    "reset": "Ripristina i valori originali",
     "classSub": "Crescita {{rate}} all'anno · versamento {{amount}}",
     "classSubGrowth": "Crescita {{rate}} all'anno",
     "classOff": "esclusa · resta al valore di oggi",
     "noDeposit": "Gli immobili non hanno un versamento mensile.",
     "inProjection": "Nella proiezione",
     "inProjectionSub": "Una classe disattivata resta al valore di oggi.",
-    "promptTarget": "Solo per provare come versamento mensile in {{class}}, non viene salvato nulla.",
-    "noRate": "Senza un tasso di cambio il versamento non si può spostare."
+    "promptTarget": "Come versamento mensile in {{class}}.",
+    "noRate": "Senza un tasso di cambio il versamento non si può spostare.",
+    "saveFailed": "Non è stato possibile salvare la modifica."
   }
 }

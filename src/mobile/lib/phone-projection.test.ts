@@ -14,7 +14,7 @@ import { contributionSlider } from '@/utils/projection-controls';
 import {
   classSub,
   contributionChange,
-  hasDraftChanges,
+  rowsToSave,
   projectionLoading,
   overviewProjectionSub,
   OVERVIEW_PROJECTION_YEARS,
@@ -111,22 +111,24 @@ describe('the phone draft', () => {
   });
 });
 
-describe('hasDraftChanges', () => {
+const hasChanges = (...args: Parameters<typeof rowsToSave>) => rowsToSave(...args).length > 0;
+
+describe('rowsToSave', () => {
   it('is false for an empty draft and for a slider dragged back to the stored value', () => {
-    expect(hasDraftChanges(stored, EMPTY_DRAFT)).toBe(false);
+    expect(hasChanges(stored, EMPTY_DRAFT)).toBe(false);
     const away = move(EMPTY_DRAFT, 'investments', { field: 'rate', value: 9 });
-    expect(hasDraftChanges(stored, away)).toBe(true);
+    expect(hasChanges(stored, away)).toBe(true);
     const back = move(away, 'investments', { field: 'rate', value: 7 });
-    expect(hasDraftChanges(stored, back)).toBe(false);
+    expect(hasChanges(stored, back)).toBe(false);
   });
 
   it('is true for a class that has no stored row yet', () => {
     const draft = move(EMPTY_DRAFT, 'crypto', { field: 'enabled', value: false });
-    expect(hasDraftChanges(stored, draft)).toBe(true);
+    expect(hasChanges(stored, draft)).toBe(true);
   });
 
   it('is false again after a reset to the empty draft', () => {
-    expect(hasDraftChanges(stored, EMPTY_DRAFT)).toBe(false);
+    expect(hasChanges(stored, EMPTY_DRAFT)).toBe(false);
   });
 
   const calc = { savingsRate: 1, bondsRate: 2 };
@@ -134,41 +136,33 @@ describe('hasDraftChanges', () => {
 
   it('sees an enabled-only difference', () => {
     const base = stored[0] as ProjectionSettings;
-    expect(hasDraftChanges(stored, draftOf({ ...base, enabled: false }), calc)).toBe(true);
+    expect(hasChanges(stored, draftOf({ ...base, enabled: false }), calc)).toBe(true);
   });
 
   it('reads numbers as numbers: "0" and "0.00", and an empty rate against the derived one', () => {
     const base = stored[0] as ProjectionSettings;
     const zero = [row('savings', { monthlyContribution: '0', yearlyGrowthRate: '' })];
-    expect(hasDraftChanges(zero, draftOf({ ...zero[0]!, monthlyContribution: '0.00' }), calc)).toBe(
+    expect(hasChanges(zero, draftOf({ ...zero[0]!, monthlyContribution: '0.00' }), calc)).toBe(
       false
     );
     // an explicit 7 held, the draft says "default" (7 for investments): the same rate
-    expect(hasDraftChanges(stored, draftOf({ ...base, yearlyGrowthRate: '' }), calc)).toBe(false);
-    expect(hasDraftChanges(stored, draftOf({ ...base, yearlyGrowthRate: '7.00' }), calc)).toBe(
-      false
-    );
+    expect(hasChanges(stored, draftOf({ ...base, yearlyGrowthRate: '' }), calc)).toBe(false);
+    expect(hasChanges(stored, draftOf({ ...base, yearlyGrowthRate: '7.00' }), calc)).toBe(false);
   });
 
   it('is false for a row equal to the defaults of a class without a stored row', () => {
-    expect(hasDraftChanges(stored, draftOf(row('crypto', { yearlyGrowthRate: '7' })), calc)).toBe(
+    expect(hasChanges(stored, draftOf(row('crypto', { yearlyGrowthRate: '7' })), calc)).toBe(false);
+    expect(hasChanges(stored, draftOf(row('savings', { yearlyGrowthRate: '1' })), calc)).toBe(
       false
     );
-    expect(hasDraftChanges(stored, draftOf(row('savings', { yearlyGrowthRate: '1' })), calc)).toBe(
-      false
-    );
-    expect(hasDraftChanges(stored, draftOf(row('crypto', { yearlyGrowthRate: '8' })), calc)).toBe(
-      true
-    );
+    expect(hasChanges(stored, draftOf(row('crypto', { yearlyGrowthRate: '8' })), calc)).toBe(true);
   });
 
   it('ignores a currency that differs at an amount of 0 only', () => {
     const base = row('savings', { monthlyContribution: '0', contributionCurrency: 'EUR' });
-    expect(hasDraftChanges([base], draftOf({ ...base, contributionCurrency: 'CZK' }), calc)).toBe(
-      false
-    );
+    expect(hasChanges([base], draftOf({ ...base, contributionCurrency: 'CZK' }), calc)).toBe(false);
     const paid = { ...base, monthlyContribution: '500', contributionCurrency: 'CZK' };
-    expect(hasDraftChanges([base], draftOf(paid), calc)).toBe(true);
+    expect(hasChanges([base], draftOf(paid), calc)).toBe(true);
   });
 });
 

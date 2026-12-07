@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ChartLine } from 'lucide-react';
 import type { ProjectionSettings } from '@shared/schema';
 import { MoonyBandChart } from '@/components/charts/MoonyBandChart';
 import { useAuth } from '@/hooks/use-auth';
+import { useSaveProjectionSettings } from '@/hooks/use-projection-mutations';
 import { useProjectionRuns } from '@/hooks/use-projection-runs';
 import { projectionApi } from '@/lib/tauri-api';
 import { useCurrency } from '@/lib/currency';
@@ -15,7 +16,6 @@ import {
   PROJECTION_HORIZONS,
   isTooLittleData,
   toBand,
-  weightedRate,
 } from '@/utils/projection-band';
 import { horizonAxisLabels } from '@/utils/projection-milestones';
 import { resolveClassParams } from '@/utils/projection-classes';
@@ -27,7 +27,6 @@ import {
   overlaySettings,
   promptClass,
   rateRange,
-  paramsOfShownRuns,
   showsEmpty,
   showsPrompt,
   stepDecimals,
@@ -55,12 +54,12 @@ import { WHOLE } from '@/mobile/lib/money-rule';
 import {
   classSub,
   contributionChange,
-  hasDraftChanges,
   rowSliders,
   phoneOpenClass,
   phoneProjectionClasses,
   projectionLoading,
   promptOffer,
+  rowsToSave,
 } from '@/mobile/lib/phone-projection';
 import { NavTextButton } from '@/mobile/shell/NavBar';
 import { routes } from '@/mobile/shell/routes';
@@ -70,9 +69,11 @@ import { Screen } from '@/mobile/shell/Screen';
  * Projekce (spec 2026-12-06 H3), pushed on Přehled: the net worth at the chosen horizon (5, 10,
  * 20 or 30 years, 20 on entry, kept in this screen's state like on the desktop) with the scenario
  * band on top of one page that scrolls as a whole (nothing is pinned), and a row per asset class,
- * all collapsed on entry, whose sliders and "V projekci" switch only try values out. They form a draft over the stored parameters (`draftAfterChange`), calculated by the
- * shared `useProjectionRuns` and kept in this screen's state: nothing is saved, leaving the
- * screen drops it, "Vrátit původní hodnoty" drops it at once. Parameters are saved on the desktop.
+ * all collapsed on entry. Their sliders and "V projekci" switch form a draft over the stored
+ * parameters (`draftAfterChange`) that the shared `useProjectionRuns` calculates at once; the rows
+ * that differ from what is held are saved shortly after the last move (and on leaving the
+ * screen), into the same parameters the desktop's "Parametry projekce" dialog edits (owner,
+ * 2026-12-07).
  */
 export default function Projection() {
   const { t } = useTranslation('mobile');
@@ -94,7 +95,7 @@ export default function Projection() {
   const [draft, setDraft] = useState<ProjectionDraft>(EMPTY_DRAFT);
   // The horizon is page state only (not remembered), as on the desktop; the draft does not depend on it
   const [years, setYears] = useState<number>(DEFAULT_PROJECTION_HORIZON);
-  const { runs, isLoading, fromDraft, draftFailed, shownDraft, loadFailed } = useProjectionRuns({
+  const { runs, isLoading, fromDraft, draftFailed, loadFailed } = useProjectionRuns({
     years,
     excludePersonalRealEstate: user?.excludePersonalRealEstate ?? false,
     draft: draft.rows,
@@ -110,11 +111,6 @@ export default function Projection() {
     () => resolveClassParams(overlaySettings(settings, draft.rows), defaults),
     [settings, draft.rows, defaults]
   );
-  // The summary line reads the parameters of the shown runs, not the live draft
-  const shownParams = useMemo(
-    () => paramsOfShownRuns(settings, shownDraft, defaults),
-    [settings, shownDraft, defaults]
-  );
   const rows = phoneProjectionClasses(params, user?.menuPreferences);
   const target = promptClass(rows);
   const flat = runs ? isTooLittleData(runs.mid) : false;
@@ -124,7 +120,30 @@ export default function Projection() {
 
   const change = (key: ControlClassKey, next: SliderChange) =>
     setDraft((d) => draftAfterChange(settings, d, key, next, reportCurrency));
-  const reset = () => setDraft(EMPTY_DRAFT);
+
+  // A move is saved once the slider rests: the rows that differ from what is held, so a drag
+  // writes (and syncs) once and a drag back to the held value writes nothing
+  const save = useSaveProjectionSettings();
+  const { mutate: saveRows, isPending: saving } = save;
+  const unsaved = useRef<ProjectionSettings[]>([]);
+  useEffect(() => {
+    const rows = rowsToSave(settings, draft, defaults);
+    unsaved.current = rows;
+    // A save in flight refetches what is held; the rows are compared again once it lands
+    if (rows.length === 0 || saving) return;
+    const timer = setTimeout(() => {
+      unsaved.current = [];
+      saveRows(rows);
+    }, SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [settings, draft, defaults, saving, saveRows]);
+  // Leaving the screen before the slider rested still saves the last move
+  useEffect(
+    () => () => {
+      if (unsaved.current.length > 0) saveRows(unsaved.current);
+    },
+    [saveRows]
+  );
 
   const money = (v: number) => moneyText(v, reportCurrency, WHOLE);
   const compact = (v: number) => moneyText(v, reportCurrency, { compact: true, decimals: 1 });
@@ -180,14 +199,10 @@ export default function Projection() {
   const first = band.timeline[0];
   const offer = promptOffer(reportCurrency, convert);
   const targetRow = rows.find((p) => p.cls.key === target);
-  const edited = hasDraftChanges(settings, draft, defaults);
   const ratio = band.today !== 0 ? band.delta / Math.abs(band.today) : null;
 
   return (
     <Screen title={title} leading={leading}>
-      <p className="mx-0.5 mb-2 text-m-lead text-ink-3">
-        {tr('projection.status', { date: fmt.date(new Date()) })}
-      </p>
       {horizonSegment}
       <ScaledConversionNote
         quality={runs.mid.fxQuality}
@@ -289,6 +304,9 @@ export default function Projection() {
         {draftFailed && (
           <p className="mx-1 mb-2 text-m-sub text-loss">{tr('projection.controls.draftFailed')}</p>
         )}
+        {save.isError && (
+          <p className="mx-1 mb-2 text-m-sub text-loss">{t('projection.saveFailed')}</p>
+        )}
       </div>
 
       <StatRow
@@ -310,27 +328,8 @@ export default function Projection() {
           },
         ]}
       />
-      <p className="mx-1 mb-1.5 text-m-sub text-ink-3 num">
-        {t('projection.sum', {
-          monthly: money(band.monthlyContribution),
-          rate: fmt.percent(weightedRate(shownParams, first) / 100, 1),
-        })}
-      </p>
       {rows.length > 0 && (
         <>
-          <div className="mx-1 mb-2 flex flex-wrap items-center justify-between gap-x-2.5 text-m-caption text-ink-4">
-            <span className="min-w-0">{t('projection.whatIf')}</span>
-            {edited && (
-              <button
-                type="button"
-                onClick={reset}
-                className="min-h-11 min-w-11 px-2 text-m-caption font-semibold text-ink"
-              >
-                {t('projection.reset')}
-              </button>
-            )}
-          </div>
-
           <EntityRows>
             {rows.map((p) => {
               const key = p.cls.key;
@@ -438,6 +437,9 @@ export default function Projection() {
     </Screen>
   );
 }
+
+/** How long a slider rests before its value is saved. */
+const SAVE_DELAY_MS = 600;
 
 /** While the runs load: the hero and four rows in outline. */
 function ProjectionSkeleton() {

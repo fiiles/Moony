@@ -1215,16 +1215,14 @@
   "projection": {
     "flat": "tyle co dziś",
     "noDeposits": "bez wpłat",
-    "sum": "Wpłaty łącznie {{monthly}} miesięcznie · ważona oczekiwana stopa zwrotu {{rate}} rocznie",
-    "whatIf": "Tylko na próbę, nic się nie zapisuje. Parametry ustawia się i zapisuje na komputerze.",
-    "reset": "Przywróć pierwotne wartości",
     "classSub": "Wzrost {{rate}} rocznie · wpłata {{amount}}",
     "classSubGrowth": "Wzrost {{rate}} rocznie",
     "classOff": "poza projekcją · zostaje przy dzisiejszej wartości",
     "noDeposit": "Nieruchomości nie mają miesięcznej wpłaty.",
     "inProjection": "W projekcji",
     "inProjectionSub": "Wyłączona klasa zostaje przy dzisiejszej wartości.",
-    "promptTarget": "Tylko na próbę jako miesięczna wpłata do: {{class}}, nic się nie zapisuje.",
-    "noRate": "Bez kursu wymiany nie można przesunąć wpłaty."
+    "promptTarget": "Jako miesięczna wpłata do: {{class}}.",
+    "noRate": "Bez kursu wymiany nie można przesunąć wpłaty.",
+    "saveFailed": "Nie udało się zapisać zmiany."
   }
 }

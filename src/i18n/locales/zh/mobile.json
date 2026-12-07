@@ -1074,16 +1074,14 @@
   "projection": {
     "flat": "与今天相同",
     "noDeposits": "无存入",
-    "sum": "每月共存入 {{monthly}} · 加权预期年收益率 {{rate}}",
-    "whatIf": "仅供试算，不会保存任何内容。参数在电脑上设置和保存。",
-    "reset": "恢复原始数值",
     "classSub": "年增长 {{rate}} · 存入 {{amount}}",
     "classSubGrowth": "年增长 {{rate}}",
     "classOff": "不计入 · 保持今天的价值",
     "noDeposit": "房产没有每月存入。",
     "inProjection": "计入预测",
     "inProjectionSub": "关闭的类别保持今天的价值。",
-    "promptTarget": "仅试算为每月存入「{{class}}」，不会保存任何内容。",
-    "noRate": "没有汇率，无法调整存入金额。"
+    "promptTarget": "作为每月存入「{{class}}」的金额。",
+    "noRate": "没有汇率，无法调整存入金额。",
+    "saveFailed": "无法保存更改。"
   }
 }

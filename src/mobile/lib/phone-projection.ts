@@ -81,16 +81,16 @@ function sameAsHeld(
 }
 
 /**
- * Whether the draft differs from what is held, so "Vrátit původní hodnoty" has something to undo.
- * A slider dragged away and back is no change, nor is a row that equals the defaults of a class
- * without a stored row, nor a currency that differs at an amount of 0.
+ * The draft rows that differ from what is held, the ones the screen saves. A slider dragged away
+ * and back is no change, nor is a row that equals the defaults of a class without a stored row,
+ * nor a currency that differs at an amount of 0.
  */
-export function hasDraftChanges(
+export function rowsToSave(
   stored: readonly ProjectionSettings[],
   draft: ProjectionDraft,
   defaults?: CalculatedDefaults
-): boolean {
-  return draft.rows.some(
+): ProjectionSettings[] {
+  return draft.rows.filter(
     (row) =>
       !sameAsHeld(
         stored.find((s) => s.assetType === row.assetType),

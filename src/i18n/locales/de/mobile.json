@@ -1121,16 +1121,14 @@
   "projection": {
     "flat": "wie heute",
     "noDeposits": "keine Einzahlungen",
-    "sum": "Einzahlungen insgesamt {{monthly}} im Monat · gewichtete erwartete Rendite {{rate}} im Jahr",
-    "whatIf": "Nur zum Ausprobieren, nichts wird gespeichert. Die Parameter werden am Computer eingestellt und gespeichert.",
-    "reset": "Ursprüngliche Werte wiederherstellen",
     "classSub": "Wachstum {{rate}} im Jahr · Einzahlung {{amount}}",
     "classSubGrowth": "Wachstum {{rate}} im Jahr",
     "classOff": "nicht enthalten · bleibt beim heutigen Wert",
     "noDeposit": "Immobilien haben keine monatliche Einzahlung.",
     "inProjection": "In der Projektion",
     "inProjectionSub": "Eine ausgeschaltete Klasse bleibt beim heutigen Wert.",
-    "promptTarget": "Nur zum Ausprobieren als monatliche Einzahlung in {{class}}, nichts wird gespeichert.",
-    "noRate": "Ohne Wechselkurs lässt sich die Einzahlung nicht verschieben."
+    "promptTarget": "Als monatliche Einzahlung in {{class}}.",
+    "noRate": "Ohne Wechselkurs lässt sich die Einzahlung nicht verschieben.",
+    "saveFailed": "Die Änderung konnte nicht gespeichert werden."
   }
 }

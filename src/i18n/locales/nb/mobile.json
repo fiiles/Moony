@@ -1121,16 +1121,14 @@
   "projection": {
     "flat": "som i dag",
     "noDeposits": "ingen innskudd",
-    "sum": "Innskudd i alt {{monthly}} i måneden · vektet forventet avkastning {{rate}} i året",
-    "whatIf": "Bare for å prøve, ingenting lagres. Parametrene stilles inn og lagres på datamaskinen.",
-    "reset": "Tilbakestill til opprinnelige verdier",
     "classSub": "Vekst {{rate}} i året · innskudd {{amount}}",
     "classSubGrowth": "Vekst {{rate}} i året",
     "classOff": "utelatt · blir stående på dagens verdi",
     "noDeposit": "Eiendom har ikke noe månedlig innskudd.",
     "inProjection": "I framskrivingen",
     "inProjectionSub": "En klasse som er slått av, blir stående på dagens verdi.",
-    "promptTarget": "Bare for å prøve som månedlig innskudd i {{class}}, ingenting lagres.",
-    "noRate": "Uten valutakurs kan innskuddet ikke flyttes."
+    "promptTarget": "Som månedlig innskudd i {{class}}.",
+    "noRate": "Uten valutakurs kan innskuddet ikke flyttes.",
+    "saveFailed": "Endringen kunne ikke lagres."
   }
 }

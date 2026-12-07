@@ -1121,16 +1121,14 @@
   "projection": {
     "flat": "the same as today",
     "noDeposits": "no deposits",
-    "sum": "Deposits {{monthly}} a month in total · weighted expected return {{rate}} a year",
-    "whatIf": "Just to try out; nothing is saved. Parameters are set and saved on the computer.",
-    "reset": "Restore the original values",
     "classSub": "Growth {{rate}} a year · deposit {{amount}}",
     "classSubGrowth": "Growth {{rate}} a year",
     "classOff": "left out · stays at today's value",
     "noDeposit": "Real estate has no monthly deposit.",
     "inProjection": "In the projection",
     "inProjectionSub": "A class switched off stays at today's value.",
-    "promptTarget": "Just to try out as the monthly deposit to {{class}}; nothing is saved.",
-    "noRate": "Without an exchange rate the deposit cannot be moved."
+    "promptTarget": "As the monthly deposit to {{class}}.",
+    "noRate": "Without an exchange rate the deposit cannot be moved.",
+    "saveFailed": "The change could not be saved."
   }
 }

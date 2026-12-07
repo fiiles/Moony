@@ -1121,16 +1121,14 @@
   "projection": {
     "flat": "oförändrat jämfört med i dag",
     "noDeposits": "inga insättningar",
-    "sum": "Insättningar totalt {{monthly}} i månaden · viktad förväntad avkastning {{rate}} per år",
-    "whatIf": "Bara för att prova, inget sparas. Parametrarna ställs in och sparas på datorn.",
-    "reset": "Återställ ursprungliga värden",
     "classSub": "Tillväxt {{rate}} per år · insättning {{amount}}",
     "classSubGrowth": "Tillväxt {{rate}} per år",
     "classOff": "utelämnad · står kvar på dagens värde",
     "noDeposit": "Fastigheter har ingen månatlig insättning.",
     "inProjection": "I prognosen",
     "inProjectionSub": "En avstängd klass står kvar på dagens värde.",
-    "promptTarget": "Bara för att prova som månatlig insättning i {{class}}, inget sparas.",
-    "noRate": "Utan växelkurs går insättningen inte att flytta."
+    "promptTarget": "Som månatlig insättning i {{class}}.",
+    "noRate": "Utan växelkurs går insättningen inte att flytta.",
+    "saveFailed": "Ändringen kunde inte sparas."
   }
 }

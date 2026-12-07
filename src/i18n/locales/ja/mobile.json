@@ -581,9 +581,6 @@
       "pricesOn": "価格 {{date}}",
       "invested": "投資額 {{amount}}",
       "yieldNote": "利回り {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "履歴はまだありません",
       "positionsTab": "ポジション · {{count}}",
       "watchedTab": "ウォッチ中 · {{count}}",
       "sort": {

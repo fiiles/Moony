@@ -612,9 +612,6 @@
       "pricesOn": "prices {{date}}",
       "invested": "invested {{amount}}",
       "yieldNote": "yield {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "no history yet",
       "positionsTab": "Positions · {{count}}",
       "watchedTab": "Watched · {{count}}",
       "sort": {

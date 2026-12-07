@@ -45,6 +45,8 @@ interface ClassHeroProps {
   convertAt?: (amount: number, from: string, to: string, date: number) => number | null;
   /** Which screen's remembered range the chart opens on (`chart-range-memory.ts`). */
   rangeScreen: ChartRangeScreen;
+  /** The chart's height (`Hero`'s default 160 pt); lower where the list under it matters more. */
+  chartHeight?: number;
 }
 
 /**
@@ -61,6 +63,7 @@ export function ClassHero({
   trades,
   convertAt,
   rangeScreen,
+  chartHeight,
 }: ClassHeroProps) {
   const { t } = useTranslation('mobile');
   const { t: ts } = useTranslation('stocks');
@@ -158,6 +161,7 @@ export function ClassHero({
       events={events}
       renderEventTip={trades === undefined ? undefined : eventTip}
       chartLabel={label}
+      chartHeight={chartHeight}
     >
       <HistoryStatusNote />
       {trades !== undefined && points.length > 1 && (

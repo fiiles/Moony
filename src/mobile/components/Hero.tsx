@@ -54,6 +54,8 @@ interface HeroProps<E extends ChartEvent, P extends string> {
   /** A tap on a mark opened its callout: the events it stands for. */
   onMarkTap?: (cluster: EventCluster<E>) => void;
   chartLabel?: string;
+  /** The chart's height; 160 pt by default (spec §10.4), lower where the list under it matters more (Akcie, spec H2). */
+  chartHeight?: number;
   /**
    * Content that belongs to the hero's number: after the chart when it is charted, right after the
    * change line in the compact hero (Majetek's allocation bar and legend, a chart legend).
@@ -90,6 +92,7 @@ export function Hero<E extends ChartEvent, P extends string = ChartPeriod>({
   renderEventTip,
   onMarkTap,
   chartLabel,
+  chartHeight,
   children,
 }: HeroProps<E, P>) {
   const { t } = useTranslation('common');
@@ -198,6 +201,7 @@ export function Hero<E extends ChartEvent, P extends string = ChartPeriod>({
           onMarkTap={onMarkTap}
           onScrub={setScrub}
           label={chartLabel ?? label}
+          height={chartHeight}
         />
       )}
       {children}

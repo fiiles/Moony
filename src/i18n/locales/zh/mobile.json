@@ -581,9 +581,6 @@
       "pricesOn": "价格 {{date}}",
       "invested": "已投入 {{amount}}",
       "yieldNote": "收益率 {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "暂无历史",
       "positionsTab": "持仓 · {{count}}",
       "watchedTab": "关注 · {{count}}",
       "sort": {

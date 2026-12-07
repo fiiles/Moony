@@ -612,9 +612,6 @@
       "pricesOn": "kurser {{date}}",
       "invested": "investerat {{amount}}",
       "yieldNote": "avk. {{percent}}",
-      "twrNote": "MWR {{mwr}}",
-      "twrOnlyNote": "TWR",
-      "twrNoHistory": "ingen historik ännu",
       "positionsTab": "Innehav · {{count}}",
       "watchedTab": "Bevakade · {{count}}",
       "sort": {

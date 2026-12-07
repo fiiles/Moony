@@ -20,8 +20,15 @@ All notable changes to Moony are documented in this file. The format follows
 - **Charts** have an even, light fill under the line instead of a fading gradient.
 - **A first day that leads somewhere.** Getting started now says what each step gives you and opens the task itself: the statement import over your account, the add-investment dialog, a first spending limit prefilled from what you usually spend. Protecting your data offers sync and a backup side by side. Empty Stocks and Bank accounts pages show a sample of what they will hold, and the Overview says how to fill in the past. On the phone, Getting started is the first thing on the Overview.
 
+- **A first run that leads with the sample.** The sample profile is the first card, with a small picture of what it shows and the screen's only dark button; your own profile is the second card, with its four steps listed. One sentence says the data is encrypted and stays on this computer, and the footer shows only the version.
+- **A shorter wizard, in a new order.** What to track (four areas, your main currency and banking country) → one first item (an account, an investment, a property or a loan, or none; the investment field searches instruments and also works offline with a typed ticker) → one name and a password → your recovery key. The e-mail and surname fields are gone, and the statement import is no longer part of the wizard: it is the first step of "Getting started" on the Overview. Nothing is saved until the profile exists. If the first item cannot be saved you still get in, see a message, and the Overview opens that item's dialog again (only the investment dialog is prefilled). The phone follows the same order and then asks about Face ID and a backup.
+- **"Accounts & cashflow" can be switched off.** All four areas are now optional, at least one stays on. With it off the money pages leave the menu, Getting started has no import or budget step, the Overview has no "Free cash", and on the phone Finance has no accounts section while Cashflow offers a button to turn the area back on. Nothing is deleted, and net worth still counts the cash. Existing profiles keep it on.
+- **The recovery key is confirmed with one checkbox** instead of retyping two groups, in the wizard on both platforms and in both places that change the password. The recovery screen's example shows the key's six groups.
+- **The phone's unlock during the wizard.** If the app locks while the wizard is open after the profile exists, the unlock form shows over the wizard, which keeps what you entered; what is left to save waits for the unlock.
+
 ### Fixed
 
+- **The first item's purchase date** is checked against the UTC day, like every other date in the app.
 - **Allocation:** the folded slice is named by what it holds instead of "Other" next to "Other assets".
 - **Watchlist on a weekend** shows the last trading day's move with its date; the sample profile no longer shows 0.00 %.
 - **Phone:** "Free cash" uses the desktop's term.

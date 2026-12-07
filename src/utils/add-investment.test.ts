@@ -38,6 +38,8 @@ const proposal = (over: Partial<PurchasePriceProposal> = {}): PurchasePricePropo
   close: null,
   latest: null,
   sourceFailed: false,
+  closeUnconfirmed: false,
+  heldCurrency: null,
   ...over,
 });
 

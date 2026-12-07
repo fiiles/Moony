@@ -2756,12 +2756,22 @@ export interface PurchasePriceProposal {
   ticker: string;
   /** The requested purchase day (UTC day start). */
   day: number;
-  /** The close of `day`, else the nearest earlier close at most 14 days before it. */
+  /**
+   * The close of `day`, else the nearest earlier close at most 14 days before it; null when none
+   * is known or it is in another currency than `heldCurrency`.
+   */
   close: DayClose | null;
-  /** The newest price: the one the app values the ticker at, else the newest fetched close. */
+  /**
+   * The newest price: the one the app values the ticker at, else the newest fetched close; null
+   * when none is known or it is in another currency than `heldCurrency`.
+   */
   latest: DayClose | null;
   /** The price source was asked and failed (offline, provider error). */
   sourceFailed: boolean;
+  /** `close` is a stored row the settle has not confirmed (it may be a mid-session price). */
+  closeUnconfirmed: boolean;
+  /** The currency the profile already holds this ticker in (upper case); null when not held. */
+  heldCurrency: string | null;
 }
 
 export interface StockInvestmentWithTags {

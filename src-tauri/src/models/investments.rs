@@ -336,16 +336,25 @@ pub struct PurchasePriceProposal {
     #[serde(rename = "day")]
     pub day: i64,
     /// The close of `day`, else the nearest earlier close at most 14 days before it; `null` when
-    /// none is known.
+    /// none is known, or when it is in another currency than `heldCurrency`.
     #[serde(rename = "close")]
     pub close: Option<DayClose>,
     /// The newest price: the one the app values the ticker at (price cache or a newer manual
-    /// price), else the newest fetched close; `null` when none is known.
+    /// price), else the newest fetched close; `null` when none is known, or when it is in another
+    /// currency than `heldCurrency`.
     #[serde(rename = "latest")]
     pub latest: Option<DayClose>,
     /// The price source was asked and failed (offline, provider error).
     #[serde(rename = "sourceFailed")]
     pub source_failed: bool,
+    /// `close` is a stored row the settle has not confirmed yet (ADR 0033): it may be a price from
+    /// the middle of that day's session.
+    #[serde(rename = "closeUnconfirmed")]
+    pub close_unconfirmed: bool,
+    /// The currency the profile already holds this ticker in (upper case); `null` when it is not
+    /// held. A purchase of a held ticker is stored only in this currency.
+    #[serde(rename = "heldCurrency")]
+    pub held_currency: Option<String>,
 }
 
 // Input validation at trust boundary

@@ -2181,18 +2181,29 @@ ticker: string;
 day: number; 
 /**
  * The close of `day`, else the nearest earlier close at most 14 days before it; `null` when
- * none is known.
+ * none is known, or when it is in another currency than `heldCurrency`.
  */
 close: DayClose | null; 
 /**
  * The newest price: the one the app values the ticker at (price cache or a newer manual
- * price), else the newest fetched close; `null` when none is known.
+ * price), else the newest fetched close; `null` when none is known, or when it is in another
+ * currency than `heldCurrency`.
  */
 latest: DayClose | null; 
 /**
  * The price source was asked and failed (offline, provider error).
  */
-sourceFailed: boolean }
+sourceFailed: boolean; 
+/**
+ * `close` is a stored row the settle has not confirmed yet (ADR 0033): it may be a price from
+ * the middle of that day's session.
+ */
+closeUnconfirmed: boolean; 
+/**
+ * The currency the profile already holds this ticker in (upper case); `null` when it is not
+ * held. A purchase of a held ticker is stored only in this currency.
+ */
+heldCurrency: string | null }
 
 /**
  * Real estate property

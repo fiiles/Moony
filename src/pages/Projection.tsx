@@ -3,7 +3,15 @@ import { Link } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Landmark, Settings2, TrendingUp } from 'lucide-react';
+import {
+  Bitcoin,
+  CreditCard,
+  HomeIcon,
+  Landmark,
+  Settings2,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react';
 import type { PortfolioProjection, ProjectionSettings } from '@shared/schema';
 import { projectionApi } from '@/lib/tauri-api';
 import { useAuth } from '@/hooks/use-auth';
@@ -13,6 +21,7 @@ import { useShellPage } from '@/components/shell/shell-context';
 import { horizonAxisLabels, payoffIndex, roundMilestones } from '@/utils/projection-milestones';
 import { toProjectionPoint } from '@/utils/projection-assumptions';
 import { amountOf } from '@/utils/positions';
+import { projectionEmptyOffers, type ProjectionOffer } from '@/utils/getting-started';
 import { PageHead } from '@/components/shell/PageHead';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -242,7 +251,20 @@ export default function Projection() {
   const projected = last?.netWorth ?? 0;
   const contributions = amountOf(band.mid.totalContributions) ?? 0;
 
-  // Nothing to project: no assets, no liabilities and no configured contributions
+  // Nothing to project: no assets, no liabilities and no configured contributions. The buttons
+  // lead only to pages of areas the person tracks (never bank accounts with the area off).
+  const emptyOffers = projectionEmptyOffers(user?.menuPreferences);
+  const emptyOffer: Record<ProjectionOffer, { href: string; label: string; Icon: LucideIcon }> = {
+    bankAccounts: {
+      href: '/bank-accounts',
+      label: t('projection.empty.bankAccounts'),
+      Icon: Landmark,
+    },
+    stocks: { href: '/stocks', label: t('projection.empty.stocks'), Icon: TrendingUp },
+    crypto: { href: '/crypto', label: tc('nav.crypto'), Icon: Bitcoin },
+    realEstate: { href: '/real-estate', label: tc('nav.realEstate'), Icon: HomeIcon },
+    loans: { href: '/loans', label: tc('nav.loans'), Icon: CreditCard },
+  };
   if (
     (first?.totalAssets ?? 0) === 0 &&
     (first?.totalLiabilities ?? 0) === 0 &&
@@ -257,17 +279,21 @@ export default function Projection() {
           title={t('projection.empty.title')}
           description={t('projection.empty.description')}
           action={
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button asChild>
-                <Link href="/bank-accounts">
-                  <Landmark />
-                  {t('projection.empty.bankAccounts')}
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/stocks">{t('projection.empty.stocks')}</Link>
-              </Button>
-            </div>
+            emptyOffers.length > 0 ? (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {emptyOffers.map((offer, index) => {
+                  const { href, label, Icon } = emptyOffer[offer];
+                  return (
+                    <Button key={offer} asChild variant={index === 0 ? 'default' : 'outline'}>
+                      <Link href={href}>
+                        {index === 0 && <Icon />}
+                        {label}
+                      </Link>
+                    </Button>
+                  );
+                })}
+              </div>
+            ) : undefined
           }
         />
         {dialog}

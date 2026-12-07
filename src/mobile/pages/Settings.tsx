@@ -284,8 +284,8 @@ export default function Settings() {
         <SettingsRow
           icon={User}
           title={t('settings.rows.profile')}
-          // The e-mail is in the head above; the row says what the page holds (D28)
-          sub={t('settings.rows.profileNoEmail')}
+          // The name is in the head above; the row says what the page holds (D28)
+          sub={t('settings.rows.profileFields')}
           href={settingsPath('profile')}
         />
         <SettingsRow

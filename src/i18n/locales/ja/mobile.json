@@ -655,7 +655,7 @@
   "settings": {
     "rows": {
       "profile": "プロフィール",
-      "profileNoEmail": "名前とメールアドレス",
+      "profileFields": "名、姓、国",
       "language": "言語",
       "security": "セキュリティ",
       "backup": "バックアップと移行",

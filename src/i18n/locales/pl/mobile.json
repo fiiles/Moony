@@ -766,7 +766,7 @@
   "settings": {
     "rows": {
       "profile": "Profil",
-      "profileNoEmail": "Imię i e-mail",
+      "profileFields": "Imię, nazwisko i kraj",
       "language": "Język",
       "security": "Bezpieczeństwo",
       "backup": "Kopia zapasowa i przenoszenie",

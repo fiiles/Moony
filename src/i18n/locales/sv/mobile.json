@@ -692,7 +692,7 @@
   "settings": {
     "rows": {
       "profile": "Profil",
-      "profileNoEmail": "Namn och e-post",
+      "profileFields": "Namn, efternamn och land",
       "language": "Språk",
       "security": "Säkerhet",
       "backup": "Säkerhetskopia och överföring",

@@ -729,7 +729,7 @@
   "settings": {
     "rows": {
       "profile": "Profil",
-      "profileNoEmail": "Jméno a e-mail",
+      "profileFields": "Jméno, příjmení a země",
       "language": "Jazyk",
       "security": "Zabezpečení",
       "backup": "Záloha a přenos",

@@ -655,7 +655,7 @@
   "settings": {
     "rows": {
       "profile": "个人资料",
-      "profileNoEmail": "姓名和电子邮件",
+      "profileFields": "名字、姓氏和国家/地区",
       "language": "语言",
       "security": "安全",
       "backup": "备份与迁移",

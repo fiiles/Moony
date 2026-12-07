@@ -729,7 +729,7 @@
   "settings": {
     "rows": {
       "profile": "Profilo",
-      "profileNoEmail": "Nome ed e-mail",
+      "profileFields": "Nome, cognome e paese",
       "language": "Lingua",
       "security": "Sicurezza",
       "backup": "Backup e trasferimento",

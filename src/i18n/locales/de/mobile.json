@@ -873,7 +873,6 @@
         "cashflow": "Cashflow"
       }
     },
-    "privacyLead": "Moony speichert alles in einer verschlüsselten Datenbank auf diesem Telefon. Keine Cloud, kein Konto bei uns.",
     "points": {
       "encryption": {
         "title": "AES-256-Verschlüsselung",
@@ -897,7 +896,6 @@
     "saveToFilesAndroid": "In Datei speichern",
     "recoveryFileNote": "Dieser Schlüssel setzt Ihr Moony-Passwort zurück. Er funktioniert nur zusammen mit den Moony-Daten auf diesem Telefon oder einer Sicherung davon, bewahren Sie diese Sicherung daher ebenfalls auf. Geben Sie diese Datei an niemanden weiter.",
     "areasLead": "Wählen Sie, was Sie in Moony erfassen möchten. Sie können dies jederzeit in den Einstellungen ändern.",
-    "firstAccountLead": "Ein Name und ein Kontostand genügen. Einen Kontoauszug importieren Sie später.",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "Biometrie",

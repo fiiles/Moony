@@ -826,7 +826,6 @@
         "cashflow": "现金流"
       }
     },
-    "privacyLead": "Moony 将所有内容存放在这部手机上的加密数据库中。没有云端，也无需在我们这里注册账户。",
     "points": {
       "encryption": {
         "title": "AES-256 加密",
@@ -850,7 +849,6 @@
     "saveToFilesAndroid": "保存到文件",
     "recoveryFileNote": "此密钥用于重置您的 Moony 密码。它必须与这部手机上的 Moony 数据或其备份配合使用，因此请同时保存备份。请不要把此文件交给任何人。",
     "areasLead": "选择您想在 Moony 中管理的内容。您可以随时在设置中更改。",
-    "firstAccountLead": "只需名称和余额即可。账单可以稍后再导入。",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "生物识别",

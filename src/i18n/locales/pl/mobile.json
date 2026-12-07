@@ -967,7 +967,6 @@
         "cashflow": "Przepływy"
       }
     },
-    "privacyLead": "Moony przechowuje wszystko w zaszyfrowanej bazie danych na tym telefonie. Bez chmury, bez konta u nas.",
     "points": {
       "encryption": {
         "title": "Szyfrowanie AES-256",
@@ -991,7 +990,6 @@
     "saveToFilesAndroid": "Zapisz do pliku",
     "recoveryFileNote": "Ten klucz resetuje twoje hasło do Moony. Działa tylko razem z danymi Moony na tym telefonie lub z ich kopią zapasową, więc zapisz także tę kopię. Nie przekazuj tego pliku nikomu.",
     "areasLead": "Wybierz, co chcesz śledzić w Moony. Możesz to zmienić w dowolnym momencie w Ustawieniach.",
-    "firstAccountLead": "Wystarczy nazwa i saldo. Wyciąg zaimportujesz później.",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "Biometria",

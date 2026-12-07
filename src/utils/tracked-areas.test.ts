@@ -77,6 +77,13 @@ describe('preferencesWithAreas', () => {
   it('defaults otherAssets to on without current preferences', () => {
     expect(preferencesWithAreas(null, ALL_AREAS)).toEqual(allTrue);
   });
+  it('lets a new profile follow the investments area for otherAssets', () => {
+    const off = { ...ALL_AREAS, investments: false };
+    expect(preferencesWithAreas(null, off).otherAssets).toBe(false);
+    expect(preferencesWithAreas(undefined, off).otherAssets).toBe(false);
+    // Stored preferences keep their own value
+    expect(preferencesWithAreas({ ...allTrue, otherAssets: true }, off).otherAssets).toBe(true);
+  });
 });
 
 describe('the last area stays on', () => {

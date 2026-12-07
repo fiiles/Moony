@@ -30,7 +30,10 @@ export function areasFromPreferences(prefs: MenuPreferences | null | undefined):
   };
 }
 
-/** The menu preferences for the chosen areas; `otherAssets` is not an area and stays as it is. */
+/**
+ * The menu preferences for the chosen areas. `otherAssets` is not an area: stored preferences keep
+ * their value, a new profile (none stored) takes it from Investice, whose card covers other assets.
+ */
 export function preferencesWithAreas(
   current: MenuPreferences | null | undefined,
   areas: TrackedAreas
@@ -40,7 +43,7 @@ export function preferencesWithAreas(
     investments: areas.investments,
     bonds: areas.investments,
     crypto: areas.investments,
-    otherAssets: current?.otherAssets ?? true,
+    otherAssets: current ? (current.otherAssets ?? true) : areas.investments,
     realEstate: areas.realEstate,
     loans: areas.liabilities,
     insurance: areas.liabilities,

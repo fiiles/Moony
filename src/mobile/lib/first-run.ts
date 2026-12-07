@@ -1,41 +1,24 @@
 /**
- * The order of the phone's first run (spec §8.2): the desktop wizard's five steps in one column,
- * then the two the phone adds in the "explain first, then the system prompt" pattern. With sync
- * built in, the join path (spec 2026-11-14 §5.2) puts Připojení after the key. Pure: the flow's
- * state lives in `use-first-run.ts`, the steps in `src/mobile/pages/first-run/`.
+ * The phone's first run (spec 2026-12-06 D2, open point 8): the desktop's order from
+ * `onboardingSteps` in one column, then the phone's own Biometrie and Záloha. Pure: the flow's
+ * state lives in `use-first-run.ts` (the shared reducer), the steps in `src/mobile/pages/first-run/`.
  */
-import type { OnboardingPath } from '@/utils/onboarding-steps';
+import { amountInputText, signedAmountInput } from '@/mobile/lib/amount-input';
+import { onboardingSteps, type OnboardingPath, type OnboardingStep } from '@/utils/onboarding-flow';
 
-/** The steps in the order they come: the encrypted database is created at the end of `recovery`. */
-export const FIRST_RUN_STEPS = [
-  'privacy',
-  'account',
-  'recovery',
-  'connect',
-  'areas',
-  'firstAccount',
-  'biometrics',
-  'backup',
-] as const;
-
-export type FirstRunStep = (typeof FIRST_RUN_STEPS)[number];
+export type TailStep = 'biometrics' | 'backup';
+export type FirstRunStep = OnboardingStep | TailStep;
 
 /** Where the run ends: the overview, or Settings → Synchronizace ("Nastavte synchronizaci"). */
 export type FirstRunExit = 'overview' | 'sync';
 
-/** The position of a step in the full order, which the shorter lists keep. */
-const position = (step: FirstRunStep) => FIRST_RUN_STEPS.indexOf(step);
-
-/** The steps a join leaves out: the synced profile brings the areas and the accounts, and the backup. */
-const NOT_AFTER_A_JOIN: readonly FirstRunStep[] = ['areas', 'firstAccount', 'backup'];
+const TAIL: readonly TailStep[] = ['biometrics', 'backup'];
 
 /**
- * The steps this phone goes through: "Biometrie" is left out where biometry cannot be used, and
- * "Záloha" where a backup cannot be made (`canBackup` false: Android for now, audit C7) unless the
- * sync flag is on (`syncFeature`): then the step leads with "Nastavit synchronizaci", which works
- * without backups. By path
- * (default `new`): `new` has no Připojení; `join` ends with Připojení and Biometrie; `declined`
- * (Připojení left without sync) has every step.
+ * The steps this phone goes through: the reducer's list for the path, then "Biometrie" where
+ * biometry can be used and "Záloha" where a backup can be made (`canBackup` false: Android for now,
+ * audit C7) unless the sync flag is on (`syncFeature`): the step then leads with "Nastavit
+ * synchronizaci", which works without backups. A join has no Záloha: the synced profile is the copy.
  */
 export function firstRunSteps(input: {
   biometryAvailable: boolean;
@@ -44,51 +27,58 @@ export function firstRunSteps(input: {
   path?: OnboardingPath;
 }): FirstRunStep[] {
   const path = input.path ?? 'new';
-  return FIRST_RUN_STEPS.filter(
-    (step) =>
-      (step !== 'connect' || path !== 'new') &&
-      (path !== 'join' || !NOT_AFTER_A_JOIN.includes(step)) &&
-      (step !== 'biometrics' || input.biometryAvailable) &&
-      (step !== 'backup' || input.canBackup !== false || input.syncFeature === true)
-  );
+  const tail: TailStep[] = [];
+  if (input.biometryAvailable) tail.push('biometrics');
+  if (path !== 'join' && (input.canBackup !== false || input.syncFeature === true))
+    tail.push('backup');
+  return [...onboardingSteps(path), ...tail];
 }
 
 /**
- * Whether leaving this step still leaves nothing behind: until the recovery key has been
- * confirmed there is no database, only the form and a key that can be discarded. From Připojení
- * (or, without it, the areas step) on the account exists and so does its data, and there is no
- * way back.
+ * The phone's own step after `current` (`null`: the core run just ended), or `null` at the end.
+ * `current` need not be in the list: it is recomputed when the biometry status is read again, and
+ * the person on "Biometrie" must still move on when it no longer lists that step.
  */
-export function canLeaveWithoutAccount(step: FirstRunStep): boolean {
-  return position(step) <= position('recovery');
-}
-
-/**
- * The step after `current`, or `null` after the last. `current` need not be in the list: the list
- * is recomputed when the biometry status is read again, and the person on "Biometrie" must still
- * move on when it no longer lists that step.
- */
-export function nextStep(
+export function nextTailStep(
   steps: readonly FirstRunStep[],
-  current: FirstRunStep
-): FirstRunStep | null {
-  return steps.find((step) => position(step) > position(current)) ?? null;
+  current: FirstRunStep | null
+): TailStep | null {
+  const after =
+    current !== null && TAIL.includes(current as TailStep) ? TAIL.indexOf(current as TailStep) : -1;
+  return TAIL.find((step, i) => i > after && steps.includes(step)) ?? null;
 }
 
-/** The step before `current`, or `null` on the first one and once the account exists (Připojení on). */
-export function previousStep(
-  steps: readonly FirstRunStep[],
-  current: FirstRunStep
-): FirstRunStep | null {
-  if (!canLeaveWithoutAccount(current)) return null;
-  return [...steps].reverse().find((step) => position(step) < position(current)) ?? null;
-}
-
-/** "2 / 7": the 1-based place of `current` in the list that is shown, and the list's length. */
+/** "3 / 6": the 1-based place of `current` in the list that is shown, and the list's length. */
 export function stepIndex(
   steps: readonly FirstRunStep[],
   current: FirstRunStep
 ): { index: number; total: number } {
-  const before = steps.filter((step) => position(step) < position(current)).length;
-  return { index: before + 1, total: steps.length };
+  const i = steps.indexOf(current);
+  return { index: (i === -1 ? steps.length - 1 : i) + 1, total: steps.length };
+}
+
+/**
+ * What an amount field typed as the first item draft's dot-decimal text (`"95 300,50"` becomes
+ * `"95300.50"`); `negative` is the ± toggle of an account balance. Blank stays blank; text that is
+ * not a number stays as typed, so `validateFirstItem` names the field instead of the draft
+ * silently becoming something else.
+ */
+export function amountFromText(text: string, negative: boolean): string {
+  if (text.trim() === '') return '';
+  return signedAmountInput(text, negative) ?? text.trim();
+}
+
+/**
+ * A draft's amount as the text its field starts with (back to the step, another kind): the UI
+ * language's decimal separator, no float noise. With `splitSign` the minus goes to the ± toggle
+ * (the account balance); otherwise it stays in the text.
+ */
+export function amountToText(
+  value: string,
+  locale: string,
+  splitSign: boolean
+): { text: string; negative: boolean } {
+  const negative = splitSign && /^-\d/.test(value.trim());
+  const magnitude = negative ? value.trim().slice(1) : value;
+  return { text: amountInputText(magnitude, locale), negative };
 }

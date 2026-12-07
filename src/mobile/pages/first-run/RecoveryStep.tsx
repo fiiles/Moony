@@ -17,8 +17,10 @@ import { phoneCopyKey } from '@/mobile/lib/platform-copy';
 
 /**
  * Klíč: the recovery key as the dark box with "Zkopírovat" and, on iOS, "Uložit do Souborů" (the
- * key as a text file through the Files picker, staged in Rust), then the checkbox that the key is saved
- * off this phone. The encrypted database is created only once it is ticked. The way back
+ * key as a text file through the Files picker, staged in Rust), then the one checkbox that the key
+ * is saved off this phone. The encrypted database is created only once it is ticked; the tick
+ * belongs to the key shown (the flow keeps it, `keySaved`), so a newly prepared key starts
+ * unticked. The step stays while the first writes run after the profile exists. The way back
  * discards the prepared key (the next "Pokračovat" prepares a new one), as on the desktop.
  */
 export function RecoveryStep({ flow, recoveryKey }: { flow: FirstRunFlow; recoveryKey: string }) {
@@ -27,9 +29,8 @@ export function RecoveryStep({ flow, recoveryKey }: { flow: FirstRunFlow; recove
   const { t: tm } = useTranslation('mobile');
   const { exportText } = useExportTextFile();
   const [saving, setSaving] = useState(false);
-  const confirming = flow.pending.confirm;
-
-  const [keySaved, setKeySaved] = useState(false);
+  const confirming = flow.pending.creating;
+  const { keySaved } = flow;
 
   const saveToFiles = async () => {
     if (saving) return;
@@ -81,7 +82,7 @@ export function RecoveryStep({ flow, recoveryKey }: { flow: FirstRunFlow; recove
           className="mt-0.5 size-5"
           checked={keySaved}
           disabled={confirming}
-          onCheckedChange={(v) => setKeySaved(v === true)}
+          onCheckedChange={(v) => flow.setKeySaved(v === true)}
         />
         {tm('lock.keySaved')}
       </label>

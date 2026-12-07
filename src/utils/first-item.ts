@@ -149,7 +149,7 @@ export function validateFirstItem(draft: FirstItemDraft, todayIso: string): Firs
   if (!/^[A-Za-z]{3}$/.test(draft.currency)) errors.currency = 'validation.currencyInvalid';
   switch (draft.kind) {
     case 'account':
-      if (!draft.name.trim()) errors.name = 'validation.nameRequired';
+      if (!draft.name.trim()) errors.name = 'validation.accountNameRequired';
       else if (utf8Bytes(draft.name.trim()) > NAME_MAX_BYTES)
         errors.name = 'validation.accountNameTooLong';
       if (draft.balance.trim() !== '' && decimal(draft.balance) === null)

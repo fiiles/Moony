@@ -65,7 +65,7 @@ describe('validateFirstItem', () => {
   });
   it('names the field and the backend key of what is missing', () => {
     expect(validateFirstItem({ ...account, name: ' ', balance: 'abc' }, '2026-12-06')).toEqual({
-      name: 'validation.nameRequired',
+      name: 'validation.accountNameRequired',
       balance: 'validation.invalidAmount',
     });
     expect(

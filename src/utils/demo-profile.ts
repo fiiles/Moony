@@ -3,7 +3,7 @@
  * first-run screen the auth page shows, and how "last opened" reads. Pure, so the decisions most
  * likely to regress are tested without React.
  */
-import type { OnboardingPath } from '@/utils/onboarding-steps';
+import type { OnboardingPath } from '@/utils/onboarding-flow';
 
 /** The persona every demo shows (ADR 0037, `services::demo::seed`): the same in every language. */
 export const DEMO_PERSONA = { name: 'Alex Meyer', initials: 'AM' } as const;

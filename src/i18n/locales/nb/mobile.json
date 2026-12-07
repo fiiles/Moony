@@ -873,7 +873,6 @@
         "cashflow": "Kontantstrøm"
       }
     },
-    "privacyLead": "Moony lagrer alt i en kryptert database på denne telefonen. Ingen sky, ingen konto hos oss.",
     "points": {
       "encryption": {
         "title": "AES-256-kryptering",
@@ -897,7 +896,6 @@
     "saveToFilesAndroid": "Lagre i en fil",
     "recoveryFileNote": "Denne nøkkelen tilbakestiller Moony-passordet ditt. Den fungerer bare sammen med Moony-dataene på denne telefonen eller en sikkerhetskopi av dem, så lagre også den sikkerhetskopien. Ikke gi denne filen til noen.",
     "areasLead": "Velg hva du vil følge i Moony. Du kan endre dette når som helst i Innstillinger.",
-    "firstAccountLead": "Et navn og en saldo er nok. Kontoutskriften kan du importere senere.",
     "stepLabel": "{{index}} / {{total}} · {{step}}",
     "steps": {
       "biometrics": "Biometri",

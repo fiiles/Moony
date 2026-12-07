@@ -1,16 +1,17 @@
 /**
- * The phone's first run (spec §8.2, ruling R11): the desktop wizard's five steps in one column and
- * without the live preview, then Biometrie and Záloha, in the "explain first, then the system
- * prompt" pattern; with sync built in, the join path's Připojení after the key (spec 2026-11-14
- * §5.2). `Lock.tsx` mounts it while the first run lasts (the language menu floats above
- * it); the flow is `use-first-run.ts`, the order `lib/first-run.ts`, one file per step in
- * `first-run/`. The frame is the lock page's: it scrolls inside itself (the document never does),
- * clears the status bar and the home indicator, and starts every step at its top.
+ * The phone's first run (spec 2026-12-06 D2, open point 8): the desktop wizard's order in one
+ * column and without the live preview (Co sledovat → První krok → Jméno a heslo → Klíč), then
+ * Biometrie and Záloha, in the "explain first, then the system prompt" pattern; with sync built
+ * in, the join path's Připojení after the key (spec 2026-11-14 §5.2). `Lock.tsx` mounts it while
+ * the first run lasts, also after the profile exists and the app is unlocked (its writes and the
+ * tail run inside it); the language menu floats above it. The flow is `use-first-run.ts`, the
+ * order `lib/first-run.ts`, one file per step in `first-run/`. The frame is the lock page's: it
+ * scrolls inside itself (the document never does), clears the status bar and the home indicator,
+ * and starts every step at its top.
  */
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MoonMark } from '@/components/common/MoonMark';
-import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
 import { ChevronLeft } from 'lucide-react';
 import { StepProgress } from '@/mobile/components/StepProgress';
@@ -21,8 +22,7 @@ import { AreasStep } from '@/mobile/pages/first-run/AreasStep';
 import { BackupStep } from '@/mobile/pages/first-run/BackupStep';
 import { BiometricsStep } from '@/mobile/pages/first-run/BiometricsStep';
 import { ConnectStep } from '@/mobile/pages/first-run/ConnectStep';
-import { FirstAccountStep } from '@/mobile/pages/first-run/FirstAccountStep';
-import { PrivacyStep } from '@/mobile/pages/first-run/PrivacyStep';
+import { FirstItemStep } from '@/mobile/pages/first-run/FirstItemStep';
 import { RecoveryStep } from '@/mobile/pages/first-run/RecoveryStep';
 
 /** The way back from the first step: to the choice screen, or to the demo the wizard was entered from. */
@@ -42,7 +42,7 @@ interface FirstRunProps {
    * Synchronizace (`sync`: "Nastavit synchronizaci" on the last step).
    */
   onFinished: (to: FirstRunExit) => void;
-  /** Where the run starts (`join` skips Soukromí); set when entered from the choice screen. */
+  /** Where the run starts (`join` skips Co sledovat); set when entered from the choice screen. */
   entryPath?: 'new' | 'join';
   /** The control above the first step, when the run was entered from the choice or the demo. */
   back?: FirstRunBack;
@@ -51,7 +51,6 @@ interface FirstRunProps {
 export function FirstRun({ language, onFinished, entryPath, back }: FirstRunProps) {
   const { t } = useTranslation('auth');
   const { t: tm } = useTranslation('mobile');
-  const { recoveryKey } = useAuth();
   // With sync built in the last step leads with sync: "Ochrana dat", not "Záloha"
   const syncFeature = useDeviceSyncFeature();
   const flow = useFirstRun({ language, onFinished, entryPath });
@@ -64,12 +63,13 @@ export function FirstRun({ language, onFinished, entryPath, back }: FirstRunProp
   }, [step]);
 
   const stepName: Record<FirstRunStep, string> = {
-    privacy: t('onboarding.steps.welcome'),
-    account: t('onboarding.steps.account'),
+    areas: t('onboarding.steps.areas'),
+    firstItem: t('onboarding.steps.firstItem'),
+    account: t(
+      flow.state.path === 'join' ? 'onboarding.steps.devicePassword' : 'onboarding.steps.account'
+    ),
     recovery: t('onboarding.steps.recovery'),
     connect: t('onboarding.steps.connect'),
-    areas: t('onboarding.steps.areas'),
-    firstAccount: t('onboarding.steps.firstAccount'),
     biometrics: tm('firstRun.steps.biometrics'),
     backup: tm(syncFeature ? 'firstRun.steps.protect' : 'firstRun.steps.backup'),
   };
@@ -82,7 +82,7 @@ export function FirstRun({ language, onFinished, entryPath, back }: FirstRunProp
     >
       {/* The top 44 pt belong to the language menu that `Lock.tsx` floats over the first run */}
       <div className="mx-auto w-full max-w-[480px] px-5 pb-[calc(2rem+var(--safe-bottom))] pt-[calc(var(--safe-top)+3.5rem)]">
-        {back && step === 'privacy' && (
+        {back && step === 'areas' && flow.state.path === 'new' && (
           <div className="-mt-2 mb-4">
             <button
               type="button"
@@ -111,14 +111,13 @@ export function FirstRun({ language, onFinished, entryPath, back }: FirstRunProp
           label={tm('firstRun.stepLabel', { index, total, step: stepName[step] })}
         />
 
-        {step === 'privacy' && <PrivacyStep flow={flow} />}
+        {step === 'areas' && <AreasStep flow={flow} />}
+        {step === 'firstItem' && <FirstItemStep flow={flow} />}
         {step === 'account' && <AccountStep flow={flow} />}
-        {step === 'recovery' && recoveryKey && (
-          <RecoveryStep flow={flow} recoveryKey={recoveryKey} />
+        {step === 'recovery' && flow.shownKey && (
+          <RecoveryStep flow={flow} recoveryKey={flow.shownKey} />
         )}
         {step === 'connect' && <ConnectStep flow={flow} />}
-        {step === 'areas' && <AreasStep flow={flow} />}
-        {step === 'firstAccount' && <FirstAccountStep flow={flow} />}
         {step === 'biometrics' && <BiometricsStep flow={flow} />}
         {step === 'backup' && <BackupStep flow={flow} />}
       </div>

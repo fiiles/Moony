@@ -13,6 +13,7 @@ import {
   contributionStart,
   initialOpenClass,
   sameRow,
+  slidersUsable,
   type ContributionSlider,
   type ContributionStart,
   type Convert,
@@ -130,4 +131,60 @@ export function overviewProjectionSub(args: {
   if (isLoading) return { kind: 'loading' };
   if (!runs || isEmptyProjection(runs.mid) || isTooLittleData(runs.mid)) return { kind: 'plain' };
   return { kind: 'amount', amount: toBand(runs).projected };
+}
+
+/** Why a row's sliders cannot move: the class is switched off, or no rate converts its deposit. */
+export type SliderNote = 'off' | 'noRate';
+
+export interface RowSliders {
+  rateDisabled: boolean;
+  /** `none`: the class has no deposit (real estate), so there is no slider at all. */
+  deposit: 'none' | 'enabled' | 'disabled';
+  /** The one-line reason under the sliders; a switched-off class comes first. */
+  note: SliderNote | null;
+}
+
+/**
+ * Which of a row's sliders are usable. A switched-off class moves nothing (its switch stays
+ * usable); a deposit without a rate for its scale cannot move; real estate has no deposit slider.
+ */
+export function rowSliders(p: ClassParams, slider: ContributionSlider | null): RowSliders {
+  const usable = slidersUsable(p);
+  if (!p.cls.hasContribution) {
+    return { rateDisabled: !usable, deposit: 'none', note: usable ? null : 'off' };
+  }
+  return {
+    rateDisabled: !usable,
+    deposit: usable && slider !== null ? 'enabled' : 'disabled',
+    note: !usable ? 'off' : slider === null ? 'noRate' : null,
+  };
+}
+
+/** Room the rows must keep under a pinned hero: three rows of 60 pt. */
+export const MIN_ROWS_ROOM = 180;
+
+/**
+ * Whether the hero stays pinned: only while at least three class rows (`MIN_ROWS_ROOM`) are
+ * reachable under it in the scroll area. At 390 x 844 the chart state is about 339 pt of 744 pt
+ * (405 pt left) and stays pinned; the prompt state or the largest text sizes drop to normal flow.
+ * Unmeasured sizes (0) keep it pinned.
+ */
+export function heroPinned(heroHeight: number, areaHeight: number): boolean {
+  if (heroHeight <= 0 || areaHeight <= 0) return true;
+  return areaHeight - heroHeight >= MIN_ROWS_ROOM;
+}
+
+/**
+ * The parameters the summary line ("vážený očekávaný výnos") is read from: the same source as the
+ * figures shown. While a draft exists but the shown runs are not its runs (still calculating, or
+ * failed), the stored parameters.
+ */
+export function summaryParams(args: {
+  stored: readonly ClassParams[];
+  draftParams: readonly ClassParams[];
+  draftActive: boolean;
+  fromDraft: boolean;
+}): readonly ClassParams[] {
+  const { stored, draftParams, draftActive, fromDraft } = args;
+  return draftActive && !fromDraft ? stored : draftParams;
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -56,6 +56,9 @@ import {
   classSub,
   contributionChange,
   hasDraftChanges,
+  heroPinned,
+  rowSliders,
+  summaryParams,
   PHONE_PROJECTION_YEARS,
   phoneOpenClass,
   phoneProjectionClasses,
@@ -105,14 +108,15 @@ export default function Projection() {
   const band = useMemo(() => (runs ? toBand(runs) : undefined), [runs]);
   const reportCurrency = runs?.mid.currency ?? currencyCode;
 
-  const params = useMemo(
-    () =>
-      resolveClassParams(
-        overlaySettings(settings, draft.rows),
-        runs?.mid.calculatedDefaults ?? { savingsRate: 0, bondsRate: 0 }
-      ),
-    [settings, draft.rows, runs]
+  const defaults = useMemo(
+    () => runs?.mid.calculatedDefaults ?? { savingsRate: 0, bondsRate: 0 },
+    [runs]
   );
+  const params = useMemo(
+    () => resolveClassParams(overlaySettings(settings, draft.rows), defaults),
+    [settings, draft.rows, defaults]
+  );
+  const storedParams = useMemo(() => resolveClassParams(settings, defaults), [settings, defaults]);
   const rows = phoneProjectionClasses(params, user?.menuPreferences);
   const target = promptClass(rows);
   const flat = runs ? isTooLittleData(runs.mid) : false;
@@ -127,6 +131,7 @@ export default function Projection() {
   const money = (v: number) => moneyText(v, reportCurrency, WHOLE);
   const compact = (v: number) => moneyText(v, reportCurrency, { compact: true, decimals: 1 });
   const heroRef = useRef<HTMLElement>(null);
+  const pinned = useHeroPinned(heroRef);
   const projectedText = band ? money(band.projected) : '';
   const fit = useFitText(heroRef, projectedText);
 
@@ -179,7 +184,10 @@ export default function Projection() {
       <section
         ref={heroRef}
         aria-label={tr('projection.hero.label', { count: PHONE_PROJECTION_YEARS })}
-        className="sticky top-0 z-[3] mb-3.5 rounded-r4 border border-line bg-[linear-gradient(180deg,var(--paper),var(--paper-2))] px-4 pb-3 pt-4 shadow-e1"
+        className={cn(
+          'mb-3.5 rounded-r4 border border-line bg-[linear-gradient(180deg,var(--paper),var(--paper-2))] px-4 pb-3 pt-4 shadow-e1',
+          pinned && 'sticky top-0 z-[3]'
+        )}
       >
         <div className="text-m-sub text-ink-3">
           {tr('projection.hero.label', { count: PHONE_PROJECTION_YEARS })}
@@ -301,7 +309,18 @@ export default function Projection() {
       <p className="mx-1 mb-1.5 text-m-sub text-ink-3 num">
         {t('projection.sum', {
           monthly: money(band.monthlyContribution),
-          rate: fmt.percent(weightedRate(params, first) / 100, 1),
+          rate: fmt.percent(
+            weightedRate(
+              summaryParams({
+                stored: storedParams,
+                draftParams: params,
+                draftActive: draft.rows.length > 0,
+                fromDraft,
+              }),
+              first
+            ) / 100,
+            1
+          ),
         })}
       </p>
       <div className="mx-1 mb-2 flex flex-wrap items-center justify-between gap-x-2.5 text-m-caption text-ink-4">
@@ -310,7 +329,7 @@ export default function Projection() {
           <button
             type="button"
             onClick={reset}
-            className="min-h-11 text-m-caption font-semibold text-ink"
+            className="min-h-11 min-w-11 px-2 text-m-caption font-semibold text-ink"
           >
             {t('projection.reset')}
           </button>
@@ -328,6 +347,7 @@ export default function Projection() {
           const slider = p.cls.hasContribution
             ? contributionSlider(p, reportCurrency, convert)
             : null;
+          const usable = rowSliders(p, slider);
           const ink = (node: ReactNode) => <span className={cn(off && 'text-ink-4')}>{node}</span>;
           return (
             <EntityRow
@@ -363,6 +383,7 @@ export default function Projection() {
                       valueText={fmt.percent(p.rate / 100, rateDigits(p.rate))}
                       value={p.rate}
                       {...rateRange(p.rate)}
+                      disabled={usable.rateDisabled}
                       onChange={(rate) => change(key, { field: 'rate', value: rate })}
                     />
                     {p.cls.hasContribution ? (
@@ -379,18 +400,20 @@ export default function Projection() {
                           min={slider?.range.min ?? 0}
                           max={slider?.range.max ?? 1}
                           step={slider?.range.step ?? 1}
-                          disabled={slider === null}
+                          disabled={usable.deposit === 'disabled'}
                           onChange={(value) => {
                             const next = contributionChange(p, slider, value);
                             if (next) change(key, next);
                           }}
                         />
-                        {slider === null && (
-                          <p className="m-0 text-m-sub text-ink-4">{t('projection.noRate')}</p>
-                        )}
                       </>
                     ) : (
                       <p className="mt-1.5 text-m-sub text-ink-4">{t('projection.noDeposit')}</p>
+                    )}
+                    {usable.note && (
+                      <p className="m-0 text-m-sub text-ink-4">
+                        {t(usable.note === 'off' ? 'projection.classOff' : 'projection.noRate')}
+                      </p>
                     )}
                     <SwitchRow
                       id={`pj-on-${key}`}
@@ -435,4 +458,34 @@ function ProjectionSkeleton() {
       </EntityRows>
     </div>
   );
+}
+
+/** The nearest ancestor that scrolls (the screen's scroll area). */
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow === 'auto' || overflow === 'scroll') return node;
+  }
+  return null;
+}
+
+/**
+ * Whether the hero stays pinned (`heroPinned`): measured against the scroll area, which is watched
+ * together with the hero, so a text size change or the prompt state is seen at once.
+ */
+function useHeroPinned(heroRef: RefObject<HTMLElement | null>): boolean {
+  const [pinned, setPinned] = useState(true);
+  useEffect(() => {
+    const hero = heroRef.current;
+    const area = hero ? scrollParent(hero) : null;
+    if (!hero || !area || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setPinned(heroPinned(hero.offsetHeight, area.clientHeight));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(hero);
+    observer.observe(area);
+    return () => observer.disconnect();
+    // The hero element is replaced by a skeleton while loading: measure again once it is drawn
+  });
+  return pinned;
 }

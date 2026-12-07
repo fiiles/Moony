@@ -1133,8 +1133,8 @@
     "equity": "Capitale proprio",
     "grossYield": "Rendimento lordo",
     "netCashflow": "Flusso di cassa netto",
-    "deposits20": "Versamenti a 20 anni",
-    "growth": "Crescita dai rendim."
+    "deposits20": "Versamenti",
+    "growth": "Rendimento"
   },
   "period": {
     "month": "{{amount}} / mese",

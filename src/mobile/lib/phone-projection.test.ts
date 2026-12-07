@@ -20,6 +20,10 @@ import {
   phoneOpenClass,
   phoneProjectionClasses,
   promptOffer,
+  heroPinned,
+  MIN_ROWS_ROOM,
+  rowSliders,
+  summaryParams,
 } from './phone-projection';
 
 const row = (
@@ -269,5 +273,83 @@ describe('overviewProjectionSub', () => {
       kind: 'plain',
     });
     expect(overviewProjectionSub({ isLoading: false, runs: undefined })).toEqual({ kind: 'plain' });
+  });
+});
+
+describe('rowSliders', () => {
+  const of = (key: ControlClassKey) => params.find((p) => p.cls.key === key)!;
+  const slider = (key: ControlClassKey, cur = 'CZK') => contributionSlider(of(key), cur, convert);
+
+  it('lets an active class with a rate move both sliders', () => {
+    expect(rowSliders(of('investments'), slider('investments'))).toEqual({
+      rateDisabled: false,
+      deposit: 'enabled',
+      note: null,
+    });
+  });
+
+  it('disables both sliders of a switched-off class and says why', () => {
+    const off = { ...of('investments'), enabled: false };
+    expect(rowSliders(off, slider('investments'))).toEqual({
+      rateDisabled: true,
+      deposit: 'disabled',
+      note: 'off',
+    });
+  });
+
+  it('disables only the deposit without a rate, with its own note', () => {
+    expect(rowSliders(of('investments'), null)).toEqual({
+      rateDisabled: false,
+      deposit: 'disabled',
+      note: 'noRate',
+    });
+  });
+
+  it('has no deposit slider for real estate, off or on', () => {
+    expect(rowSliders(of('real_estate'), null)).toEqual({
+      rateDisabled: false,
+      deposit: 'none',
+      note: null,
+    });
+    expect(rowSliders({ ...of('real_estate'), enabled: false }, null)).toMatchObject({
+      rateDisabled: true,
+      deposit: 'none',
+      note: 'off',
+    });
+  });
+});
+
+describe('heroPinned', () => {
+  it('stays pinned while three rows remain reachable under it', () => {
+    expect(heroPinned(339, 744)).toBe(true);
+    expect(heroPinned(744 - MIN_ROWS_ROOM, 744)).toBe(true);
+  });
+
+  it('drops to normal flow when less than three rows would remain', () => {
+    expect(heroPinned(744 - MIN_ROWS_ROOM + 1, 744)).toBe(false);
+    expect(heroPinned(600, 744)).toBe(false);
+    expect(heroPinned(800, 744)).toBe(false);
+  });
+
+  it('stays pinned until both sizes are measured', () => {
+    expect(heroPinned(0, 744)).toBe(true);
+    expect(heroPinned(300, 0)).toBe(true);
+  });
+});
+
+describe('summaryParams', () => {
+  const draftParams = resolveClassParams([row('investments', { yearlyGrowthRate: '2' })], {
+    savingsRate: 0,
+    bondsRate: 0,
+  });
+  const args = { stored: params, draftParams };
+  it('reads the draft only while the shown runs are the draft runs', () => {
+    expect(summaryParams({ ...args, draftActive: true, fromDraft: true })).toBe(draftParams);
+  });
+  it('reads the stored parameters while a draft is not (or not yet) calculated', () => {
+    expect(summaryParams({ ...args, draftActive: true, fromDraft: false })).toBe(params);
+  });
+  it('reads the same thing without a draft', () => {
+    expect(summaryParams({ ...args, draftActive: false, fromDraft: false })).toBe(draftParams);
   });
 });

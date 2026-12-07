@@ -1086,8 +1086,8 @@
     "equity": "Eget kapital",
     "grossYield": "Bruttoavkastning",
     "netCashflow": "Nettokassaflöde",
-    "deposits20": "Insättn. på 20 år",
-    "growth": "Tillväxt från avkastn."
+    "deposits20": "Insättningar",
+    "growth": "Avkastning"
   },
   "period": {
     "month": "{{amount}} / mån",

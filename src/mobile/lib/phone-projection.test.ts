@@ -21,8 +21,6 @@ import {
   phoneOpenClass,
   phoneProjectionClasses,
   promptOffer,
-  heroPinned,
-  MIN_ROWS_ROOM,
   rowSliders,
 } from './phone-projection';
 
@@ -358,24 +356,6 @@ describe('rowSliders', () => {
       deposit: 'none',
       note: 'off',
     });
-  });
-});
-
-describe('heroPinned', () => {
-  it('stays pinned while three rows remain reachable under it', () => {
-    expect(heroPinned(339, 744)).toBe(true);
-    expect(heroPinned(744 - MIN_ROWS_ROOM, 744)).toBe(true);
-  });
-
-  it('drops to normal flow when less than three rows would remain', () => {
-    expect(heroPinned(744 - MIN_ROWS_ROOM + 1, 744)).toBe(false);
-    expect(heroPinned(600, 744)).toBe(false);
-    expect(heroPinned(800, 744)).toBe(false);
-  });
-
-  it('stays pinned until both sizes are measured', () => {
-    expect(heroPinned(0, 744)).toBe(true);
-    expect(heroPinned(300, 0)).toBe(true);
   });
 });
 

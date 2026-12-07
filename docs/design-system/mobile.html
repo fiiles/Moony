@@ -99,7 +99,7 @@
     <p>Komponenty telefonu z <code>mobile.css</code> na tokenech z <code>tokens.css</code>: obrazovka s navigační lištou a jednou posuvnou plochou, tab bar, Údržba, hero (i kompaktní), řádek statistik, entitní řádky (i s datovým čipem, štítkem v názvu a panelem přejetí), rozložení majetku, segment, karta vývoje, pole, tlačítka, sheet a Cashflow (období, stepper, pruhy, poznámka, řádek s ukazatelem). React shell v <code>src/mobile/</code> jim odpovídá vizuálně. Rámečky mají šířky 360 (nejužší běžný Android), 390 (reference) a 430 pt s bezpečnými okraji daného zařízení; texty jsou německy, protože němčina běží nejdéle.</p>
     <p>Pod každým rámečkem je výsledek kontroly vodorovného přetečení (nic nesmí přesáhnout obrazovku, posuvná plocha se nesmí posouvat do stran) a seznam textů, které se zkrátí výpustkou; zkrácený text s číslicí (částka, datum, počet) je chyba (README §13, „Sub-lines and ellipses“). Obrazovky se dají posouvat: velký titulek se po odjetí složí do navigační lišty.</p>
     <p>Majetek přidává alokační pruh s legendou (<code>.m-abar</code>, <code>.m-legend</code>), řádek změny (<code>.m-change</code>), stránku třídy Akcie (podřádek, hero s legendou značek, nástrojová lišta s řazením, složený seznam) a detail pozice (přerušovaná čára „Vloženo“, dvojice tlačítek, dvě řady statistik, řádky obchodů se zábleskem, karta řádků štítek–hodnota).</p>
-    <p>Karty Majetku a Financí (spec 2026-12-06 H1–H3) přidávají <code>.m-acard</code> s grafy <code>.m-spark</code>, <code>.m-sharebar</code>, <code>.m-mat</code> a <code>.m-flowbars</code>, pruh tříd <code>.m-abar--classes</code> s legendou tlačítek, řádek statistik <code>.m-mini</code> (Akcie), posuvník <code>.m-slider</code> a obrazovku Prognose s připnutým herem <code>.m-card--pinned</code> a výzvou <code>.m-pjprompt</code>; samé tokeny, žádná barevná konstanta.</p>
+    <p>Karty Majetku a Financí (spec 2026-12-06 H1–H3) přidávají <code>.m-acard</code> s grafy <code>.m-spark</code>, <code>.m-sharebar</code>, <code>.m-mat</code> a <code>.m-flowbars</code>, pruh tříd <code>.m-abar--classes</code> s legendou tlačítek, řádek statistik <code>.m-mini</code> (Akcie), posuvník <code>.m-slider</code> a obrazovku Prognose (jedna stránka, nic připnutého) s výzvou <code>.m-pjprompt</code>; samé tokeny, žádná barevná konstanta.</p>
     <p>Ostatní aktivum přidává pod dvojici tlačítek plnošířkové sekundární (<code>.m-btn-pair--stack</code>), pole bez jednotky uvnitř (<code>.m-field__i--plain</code>: název, datum) a formulář se sbaleným řádkem „Weitere Angaben“ (<code>.m-disclose</code> mimo sheet transakce).</p>
     <p>Sledované přidává detail sledovaného tickeru: hero s přerušovanou čárou cíle (<code>cost</code>), dvojici Nastavit cíl · Koupit, statistiky dnes · cíl · od sledování a poznámky jako markdown v kartě <code>.m-notes</code> (nadpisy, seznamy, odkazy, kód, citace, tabulka; v úpravě prosté textové pole).</p>
     <p>Přepínač Světlý / Tmavý (nebo klávesa <code>D</code>, nebo <code>?theme=dark</code> v adrese) přepíše <code>data-theme</code> na <code>&lt;html&gt;</code>: každý rámeček se vykreslí na tmavých tokenech z <code>tokens.css</code> a kontrola přetečení pod nimi proběhne znovu.</p>
@@ -267,7 +267,7 @@
 
   <section class="part">
     <h2>Prognose: připnuté číslo, třídy s posuvníky a výzva</h2>
-    <p>Projekce otevřená z Přehledu (spec 2026-12-06 H3) na 360, 390 a 430. Hero <code>.m-card--pinned</code> zůstává nahoře, když třídy pod ním rolují: číslo za 20 let, řádek změny, rozpětí scénářů, pásový graf 120 pt (<code>.m-hero__chart--mid</code>) a legenda. Pod ním dvě statistiky, řádek součtu <code>.m-pjsum</code> (vklady za měsíc a vážený výnos) a věta „nur zum Ausprobieren“ s textovou akcí „Ursprüngliche Werte wiederherstellen“ (<code>.m-pjnote</code>, 44 pt). Každá třída je entitní řádek; otevřený (jen jeden, Aktien první) rozbalí panel <code>.m-row__below</code> na <code>well</code> se dvěma posuvníky <code>.m-slider</code> (Wachstum pro Jahr, Einzahlung pro Monat) a přepínačem „In der Prognose“. Posuvníky nic neukládají; parametry se ukládají na počítači. Druhá sada rámečků ukazuje výzvu <code>.m-pjprompt</code> místo grafu, když nic neroste ani nepřibývá: tři částky, které jen nastaví koncept.</p>
+    <p>Projekce otevřená z Přehledu (spec 2026-12-06 H3) na 360, 390 a 430. Obrazovka je jedna stránka a roluje celá (nic není připnuté). Hero: číslo za 20 let, řádek změny, rozpětí scénářů, pásový graf 120 pt (<code>.m-hero__chart--mid</code>) a legenda. Pod ním dvě statistiky, řádek součtu <code>.m-pjsum</code> (vklady za měsíc a vážený výnos) a věta „nur zum Ausprobieren“ s textovou akcí „Ursprüngliche Werte wiederherstellen“ (<code>.m-pjnote</code>, 44 pt). Každá třída je entitní řádek; otevřený (jen jeden, Aktien první) rozbalí panel <code>.m-row__below</code> na <code>well</code> se dvěma posuvníky <code>.m-slider</code> (Wachstum pro Jahr, Einzahlung pro Monat) a přepínačem „In der Prognose“. Posuvníky nic neukládají; parametry se ukládají na počítači. Druhá sada rámečků ukazuje výzvu <code>.m-pjprompt</code> místo grafu, když nic neroste ani nepřibývá: tři částky, které jen nastaví koncept.</p>
     <div class="phones" id="projection"></div>
     <div class="phones" id="projectionPrompt" style="margin-top: 26px"></div>
   </section>
@@ -537,7 +537,7 @@
     </header>
     <main class="m-screen__body">
       <p class="m-title-sub" style="margin-bottom: 8px">Basierend auf dem Stand vom 7.&nbsp;12.&nbsp;2026</p>
-      <div class="m-card m-card--hero m-card--pinned">
+      <div class="m-card m-card--hero">
         <div class="m-hero__label">Nettovermögen in 20 Jahren</div>
         <div class="m-hero__value">14&nbsp;820&nbsp;000 Kč</div>
         <div class="m-hero__delta"><span class="m-badge m-badge--gain">▲ 117 %</span><span>+ 8&nbsp;000&nbsp;000 Kč</span></div>
@@ -582,7 +582,7 @@
     </header>
     <main class="m-screen__body">
       <p class="m-title-sub" style="margin-bottom: 8px">Basierend auf dem Stand vom 7.&nbsp;12.&nbsp;2026</p>
-      <div class="m-card m-card--hero m-card--pinned">
+      <div class="m-card m-card--hero">
         <div class="m-hero__label">Nettovermögen in 20 Jahren</div>
         <div class="m-hero__value">214&nbsp;380 Kč</div>
         <div class="m-hero__delta"><span>wie heute</span></div>

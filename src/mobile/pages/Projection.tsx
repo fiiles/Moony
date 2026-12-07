@@ -69,8 +69,8 @@ import { Screen } from '@/mobile/shell/Screen';
 /**
  * Projekce (spec 2026-12-06 H3), pushed on Přehled: the net worth at the chosen horizon (5, 10,
  * 20 or 30 years, 20 on entry, kept in this screen's state like on the desktop) with the scenario
- * band, pinned on top, and a row per asset class whose sliders and "V projekci" switch only try values
- * out. They form a draft over the stored parameters (`draftAfterChange`), calculated by the
+ * band on top of one page that scrolls as a whole (nothing is pinned), and a row per asset class,
+ * all collapsed on entry, whose sliders and "V projekci" switch only try values out. They form a draft over the stored parameters (`draftAfterChange`), calculated by the
  * shared `useProjectionRuns` and kept in this screen's state: nothing is saved, leaving the
  * screen drops it, "Vrátit původní hodnoty" drops it at once. Parameters are saved on the desktop.
  */

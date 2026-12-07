@@ -13,7 +13,8 @@ import { SortPill } from './SortPill';
 
 interface PositionListProps<R extends PositionRowBase & { companyName?: string; name?: string }> {
   rows: readonly R[];
-  /** Which class the rows are: stocks show Yahoo logos, coins their bundled icons. */
+  /** Which class the rows are: stocks show Yahoo logos and start sorted by name, coins their
+   *  bundled icons and start sorted by value. */
   kind: 'stock' | 'crypto';
   /** Where a tap on a row goes. */
   hrefOf: (row: R) => string;
@@ -42,7 +43,11 @@ export function PositionList<R extends PositionRowBase & { companyName?: string;
 }: PositionListProps<R>) {
   const { t } = useTranslation('mobile');
   const { t: ts } = useTranslation('stocks');
-  const [sort, setSort] = useRemembered<PositionSort>(`${rememberKey}.sort`, 'value');
+  // Stocks start by name, A to Z (owner, 2026-12-07); coins by value
+  const [sort, setSort] = useRemembered<PositionSort>(
+    `${rememberKey}.sort`,
+    kind === 'stock' ? 'name' : 'value'
+  );
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);

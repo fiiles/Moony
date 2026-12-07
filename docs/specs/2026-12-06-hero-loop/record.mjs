@@ -192,7 +192,8 @@ try {
   if (/Filip/.test(await evaluate('document.body.innerText'))) throw new Error('This app shows a real profile. Nothing touched.');
   await invoke('demo_discard').catch(() => {});
   await invoke('demo_open', { language: lang });
-  await evaluate(`(() => { localStorage.setItem('moony-language', ${JSON.stringify(lang)}); return true; })()`);
+  await evaluate(`(() => { localStorage.setItem('moony-language', ${JSON.stringify(lang)}); Object.keys(localStorage).filter((k) => k.startsWith('moony-chart-range.')).forEach((k) => localStorage.removeItem(k)); return true; })()`);
+  // (the charts remember the last range per screen: forget it, so every take opens on the default year)
   await send('Page.navigate', { url: opt.base + '/' });
   await waitUntil(`document.readyState === "complete" && ${loaded}`, 30000);
   const text = await evaluate('document.body.innerText');

@@ -209,17 +209,3 @@ export function rowSliders(p: ClassParams, slider: ContributionSlider | null): R
     note: !usable ? 'off' : slider === null ? 'noRate' : null,
   };
 }
-
-/** Room the rows must keep under a pinned hero: three rows of 60 pt. */
-export const MIN_ROWS_ROOM = 180;
-
-/**
- * Whether the hero stays pinned: only while at least three class rows (`MIN_ROWS_ROOM`) are
- * reachable under it in the scroll area. At 390 x 844 the chart state is about 339 pt of 744 pt
- * (405 pt left) and stays pinned; the prompt state or the largest text sizes drop to normal flow.
- * Unmeasured sizes (0) keep it pinned.
- */
-export function heroPinned(heroHeight: number, areaHeight: number): boolean {
-  if (heroHeight <= 0 || areaHeight <= 0) return true;
-  return areaHeight - heroHeight >= MIN_ROWS_ROOM;
-}

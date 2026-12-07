@@ -1008,13 +1008,12 @@ button.m-sec__a { padding: 0; border: 0; background: none; font: inherit; font-s
 .m-slider__i:disabled { opacity: 0.45; }
 
 /* ===== Projekce on the phone (spec 2026-12-06 H3; `pages/Projection.tsx`) =====
-   The hero is pinned (`.m-card--pinned`: sticky at the top of the scroll area, over the rows that scroll under it) with
-   the 20-year number, its change line, the band chart (120 px) and its legend. Under it two stats, the sum line, the
+   One page that scrolls as a whole (nothing is pinned). The hero holds the 20-year number, its change line, the band
+   chart (120 px) and its legend. Under it two stats, the sum line, the
    what-if sentence with "Vrátit původní hodnoty" and one row per asset class; the open row unfolds a `well` panel
    (`.m-row__below`, inset to the title's left edge) with its sliders (`.m-slider`) and the "V projekci" switch. Nothing
    is saved. When the money neither grows nor gets added, the chart gives way to `.m-pjprompt`: a `well` box with
    three amounts that only set the draft. */
-.m-card--pinned { position: sticky; top: 0; z-index: 3; }
 .m-hero__chart--mid { height: 120px; }
 .m-row__below { padding: 4px 14px 12px 62px; background: var(--well); }
 .m-pjsum { margin: 0 4px 6px; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: var(--m-fw-sub); line-height: 1.3; font-variant-numeric: tabular-nums; }

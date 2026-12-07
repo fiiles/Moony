@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ChartLine } from 'lucide-react';
@@ -49,7 +49,6 @@ import {
   classSub,
   contributionChange,
   hasDraftChanges,
-  heroPinned,
   rowSliders,
   PHONE_PROJECTION_YEARS,
   phoneOpenClass,
@@ -123,10 +122,6 @@ export default function Projection() {
   const heroRef = useRef<HTMLElement>(null);
   const loading = projectionLoading(isLoading, settingsQuery.isPending);
   const failed = loadFailed || settingsFailed;
-  // The hero is drawn only on the chart / prompt screen: measure again when it appears
-  const heroDrawn =
-    !failed && !loading && !!runs && !!band && !showsEmpty({ mid: runs.mid, fromDraft });
-  const pinned = useHeroPinned(heroRef, heroDrawn);
   const projectedText = band ? money(band.projected) : '';
   const fit = useFitText(heroRef, projectedText);
 
@@ -179,10 +174,7 @@ export default function Projection() {
       <section
         ref={heroRef}
         aria-label={tr('projection.hero.label', { count: PHONE_PROJECTION_YEARS })}
-        className={cn(
-          'mb-3.5 rounded-r4 border border-line bg-[linear-gradient(180deg,var(--paper),var(--paper-2))] px-4 pb-3 pt-4 shadow-e1',
-          pinned && 'sticky top-0 z-[3]'
-        )}
+        className="mb-3.5 rounded-r4 border border-line bg-[linear-gradient(180deg,var(--paper),var(--paper-2))] px-4 pb-3 pt-4 shadow-e1"
       >
         <div className="text-m-sub text-ink-3">
           {tr('projection.hero.label', { count: PHONE_PROJECTION_YEARS })}
@@ -450,34 +442,4 @@ function ProjectionSkeleton() {
       </EntityRows>
     </div>
   );
-}
-
-/** The nearest ancestor that scrolls (the screen's scroll area). */
-function scrollParent(el: HTMLElement): HTMLElement | null {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    const overflow = getComputedStyle(node).overflowY;
-    if (overflow === 'auto' || overflow === 'scroll') return node;
-  }
-  return null;
-}
-
-/**
- * Whether the hero stays pinned (`heroPinned`): measured against the scroll area, which is watched
- * together with the hero, so a text size change or the prompt state is seen at once.
- */
-function useHeroPinned(heroRef: RefObject<HTMLElement | null>, drawn: boolean): boolean {
-  const [pinned, setPinned] = useState(true);
-  useEffect(() => {
-    const hero = heroRef.current;
-    const area = hero ? scrollParent(hero) : null;
-    if (!hero || !area || typeof ResizeObserver === 'undefined') return;
-    const measure = () => setPinned(heroPinned(hero.offsetHeight, area.clientHeight));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(hero);
-    observer.observe(area);
-    return () => observer.disconnect();
-    // The hero element is replaced by a skeleton while loading: measure again once it is drawn
-  }, [heroRef, drawn]);
-  return pinned;
 }

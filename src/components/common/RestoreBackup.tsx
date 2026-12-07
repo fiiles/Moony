@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { clearGreetingName } from '@/hooks/use-auth';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -86,6 +87,8 @@ export function RestoreBackup({ children, fresh = false, onBusyChange }: Restore
     try {
       setBusy(true);
       await dataApi.restoreBackup(pending.archivePath);
+      // The restored profile has its own name: the lock card greets neutrally until it is unlocked
+      clearGreetingName();
       toast(t('data.restored'), { description: t('data.restoredDescription') });
       setPending(null);
       // The backend already locked the app; reload to the lock screen.

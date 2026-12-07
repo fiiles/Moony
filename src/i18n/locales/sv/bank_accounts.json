@@ -415,8 +415,13 @@
         "written_one": "Saldo registrerat för {{count}} dag.",
         "written_other": "Saldo registrerat för {{count}} dagar.",
         "closingKept": "Saldot från kontoutdraget registrerades inte: saldot du skrivit in själv för den dagen låg kvar.",
-        "leftOut_one": "{{count}} dag utelämnad (för hand inskrivet saldo eller ofullständig dag).",
-        "leftOut_other": "{{count}} dagar utelämnade (för hand inskrivet saldo eller ofullständig dag)."
+        "leftOut_one": "{{count}} dag utelämnad ({{reasons}}).",
+        "leftOut_other": "{{count}} dagar utelämnade ({{reasons}}).",
+        "reasons": {
+          "manual": "för hand inskrivet saldo",
+          "unproven": "ofullständig dag eller datum i fel ordning",
+          "both": "för hand inskrivet saldo, ofullständig dag eller datum i fel ordning"
+        }
       },
       "title": "Kontosaldo",
       "closing": "Registrera saldot från kontoutdraget: {{balance}} per {{date}}",
@@ -695,7 +700,8 @@
     "batchDeleted": "{{count}} importerade transaktioner har tagits bort",
     "deleteImported": "Ta bort importerade transaktioner…",
     "deleteRecord": "Ta bort importposten",
-    "deleteBatchDescription": "Ta bort {{count}} för närvarande länkade transaktioner från {{file}} ({{period}})? Andra importer, separat ändrade saldon och regler finns kvar. Det går inte att ångra.",
+    "deleteBatchDescription": "Ta bort {{count}} för närvarande länkade transaktioner från {{file}} ({{period}})? Andra importer, separat ändrade saldon och regler finns kvar.",
+    "deleteBatchFinal": "Det går inte att ångra.",
     "unknownDate": "Okänt datum",
     "pageCount": "Sida {{page}} · {{shown}} visas / {{total}} totalt",
     "previous": "Föregående",
@@ -739,8 +745,8 @@
     "batchDeleted_one": "{{count}} importerad transaktion har tagits bort",
     "batchDeleted_other": "{{count}} importerade transaktioner har tagits bort",
     "deleteBatchDescription_zero": "Den här importen har inga länkade transaktioner att ta bort.",
-    "deleteBatchDescription_one": "Ta bort {{count}} för närvarande länkad transaktion från {{file}} ({{period}})? Andra importer, separat ändrade saldon och regler finns kvar. Det går inte att ångra.",
-    "deleteBatchDescription_other": "Ta bort {{count}} för närvarande länkade transaktioner från {{file}} ({{period}})? Andra importer, separat ändrade saldon och regler finns kvar. Det går inte att ångra.",
+    "deleteBatchDescription_one": "Ta bort {{count}} för närvarande länkad transaktion från {{file}} ({{period}})? Andra importer, separat ändrade saldon och regler finns kvar.",
+    "deleteBatchDescription_other": "Ta bort {{count}} för närvarande länkade transaktioner från {{file}} ({{period}})? Andra importer, separat ändrade saldon och regler finns kvar.",
     "promotions_zero": "Inga väntande poster att bokföra",
     "promotions_one": "{{count}} väntande post kommer att bokföras",
     "promotions_other": "{{count}} väntande poster kommer att bokföras",

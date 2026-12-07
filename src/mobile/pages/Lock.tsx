@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 import { Download, Lock as LockIcon, RefreshCw } from 'lucide-react';
 import { z } from 'zod';
 import { recoverSchema, unlockSchema, type BackupInspection } from '@shared/schema';
+import { greetingNameToShow } from '@/utils/greeting-name';
 import { DEMO_AVAILABLE, GREETING_NAME_KEY, LOCKED_AT_KEY, useAuth } from '@/hooks/use-auth';
 import { REPLACE_DEVICE_MUTATION_KEY } from '@/hooks/use-device-sync-mutations';
 import { useSettingsMutations } from '@/hooks/use-settings-mutations';
@@ -297,8 +298,14 @@ function UnlockScreen({
   onLanguageChange: (language: SupportedLanguage) => void;
   onForgot: () => void;
 }) {
-  const { unlockMutation, unlockWithPassword, unlockWithBiometricsMutation, lockMutation } =
-    useAuth();
+  const {
+    unlockMutation,
+    unlockWithPassword,
+    unlockWithBiometricsMutation,
+    lockMutation,
+    appStatus,
+    isLoading,
+  } = useAuth();
   const { t, i18n } = useTranslation('auth');
   const { t: tc } = useTranslation('common');
   const { t: tm } = useTranslation('mobile');
@@ -392,7 +399,11 @@ function UnlockScreen({
     if (inspection) void restore(inspection).catch(() => undefined);
   };
 
-  const greetingName = readStorage(GREETING_NAME_KEY);
+  // Neutral until the backend has said what the profile's state is (the first paint)
+  const greetingName = greetingNameToShow(readStorage(GREETING_NAME_KEY), {
+    statusKnown: !isLoading,
+    profileExists: appStatus !== 'needs_setup',
+  });
   const lockedAt = Number(readStorage(LOCKED_AT_KEY)) || null;
   const lockedToday =
     lockedAt !== null && new Date(lockedAt).toDateString() === new Date().toDateString();

@@ -415,8 +415,13 @@
         "written_one": "Balance recorded for {{count}} day.",
         "written_other": "Balance recorded for {{count}} days.",
         "closingKept": "The statement balance was not recorded: the balance you entered by hand for that day stayed.",
-        "leftOut_one": "{{count}} day left out (a balance you entered by hand, or an incomplete day).",
-        "leftOut_other": "{{count}} days left out (a balance you entered by hand, or an incomplete day)."
+        "leftOut_one": "{{count}} day left out ({{reasons}}).",
+        "leftOut_other": "{{count}} days left out ({{reasons}}).",
+        "reasons": {
+          "manual": "a balance you entered by hand",
+          "unproven": "an incomplete day or dates out of order",
+          "both": "a balance you entered by hand, an incomplete day or dates out of order"
+        }
       },
       "title": "Account balance",
       "closing": "Record the statement balance: {{balance}} as of {{date}}",
@@ -695,7 +700,8 @@
     "batchDeleted": "Deleted {{count}} imported transactions",
     "deleteImported": "Delete imported transactions…",
     "deleteRecord": "Delete import record",
-    "deleteBatchDescription": "Delete {{count}} currently linked transactions from {{file}} ({{period}})? Other imports, separately changed balances and rules remain. This cannot be undone.",
+    "deleteBatchDescription": "Delete {{count}} currently linked transactions from {{file}} ({{period}})? Other imports, separately changed balances and rules remain.",
+    "deleteBatchFinal": "This cannot be undone.",
     "unknownDate": "Unknown date",
     "pageCount": "Page {{page}} · {{shown}} shown / {{total}} total",
     "previous": "Previous",
@@ -739,8 +745,8 @@
     "batchDeleted_one": "Deleted {{count}} imported transaction",
     "batchDeleted_other": "Deleted {{count}} imported transactions",
     "deleteBatchDescription_zero": "This import has no linked transactions to delete.",
-    "deleteBatchDescription_one": "Delete {{count}} currently linked transaction from {{file}} ({{period}})? Other imports, separately changed balances and rules remain. This cannot be undone.",
-    "deleteBatchDescription_other": "Delete {{count}} currently linked transactions from {{file}} ({{period}})? Other imports, separately changed balances and rules remain. This cannot be undone.",
+    "deleteBatchDescription_one": "Delete {{count}} currently linked transaction from {{file}} ({{period}})? Other imports, separately changed balances and rules remain.",
+    "deleteBatchDescription_other": "Delete {{count}} currently linked transactions from {{file}} ({{period}})? Other imports, separately changed balances and rules remain.",
     "promotions_zero": "No pending entries to book",
     "promotions_one": "{{count}} pending entry will be booked",
     "promotions_other": "{{count}} pending entries will be booked",

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { undoDescriptionSentences } from '@/components/bank-accounts/csv-import/undo-description';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useLocation, useRoute, useSearch } from 'wouter';
@@ -272,21 +273,22 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
   );
   // Balances the import being taken back wrote (the sentence says they go too)
   const undoBalances = pendingUndo ? balancesRemovedByUndo(records, pendingUndo.id) : 0;
-  const undoDescription = [
-    tb('readiness.deleteBatchDescription', {
+  const undoDescription = undoDescriptionSentences({
+    description: tb('readiness.deleteBatchDescription', {
       count: pendingUndo?.linkedCount ?? 0,
       file: pendingUndo?.fileName,
       period: pendingUndo?.dateRange?.from
         ? `${fmt.day(pendingUndo.dateRange.from)} – ${fmt.day(pendingUndo.dateRange.to ?? pendingUndo.dateRange.from)}`
         : tb('readiness.unknownDate'),
     }),
-    pendingUndo?.promotedCount
+    promoted: pendingUndo?.promotedCount
       ? tb('readiness.deleteBatchPromoted', { count: pendingUndo.promotedCount })
       : null,
-    undoBalances > 0 ? tb('readiness.deleteBatchBalances', { count: undoBalances }) : null,
-  ]
-    .filter(Boolean)
-    .join(' ');
+    balances:
+      undoBalances > 0 ? tb('readiness.deleteBatchBalances', { count: undoBalances }) : null,
+    irreversible: tb('readiness.deleteBatchFinal'),
+    linkedCount: pendingUndo?.linkedCount ?? 0,
+  });
 
   // "Automatická kategorizace" (the desktop's batch run over the account's payments without a
   // category); one run at a time

@@ -10,7 +10,7 @@
  * every language.
  *
  *   node record.mjs [--base http://localhost:1423] [--out ./takes] [--langs en,cs,de,es,it,nb,pl,sv,ja,zh]
- *                   [--width 1120] [--height 700] [--scale 2] [--port 9335] [--shots]  (--shots: one still per stage)
+ *                   [--width 1120] [--height 700] [--scale 2] [--port 9335] [--shots]  (--shots: one PNG still per stage, no cursor, incl. a Cashflow still)
  *   python3 encode.py takes/<lang> <out-dir> <lang>      (crop, 1.3x speed, 0.5 s crossfades, poster)
  *
  * The app must run on a scratch profile folder with NO real profile (the script discards and
@@ -132,8 +132,11 @@ async function wheel(dy, ms = 900) {
 }
 let shotNo = 0;
 async function shot(name) {
-  const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 });
-  writeFileSync(join(out, `stage-${++shotNo}-${name}.jpg`), Buffer.from(r.data, 'base64'));
+  // A still for the website: no cursor and nothing hovered (the mouse rests over the sidebar), lossless.
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 8, y: opt.height - 8 });
+  await sleep(400);
+  const r = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(out, `stage-${++shotNo}-${name}.png`), Buffer.from(r.data, 'base64'));
 }
 const hold = async (ms, name) => {
   if (opt.shots) await shot(name);
@@ -189,7 +192,8 @@ try {
   if (/Filip/.test(await evaluate('document.body.innerText'))) throw new Error('This app shows a real profile. Nothing touched.');
   await invoke('demo_discard').catch(() => {});
   await invoke('demo_open', { language: lang });
-  await evaluate(`(() => { localStorage.setItem('moony-language', ${JSON.stringify(lang)}); return true; })()`);
+  await evaluate(`(() => { localStorage.setItem('moony-language', ${JSON.stringify(lang)}); Object.keys(localStorage).filter((k) => k.startsWith('moony-chart-range.')).forEach((k) => localStorage.removeItem(k)); return true; })()`);
+  // (the charts remember the last range per screen: forget it, so every take opens on the default year)
   await send('Page.navigate', { url: opt.base + '/' });
   await waitUntil(`document.readyState === "complete" && ${loaded}`, 30000);
   const text = await evaluate('document.body.innerText');
@@ -200,7 +204,7 @@ try {
   await waitUntil(chart, 20000);
   // prices refresh and the history is recalculated after a fresh sample: wait until the page stops changing
   await waitStable(`document.querySelector('main').innerText`, 4000, 120000);
-  await evaluate(CURSOR);
+  if (!opt.shots) await evaluate(CURSOR);
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mouse.x, y: mouse.y });
   await sleep(400);
 
@@ -272,6 +276,20 @@ try {
     await moveTo(r2.l + r2.w * 0.5, r2.y, 1200);
     await hold(1100, 'stocks-positions');
   });
+
+  // 2b · Cashflow, for the website stills only: the year view of the period switch.
+  if (opt.shots) {
+    await nav('/reports/cashflow', chart);
+    // the page keeps the scroll position of the Stocks scene: back to the top, where the period switch is
+    await evaluate(`(() => { document.querySelectorAll('main, main *').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); let p = document.querySelector('main'); while (p) { p.scrollTop = 0; p = p.parentElement; } return true; })()`);
+    await sleep(600);
+    // the period switch (month, quarter, year) is the first group of three radios on the page, the year its last
+    const year = await centre(`(Array.from(document.querySelectorAll('main [role=radiogroup]')).find((g) => g.querySelectorAll('[role=radio]').length === 3)?.querySelectorAll('[role=radio]')[2])`);
+    await moveTo(year.x, year.y, 300);
+    await click();
+    await sleep(1500);
+    await hold(0, 'cashflow');
+  }
 
   // 3 · Projection: along the curve, then a longer horizon
   await nav('/reports/projection', chart);

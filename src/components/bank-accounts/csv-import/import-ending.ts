@@ -107,6 +107,22 @@ export function doneSummary(
   return { count: result.importedCount, from: result.dateRange.from, to: result.dateRange.to };
 }
 
+/**
+ * Whether the balance section has anything to show: a closing or history option, or the line about
+ * a statement in another currency. A statement dated after UTC today offers nothing (and is no
+ * currency problem), so the whole section, heading included, stays out.
+ */
+export function balanceSectionVisible(offer: BalanceOffer, wrongCurrency: boolean): boolean {
+  return offer.closing || offer.history || wrongCurrency;
+}
+
+/** The note after an import is `warn` when nothing was imported or booked and rows failed. */
+export function endingTone(
+  result: Pick<CsvImportResult, 'importedCount' | 'promotedCount' | 'errorCount'>
+): 'ok' | 'warn' {
+  return result.importedCount + result.promotedCount === 0 && result.errorCount > 0 ? 'warn' : 'ok';
+}
+
 export interface BalanceOffer {
   /** The statement states a closing balance in the account's currency. */
   closing: boolean;
@@ -223,7 +239,16 @@ export function choiceToRemember(
 
 /** One sentence of what a balance write did; the caller turns each into its translated text. */
 export type OutcomePart =
-  { part: 'written'; count: number } | { part: 'closingKept' } | { part: 'leftOut'; count: number };
+  | { part: 'written'; count: number }
+  | { part: 'closingKept' }
+  | { part: 'leftOut'; count: number; reasons: LeftOutReasons };
+
+/**
+ * Why days were left out, as the outcome can tell: a hand-entered balance held the day (`manual`),
+ * or the statement could not prove it (`unproven`: an incomplete day, no line after it, or dates
+ * out of order; the backend counts these as one).
+ */
+export type LeftOutReasons = 'manual' | 'unproven' | 'both';
 
 /**
  * What to tell the person after the write, in order: how many days were written; that the
@@ -237,11 +262,13 @@ export function balanceOutcomeParts(
   >
 ): OutcomePart[] {
   // `keptManual` includes the closing day when its hand-entered balance held it.
-  const leftOut =
-    Math.max(0, outcome.keptManual - (outcome.closingKept ? 1 : 0)) + outcome.skippedUnproven;
+  const manual = Math.max(0, outcome.keptManual - (outcome.closingKept ? 1 : 0));
+  const leftOut = manual + outcome.skippedUnproven;
+  const reasons: LeftOutReasons =
+    manual > 0 && outcome.skippedUnproven > 0 ? 'both' : manual > 0 ? 'manual' : 'unproven';
   return [
     ...(outcome.written > 0 ? [{ part: 'written' as const, count: outcome.written }] : []),
     ...(outcome.closingKept ? [{ part: 'closingKept' as const }] : []),
-    ...(leftOut > 0 ? [{ part: 'leftOut' as const, count: leftOut }] : []),
+    ...(leftOut > 0 ? [{ part: 'leftOut' as const, count: leftOut, reasons }] : []),
   ];
 }

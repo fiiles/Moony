@@ -94,7 +94,10 @@ export function useStatementBalanceChoice({
             case 'closingKept':
               return t('csvImport.balance.result.closingKept');
             case 'leftOut':
-              return t('csvImport.balance.result.leftOut', { count: part.count });
+              return t('csvImport.balance.result.leftOut', {
+                count: part.count,
+                reasons: t(`csvImport.balance.result.reasons.${part.reasons}`),
+              });
           }
         });
         if (parts.length > 0) toast(parts.join(' '));

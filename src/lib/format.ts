@@ -137,6 +137,21 @@ function hourOption(locale: string): '2-digit' | 'numeric' {
   return cycle === 'h12' || cycle === 'h11' ? 'numeric' : '2-digit';
 }
 
+/**
+ * Whether the locale's compact notation leaves `amount` unabbreviated (no "tis.", "K", "Mio." part;
+ * German at any thousands, Japanese and Chinese below 10 000). The caller then writes the ordinary
+ * whole amount: a decimal on it would only invent precision, and compact notation drops the
+ * thousands separator that the plain format keeps. Below 1000 nothing is shortened in any locale
+ * and the caller's decimals stay (a price of 12.34 keeps its cents).
+ */
+function compactIsNotShortened(locale: string, amount: number): boolean {
+  const abs = Math.abs(amount);
+  if (abs < 1000) return false;
+  return !numberFormat(locale, { notation: 'compact', maximumFractionDigits: 0 })
+    .formatToParts(abs)
+    .some((part) => part.type === 'compact');
+}
+
 export function createFormatters(
   locale: string,
   mainCurrency: string | undefined,
@@ -147,6 +162,9 @@ export function createFormatters(
   const money: Formatters['money'] = (amount, currency, opts = {}) => {
     const label = (currency || '').trim();
     const code = label.toUpperCase();
+    if (opts.compact && compactIsNotShortened(locale, clean(amount))) {
+      return money(amount, currency, { ...opts, compact: false, decimals: 0 });
+    }
     const decimals = opts.decimals ?? currencyDecimals(code);
     // Round first so that -0.001 CZK becomes 0, not "-0".
     const factor = 10 ** decimals;

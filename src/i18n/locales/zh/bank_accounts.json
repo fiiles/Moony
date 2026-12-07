@@ -397,7 +397,12 @@
       "result": {
         "written_other": "已记录 {{count}} 天的余额。",
         "closingKept": "未记录账单余额：该日手动输入的余额保持不变。",
-        "leftOut_other": "已跳过 {{count}} 天（手动余额或不完整的日期）。"
+        "leftOut_other": "已跳过 {{count}} 天（{{reasons}}）。",
+        "reasons": {
+          "manual": "手动余额",
+          "unproven": "不完整的日期或日期顺序混乱",
+          "both": "手动余额、不完整的日期或日期顺序混乱"
+        }
       },
       "title": "账户余额",
       "closing": "记录账单余额：截至 {{date}} 为 {{balance}}",
@@ -665,7 +670,8 @@
     "batchDeleted": "已删除 {{count}} 笔导入的交易",
     "deleteImported": "删除导入的交易…",
     "deleteRecord": "删除导入记录",
-    "deleteBatchDescription": "删除 {{file}}（{{period}}）中当前关联的 {{count}} 笔交易？其他导入、单独更改的余额和规则会保留。此操作无法撤销。",
+    "deleteBatchDescription": "删除 {{file}}（{{period}}）中当前关联的 {{count}} 笔交易？其他导入、单独更改的余额和规则会保留。",
+    "deleteBatchFinal": "此操作无法撤销。",
     "unknownDate": "日期未知",
     "pageCount": "第 {{page}} 页 · 显示 {{shown}} / 共 {{total}}",
     "previous": "上一页",
@@ -708,7 +714,7 @@
     "batchDeleted_zero": "没有删除任何导入的交易",
     "batchDeleted_other": "已删除 {{count}} 笔导入的交易",
     "deleteBatchDescription_zero": "此次导入没有可删除的关联交易。",
-    "deleteBatchDescription_other": "删除 {{file}}（{{period}}）中当前关联的 {{count}} 笔交易？其他导入、单独更改的余额和规则会保留。此操作无法撤销。",
+    "deleteBatchDescription_other": "删除 {{file}}（{{period}}）中当前关联的 {{count}} 笔交易？其他导入、单独更改的余额和规则会保留。",
     "promotions_zero": "没有待入账的条目",
     "promotions_other": "{{count}} 笔待处理的条目将被入账",
     "excludedForeign_zero": "所有外币流水都已折算计入合计",

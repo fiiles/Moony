@@ -415,8 +415,13 @@
         "written_one": "Saldo für {{count}} Tag erfasst.",
         "written_other": "Saldo für {{count}} Tage erfasst.",
         "closingKept": "Der Auszugssaldo wurde nicht erfasst: der von Hand eingegebene Saldo dieses Tages blieb bestehen.",
-        "leftOut_one": "{{count}} Tag ausgelassen (von Hand eingegebener Saldo oder unvollständiger Tag).",
-        "leftOut_other": "{{count}} Tage ausgelassen (von Hand eingegebener Saldo oder unvollständiger Tag)."
+        "leftOut_one": "{{count}} Tag ausgelassen ({{reasons}}).",
+        "leftOut_other": "{{count}} Tage ausgelassen ({{reasons}}).",
+        "reasons": {
+          "manual": "von Hand eingegebener Saldo",
+          "unproven": "unvollständiger Tag oder Daten außer der Reihenfolge",
+          "both": "von Hand eingegebener Saldo, unvollständiger Tag oder Daten außer der Reihenfolge"
+        }
       },
       "title": "Kontostand",
       "closing": "Kontoauszugssaldo erfassen: {{balance}} zum {{date}}",
@@ -695,7 +700,8 @@
     "batchDeleted": "{{count}} importierte Transaktionen gelöscht",
     "deleteImported": "Importierte Transaktionen löschen…",
     "deleteRecord": "Importeintrag löschen",
-    "deleteBatchDescription": "{{count}} aktuell verknüpfte Transaktionen aus {{file}} ({{period}}) löschen? Andere Importe, separat geänderte Salden und Regeln bleiben erhalten. Das lässt sich nicht rückgängig machen.",
+    "deleteBatchDescription": "{{count}} aktuell verknüpfte Transaktionen aus {{file}} ({{period}}) löschen? Andere Importe, separat geänderte Salden und Regeln bleiben erhalten.",
+    "deleteBatchFinal": "Das lässt sich nicht rückgängig machen.",
     "unknownDate": "Unbekanntes Datum",
     "pageCount": "Seite {{page}} · {{shown}} angezeigt / {{total}} gesamt",
     "previous": "Zurück",
@@ -739,8 +745,8 @@
     "batchDeleted_one": "{{count}} importierte Transaktion gelöscht",
     "batchDeleted_other": "{{count}} importierte Transaktionen gelöscht",
     "deleteBatchDescription_zero": "Dieser Import hat keine verknüpften Transaktionen zum Löschen.",
-    "deleteBatchDescription_one": "{{count}} aktuell verknüpfte Transaktion aus {{file}} ({{period}}) löschen? Andere Importe, separat geänderte Salden und Regeln bleiben erhalten. Das lässt sich nicht rückgängig machen.",
-    "deleteBatchDescription_other": "{{count}} aktuell verknüpfte Transaktionen aus {{file}} ({{period}}) löschen? Andere Importe, separat geänderte Salden und Regeln bleiben erhalten. Das lässt sich nicht rückgängig machen.",
+    "deleteBatchDescription_one": "{{count}} aktuell verknüpfte Transaktion aus {{file}} ({{period}}) löschen? Andere Importe, separat geänderte Salden und Regeln bleiben erhalten.",
+    "deleteBatchDescription_other": "{{count}} aktuell verknüpfte Transaktionen aus {{file}} ({{period}}) löschen? Andere Importe, separat geänderte Salden und Regeln bleiben erhalten.",
     "promotions_zero": "Keine vorgemerkten Einträge zu buchen",
     "promotions_one": "{{count}} vorgemerkter Eintrag wird gebucht",
     "promotions_other": "{{count}} vorgemerkte Einträge werden gebucht",

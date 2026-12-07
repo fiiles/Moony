@@ -5,6 +5,8 @@ import {
   ENDING_SEPARATOR,
   balanceOffer,
   balanceOutcomeParts,
+  balanceSectionVisible,
+  endingTone,
   choiceToRemember,
   closingEffect,
   doneSummary,
@@ -237,7 +239,11 @@ describe('balanceOutcomeParts', () => {
       { part: 'closingKept' },
     ]);
     expect(balanceOutcomeParts(outcome({ written: 40, closingKept: true, keptManual: 3 }))).toEqual(
-      [{ part: 'written', count: 40 }, { part: 'closingKept' }, { part: 'leftOut', count: 2 }]
+      [
+        { part: 'written', count: 40 },
+        { part: 'closingKept' },
+        { part: 'leftOut', count: 2, reasons: 'manual' },
+      ]
     );
   });
   it('tells a mixed outcome in three parts', () => {
@@ -248,7 +254,7 @@ describe('balanceOutcomeParts', () => {
     ).toEqual([
       { part: 'written', count: 28 },
       { part: 'closingKept' },
-      { part: 'leftOut', count: 4 },
+      { part: 'leftOut', count: 4, reasons: 'both' },
     ]);
   });
   it('counts hand-entered and unproven days as one number left out', () => {
@@ -256,7 +262,7 @@ describe('balanceOutcomeParts', () => {
       balanceOutcomeParts(outcome({ written: 10, keptManual: 2, skippedUnproven: 3 }))
     ).toEqual([
       { part: 'written', count: 10 },
-      { part: 'leftOut', count: 5 },
+      { part: 'leftOut', count: 5, reasons: 'both' },
     ]);
   });
 });
@@ -323,5 +329,62 @@ describe('doneSummary', () => {
     expect(doneSummary(result())).toEqual({ count: 453, from: result().dateRange!.from, to: D_TO });
     expect(doneSummary(result({ importedCount: 0, promotedCount: 3 }))).toBeNull();
     expect(doneSummary(result({ dateRange: null }))).toBeNull();
+  });
+});
+
+describe('balanceOutcomeParts reasons', () => {
+  const outcome = (patch = {}) => ({
+    written: 0,
+    keptManual: 0,
+    closingKept: false,
+    skippedUnproven: 0,
+    ...patch,
+  });
+  it('names only the hand-entered balance when nothing was unproven', () => {
+    expect(balanceOutcomeParts(outcome({ keptManual: 2 }))).toEqual([
+      { part: 'leftOut', count: 2, reasons: 'manual' },
+    ]);
+  });
+  it('names the unproven reason (incomplete day or dates out of order) alone', () => {
+    expect(balanceOutcomeParts(outcome({ skippedUnproven: 4 }))).toEqual([
+      { part: 'leftOut', count: 4, reasons: 'unproven' },
+    ]);
+  });
+  it('does not count the closing day as a hand-entered reason', () => {
+    expect(
+      balanceOutcomeParts(outcome({ closingKept: true, keptManual: 1, skippedUnproven: 2 }))
+    ).toEqual([{ part: 'closingKept' }, { part: 'leftOut', count: 2, reasons: 'unproven' }]);
+  });
+});
+
+describe('balanceSectionVisible', () => {
+  it('hides the section when nothing is offered and the currency is right', () => {
+    expect(balanceSectionVisible({ closing: false, history: false }, false)).toBe(false);
+  });
+  it('shows it for any offer or for the currency line', () => {
+    expect(balanceSectionVisible({ closing: true, history: false }, false)).toBe(true);
+    expect(balanceSectionVisible({ closing: false, history: false }, true)).toBe(true);
+  });
+  it('hides it for a statement dated after today, as the offer computes it', () => {
+    const future = result({
+      statementBalance: { amount: '1', currency: 'CZK', asOf: TODAY + DAY, line: 1, batchId: 'b' },
+    });
+    expect(balanceSectionVisible(balanceOffer(future, 'CZK', TODAY), false)).toBe(false);
+  });
+});
+
+describe('endingTone', () => {
+  const r = (importedCount: number, promotedCount: number, errorCount: number) => ({
+    importedCount,
+    promotedCount,
+    errorCount,
+  });
+  it('is a warning when nothing was written and rows failed', () => {
+    expect(endingTone(r(0, 0, 3))).toBe('warn');
+  });
+  it('stays ok when something was written, even with errors, or nothing failed', () => {
+    expect(endingTone(r(5, 0, 3))).toBe('ok');
+    expect(endingTone(r(0, 2, 1))).toBe('ok');
+    expect(endingTone(r(0, 0, 0))).toBe('ok');
   });
 });

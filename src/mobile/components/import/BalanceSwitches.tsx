@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { CsvImportResult } from '@shared/schema';
+import { balanceSectionVisible } from '@/components/bank-accounts/csv-import/import-ending';
 import type { StatementBalanceChoice } from '@/components/bank-accounts/csv-import/use-statement-balance-choice';
 import { SwitchRow } from '@/mobile/components/SwitchRow';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
@@ -26,6 +27,7 @@ export function BalanceSwitches({ balance, result }: BalanceSwitchesProps) {
   if (!statement || !account) return null;
 
   const wrongCurrency = statement.currency.toUpperCase() !== account.currency.toUpperCase();
+  if (!balanceSectionVisible(offer, wrongCurrency)) return null;
   const accountBalance = exactMoneyText(moneyText, account.balance, account.currency);
   const hint =
     effect === 'kept'

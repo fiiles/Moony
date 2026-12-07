@@ -56,11 +56,7 @@ export function useAccountDetail(accountId: string | undefined): AccountDetailDa
     enabled: !!accountId && !!account?.hasZoneDesignation,
   });
 
-  const {
-    data: historyResult,
-    isSuccess: historyLoaded,
-    isPending: historyPending,
-  } = useQuery({
+  const { data: historyResult, isPending: historyPending } = useQuery({
     queryKey: ['bank-transactions', accountId, 'history'],
     queryFn: () => (accountId ? getCompleteBankHistory(accountId) : null),
     enabled: !!accountId,
@@ -73,6 +69,9 @@ export function useAccountDetail(accountId: string | undefined): AccountDetailDa
   });
 
   const currency = recordCurrency(account?.currency);
+  // "Loaded" means there is data, so a failed background refetch keeps a loaded history loaded
+  // (the layout stays); the first load and a first-load failure stay unknown.
+  const historyLoaded = historyResult !== undefined;
   const history = useMemo(() => historyResult?.transactions ?? [], [historyResult]);
 
   // Rows of another currency pocket count in the account currency at their day's rate

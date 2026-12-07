@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Lock as LockIcon, RefreshCw } from 'lucide-react';
@@ -46,6 +46,10 @@ export function ChoiceScreen({
   const { storedDemo, openDemoMutation, discardDemoMutation, enterWizard } = useAuth();
   const { pickRestore, restore, restoring } = useRestoreBackup();
   const [inspection, setInspection] = useState<BackupInspection | null>(null);
+  const joinRef = useRef<HTMLButtonElement>(null);
+  const restoreRef = useRef<HTMLButtonElement>(null);
+  // The "·" between the two links belongs to the pair: it is hidden when they stand on two lines
+  const [stacked, setStacked] = useState(false);
   const returning = storedDemo?.exists === true;
   const opening = openDemoMutation.isPending;
   const busy = opening || discardDemoMutation.isPending;
@@ -58,6 +62,18 @@ export function ChoiceScreen({
   const confirmRestore = () => {
     if (inspection) void restore(inspection).catch(() => undefined);
   };
+
+  useLayoutEffect(() => {
+    const join = joinRef.current;
+    const restoreLink = restoreRef.current;
+    if (!join || !restoreLink || !join.parentElement?.parentElement) return;
+    const measure = () =>
+      setStacked(restoreLink.getBoundingClientRect().top > join.getBoundingClientRect().top + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(join.parentElement.parentElement);
+    return () => observer.disconnect();
+  }, [syncFeature]);
 
   const lastOpened = (() => {
     const at = storedDemo?.lastOpenedAt;
@@ -163,24 +179,33 @@ export function ChoiceScreen({
             ? t('onboarding.welcome.otherDeviceLead')
             : t('onboarding.welcome.restoreLead')}
         </p>
-        <div className="flex flex-wrap items-center justify-center gap-x-1">
+        <div className="flex flex-wrap items-center justify-center gap-x-4">
           {syncFeature && (
-            <button
-              type="button"
-              className={inlineLink}
-              disabled={busy || restoring}
-              onClick={() => enterWizard({ from: 'choice', path: 'join' })}
-              data-testid="first-run-join-sync"
-            >
-              {t('onboarding.welcome.joinSync')}
-            </button>
-          )}
-          {syncFeature && (
-            <span aria-hidden className="text-ink-5">
-              ·
+            <span className="relative">
+              <button
+                ref={joinRef}
+                type="button"
+                className={inlineLink}
+                disabled={busy || restoring}
+                onClick={() => enterWizard({ from: 'choice', path: 'join' })}
+                data-testid="first-run-join-sync"
+              >
+                {t('onboarding.welcome.joinSync')}
+              </button>
+              {/* Out of the flow, in the gap: it never ends a line of its own */}
+              <span
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute right-[-0.625rem] top-1/2 -translate-y-1/2 text-ink-5',
+                  stacked && 'invisible'
+                )}
+              >
+                ·
+              </span>
             </span>
           )}
           <button
+            ref={restoreRef}
             type="button"
             className={inlineLink}
             disabled={busy || restoring}

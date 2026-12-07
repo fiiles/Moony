@@ -18,16 +18,16 @@ import { RestoreBackup } from '@/components/common/RestoreBackup';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
 import { useFormat } from '@/lib/use-format';
-import { dayRelation } from '@/utils/demo-profile';
+import { SAMPLE_NET_WORTH, dayRelation } from '@/utils/demo-profile';
 
 const TEXT_BUTTON =
   'font-650 text-ink underline underline-offset-[3px] hover:text-ink-2 disabled:pointer-events-none disabled:opacity-50';
 
 /** The picture's figures, in euros; the four parts add up to the net worth. */
 const SAMPLE_SHOT = {
-  netWorth: 318400,
+  netWorth: SAMPLE_NET_WORTH,
   growth: 1.28,
-  accounts: 18420,
+  accounts: 18440,
   investments: 96300,
   home: 345800,
   mortgage: -142120,

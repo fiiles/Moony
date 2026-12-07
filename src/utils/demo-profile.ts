@@ -5,8 +5,8 @@
  */
 import type { OnboardingPath } from '@/utils/onboarding-flow';
 
-/** The persona every demo shows (ADR 0037, `services::demo::seed`): the same in every language. */
-export const DEMO_PERSONA = { name: 'Alex Meyer', initials: 'AM' } as const;
+/** The net worth the first-run choice screens picture on both platforms, in euros. */
+export const SAMPLE_NET_WORTH = 318_420;
 
 /** The first-run screens of the auth page, in the order a new person meets them. */
 export type FirstRunScreen = 'intro' | 'choice' | 'wizard';

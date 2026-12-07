@@ -184,6 +184,11 @@
       "draftFailed": "Nie udało się obliczyć prognozy dla tych wartości.",
       "switchedOff": "Ta klasa jest wyłączona. Włącz ją w Parametrach prognozy."
     },
+    "loadError": {
+      "title": "Nie udało się obliczyć prognozy.",
+      "hint": "Sprawdź wartości w Parametrach prognozy.",
+      "retry": "Spróbuj ponownie"
+    },
     "categories": {
       "savings": "Konta bankowe",
       "investments": "Akcje",

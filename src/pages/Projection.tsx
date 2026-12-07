@@ -9,6 +9,7 @@ import {
   HomeIcon,
   Landmark,
   Settings2,
+  TriangleAlert,
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
@@ -62,7 +63,7 @@ import {
   type SaveTrack,
   paramsOfShownRuns,
   projectionScreen,
-  restoreClassRow,
+  undoStillPress,
   type ControlClassKey,
   type ProjectionDraft,
   type InteractionEnd,
@@ -106,11 +107,12 @@ export default function Projection() {
     draftRef.current = next;
     setDraftState(next);
   };
-  const { runs, isLoading, fromDraft, draftFailed, shownDraft } = useProjectionRuns({
-    years,
-    excludePersonalRealEstate: excludePersonalRE,
-    draft: draft.rows,
-  });
+  const { runs, isLoading, fromDraft, draftFailed, shownDraft, loadFailed, loadError, reload } =
+    useProjectionRuns({
+      years,
+      excludePersonalRealEstate: excludePersonalRE,
+      draft: draft.rows,
+    });
   const band = useMemo(() => (runs ? toBand(runs) : undefined), [runs]);
   const saveSettings = useSaveProjectionSettings();
 
@@ -222,14 +224,17 @@ export default function Projection() {
   };
   // Pointer up or cancel, blur: Radix commits only a changed value, a drag back to the start
   // leaves a draft that nothing would clear. Runs after Radix's own pointer-up commit.
-  const downRow = useRef<{ key: ControlClassKey; before: ProjectionSettings | undefined } | null>(
-    null
-  );
+  const downRow = useRef<{
+    key: ControlClassKey;
+    before: ProjectionSettings | undefined;
+    settledAtDown: number;
+  } | null>(null);
   const interactionStarted = (key: ControlClassKey) => {
     pointerDown.current = true;
     downRow.current = {
       key,
       before: draftRef.current.rows.find((r) => r.assetType === key),
+      settledAtDown: trackRef.current.settled,
     };
   };
   const interactionEnded = (kind: 'pointer' | 'blur', still?: boolean) => {
@@ -238,7 +243,9 @@ export default function Projection() {
       const down = downRow.current;
       downRow.current = null;
       // A click on a thumb without a drag changes and saves nothing
-      if (still && down) setDraft(restoreClassRow(draftRef.current, down.key, down.before));
+      if (still && down) {
+        setDraft(undoStillPress(draftRef.current, down.key, down, trackRef.current));
+      }
     }
     settle(endInteraction(draftRef.current, trackRef.current, storedRows(), pointerDown.current));
   };
@@ -249,11 +256,11 @@ export default function Projection() {
     endedRef.current = interactionEnded;
   });
   useEffect(() => {
-    // Deferred like the slider's own end, so a click's change is dropped before this settles
+    // Deferred past the slider's own end, so a click's change is dropped before this settles
     const reset = () =>
-      queueMicrotask(() => {
+      window.setTimeout(() => {
         if (pointerDown.current) endedRef.current('pointer');
-      });
+      }, 0);
     window.addEventListener('pointerup', reset);
     window.addEventListener('pointercancel', reset);
     window.addEventListener('blur', reset);
@@ -364,21 +371,45 @@ export default function Projection() {
 
   const screen = projectionScreen({
     isLoading,
+    loadFailed,
     mid: runs?.mid,
     fromDraft,
     draftFailed,
     target,
   });
-  if (screen === 'loading' || !runs || !band) {
+  if (screen === 'loading' || screen === 'error' || !runs || !band) {
     return (
       <>
         {head}
-        <Stats columns={4}>
-          <StatSkeleton />
-          <StatSkeleton />
-          <StatSkeleton />
-          <StatSkeleton />
-        </Stats>
+        <>
+          {screen === 'error' ? (
+            <EmptyState
+              icon={<TriangleAlert />}
+              title={t('projection.loadError.title')}
+              description={[
+                loadError instanceof Error || typeof loadError === 'string'
+                  ? translateApiError(loadError, tc)
+                  : '',
+                t('projection.loadError.hint'),
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              action={
+                <Button variant="outline" onClick={reload}>
+                  {t('projection.loadError.retry')}
+                </Button>
+              }
+            />
+          ) : (
+            <Stats columns={4}>
+              <StatSkeleton />
+              <StatSkeleton />
+              <StatSkeleton />
+              <StatSkeleton />
+            </Stats>
+          )}
+        </>
+        {dialog}
       </>
     );
   }

@@ -153,18 +153,21 @@ export function showsEmpty(args: { mid: PortfolioProjection; fromDraft: boolean 
   return !args.fromDraft && isEmptyProjection(args.mid);
 }
 
-export type ProjectionScreen = 'loading' | 'empty' | 'prompt' | 'chart';
+export type ProjectionScreen = 'loading' | 'error' | 'empty' | 'prompt' | 'chart';
 
 /** Which screen the projection page shows. */
 export function projectionScreen(args: {
   isLoading: boolean;
+  /** The stored runs failed and there is nothing to show (a stored value the calculation refuses). */
+  loadFailed: boolean;
   mid: PortfolioProjection | undefined;
   fromDraft: boolean;
   draftFailed: boolean;
   target: ControlClassKey | null;
 }): ProjectionScreen {
-  const { isLoading, mid, fromDraft, draftFailed, target } = args;
-  if (isLoading || !mid) return 'loading';
+  const { isLoading, loadFailed, mid, fromDraft, draftFailed, target } = args;
+  if (!mid) return loadFailed && !isLoading ? 'error' : 'loading';
+  if (isLoading) return 'loading';
   if (showsEmpty({ mid, fromDraft })) return 'empty';
   return showsPrompt({ mid, fromDraft, draftFailed, target }) ? 'prompt' : 'chart';
 }
@@ -423,14 +426,22 @@ export function pointerMoved(dx: number, dy: number): boolean {
 }
 
 /**
- * A click on a thumb without a drag changes and saves nothing (Radix snaps the value to its grid
- * on the first jitter): the class's row goes back to what it was when the pointer went down.
+ * A press on a thumb that never travelled changes and saves nothing (Radix snaps the value to its
+ * grid on the first jitter). This undoes only what THAT PRESS changed: the class's row goes back
+ * to what it was at pointer-down, unless a save outcome arrived during the press (`track.settled`
+ * moved), which may have settled that row: then the row the press produced is dropped and what
+ * the outcome left stands.
  */
-export function restoreClassRow(
+export function undoStillPress(
   draft: ProjectionDraft,
   key: ControlClassKey,
-  before: ProjectionSettings | undefined
+  press: { before: ProjectionSettings | undefined; settledAtDown: number },
+  track: SaveTrack
 ): ProjectionDraft {
   const rows = draft.rows.filter((r) => r.assetType !== key);
-  return { rows: before ? [...rows, before] : rows, generation: draft.generation };
+  const outcomeSince = track.settled !== press.settledAtDown;
+  return {
+    rows: press.before && !outcomeSince ? [...rows, press.before] : rows,
+    generation: draft.generation,
+  };
 }

@@ -164,6 +164,11 @@
       "draftFailed": "Die Prognose konnte mit diesen Werten nicht berechnet werden.",
       "switchedOff": "Diese Klasse ist ausgeschaltet. Schalten Sie sie unter „Prognoseparameter“ ein."
     },
+    "loadError": {
+      "title": "Die Prognose konnte nicht berechnet werden.",
+      "hint": "Prüfen Sie die Werte unter „Prognoseparameter“.",
+      "retry": "Erneut versuchen"
+    },
     "categories": {
       "savings": "Bankkonten",
       "investments": "Aktien",

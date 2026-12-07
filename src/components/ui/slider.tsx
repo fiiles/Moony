@@ -37,6 +37,14 @@ const Slider = React.forwardRef<React.ComponentRef<typeof SliderPrimitive.Root>,
     const down = React.useRef<{ x: number; y: number; thumb: boolean; moved: boolean } | null>(
       null
     );
+    const stillOf = (d: typeof down.current) => !!d && d.thumb && !d.moved;
+    // A press cut off by the window losing focus ends like a cancelled one
+    const windowBlur = React.useRef<(() => void) | null>(null);
+    const clearWindowBlur = () => {
+      if (windowBlur.current) window.removeEventListener('blur', windowBlur.current);
+      windowBlur.current = null;
+    };
+    React.useEffect(() => clearWindowBlur, []);
     return (
       <SliderPrimitive.Root
         ref={ref}
@@ -51,6 +59,14 @@ const Slider = React.forwardRef<React.ComponentRef<typeof SliderPrimitive.Root>,
             thumb: (event.target as HTMLElement).getAttribute('role') === 'slider',
             moved: false,
           };
+          clearWindowBlur();
+          windowBlur.current = () => {
+            const d = down.current;
+            down.current = null;
+            clearWindowBlur();
+            if (d) ended('pointer', stillOf(d))();
+          };
+          window.addEventListener('blur', windowBlur.current);
           onInteractionStart?.();
         }}
         onPointerMove={(event) => {
@@ -60,13 +76,16 @@ const Slider = React.forwardRef<React.ComponentRef<typeof SliderPrimitive.Root>,
         onPointerUp={(event) => {
           const d = down.current;
           down.current = null;
-          const still = !!d && d.thumb && !d.moved;
+          clearWindowBlur();
+          const still = stillOf(d);
           if (still) event.preventDefault();
           ended('pointer', still)();
         }}
         onPointerCancel={() => {
+          const d = down.current;
           down.current = null;
-          ended('pointer')();
+          clearWindowBlur();
+          ended('pointer', stillOf(d))();
         }}
         onBlur={ended('blur')}
         {...props}

@@ -164,6 +164,11 @@
       "draftFailed": "Prognosen kunde inte beräknas med dessa värden.",
       "switchedOff": "Det här tillgångsslaget är avstängt. Slå på det i Prognosparametrar."
     },
+    "loadError": {
+      "title": "Prognosen kunde inte beräknas.",
+      "hint": "Kontrollera värdena i Prognosparametrar.",
+      "retry": "Försök igen"
+    },
     "categories": {
       "savings": "Bankkonton",
       "investments": "Aktier",

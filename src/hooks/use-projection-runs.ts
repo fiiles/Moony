@@ -42,6 +42,10 @@ export interface ProjectionRunsState {
   shownDraft: ProjectionSettings[];
   /** The stored runs failed to load and there is no earlier answer to show. */
   loadFailed: boolean;
+  /** Why they failed (the backend's error), for the message. */
+  loadError: unknown;
+  /** Try the stored runs again. */
+  reload: () => void;
 }
 
 interface DraftRequest {
@@ -156,5 +160,7 @@ export function useProjectionRuns({
     draftFailed,
     shownDraft,
     loadFailed: stored.isError && stored.data === undefined,
+    loadError: stored.error,
+    reload: () => void stored.refetch(),
   };
 }

@@ -13,7 +13,7 @@ import {
   paramsOfShownRuns,
   pointerMoved,
   projectionScreen,
-  restoreClassRow,
+  undoStillPress,
   showsEmpty,
   settleAfterSave,
   EMPTY_TRACK,
@@ -239,6 +239,7 @@ describe('showsEmpty and projectionScreen', () => {
   const empty = projection(0, 0, 0);
   const base = {
     isLoading: false,
+    loadFailed: false,
     fromDraft: false,
     draftFailed: false,
     target: 'savings' as const,
@@ -250,6 +251,10 @@ describe('showsEmpty and projectionScreen', () => {
   });
   it('picks loading, empty, prompt or chart', () => {
     expect(projectionScreen({ ...base, isLoading: true, mid: empty })).toBe('loading');
+    expect(projectionScreen({ ...base, mid: undefined, loadFailed: true })).toBe('error');
+    expect(projectionScreen({ ...base, mid: undefined, loadFailed: true, isLoading: true })).toBe(
+      'loading'
+    );
     expect(projectionScreen({ ...base, mid: undefined })).toBe('loading');
     expect(projectionScreen({ ...base, mid: empty })).toBe('empty');
     expect(projectionScreen({ ...base, mid: projection(0) })).toBe('prompt');
@@ -276,21 +281,25 @@ describe('paramsOfShownRuns', () => {
   });
 });
 
-describe('restoreClassRow and pointerMoved', () => {
-  it('puts a class back to its row at pointer-down, or drops it, and leaves the others', () => {
-    const before = row('crypto', { yearlyGrowthRate: '5' });
-    const now = draftChanged(
-      draftChanged(EMPTY_DRAFT, row('savings', { yearlyGrowthRate: '2' })),
-      row('crypto', { yearlyGrowthRate: '6' })
-    );
-    expect(restoreClassRow(now, 'crypto', before).rows).toEqual([
-      row('savings', { yearlyGrowthRate: '2' }),
-      before,
-    ]);
-    expect(restoreClassRow(now, 'crypto', undefined).rows).toEqual([
-      row('savings', { yearlyGrowthRate: '2' }),
-    ]);
-    expect(restoreClassRow(now, 'crypto', undefined).generation).toBe(now.generation);
+describe('undoStillPress and pointerMoved', () => {
+  const before = row('crypto', { yearlyGrowthRate: '5' });
+  const jitter = row('crypto', { yearlyGrowthRate: '6' });
+  const other = row('savings', { yearlyGrowthRate: '2' });
+  const now = draftChanged(draftChanged(EMPTY_DRAFT, other), jitter);
+  const track = { queued: 1, settled: 1 };
+
+  it('puts the class back to its row at pointer-down, or drops it, and leaves the others', () => {
+    const press = { before, settledAtDown: 1 };
+    expect(undoStillPress(now, 'crypto', press, track).rows).toEqual([other, before]);
+    expect(
+      undoStillPress(now, 'crypto', { before: undefined, settledAtDown: 1 }, track).rows
+    ).toEqual([other]);
+    expect(undoStillPress(now, 'crypto', press, track).generation).toBe(now.generation);
+  });
+  it('does not bring back a row a save outcome settled during the press', () => {
+    const landedOrFailed = { queued: 1, settled: 2 };
+    const press = { before, settledAtDown: 1 };
+    expect(undoStillPress(now, 'crypto', press, landedOrFailed).rows).toEqual([other]);
   });
   it('calls under 3 px a click', () => {
     expect(pointerMoved(1, 1)).toBe(false);

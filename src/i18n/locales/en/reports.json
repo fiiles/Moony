@@ -164,6 +164,11 @@
       "draftFailed": "The projection could not be calculated with these values.",
       "switchedOff": "This class is switched off. Switch it on in Projection parameters."
     },
+    "loadError": {
+      "title": "The projection could not be calculated.",
+      "hint": "Check the values in Projection parameters.",
+      "retry": "Try again"
+    },
     "categories": {
       "savings": "Bank accounts",
       "investments": "Stocks",

@@ -164,6 +164,11 @@
       "draftFailed": "Prognosen kunne ikke beregnes med disse verdiene.",
       "switchedOff": "Denne klassen er slått av. Slå den på i Prognoseparametere."
     },
+    "loadError": {
+      "title": "Prognosen kunne ikke beregnes.",
+      "hint": "Sjekk verdiene i Prognoseparametere.",
+      "retry": "Prøv igjen"
+    },
     "categories": {
       "savings": "Bankkontoer",
       "investments": "Aksjer",

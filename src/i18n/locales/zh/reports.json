@@ -154,6 +154,11 @@
       "draftFailed": "无法用这些数值计算预测。",
       "switchedOff": "此类别已关闭。请在“预测参数”中开启。"
     },
+    "loadError": {
+      "title": "无法计算预测。",
+      "hint": "请检查“预测参数”中的数值。",
+      "retry": "重试"
+    },
     "categories": {
       "savings": "银行账户",
       "investments": "股票",

@@ -137,6 +137,22 @@ function hourOption(locale: string): '2-digit' | 'numeric' {
   return cycle === 'h12' || cycle === 'h11' ? 'numeric' : '2-digit';
 }
 
+/**
+ * Whether the locale's compact notation writes `amount` shorter than its full digits. German
+ * leaves thousands whole ("662.132"), so a decimal there ("662.132,1") only invents precision:
+ * the caller then drops the fraction. Below 1000 nothing is shortened in any locale, and the
+ * caller's decimals stay (a price of 12.34 keeps its cents).
+ */
+function compactIsNotShortened(locale: string, amount: number): boolean {
+  const abs = Math.abs(amount);
+  if (abs < 1000) return false;
+  const whole = { maximumFractionDigits: 0 };
+  return (
+    numberFormat(locale, { ...whole, notation: 'compact' }).format(abs) ===
+    numberFormat(locale, whole).format(abs)
+  );
+}
+
 export function createFormatters(
   locale: string,
   mainCurrency: string | undefined,
@@ -153,7 +169,11 @@ export function createFormatters(
     const value = opts.compact ? clean(amount) : clean(Math.round(clean(amount) * factor) / factor);
     const base: Intl.NumberFormatOptions = {
       minimumFractionDigits: opts.compact ? 0 : decimals,
-      maximumFractionDigits: opts.compact ? (opts.decimals ?? 1) : decimals,
+      maximumFractionDigits: opts.compact
+        ? compactIsNotShortened(locale, value)
+          ? 0
+          : (opts.decimals ?? 1)
+        : decimals,
       ...(opts.signed ? { signDisplay: 'exceptZero' as const } : {}),
       ...(opts.compact ? { notation: 'compact' as const } : {}),
     };

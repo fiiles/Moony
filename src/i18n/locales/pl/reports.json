@@ -201,7 +201,10 @@
       "title": "Na razie nie ma czego prognozować",
       "description": "Prognoza pokazuje, jak może rosnąć twój majątek netto w nadchodzących latach, na podstawie tego, co posiadasz dziś, oraz założonych stóp wzrostu i miesięcznych wpłat. Dodaj konto lub inwestycję, aby zacząć.",
       "bankAccounts": "Przejdź do kont bankowych",
-      "stocks": "Przejdź do akcji"
+      "stocks": "Przejdź do akcji",
+      "crypto": "Przejdź do kryptowalut",
+      "realEstate": "Przejdź do nieruchomości",
+      "loans": "Przejdź do kredytów"
     },
     "disclaimer": "Prognozy to szacunki, a nie porady.",
     "assumptions": {

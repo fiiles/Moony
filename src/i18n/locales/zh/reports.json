@@ -171,7 +171,10 @@
       "title": "暂时没有可预测的内容",
       "description": "预测会根据您目前持有的资产，加上您假设的增长率和每月投入，展示未来几年净资产可能的增长。添加账户或投资即可开始。",
       "bankAccounts": "前往银行账户",
-      "stocks": "前往股票"
+      "stocks": "前往股票",
+      "crypto": "前往加密货币",
+      "realEstate": "前往房产",
+      "loans": "前往贷款"
     },
     "disclaimer": "预测仅为估算，不构成建议。",
     "assumptions": {

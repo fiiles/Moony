@@ -181,7 +181,10 @@
       "title": "Nothing to project yet",
       "description": "The projection shows how your net worth could grow over the coming years, based on what you hold today plus the growth rates and monthly contributions you assume. Add an account or an investment to get started.",
       "bankAccounts": "Go to bank accounts",
-      "stocks": "Go to stocks"
+      "stocks": "Go to stocks",
+      "crypto": "Go to crypto",
+      "realEstate": "Go to real estate",
+      "loans": "Go to loans"
     },
     "disclaimer": "Projections are estimates, not advice.",
     "assumptions": {

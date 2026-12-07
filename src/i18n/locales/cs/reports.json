@@ -191,7 +191,10 @@
       "title": "Zatím není co projektovat",
       "description": "Projekce ukazuje, jak může v následujících letech růst vaše čisté jmění, podle toho, co dnes vlastníte, a podle zvolených výnosů a měsíčních příspěvků. Začněte přidáním účtu nebo investice.",
       "bankAccounts": "Přejít na bankovní účty",
-      "stocks": "Přejít na akcie"
+      "stocks": "Přejít na akcie",
+      "crypto": "Přejít na krypto",
+      "realEstate": "Přejít na nemovitosti",
+      "loans": "Přejít na úvěry"
     },
     "disclaimer": "Projekce jsou odhady, nikoli poradenství.",
     "assumptions": {

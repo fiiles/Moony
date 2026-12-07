@@ -430,9 +430,9 @@ export default function Projection() {
       Icon: Landmark,
     },
     stocks: { href: '/stocks', label: t('projection.empty.stocks'), Icon: TrendingUp },
-    crypto: { href: '/crypto', label: tc('nav.crypto'), Icon: Bitcoin },
-    realEstate: { href: '/real-estate', label: tc('nav.realEstate'), Icon: HomeIcon },
-    loans: { href: '/loans', label: tc('nav.loans'), Icon: CreditCard },
+    crypto: { href: '/crypto', label: t('projection.empty.crypto'), Icon: Bitcoin },
+    realEstate: { href: '/real-estate', label: t('projection.empty.realEstate'), Icon: HomeIcon },
+    loans: { href: '/loans', label: t('projection.empty.loans'), Icon: CreditCard },
   };
   if (screen === 'empty') {
     return (

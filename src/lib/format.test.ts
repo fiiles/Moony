@@ -257,3 +257,25 @@ describe('dateTime with a style', () => {
     expect(fmt.dateTime(at, { dateStyle: 'medium', timeStyle: 'short' })).toContain('2026');
   });
 });
+
+describe('compact money where the locale does not shorten thousands', () => {
+  const compact = (locale: string, amount: number, currency: string, decimals = 1) =>
+    norm(createFormatters(locale, currency).money(amount, currency, { compact: true, decimals }));
+
+  it('writes a German thousand whole, without an invented decimal', () => {
+    expect(compact('de-DE', 662_132.1, 'EUR')).toBe('662.132 €');
+    expect(compact('de-DE', 662_132, 'EUR')).toBe('662.132 €');
+  });
+  it('still shortens German millions with a decimal', () => {
+    expect(compact('de-DE', 1_400_000, 'EUR')).toBe('1,4 Mio. €');
+  });
+  it('keeps the decimal where the locale shortens thousands', () => {
+    expect(compact('cs-CZ', 662_132.1, 'CZK')).toBe('662,1 tis. Kč');
+    expect(compact('en-US', 662_132.1, 'USD')).toBe('$662.1K');
+    expect(compact('ja-JP', 1_234_567, 'JPY')).toBe('￥123.5万');
+    expect(compact('ja-JP', 12_345, 'JPY')).toBe('￥1.2万');
+  });
+  it('keeps the caller decimals below a thousand, in every locale', () => {
+    expect(compact('de-DE', 12.34, 'EUR', 2)).toBe('12,34 €');
+  });
+});

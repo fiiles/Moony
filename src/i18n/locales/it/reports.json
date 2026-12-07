@@ -191,7 +191,10 @@
       "title": "Ancora niente da proiettare",
       "description": "La proiezione mostra come potrebbe crescere il tuo patrimonio netto nei prossimi anni, in base a ciò che possiedi oggi più i tassi di crescita e i versamenti mensili che ipotizzi. Aggiungi un conto o un investimento per iniziare.",
       "bankAccounts": "Vai ai conti bancari",
-      "stocks": "Vai alle azioni"
+      "stocks": "Vai alle azioni",
+      "crypto": "Vai alle cripto",
+      "realEstate": "Vai agli immobili",
+      "loans": "Vai ai prestiti"
     },
     "disclaimer": "Le proiezioni sono stime, non consulenza.",
     "assumptions": {

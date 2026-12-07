@@ -181,7 +181,10 @@
       "title": "Noch nichts zu prognostizieren",
       "description": "Die Prognose zeigt, wie Ihr Nettovermögen in den kommenden Jahren wachsen könnte – auf Basis dessen, was Sie heute besitzen, plus den angenommenen Wachstumsraten und monatlichen Einzahlungen. Fügen Sie ein Konto oder eine Geldanlage hinzu, um zu beginnen.",
       "bankAccounts": "Zu den Bankkonten",
-      "stocks": "Zu den Aktien"
+      "stocks": "Zu den Aktien",
+      "crypto": "Zu Krypto",
+      "realEstate": "Zu den Immobilien",
+      "loans": "Zu den Krediten"
     },
     "disclaimer": "Prognosen sind Schätzungen, keine Beratung.",
     "assumptions": {

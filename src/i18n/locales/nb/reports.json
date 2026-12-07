@@ -181,7 +181,10 @@
       "title": "Ingenting å lage prognose for ennå",
       "description": "Prognosen viser hvordan nettoformuen din kan vokse de kommende årene, basert på det du eier i dag pluss vekstratene og de månedlige innskuddene du antar. Legg til en konto eller en investering for å komme i gang.",
       "bankAccounts": "Gå til bankkontoer",
-      "stocks": "Gå til aksjer"
+      "stocks": "Gå til aksjer",
+      "crypto": "Gå til krypto",
+      "realEstate": "Gå til eiendom",
+      "loans": "Gå til lån"
     },
     "disclaimer": "Prognoser er anslag, ikke rådgivning.",
     "assumptions": {

@@ -191,7 +191,10 @@
       "title": "Aún no hay nada que proyectar",
       "description": "La proyección muestra cómo podría crecer tu patrimonio neto en los próximos años, a partir de lo que tienes hoy más las tasas de crecimiento y las aportaciones mensuales que supongas. Añade una cuenta o una inversión para empezar.",
       "bankAccounts": "Ir a cuentas bancarias",
-      "stocks": "Ir a acciones"
+      "stocks": "Ir a acciones",
+      "crypto": "Ir a cripto",
+      "realEstate": "Ir a inmuebles",
+      "loans": "Ir a préstamos"
     },
     "disclaimer": "Las proyecciones son estimaciones, no asesoramiento.",
     "assumptions": {

@@ -1,0 +1,148 @@
+/**
+ * The rules of the Přidat investici dialog (spec 2026-12-06, package E): which instrument is
+ * added, what the price field says about the proposed price, when a proposal may fill the field,
+ * and the "today's value" line. Prices stay in their own currency; nothing is converted.
+ */
+import type { DayClose, PurchasePriceProposal } from '@shared/schema';
+import { currencyCodeSchema, type CurrencyCode } from '@shared/currencies';
+
+/** What a stock position accepts (`InsertStockInvestment::validate`): 1–10 of A–Z, 0–9, `.`, `-`. */
+const TICKER = /^[A-Z0-9.-]{1,10}$/;
+
+/** The text of the instrument field as a ticker, or null when it cannot be one. */
+export function typedTicker(text: string): string | null {
+  const ticker = text.trim().toUpperCase();
+  return TICKER.test(ticker) ? ticker : null;
+}
+
+/**
+ * The ticker and name to store: the chosen search result, else the typed text as both (offline,
+ * or an instrument the search does not know). Null when there is neither.
+ */
+export function resolveInstrument(entry: {
+  ticker: string;
+  companyName: string;
+  query: string;
+}): { ticker: string; companyName: string } | null {
+  if (entry.ticker) return { ticker: entry.ticker, companyName: entry.companyName || entry.ticker };
+  const ticker = typedTicker(entry.query);
+  return ticker ? { ticker, companyName: ticker } : null;
+}
+
+export type ProposalHint =
+  | { kind: 'loading' }
+  | { kind: 'exact'; close: DayClose }
+  | { kind: 'earlier'; close: DayClose }
+  | { kind: 'none' }
+  | { kind: 'unavailable' };
+
+/**
+ * What the price field says about the proposal for `day`: loading, the day's own close, the
+ * nearest earlier close (its day is said), none known, or prices unavailable. Null while there is
+ * no day or no instrument to ask about.
+ */
+export function proposalHint(state: {
+  day: number | null;
+  proposal: PurchasePriceProposal | undefined;
+  loading: boolean;
+  failed: boolean;
+}): ProposalHint | null {
+  const { day, proposal, loading, failed } = state;
+  if (day === null) return null;
+  if (loading) return { kind: 'loading' };
+  if (failed) return { kind: 'unavailable' };
+  if (!proposal || proposal.day !== day) return null;
+  if (proposal.close) {
+    return { kind: proposal.close.day === day ? 'exact' : 'earlier', close: proposal.close };
+  }
+  return proposal.sourceFailed ? { kind: 'unavailable' } : { kind: 'none' };
+}
+
+export type PriceStep =
+  | { action: 'set'; price: number; currency: CurrencyCode }
+  | { action: 'clear' }
+  | { action: 'keep' };
+
+/** Blank, zero (the form's default) or not a number. */
+function isBlank(value: unknown): boolean {
+  if (value === '' || value === null || value === undefined) return true;
+  const amount = Number(value);
+  return !Number.isFinite(amount) || amount === 0;
+}
+
+function samePrice(value: unknown, price: string | null): boolean {
+  return price !== null && !isBlank(value) && Number(value) === Number(price);
+}
+
+/**
+ * What a newly arrived close does to the price field. It fills a blank field or replaces the
+ * proposal it put there before (`lastApplied`); a price the person typed is never replaced. A
+ * field still holding an earlier proposal is emptied when there is no usable close now.
+ */
+export function nextPrice(
+  current: unknown,
+  lastApplied: string | null,
+  close: DayClose | null
+): PriceStep {
+  const ours = samePrice(current, lastApplied);
+  if (!ours && !isBlank(current)) return { action: 'keep' };
+  const currency = close ? currencyCodeSchema.safeParse(close.currency) : null;
+  if (close && currency?.success) {
+    return { action: 'set', price: Number(close.price), currency: currency.data };
+  }
+  return ours ? { action: 'clear' } : { action: 'keep' };
+}
+
+/** The field still shows the proposed close in its currency ("navržená cena"). */
+export function isProposedPrice(
+  current: unknown,
+  currency: string,
+  close: DayClose | null
+): boolean {
+  return close !== null && close.currency === currency && samePrice(current, close.price);
+}
+
+export interface PurchaseSummary {
+  /** Quantity × the newest price. */
+  value: number;
+  /** `value` − (quantity × price + fee). */
+  gain: number;
+  /** `gain` ÷ the cost. */
+  ratio: number;
+  currency: string;
+  /** The day of the newest price. */
+  day: number;
+}
+
+/**
+ * Today's value and the gain since purchase, in the purchase currency. Null until quantity and
+ * price are positive, the fee is blank or non-negative, and the newest price is in that currency.
+ */
+export function purchaseSummary(input: {
+  quantity: unknown;
+  price: unknown;
+  fee: unknown;
+  currency: string;
+  latest: DayClose | null;
+}): PurchaseSummary | null {
+  const { latest, currency } = input;
+  if (!latest || latest.currency !== currency) return null;
+  const quantity = Number(input.quantity);
+  const price = isBlank(input.price) ? NaN : Number(input.price);
+  const fee = typeof input.fee === 'string' && input.fee.trim() === '' ? 0 : Number(input.fee ?? 0);
+  const latestPrice = Number(latest.price);
+  const numbers = [quantity, price, fee, latestPrice];
+  if (
+    !numbers.every(Number.isFinite) ||
+    quantity <= 0 ||
+    price <= 0 ||
+    fee < 0 ||
+    latestPrice <= 0
+  ) {
+    return null;
+  }
+  const cost = quantity * price + fee;
+  const value = quantity * latestPrice;
+  const gain = value - cost;
+  return { value, gain, ratio: gain / cost, currency, day: latest.day };
+}

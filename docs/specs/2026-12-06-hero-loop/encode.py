@@ -31,4 +31,8 @@ run('-i', str(take / '1-overview.mp4'), '-i', str(take / '2-stocks.mp4'), '-i', 
     '-filter_complex', f"[0][1]xfade=transition=fade:duration=0.5:offset={o1:.3f}[a];[a][2]xfade=transition=fade:duration=0.5:offset={o2:.3f},fade=t=in:st=0:d=0.35:color=0xF4F3EF,format=yuv420p[v]",
     '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-movflags', '+faststart', '-an', str(mp4))
 run('-ss', f'{d[0] - 1.2:.2f}', '-i', str(mp4), '-frames:v', '1', '-q:v', '3', str(outdir / f'hero-loop-{lang}-poster.jpg'))
-print(lang, f'{dur(mp4):.1f} s', f'{mp4.stat().st_size / 1e6:.2f} MB', 'clips', [round(x, 1) for x in d])
+# The site shows an animated AVIF, not the MP4: an image plays on its own everywhere, with no play button even where a
+# power-saving mode (Safari in Low Power Mode) blocks video autoplay. Copy only the .avif and the poster to the site.
+avif = outdir / f'hero-loop-{lang}.avif'
+run('-i', str(mp4), '-c:v', 'libsvtav1', '-crf', '34', '-preset', '6', '-pix_fmt', 'yuv420p', '-f', 'avif', '-loop', '0', str(avif))
+print(lang, f'{dur(mp4):.1f} s', f'{mp4.stat().st_size / 1e6:.2f} MB mp4', f'{avif.stat().st_size / 1e6:.2f} MB avif', 'clips', [round(x, 1) for x in d])

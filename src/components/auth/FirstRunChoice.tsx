@@ -72,13 +72,18 @@ export function FirstRunChoice({
     }
   })();
 
+  // The tiles hold the figure only, the net worth above carries the currency; the minus is the
+  // app's true minus, as `fmt.money` writes it.
+  const tileFigure = (value: number) =>
+    fmt.number(value, { maximumFractionDigits: 0 }).replace(/^-/, '\u2212');
+
   return (
     <section
-      className="relative grid min-h-svh place-items-center px-6 pb-12 pt-8"
+      className="relative grid min-h-svh place-items-center px-6 pb-10 pt-5"
       data-testid="first-run-choice"
     >
       <div className="w-full max-w-[840px]">
-        <div className="mb-5 flex items-center justify-center gap-[11px]">
+        <div className="mb-3 flex items-center justify-center gap-[11px] [@media(max-height:760px)]:mb-2">
           <MoonMark />
           <div>
             <b className="block text-[18px] font-650 leading-tight tracking-[-0.08em] text-ink">
@@ -92,16 +97,33 @@ export function FirstRunChoice({
         <h1 className="m-0 text-center text-[30px] font-650 tracking-[-0.05em] text-ink">
           {t('firstRun.title')}
         </h1>
-        <p className="mx-auto mb-5 mt-2 max-w-[540px] text-center text-[14px] leading-[1.5] text-ink-3">
+        <p className="mx-auto mb-4 mt-2 [@media(max-height:760px)]:mb-3 max-w-[540px] text-center text-[14px] leading-[1.5] text-ink-3">
           {t('firstRun.lead')}
         </p>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* The sample: Alex Meyer's synthetic data, no password; the one dark button */}
-          <Card className="flex flex-col px-6 pb-5 pt-5">
-            <h2 className="m-0 mb-1.5 text-h2 text-ink">
-              {returning ? t('firstRun.demo.continueTitle') : t('firstRun.demo.title')}
-            </h2>
+          <Card className="flex flex-col px-6 pb-4 pt-4">
+            <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
+              <h2 className="m-0 text-h2 text-ink">
+                {returning ? t('firstRun.demo.continueTitle') : t('firstRun.demo.title')}
+              </h2>
+              {returning && (
+                <button
+                  type="button"
+                  className={`${TEXT_BUTTON} text-caption`}
+                  disabled={busy}
+                  onClick={() =>
+                    discardDemoMutation.mutate(undefined, {
+                      onSuccess: () => toast(t('firstRun.demo.restarted')),
+                    })
+                  }
+                  data-testid="first-run-restart-demo"
+                >
+                  {t('firstRun.demo.restart')}
+                </button>
+              )}
+            </div>
             <p className="m-0 mb-3 text-body text-ink-3">
               {returning ? lastOpened : t('firstRun.demo.text')}
             </p>
@@ -118,13 +140,18 @@ export function FirstRunChoice({
                     {fmt.money(SAMPLE_SHOT.netWorth, 'EUR', { decimals: 0 })}
                   </b>
                 </div>
+                {/* Decorative mimic of the Overview's change badge (aria-hidden), hence plain text */}
                 <span className="text-caption font-650 text-gain">
                   {t('firstRun.demo.shot.growth', {
                     change: fmt.percent(SAMPLE_SHOT.growth, 0, { signed: true }),
                   })}
                 </span>
               </div>
-              <svg viewBox="0 0 300 64" preserveAspectRatio="none" className="my-1.5 h-12 w-full">
+              <svg
+                viewBox="0 0 300 64"
+                preserveAspectRatio="none"
+                className="my-1.5 h-10 w-full [@media(max-height:760px)]:h-8"
+              >
                 <path
                   d={`${SHOT_LINE} L300,64 L0,64 Z`}
                   className="fill-chart-fill"
@@ -141,12 +168,10 @@ export function FirstRunChoice({
               <div className="grid grid-cols-4 gap-1.5">
                 {SHOT_TILES.map(({ key, value }) => (
                   <div key={key} className="min-w-0 rounded-r2 bg-well px-2 py-1.5">
-                    <small className="block truncate text-micro text-ink-4">
+                    <small className="block text-micro text-ink-4">
                       {t(`firstRun.demo.shot.${key}`)}
                     </small>
-                    <b className="num block truncate text-table font-650 text-ink">
-                      {fmt.money(value, 'EUR', { decimals: 0 })}
-                    </b>
+                    <b className="num block text-table font-650 text-ink">{tileFigure(value)}</b>
                   </div>
                 ))}
               </div>
@@ -172,27 +197,10 @@ export function FirstRunChoice({
                   ? t('firstRun.demo.continue')
                   : t('firstRun.demo.open')}
             </Button>
-            {returning && (
-              <p className="m-0 mt-2.5 text-center text-caption">
-                <button
-                  type="button"
-                  className={TEXT_BUTTON}
-                  disabled={busy}
-                  onClick={() =>
-                    discardDemoMutation.mutate(undefined, {
-                      onSuccess: () => toast(t('firstRun.demo.restarted')),
-                    })
-                  }
-                  data-testid="first-run-restart-demo"
-                >
-                  {t('firstRun.demo.restart')}
-                </button>
-              </p>
-            )}
           </Card>
 
           {/* Own profile: the lighter second path */}
-          <Card className="flex flex-col px-6 pb-5 pt-5">
+          <Card className="flex flex-col px-6 pb-4 pt-4">
             <h2 className="m-0 mb-1.5 text-h2 text-ink">{t('firstRun.own.title')}</h2>
             <p className="m-0 mb-3 text-body text-ink-3">{t('firstRun.own.text')}</p>
             <ol className="mb-4 ml-4 grid list-decimal gap-2 p-0 text-table text-ink-2 marker:text-ink-4">

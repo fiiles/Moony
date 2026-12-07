@@ -161,6 +161,7 @@
       "proposedNone": "Für diesen Tag ist kein Kurs bekannt. Tragen Sie ihn selbst ein.",
       "proposedNoneTyped": "Für „{{ticker}}“ wurden keine Kurse gefunden. Prüfen Sie das Kürzel oder wählen Sie die Anlage aus der Liste.",
       "priceUnavailable": "Die Kurse konnten nicht geladen werden. Tragen Sie den Preis pro Stück selbst ein.",
+      "heldCurrency": "Sie führen diese Anlage bereits in {{currency}}. Geben Sie den Preis in dieser Währung ein.",
       "priceLoading": "Suche den Kurs vom {{date}}…",
       "restoreProposed": "Kurs vom {{date}} übernehmen",
       "summary": "Heute {{value}} wert · seit dem Kauf {{gain}}",

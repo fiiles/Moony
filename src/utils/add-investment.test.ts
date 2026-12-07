@@ -16,6 +16,11 @@ import {
   proposalHintText,
   proposalHintView,
   proposalTarget,
+  pickedRowCurrency,
+  instrumentSearchText,
+  currencyMovedFor,
+  type OwnershipEvent,
+  type PriceOwnership,
   typedMayAsk,
   purchaseSummary,
   resolveInstrument,
@@ -120,7 +125,7 @@ describe('proposalHint', () => {
     expect(proposalHint({ ...base, proposal: proposal({ close: own }) })).toEqual({
       kind: 'exact',
       close: own,
-      sourceFailed: false,
+      unconfirmed: false,
     });
   });
 
@@ -129,11 +134,11 @@ describe('proposalHint', () => {
     expect(proposalHint({ ...base, proposal: proposal({ close: friday }) })).toEqual({
       kind: 'earlier',
       close: friday,
-      sourceFailed: false,
+      unconfirmed: false,
     });
   });
 
-  it('carries sourceFailed on a fallback close, exact or earlier', () => {
+  it('says a close is unconfirmed when the source failed, exact or earlier', () => {
     const own = close(MON, '110.00');
     const friday = close(FRI, '100.00');
     expect(
@@ -141,11 +146,31 @@ describe('proposalHint', () => {
     ).toEqual({
       kind: 'exact',
       close: own,
-      sourceFailed: true,
+      unconfirmed: true,
     });
     expect(
       proposalHint({ ...base, proposal: proposal({ close: friday, sourceFailed: true }) })
-    ).toEqual({ kind: 'earlier', close: friday, sourceFailed: true });
+    ).toEqual({ kind: 'earlier', close: friday, unconfirmed: true });
+  });
+
+  it('says a close is unconfirmed when it is an unsettled row, even with the source answering (S5)', () => {
+    const own = close(MON, '110.00');
+    expect(
+      proposalHint({ ...base, proposal: proposal({ close: own, closeUnconfirmed: true }) })
+    ).toEqual({ kind: 'exact', close: own, unconfirmed: true });
+  });
+
+  it('says the held currency when a held ticker has no close to propose (S3)', () => {
+    const held = { ...base, proposal: proposal({ heldCurrency: 'GBP' }) };
+    expect(proposalHint(held)).toEqual({ kind: 'held', currency: 'GBP' });
+    expect(
+      proposalHint({ ...base, proposal: proposal({ heldCurrency: 'GBP', sourceFailed: true }) })
+    ).toEqual({ kind: 'held', currency: 'GBP' });
+    // a close in the held currency is proposed as any other
+    const own = close(MON, '110.00', 'GBP');
+    expect(
+      proposalHint({ ...base, proposal: proposal({ heldCurrency: 'GBP', close: own }) })
+    ).toEqual({ kind: 'exact', close: own, unconfirmed: false });
   });
 
   it('says none when no close is known, and unavailable when the source failed', () => {
@@ -160,7 +185,7 @@ describe('proposalHint', () => {
     const own = close(MON, '110.00');
     expect(
       proposalHint({ ...base, day: MON + 13 * 3600, proposal: proposal({ close: own }) })
-    ).toEqual({ kind: 'exact', close: own, sourceFailed: false });
+    ).toEqual({ kind: 'exact', close: own, unconfirmed: false });
   });
 
   it('does not show a proposal for another ticker', () => {
@@ -171,13 +196,13 @@ describe('proposalHint', () => {
     expect(proposalHint({ ...state, ticker: 'VWCE.DE' })).toEqual({
       kind: 'exact',
       close: own,
-      sourceFailed: false,
+      unconfirmed: false,
     });
   });
 
   it('compares tickers as typed: case and surrounding spaces do not matter', () => {
     const own = close(MON, '110.00');
-    const shown = { kind: 'exact', close: own, sourceFailed: false };
+    const shown = { kind: 'exact', close: own, unconfirmed: false };
     const state = { ...base, proposal: proposal({ close: own }) };
     expect(proposalHint({ ...state, ticker: 'vwce.de' })).toEqual(shown);
     expect(proposalHint({ ...state, ticker: ' Vwce.De ' })).toEqual(shown);
@@ -389,6 +414,7 @@ describe('proposalTarget', () => {
     open: true,
     ticker: 'VWCE.DE',
     query: '',
+    settledQuery: '',
     date: '2025-09-29',
     today: '2025-12-01',
     searchStatus: 'idle' as const,
@@ -403,7 +429,9 @@ describe('proposalTarget', () => {
   });
 
   it('asks for a typed ticker as its normalised form', () => {
-    expect(proposalTarget({ ...base, ticker: '', query: ' vwce.de ' })).toEqual({
+    expect(
+      proposalTarget({ ...base, ticker: '', query: ' vwce.de ', settledQuery: ' vwce.de ' })
+    ).toEqual({
       ticker: 'VWCE.DE',
       day: MON,
     });
@@ -420,7 +448,25 @@ describe('proposalTarget', () => {
   it('never asks for a symbol that cannot be stored, picked or typed', () => {
     expect(proposalTarget({ ...base, ticker: '^GSPC' })).toBeNull();
     expect(proposalTarget({ ...base, ticker: 'ABCDEFGHIJK' })).toBeNull();
-    expect(proposalTarget({ ...base, ticker: '', query: 'Apple Inc' })).toBeNull();
+    expect(
+      proposalTarget({ ...base, ticker: '', query: 'Apple Inc', settledQuery: 'Apple Inc' })
+    ).toBeNull();
+  });
+
+  it('asks for typed text only once it has settled to what the field shows (L1)', () => {
+    const typed = { ...base, ticker: '' };
+    // the debounce still holds the previous text: nothing is asked, not the old ticker
+    expect(proposalTarget({ ...typed, query: 'MSFT', settledQuery: 'AAPL' })).toBeNull();
+    expect(proposalTarget({ ...typed, query: 'MSFT', settledQuery: '' })).toBeNull();
+    expect(proposalTarget({ ...typed, query: 'MSFT', settledQuery: 'MSFT' })).toEqual({
+      ticker: 'MSFT',
+      day: MON,
+    });
+    // a picked instrument does not wait for the text
+    expect(proposalTarget({ ...base, query: '', settledQuery: 'AAPL' })).toEqual({
+      ticker: 'VWCE.DE',
+      day: MON,
+    });
   });
 });
 
@@ -434,22 +480,22 @@ describe('proposalHintText', () => {
   });
 
   it('names a confirmed close, its own day or an earlier one', () => {
-    expect(proposalHintText({ kind: 'exact', close: own, sourceFailed: false }, ctx)).toEqual({
+    expect(proposalHintText({ kind: 'exact', close: own, unconfirmed: false }, ctx)).toEqual({
       key: 'proposedExact',
       date: MON,
     });
-    expect(proposalHintText({ kind: 'earlier', close: friday, sourceFailed: false }, ctx)).toEqual({
+    expect(proposalHintText({ kind: 'earlier', close: friday, unconfirmed: false }, ctx)).toEqual({
       key: 'proposedEarlier',
       date: FRI,
     });
   });
 
   it('says a close could not be confirmed when the source failed, with the close day', () => {
-    expect(proposalHintText({ kind: 'exact', close: own, sourceFailed: true }, ctx)).toEqual({
+    expect(proposalHintText({ kind: 'exact', close: own, unconfirmed: true }, ctx)).toEqual({
       key: 'proposedUnconfirmed',
       date: MON,
     });
-    expect(proposalHintText({ kind: 'earlier', close: friday, sourceFailed: true }, ctx)).toEqual({
+    expect(proposalHintText({ kind: 'earlier', close: friday, unconfirmed: true }, ctx)).toEqual({
       key: 'proposedUnconfirmed',
       date: FRI,
     });
@@ -471,6 +517,13 @@ describe('proposalHintText', () => {
     });
     // a picked instrument never gets the warning
     expect(proposalHintText({ kind: 'none' }, ctx)).toEqual({ key: 'proposedNone' });
+  });
+
+  it('names the currency a held ticker must be entered in (S3)', () => {
+    expect(proposalHintText({ kind: 'held', currency: 'GBP' }, ctx)).toEqual({
+      key: 'heldCurrency',
+      currency: 'GBP',
+    });
   });
 });
 
@@ -526,6 +579,7 @@ describe('typed text asks for a proposal only when the search cannot help (R2)',
       open: true,
       ticker: '',
       query: 'AAPL',
+      settledQuery: 'AAPL',
       date: '2025-09-29',
       today: '2025-12-01',
     };
@@ -573,10 +627,15 @@ describe('priceOwnership: whose price is in the field', () => {
   const monday = close(MON, '110.5');
   const mine = { price: '110.5', currency: 'EUR' as const, ticker: 'VWCE.DE', day: MON };
   const arrived = (
-    over: Partial<{ ticker: string; day: number; close: DayClose | null }> = {}
+    over: Partial<{
+      ticker: string;
+      day: number;
+      close: DayClose | null;
+      heldCurrency: string | null;
+    }> = {}
   ) => ({
     type: 'proposal' as const,
-    proposal: { ticker: 'VWCE.DE', day: MON, close: monday, ...over },
+    proposal: { ticker: 'VWCE.DE', day: MON, close: monday, heldCurrency: null, ...over },
     now: { ticker: 'VWCE.DE' as string | null, day: MON as number | null },
   });
   const form = (price: unknown, currency = 'EUR') => ({ price, currency });
@@ -703,9 +762,195 @@ describe('priceOwnership: whose price is in the field', () => {
   });
 });
 
+describe('priceOwnership: a ticker the profile already holds (S3)', () => {
+  const arrived = (closeIn: DayClose | null, heldCurrency: string | null) => ({
+    type: 'proposal' as const,
+    proposal: { ticker: 'CSPX.L', day: MON, close: closeIn, heldCurrency },
+    now: { ticker: 'CSPX.L' as string | null, day: MON as number | null },
+  });
+  const form = (price: unknown, currency: string) => ({ price, currency });
+
+  it('moves the currency to the held one, also when the person chose another before', () => {
+    expect(priceOwnership(null, arrived(null, 'GBP'), form(0, 'USD'))).toEqual({
+      write: { action: 'currency', currency: 'GBP' },
+      owned: null,
+    });
+    // a typed price stays; only the currency moves
+    expect(
+      priceOwnership(null, arrived(close(MON, '600', 'EUR'), 'EUR'), form('99', 'USD'))
+    ).toEqual({ write: { action: 'currency', currency: 'EUR' }, owned: null });
+    // nothing to do when it already is the held one
+    expect(priceOwnership(null, arrived(null, 'GBP'), form('99', 'GBP'))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+  });
+
+  it('fills a blank field with a close in the held currency, over a currency the person chose', () => {
+    expect(priceOwnership(null, arrived(close(MON, '600', 'GBP'), 'GBP'), form(0, 'USD'))).toEqual({
+      write: { action: 'set', price: 600, currency: 'GBP' },
+      owned: { price: '600', currency: 'GBP', ticker: 'CSPX.L', day: MON },
+    });
+  });
+
+  it('takes its own price back to the held currency after the person changed the currency', () => {
+    const mine = { price: '600', currency: 'GBP' as const, ticker: 'CSPX.L', day: MON };
+    expect(
+      priceOwnership(mine, arrived(close(MON, '600', 'GBP'), 'GBP'), form('600', 'USD'))
+    ).toEqual({ write: { action: 'set', price: 600, currency: 'GBP' }, owned: mine });
+    // without a close its price goes, and the currency still moves
+    expect(priceOwnership(mine, arrived(null, 'GBP'), form('600', 'USD'))).toEqual({
+      write: { action: 'clear', currency: 'GBP' },
+      owned: null,
+    });
+    expect(priceOwnership(mine, arrived(null, 'GBP'), form('600', 'GBP'))).toEqual({
+      write: { action: 'clear' },
+      owned: null,
+    });
+  });
+
+  it('never fills a close in another currency than the held one', () => {
+    expect(priceOwnership(null, arrived(close(MON, '600', 'USD'), 'GBP'), form(0, 'GBP'))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+  });
+
+  it('reads a held currency it does not know as not held', () => {
+    expect(priceOwnership(null, arrived(null, 'XXX'), form(0, 'USD'))).toEqual({
+      write: { action: 'none' },
+      owned: null,
+    });
+  });
+});
+
+describe('currencyMovedFor: whose price the held currency was moved under (S3)', () => {
+  const held = {
+    type: 'proposal' as const,
+    proposal: { ticker: 'CSPX.L', day: MON, close: null, heldCurrency: 'GBP' },
+    now: { ticker: 'CSPX.L', day: MON },
+  };
+
+  it('remembers the ticker when only the currency moved', () => {
+    expect(currencyMovedFor(null, held, { action: 'currency', currency: 'GBP' })).toBe('CSPX.L');
+  });
+
+  it('keeps it while nothing is written, and ends it when the price is filled or emptied', () => {
+    expect(currencyMovedFor('CSPX.L', held, { action: 'none' })).toBe('CSPX.L');
+    expect(
+      currencyMovedFor('CSPX.L', held, { action: 'set', price: 600, currency: 'GBP' })
+    ).toBeNull();
+    expect(
+      currencyMovedFor('CSPX.L', { type: 'instrumentChanged' }, { action: 'clear' })
+    ).toBeNull();
+  });
+
+  it('forgets it when the dialog opens', () => {
+    expect(currencyMovedFor('CSPX.L', { type: 'opened' }, { action: 'none' })).toBeNull();
+  });
+});
+
+describe('priceOwnership in sequence (S6)', () => {
+  type Form = { price: unknown; currency: string };
+  type Step = OwnershipEvent | { type: 'person'; price?: unknown; currency?: string };
+  /** Folds events through the rule as the dialog does: writes land in the form, `owned` is fed back. */
+  const fold = (form: Form, steps: Step[], owned: PriceOwnership | null = null) => {
+    let state = { form: { ...form }, owned };
+    for (const step of steps) {
+      if (step.type === 'person') {
+        const { price = state.form.price, currency = state.form.currency } = step;
+        state = { ...state, form: { price, currency } };
+        continue;
+      }
+      const { write, owned: next } = priceOwnership(state.owned, step, state.form);
+      const f = { ...state.form };
+      if (write.action === 'set')
+        Object.assign(f, { price: write.price, currency: write.currency });
+      if (write.action === 'clear')
+        Object.assign(f, { price: 0 }, write.currency ? { currency: write.currency } : {});
+      if (write.action === 'currency') f.currency = write.currency;
+      state = { form: f, owned: next };
+    }
+    return state;
+  };
+  const monday = close(MON, '110.5');
+  const proposalFor = (day: number, closeIn: DayClose | null, nowDay: number) => ({
+    type: 'proposal' as const,
+    proposal: { ticker: 'VWCE.DE', day, close: closeIn, heldCurrency: null },
+    now: { ticker: 'VWCE.DE', day: nowDay },
+  });
+
+  it('(1) a date change: a late proposal for the old day is ignored, the new day without a close clears', () => {
+    const steps: Step[] = [
+      { type: 'instrumentChanged' },
+      { type: 'target', target: { ticker: 'VWCE.DE', day: MON } },
+      proposalFor(MON, monday, MON),
+    ];
+    const applied = fold({ price: 0, currency: 'USD' }, steps);
+    expect(applied.form).toEqual({ price: 110.5, currency: 'EUR' });
+    const moved = fold(
+      applied.form,
+      [
+        { type: 'target', target: { ticker: 'VWCE.DE', day: FRI } },
+        proposalFor(MON, close(MON, '999'), FRI),
+      ],
+      applied.owned
+    );
+    expect(moved.form).toEqual({ price: 110.5, currency: 'EUR' });
+    expect(moved.owned).toEqual(applied.owned);
+    const cleared = fold(moved.form, [proposalFor(FRI, null, FRI)], moved.owned);
+    expect(cleared).toEqual({ form: { price: 0, currency: 'EUR' }, owned: null });
+  });
+
+  it("(2) the person's price from the opening survives a proposal; restore takes it; a new instrument clears it", () => {
+    const kept = fold({ price: 95, currency: 'EUR' }, [
+      { type: 'opened' },
+      { type: 'target', target: { ticker: 'VWCE.DE', day: MON } },
+      proposalFor(MON, monday, MON),
+    ]);
+    expect(kept).toEqual({ form: { price: 95, currency: 'EUR' }, owned: null });
+    const restored = fold(kept.form, [
+      { type: 'restore', close: monday, ticker: 'VWCE.DE', day: MON },
+    ]);
+    expect(restored.form).toEqual({ price: 110.5, currency: 'EUR' });
+    expect(restored.owned).not.toBeNull();
+    const changed = fold(restored.form, [{ type: 'instrumentChanged' }], restored.owned);
+    expect(changed).toEqual({ form: { price: 0, currency: 'EUR' }, owned: null });
+  });
+
+  it('(3) a currency changed by hand survives the same close again; another ticker releases the price', () => {
+    const applied = fold({ price: 0, currency: 'USD' }, [proposalFor(MON, monday, MON)]);
+    const again = fold(
+      applied.form,
+      [{ type: 'person', currency: 'CZK' }, proposalFor(MON, monday, MON)],
+      applied.owned
+    );
+    expect(again.form).toEqual({ price: 110.5, currency: 'CZK' });
+    expect(again.owned).toEqual(applied.owned);
+    const released = fold(
+      again.form,
+      [{ type: 'target', target: { ticker: 'AAPL', day: MON } }],
+      again.owned
+    );
+    expect(released).toEqual({ form: { price: 0, currency: 'CZK' }, owned: null });
+  });
+
+  it('(4) a held ticker: the held currency wins over one chosen before the proposal arrived', () => {
+    const held = fold({ price: 0, currency: 'USD' }, [
+      { type: 'target', target: { ticker: 'CSPX.L', day: MON } },
+      {
+        type: 'proposal',
+        proposal: { ticker: 'CSPX.L', day: MON, close: null, heldCurrency: 'GBP' },
+        now: { ticker: 'CSPX.L', day: MON },
+      },
+    ]);
+    expect(held).toEqual({ form: { price: 0, currency: 'GBP' }, owned: null });
+  });
+});
+
 describe('proposalHintView', () => {
   const own = close(MON, '110.50');
-  const hint = { kind: 'exact' as const, close: own, sourceFailed: false };
+  const hint = { kind: 'exact' as const, close: own, unconfirmed: false };
   const ctx = {
     day: MON,
     typed: false,
@@ -713,6 +958,8 @@ describe('proposalHintView', () => {
     latest: null,
     price: 110.5,
     currency: 'EUR',
+    heldCurrency: null,
+    currencyMoved: false,
   };
 
   it('shows the text while the field still holds the proposal', () => {
@@ -733,11 +980,79 @@ describe('proposalHintView', () => {
       key: 'proposedNone',
     });
   });
+
+  it('says why when a held ticker has no close to propose (S3)', () => {
+    expect(
+      proposalHintView({ kind: 'held', currency: 'GBP' }, { ...ctx, heldCurrency: 'GBP' })
+    ).toEqual({ kind: 'text', key: 'heldCurrency', currency: 'GBP' });
+  });
+
+  it('says why when the held currency replaced one the person chose over their price (S3)', () => {
+    const held = { ...ctx, heldCurrency: 'EUR', price: 99 };
+    // the dialog moved the currency to the held one: the person's 99 is now read in it
+    expect(proposalHintView(hint, { ...held, currencyMoved: true })).toEqual({
+      kind: 'text',
+      key: 'heldCurrency',
+      currency: 'EUR',
+    });
+    // the person chose another currency afterwards: the create would refuse it
+    expect(proposalHintView(hint, { ...held, currency: 'USD' })).toEqual({
+      kind: 'text',
+      key: 'heldCurrency',
+      currency: 'EUR',
+    });
+    // their own price in the held currency: the usual restore link
+    expect(proposalHintView(hint, held)).toEqual({ kind: 'restore', close: own });
+    // the field shows the proposal: the usual text, whatever moved before
+    expect(proposalHintView(hint, { ...held, price: 110.5, currencyMoved: true })).toEqual({
+      kind: 'text',
+      key: 'proposedExact',
+      date: MON,
+    });
+  });
+});
+
+describe('the picked row currency (S4)', () => {
+  const lse = { symbol: 'CSPX.L', name: 'iShares Core S&P 500', exchange: 'LSE', currency: 'GBP' };
+
+  it("shows the exchange's usual currency until a proposal for the instrument has arrived", () => {
+    expect(pickedRowCurrency(lse, undefined)).toBe('GBP');
+    expect(pickedRowCurrency(lse, proposal({ ticker: 'CSPX.L' }))).toBe('GBP');
+  });
+
+  it('then shows the currency the instrument is quoted in, else the one it is held in', () => {
+    expect(
+      pickedRowCurrency(lse, proposal({ ticker: 'CSPX.L', close: close(MON, '600', 'USD') }))
+    ).toBe('USD');
+    expect(
+      pickedRowCurrency(lse, proposal({ ticker: 'CSPX.L', latest: close(MON, '600', 'USD') }))
+    ).toBe('USD');
+    expect(pickedRowCurrency(lse, proposal({ ticker: 'CSPX.L', heldCurrency: 'GBP' }))).toBe('GBP');
+    expect(
+      pickedRowCurrency(
+        { ...lse, currency: null },
+        proposal({ ticker: 'CSPX.L', heldCurrency: 'USD' })
+      )
+    ).toBe('USD');
+  });
+});
+
+describe('the instrument search text (S1)', () => {
+  it('searches the typed text only while the dialog is open and nothing is picked', () => {
+    expect(instrumentSearchText({ open: true, picked: false, query: 'apple' })).toBe('apple');
+    expect(instrumentSearchText({ open: false, picked: false, query: 'apple' })).toBe('');
+    expect(instrumentSearchText({ open: true, picked: true, query: 'apple' })).toBe('');
+  });
 });
 
 describe('the hint keys', () => {
   it('all exist in the cs locale, since the key scanner cannot see them', () => {
     const add = cs.modal.add as Record<string, string>;
     for (const key of PROPOSAL_HINT_KEYS) expect(add[key], key).toBeTruthy();
+  });
+
+  it('include the held-currency hint (L2: the list is the type of every hint key)', () => {
+    expect(PROPOSAL_HINT_KEYS).toContain('heldCurrency');
+    expect(PROPOSAL_HINT_KEYS).toContain('restoreProposed');
   });
 });

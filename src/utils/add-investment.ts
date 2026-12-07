@@ -76,6 +76,37 @@ export function pickedFromResult(result: {
   };
 }
 
+/**
+ * The currency the picked row names: the exchange's usual one (`pickedFromResult`) until a
+ * proposal for the instrument has arrived, then the currency it is quoted in (its close, else its
+ * newest price), else the one the profile already holds it in. `proposal` must be the one for the
+ * instrument and day the form holds now.
+ */
+export function pickedRowCurrency(
+  picked: PickedInstrument,
+  proposal: PurchasePriceProposal | undefined
+): string | null {
+  return (
+    proposal?.close?.currency ??
+    proposal?.latest?.currency ??
+    proposal?.heldCurrency ??
+    picked.currency
+  );
+}
+
+/**
+ * The text the instrument search may send: the typed text only while the dialog is open and
+ * nothing is picked. A closed dialog searches nothing, so a text left behind by Cancel is never
+ * sent again (a reconnect refetches every enabled query).
+ */
+export function instrumentSearchText(state: {
+  open: boolean;
+  picked: boolean;
+  query: string;
+}): string {
+  return state.open && !state.picked ? state.query : '';
+}
+
 /** "SYMBOL · Exchange · CUR", leaving out what is not known. */
 export function instrumentDetail(parts: {
   symbol: string;
@@ -92,16 +123,18 @@ export function suggestionDetail(exchange: string): string {
 
 export type ProposalHint =
   | { kind: 'loading' }
-  | { kind: 'exact'; close: DayClose; sourceFailed: boolean }
-  | { kind: 'earlier'; close: DayClose; sourceFailed: boolean }
+  | { kind: 'exact'; close: DayClose; unconfirmed: boolean }
+  | { kind: 'earlier'; close: DayClose; unconfirmed: boolean }
+  | { kind: 'held'; currency: string }
   | { kind: 'none' }
   | { kind: 'unavailable' };
 
 /**
  * What the price field says about the proposal for `day`: loading, the day's own close, the
- * nearest earlier close (its day is said), none known, or prices unavailable. Null while there is
- * no day or no instrument to ask about. `sourceFailed` on `exact`/`earlier` means the close is
- * only a fallback (the provider could not be reached; it may be unsettled), so it is unconfirmed.
+ * nearest earlier close (its day is said), the currency a held ticker must be entered in when no
+ * close can be proposed, none known, or prices unavailable. Null while there is no day or no
+ * instrument to ask about. `unconfirmed` on `exact`/`earlier` means the close could not be
+ * confirmed: the provider failed, or the close is a stored row not yet settled to the day's close.
  */
 export function proposalHint(state: {
   day: number | null;
@@ -125,9 +158,11 @@ export function proposalHint(state: {
     return {
       kind: proposal.close.day === day ? 'exact' : 'earlier',
       close: proposal.close,
-      sourceFailed: proposal.sourceFailed,
+      unconfirmed: proposal.sourceFailed || proposal.closeUnconfirmed,
     };
   }
+  // the service withholds a price in another currency than a held ticker's (or knows none)
+  if (proposal.heldCurrency) return { kind: 'held', currency: proposal.heldCurrency };
   return proposal.sourceFailed ? { kind: 'unavailable' } : { kind: 'none' };
 }
 
@@ -251,15 +286,18 @@ export function instrumentIssue(entry: {
 /**
  * The request the dialog may send for a proposal, or null. Only while it is open, for an
  * instrument that can be stored (a picked symbol or the typed text, as its normalised ticker),
- * and for a real purchase day up to `today`. `query` is the instrument field's text; the caller
- * debounces it, and the date is empty until the person chooses one, so a half-typed name is not
- * sent anywhere.
+ * and for a real purchase day up to `today`. Typed text counts only once it has rested
+ * (`settledQuery`, debounced by the caller, equals the field's text), and the date is empty until
+ * the person chooses one, so a half-typed name, or the previous text, is not sent anywhere.
  */
 export function proposalTarget(state: {
   open: boolean;
   /** The picked symbol; empty while the instrument is only typed. */
   ticker: string;
+  /** The instrument field's text as it is now. */
   query: string;
+  /** `query` after the caller's debounce. */
+  settledQuery: string;
   date: string;
   today: string;
   /** What the instrument search says about `query` (used only for typed text). */
@@ -267,6 +305,7 @@ export function proposalTarget(state: {
 }): { ticker: string; day: number } | null {
   if (!state.open || state.date > state.today) return null;
   if (state.ticker === '' && !typedMayAsk(state.searchStatus)) return null;
+  if (state.ticker === '' && state.settledQuery !== state.query) return null;
   const day = isoDayToUnix(state.date);
   const instrument = resolveInstrument({
     ticker: state.ticker,
@@ -276,7 +315,11 @@ export function proposalTarget(state: {
   return day === null || instrument === null ? null : { ticker: instrument.ticker, day };
 }
 
-/** The `modal.add.*` strings the hint can show, plus the restore link: built as keys at run time. */
+/**
+ * The `modal.add.*` strings the hint can show, plus the restore link: built as keys at run time,
+ * so the key scanner cannot see them. `ProposalHintKey` is derived from this list: a hint key
+ * missing here is a type error where it is returned.
+ */
 export const PROPOSAL_HINT_KEYS = [
   'priceLoading',
   'proposedExact',
@@ -285,34 +328,28 @@ export const PROPOSAL_HINT_KEYS = [
   'proposedNone',
   'proposedNoneTyped',
   'priceUnavailable',
+  'heldCurrency',
   'restoreProposed',
 ] as const;
 
-export type ProposalHintKey =
-  | 'priceLoading'
-  | 'proposedExact'
-  | 'proposedEarlier'
-  | 'proposedUnconfirmed'
-  | 'proposedNone'
-  | 'proposedNoneTyped'
-  | 'priceUnavailable';
+export type ProposalHintKey = Exclude<(typeof PROPOSAL_HINT_KEYS)[number], 'restoreProposed'>;
 
 /**
- * Which `modal.add.*` string a hint is, and what it names: `date` (a UTC day start) or `ticker`.
- * A close the source could not confirm says so; a typed (not picked) ticker with neither a close
- * nor a current price is flagged, since any one-word name is a valid ticker.
+ * Which `modal.add.*` string a hint is, and what it names: `date` (a UTC day start), `ticker` or
+ * `currency`. A close that could not be confirmed says so; a typed (not picked) ticker with
+ * neither a close nor a current price is flagged, since any one-word name is a valid ticker.
  */
 export function proposalHintText(
   hint: ProposalHint,
   context: { day: number; typed: boolean; ticker: string; latest: DayClose | null }
-): { key: ProposalHintKey; date?: number; ticker?: string } {
+): { key: ProposalHintKey; date?: number; ticker?: string; currency?: string } {
   switch (hint.kind) {
     case 'loading':
       return { key: 'priceLoading', date: context.day };
     case 'exact':
     case 'earlier':
       return {
-        key: hint.sourceFailed
+        key: hint.unconfirmed
           ? 'proposedUnconfirmed'
           : hint.kind === 'exact'
             ? 'proposedExact'
@@ -323,6 +360,8 @@ export function proposalHintText(
       return context.typed && context.latest === null
         ? { key: 'proposedNoneTyped', ticker: context.ticker }
         : { key: 'proposedNone' };
+    case 'held':
+      return { key: 'heldCurrency', currency: hint.currency };
     case 'unavailable':
       return { key: 'priceUnavailable' };
   }
@@ -366,14 +405,25 @@ export interface PriceOwnership extends AppliedProposal {
 
 export type PriceWrite =
   | { action: 'set'; price: number; currency: CurrencyCode }
-  | { action: 'clear' }
+  /** Empty the price; with `currency`, also move the currency to a held ticker's. */
+  | { action: 'clear'; currency?: CurrencyCode }
+  /** Only the currency moves, to the one a held ticker is held in; the price stays. */
+  | { action: 'currency'; currency: CurrencyCode }
   | { action: 'none' };
 
 export type OwnershipEvent =
-  /** A proposal arrived; `now` is the instrument and day the form holds at this moment. */
+  /**
+   * A proposal arrived; `now` is the instrument and day the form holds at this moment.
+   * `heldCurrency` is the currency the profile already holds the ticker in (null: not held).
+   */
   | {
       type: 'proposal';
-      proposal: { ticker: string; day: number; close: DayClose | null };
+      proposal: {
+        ticker: string;
+        day: number;
+        close: DayClose | null;
+        heldCurrency: string | null;
+      };
       now: { ticker: string | null; day: number | null };
     }
   /** The request the form would make changed (null: none may be made). */
@@ -404,6 +454,10 @@ function release(owned: PriceOwnership | null, price: unknown): OwnershipOutcome
  * person typed is never replaced by a proposal; a price the dialog wrote never outlives its
  * instrument (a pick, "Změnit", other typed text, a vanished target, a new opening); a proposal
  * counts only for the instrument and day the form holds at that moment.
+ *
+ * For a ticker the profile already holds, the proposal moves the currency to the held one, also
+ * over a currency the person chose (before or after an earlier proposal): the create refuses any
+ * other. A typed price stays as it is; the hint says which currency it is now read in.
  */
 export function priceOwnership(
   owned: PriceOwnership | null,
@@ -416,14 +470,23 @@ export function priceOwnership(
       if (proposal.ticker !== now.ticker || proposal.day !== now.day) {
         return { write: NO_WRITE, owned };
       }
-      const step = proposalFill(form.price, form.currency, owned, proposal.close);
+      const parsed = currencyCodeSchema.safeParse(proposal.heldCurrency);
+      const held = parsed.success ? parsed.data : null;
+      // the service sends no close in another currency for a held ticker; never fill one anyway
+      const close = held && proposal.close?.currency !== held ? null : proposal.close;
+      // a held ticker's currency is the held one, whoever changed the field
+      const step = proposalFill(form.price, held ?? form.currency, owned, close);
+      const moved = held !== null && held !== form.currency ? held : null;
       if (step.action === 'set') {
         return {
           write: { action: 'set', price: step.price, currency: step.currency },
           owned: { ...step.applied, ticker: proposal.ticker, day: proposal.day },
         };
       }
-      return step.action === 'clear' ? { write: step, owned: null } : { write: NO_WRITE, owned };
+      if (step.action === 'clear') {
+        return { write: moved ? { action: 'clear', currency: moved } : step, owned: null };
+      }
+      return { write: moved ? { action: 'currency', currency: moved } : NO_WRITE, owned };
     }
     case 'target':
       return owned && (event.target === null || event.target.ticker !== owned.ticker)
@@ -449,13 +512,31 @@ export function priceOwnership(
   }
 }
 
+/**
+ * The ticker whose currency the dialog last moved to the held one under the person's own price
+ * (a `currency` write), for the hint. A write of the price (filled or emptied) ends it, since the
+ * field then holds the dialog's price or none; a new opening forgets it.
+ */
+export function currencyMovedFor(
+  previous: string | null,
+  event: OwnershipEvent,
+  write: PriceWrite
+): string | null {
+  if (event.type === 'opened') return null;
+  if (write.action === 'currency' && event.type === 'proposal') return event.proposal.ticker;
+  return write.action === 'none' ? previous : null;
+}
+
 export type HintView =
   | { kind: 'restore'; close: DayClose }
-  | { kind: 'text'; key: ProposalHintKey; date?: number; ticker?: string };
+  | { kind: 'text'; key: ProposalHintKey; date?: number; ticker?: string; currency?: string };
 
 /**
  * What sits under the price: the text of the hint, or, when it names a close the field no longer
- * shows (another price or currency), the link that brings that close back.
+ * shows (another price or currency), the link that brings that close back. For a held ticker
+ * whose currency the dialog moved under the person's own price (`currencyMoved`), or whose
+ * currency the person changed away from the held one, it says which currency the price must be in
+ * instead: that matters more than the link.
  */
 export function proposalHintView(
   hint: ProposalHint,
@@ -466,12 +547,20 @@ export function proposalHintView(
     latest: DayClose | null;
     price: unknown;
     currency: string;
+    /** The proposal's `heldCurrency`. */
+    heldCurrency: string | null;
+    /** The dialog moved the currency to the held one while the price stayed the person's. */
+    currencyMoved: boolean;
   }
 ): HintView {
   if (
     (hint.kind === 'exact' || hint.kind === 'earlier') &&
     !isProposedPrice(context.price, context.currency, hint.close)
   ) {
+    const held = context.heldCurrency;
+    if (held && (context.currencyMoved || context.currency !== held)) {
+      return { kind: 'text', ...proposalHintText({ kind: 'held', currency: held }, context) };
+    }
     return { kind: 'restore', close: hint.close };
   }
   return { kind: 'text', ...proposalHintText(hint, context) };

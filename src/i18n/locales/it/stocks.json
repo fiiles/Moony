@@ -163,6 +163,7 @@
       "proposedNone": "Non conosciamo il prezzo di quel giorno. Inseriscilo tu.",
       "proposedNoneTyped": "Non abbiamo trovato prezzi per «{{ticker}}». Controlla il ticker o scegli l'investimento dall'elenco.",
       "priceUnavailable": "Impossibile caricare i prezzi. Inserisci tu il prezzo per azione.",
+      "heldCurrency": "Hai già questo investimento in {{currency}}. Inserisci il prezzo in questa valuta.",
       "priceLoading": "Cerco il prezzo del {{date}}…",
       "restoreProposed": "Usa il prezzo del {{date}}",
       "summary": "Oggi vale {{value}} · dall'acquisto {{gain}}",

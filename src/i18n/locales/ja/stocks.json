@@ -159,6 +159,7 @@
       "proposedNone": "その日の価格は不明です。ご自身で入力してください。",
       "proposedNoneTyped": "「{{ticker}}」の価格は見つかりませんでした。ティッカーを確認するか、リストから銘柄を選んでください。",
       "priceUnavailable": "価格を読み込めませんでした。1株あたりの価格をご自身で入力してください。",
+      "heldCurrency": "この投資はすでに{{currency}}で記録されています。価格はその通貨で入力してください。",
       "priceLoading": "{{date}}の価格を検索中…",
       "restoreProposed": "{{date}}の価格を使う",
       "summary": "現在の評価額は{{value}}・購入後{{gain}}",

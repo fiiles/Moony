@@ -165,6 +165,7 @@
       "proposedNone": "Nie znamy ceny z tego dnia. Wpisz ją samodzielnie.",
       "proposedNoneTyped": "Nie znaleziono cen dla „{{ticker}}”. Sprawdź ticker lub wybierz inwestycję z listy.",
       "priceUnavailable": "Nie udało się wczytać cen. Wpisz cenę za sztukę samodzielnie.",
+      "heldCurrency": "Ta inwestycja jest już prowadzona w {{currency}}. Wpisz cenę w tej walucie.",
       "priceLoading": "Szukam ceny z dnia {{date}}…",
       "restoreProposed": "Użyj ceny z dnia {{date}}",
       "summary": "Dziś warte {{value}} · od zakupu {{gain}}",

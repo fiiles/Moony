@@ -163,6 +163,7 @@
       "proposedNone": "Cenu pro tento den neznáme. Vyplňte ji sami.",
       "proposedNoneTyped": "Pro „{{ticker}}“ jsme nenašli žádné ceny. Zkontrolujte ticker, nebo vyberte investici ze seznamu.",
       "priceUnavailable": "Ceny se nepodařilo načíst. Cenu za kus vyplňte sami.",
+      "heldCurrency": "Tuhle investici už vedete v {{currency}}. Cenu zadejte v této měně.",
       "priceLoading": "Hledám cenu z {{date}}…",
       "restoreProposed": "Vrátit cenu z {{date}}",
       "summary": "Dnes má hodnotu {{value}} · od nákupu {{gain}}",

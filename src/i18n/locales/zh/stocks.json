@@ -159,6 +159,7 @@
       "proposedNone": "不知道当天的价格，请自行填写。",
       "proposedNoneTyped": "没有找到“{{ticker}}”的价格。请检查代码，或从列表中选择该投资。",
       "priceUnavailable": "无法加载价格，请自行填写每股价格。",
+      "heldCurrency": "这项投资已经以{{currency}}记录，请以该币种填写价格。",
       "priceLoading": "正在查找{{date}}的价格…",
       "restoreProposed": "使用{{date}}的价格",
       "summary": "今日价值 {{value}} · 购买以来 {{gain}}",

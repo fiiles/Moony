@@ -19,10 +19,13 @@ import { todayIsoUtc } from '@/utils/period';
 import { isoDayToUnix } from '@/utils/stock-splits';
 import { instrumentEnter, instrumentSearchStatus } from '@/utils/first-item';
 import {
+  currencyMovedFor,
   instrumentDetail,
+  instrumentSearchText,
   isProposedPrice,
   openingDate,
   pickedFromResult,
+  pickedRowCurrency,
   priceOwnership,
   proposalHint,
   proposalHintView,
@@ -128,6 +131,8 @@ export function AddInvestmentModal({
   const [picked, setPicked] = useState<PickedInstrument | null>(null);
   /** What this dialog last wrote into the price field (null: the person owns it). */
   const owned = useRef<PriceOwnership | null>(null);
+  /** The held ticker whose currency the dialog moved under the person's own price, for the hint. */
+  const [movedFor, setMovedFor] = useState<string | null>(null);
   /** Forwards an event to the "whose price is it" rule and writes what it returns. */
   const ownership = useCallback(
     (event: OwnershipEvent) => {
@@ -136,11 +141,16 @@ export function AddInvestmentModal({
         currency: form.getValues('currency'),
       });
       owned.current = outcome.owned;
-      if (outcome.write.action === 'set') {
-        form.setValue('pricePerUnit', outcome.write.price, { shouldValidate: true });
-        form.setValue('currency', outcome.write.currency, { shouldValidate: true });
-      } else if (outcome.write.action === 'clear') {
+      const { write } = outcome;
+      setMovedFor((previous) => currencyMovedFor(previous, event, write));
+      if (write.action === 'set') {
+        form.setValue('pricePerUnit', write.price, { shouldValidate: true });
+        form.setValue('currency', write.currency, { shouldValidate: true });
+      } else if (write.action === 'clear') {
         form.setValue('pricePerUnit', 0);
+        if (write.currency) form.setValue('currency', write.currency, { shouldValidate: true });
+      } else if (write.action === 'currency') {
+        form.setValue('currency', write.currency, { shouldValidate: true });
       }
     },
     [form]
@@ -193,7 +203,10 @@ export function AddInvestmentModal({
 
   // The same search and status rules as the first-item wizard's instrument field
   const query = form.watch('query');
-  const { results, searching, failed, tooShort } = useInstrumentSearch(picked ? '' : query);
+  // Nothing is searched while the dialog is closed: a text left by Cancel is never sent again
+  const { results, searching, failed, tooShort } = useInstrumentSearch(
+    instrumentSearchText({ open, picked: picked !== null, query })
+  );
   const searchStatus = instrumentSearchStatus({
     chosen: picked !== null,
     tooShort,
@@ -266,6 +279,7 @@ export function AddInvestmentModal({
       onOpenChange(false);
       form.reset();
       owned.current = null;
+      setMovedFor(null);
       setPicked(null);
       toast(t('toast.added'));
 
@@ -298,7 +312,8 @@ export function AddInvestmentModal({
   const target = proposalTarget({
     open: open && formReady,
     ticker,
-    query: settledQuery,
+    query,
+    settledQuery,
     date,
     today: todayIsoUtc(),
     searchStatus,
@@ -347,7 +362,12 @@ export function AddInvestmentModal({
     };
     ownership({
       type: 'proposal',
-      proposal: { ticker: proposal.ticker, day: proposal.day, close: proposal.close },
+      proposal: {
+        ticker: proposal.ticker,
+        day: proposal.day,
+        close: proposal.close,
+        heldCurrency: proposal.heldCurrency,
+      },
       now,
     });
   }, [proposal, liveTicker, liveDay, picked, form, ownership]);
@@ -374,6 +394,8 @@ export function AddInvestmentModal({
           latest,
           price,
           currency,
+          heldCurrency: proposal?.heldCurrency ?? null,
+          currencyMoved: movedFor === target.ticker,
         })
       : null;
   const hintMessage =
@@ -381,6 +403,7 @@ export function AddInvestmentModal({
       ? t(`modal.add.${hintView.key}`, {
           date: hintView.date === undefined ? undefined : fmt.day(hintView.date),
           ticker: hintView.ticker,
+          currency: hintView.currency,
         })
       : null;
   const restoreProposed = () => {
@@ -426,7 +449,10 @@ export function AddInvestmentModal({
                       <div className="min-w-0 flex-1">
                         <b className="block truncate text-table font-650 text-ink">{picked.name}</b>
                         <small className="block truncate text-micro font-500 text-ink-4 num">
-                          {instrumentDetail(picked)}
+                          {instrumentDetail({
+                            ...picked,
+                            currency: pickedRowCurrency(picked, proposal),
+                          })}
                         </small>
                       </div>
                       <Button

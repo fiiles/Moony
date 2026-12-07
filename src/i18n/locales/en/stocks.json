@@ -161,6 +161,7 @@
       "proposedNone": "No price is known for that day. Enter it yourself.",
       "proposedNoneTyped": "No prices were found for “{{ticker}}”. Check the ticker or pick the investment from the list.",
       "priceUnavailable": "Prices could not be loaded. Enter the price per share yourself.",
+      "heldCurrency": "You already hold this investment in {{currency}}. Enter the price in that currency.",
       "priceLoading": "Looking up the price on {{date}}…",
       "restoreProposed": "Use the price from {{date}}",
       "summary": "Worth {{value}} today · {{gain}} since purchase",

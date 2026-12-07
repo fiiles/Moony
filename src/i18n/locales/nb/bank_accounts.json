@@ -415,8 +415,13 @@
         "written_one": "Saldo registrert for {{count}} dag.",
         "written_other": "Saldo registrert for {{count}} dager.",
         "closingKept": "Saldoen fra kontoutskriften ble ikke registrert: saldoen du la inn selv for den dagen ble beholdt.",
-        "leftOut_one": "{{count}} dag utelatt (saldo lagt inn for hånd eller ufullstendig dag).",
-        "leftOut_other": "{{count}} dager utelatt (saldo lagt inn for hånd eller ufullstendig dag)."
+        "leftOut_one": "{{count}} dag utelatt ({{reasons}}).",
+        "leftOut_other": "{{count}} dager utelatt ({{reasons}}).",
+        "reasons": {
+          "manual": "saldo lagt inn for hånd",
+          "unproven": "ufullstendig dag eller datoer i feil rekkefølge",
+          "both": "saldo lagt inn for hånd, ufullstendig dag eller datoer i feil rekkefølge"
+        }
       },
       "title": "Kontosaldo",
       "closing": "Registrer saldoen fra kontoutskriften: {{balance}} per {{date}}",
@@ -695,7 +700,8 @@
     "batchDeleted": "Slettet {{count}} importerte transaksjoner",
     "deleteImported": "Slett importerte transaksjoner…",
     "deleteRecord": "Slett importposten",
-    "deleteBatchDescription": "Slette {{count}} for øyeblikket tilknyttede transaksjoner fra {{file}} ({{period}})? Andre importer, separat endrede saldoer og regler blir værende. Dette kan ikke angres.",
+    "deleteBatchDescription": "Slette {{count}} for øyeblikket tilknyttede transaksjoner fra {{file}} ({{period}})? Andre importer, separat endrede saldoer og regler blir værende.",
+    "deleteBatchFinal": "Dette kan ikke angres.",
     "unknownDate": "Ukjent dato",
     "pageCount": "Side {{page}} · {{shown}} vist / {{total}} totalt",
     "previous": "Forrige",
@@ -739,8 +745,8 @@
     "batchDeleted_one": "Slettet {{count}} importert transaksjon",
     "batchDeleted_other": "Slettet {{count}} importerte transaksjoner",
     "deleteBatchDescription_zero": "Denne importen har ingen tilknyttede transaksjoner å slette.",
-    "deleteBatchDescription_one": "Slette {{count}} for øyeblikket tilknyttet transaksjon fra {{file}} ({{period}})? Andre importer, separat endrede saldoer og regler blir værende. Dette kan ikke angres.",
-    "deleteBatchDescription_other": "Slette {{count}} for øyeblikket tilknyttede transaksjoner fra {{file}} ({{period}})? Andre importer, separat endrede saldoer og regler blir værende. Dette kan ikke angres.",
+    "deleteBatchDescription_one": "Slette {{count}} for øyeblikket tilknyttet transaksjon fra {{file}} ({{period}})? Andre importer, separat endrede saldoer og regler blir værende.",
+    "deleteBatchDescription_other": "Slette {{count}} for øyeblikket tilknyttede transaksjoner fra {{file}} ({{period}})? Andre importer, separat endrede saldoer og regler blir værende.",
     "promotions_zero": "Ingen ventende poster å bokføre",
     "promotions_one": "{{count}} ventende post blir bokført",
     "promotions_other": "{{count}} ventende poster blir bokført",

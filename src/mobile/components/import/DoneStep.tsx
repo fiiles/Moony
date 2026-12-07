@@ -8,6 +8,7 @@ import {
   ENDING_SEPARATOR,
   endingPartText,
   endingParts,
+  endingTone,
   importEnding,
 } from '@/components/bank-accounts/csv-import/import-ending';
 import { useEnableRulePack } from '@/components/bank-accounts/csv-import/use-csv-import-mutations';
@@ -134,7 +135,7 @@ export function DoneStep({
 
   return (
     <>
-      <ImportNote tone="ok">{sentence}</ImportNote>
+      <ImportNote tone={endingTone(result)}>{sentence}</ImportNote>
 
       <div className="mx-1 mb-3.5 grid gap-1.5 text-m-sub text-ink-3">
         {statement ? (

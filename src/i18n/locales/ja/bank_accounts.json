@@ -397,7 +397,12 @@
       "result": {
         "written_other": "{{count}}日分の残高を記録しました。",
         "closingKept": "明細の残高は記録されませんでした。その日に手入力した残高がそのまま残っています。",
-        "leftOut_other": "{{count}}日分を除外しました（手入力の残高、または不完全な日）。"
+        "leftOut_other": "{{count}}日分を除外しました（{{reasons}}）。",
+        "reasons": {
+          "manual": "手入力の残高",
+          "unproven": "不完全な日、または日付の順序の乱れ",
+          "both": "手入力の残高、不完全な日、または日付の順序の乱れ"
+        }
       },
       "title": "口座残高",
       "closing": "明細の残高を記録：{{date}}時点で{{balance}}",
@@ -665,7 +670,8 @@
     "batchDeleted": "インポートした{{count}}件の取引を削除しました",
     "deleteImported": "インポートした取引を削除…",
     "deleteRecord": "インポートの記録を削除",
-    "deleteBatchDescription": "{{file}}（{{period}}）から現在紐付いている{{count}}件の取引を削除しますか？他のインポート、個別に変更した残高、ルールは残ります。この操作は元に戻せません。",
+    "deleteBatchDescription": "{{file}}（{{period}}）から現在紐付いている{{count}}件の取引を削除しますか？他のインポート、個別に変更した残高、ルールは残ります。",
+    "deleteBatchFinal": "この操作は元に戻せません。",
     "unknownDate": "日付不明",
     "pageCount": "{{page}}ページ · 全{{total}}件中{{shown}}件を表示",
     "previous": "前へ",
@@ -708,7 +714,7 @@
     "batchDeleted_zero": "インポートした取引は削除されませんでした",
     "batchDeleted_other": "インポートした{{count}}件の取引を削除しました",
     "deleteBatchDescription_zero": "このインポートには、削除できる紐付いた取引がありません。",
-    "deleteBatchDescription_other": "{{file}}（{{period}}）から現在紐付いている{{count}}件の取引を削除しますか？他のインポート、個別に変更した残高、ルールは残ります。この操作は元に戻せません。",
+    "deleteBatchDescription_other": "{{file}}（{{period}}）から現在紐付いている{{count}}件の取引を削除しますか？他のインポート、個別に変更した残高、ルールは残ります。",
     "promotions_zero": "計上する保留中の項目はありません",
     "promotions_other": "保留中の{{count}}件の項目が計上されます",
     "excludedForeign_zero": "外貨建てのすべての入出金が合計に換算されています",

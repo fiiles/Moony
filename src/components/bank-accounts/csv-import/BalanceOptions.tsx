@@ -6,6 +6,7 @@ import { useCurrency } from '@/lib/currency';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/lib/use-format';
 import { formatBalance } from './import-config';
+import { balanceSectionVisible } from './import-ending';
 import type { StatementBalanceChoice } from './use-statement-balance-choice';
 
 interface BalanceOptionsProps {
@@ -32,6 +33,7 @@ export function BalanceOptions({ balance, result, locale }: BalanceOptionsProps)
 
   const wrongCurrency =
     account != null && statement.currency.toUpperCase() !== account.currency.toUpperCase();
+  if (!balanceSectionVisible(offer, wrongCurrency)) return null;
   const amount = formatBalance(statement.amount, statement.currency, locale, currencyCode);
   const accountBalance = account
     ? formatBalance(account.balance, account.currency, locale, currencyCode)

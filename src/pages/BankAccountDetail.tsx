@@ -1,4 +1,5 @@
 import { ReportError } from '@/components/reports/ReportQualityNote';
+import { undoDescriptionSentences } from '@/components/bank-accounts/csv-import/undo-description';
 import {
   Dialog,
   DialogContent,
@@ -1390,21 +1391,22 @@ function BankAccountDetailPage() {
           if (!open) setPendingUndo(null);
         }}
         title={t(pendingUndo?.linkedCount ? 'readiness.deleteImported' : 'readiness.deleteRecord')}
-        description={[
-          t('readiness.deleteBatchDescription', {
+        description={undoDescriptionSentences({
+          description: t('readiness.deleteBatchDescription', {
             count: pendingUndo?.linkedCount ?? 0,
             file: pendingUndo?.fileName,
             period: pendingUndo?.dateRange?.from
               ? `${fmt.day(pendingUndo.dateRange.from)} – ${fmt.day(pendingUndo.dateRange.to ?? pendingUndo.dateRange.from)}`
               : t('readiness.unknownDate'),
           }),
-          pendingUndo?.promotedCount
+          promoted: pendingUndo?.promotedCount
             ? t('readiness.deleteBatchPromoted', { count: pendingUndo.promotedCount })
             : null,
-          undoBalances > 0 ? t('readiness.deleteBatchBalances', { count: undoBalances }) : null,
-        ]
-          .filter(Boolean)
-          .join(' ')}
+          balances:
+            undoBalances > 0 ? t('readiness.deleteBatchBalances', { count: undoBalances }) : null,
+          irreversible: t('readiness.deleteBatchFinal'),
+          linkedCount: pendingUndo?.linkedCount ?? 0,
+        })}
         onConfirm={() => pendingUndo && deleteBatchMutation.mutate(pendingUndo.id)}
         isPending={deleteBatchMutation.isPending}
         confirmLabel={t(

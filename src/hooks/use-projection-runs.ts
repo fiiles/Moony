@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { ProjectionInput, ProjectionSettings } from '@shared/schema';
+import { projectionApi } from '@/lib/tauri-api';
+import { useCurrency } from '@/lib/currency';
+import {
+  bandInputs,
+  pickRuns,
+  projectionBaseKey,
+  projectionViewType,
+  type ProjectionRuns,
+} from '@/utils/projection-band';
+import { createLatestRunner } from '@/utils/latest-runner';
+
+/** The three runs of a band (−2, 0, +2 p.p.), valued in `reportCurrency`. */
+export async function fetchProjectionRuns(
+  input: Omit<ProjectionInput, 'rateShift'>,
+  reportCurrency: string
+): Promise<ProjectionRuns> {
+  const [lo, mid, hi] = await Promise.all(
+    bandInputs(input).map((run) => projectionApi.calculate(run, reportCurrency))
+  );
+  return { lo, mid, hi };
+}
+
+export interface ProjectionRunsArgs {
+  years: number;
+  excludePersonalRealEstate: boolean;
+  /** Unsaved rows laid over the stored parameters; empty = the stored parameters. */
+  draft: readonly ProjectionSettings[];
+}
+
+export interface ProjectionRunsState {
+  runs: ProjectionRuns | undefined;
+  /** The stored runs' first load. */
+  isLoading: boolean;
+  /** The runs shown were calculated from the draft. */
+  fromDraft: boolean;
+}
+
+interface DraftRequest {
+  key: string;
+  input: Omit<ProjectionInput, 'rateShift'>;
+  currency: string;
+}
+
+/**
+ * The projection band of the stored parameters (React Query), or of the stored parameters with a
+ * draft over them while one exists (spec 2026-12-06 F and H3). Draft runs go through a latest-wins
+ * runner: one request in flight, the newest draft next, the last result on screen meanwhile.
+ * A draft run that fails (a rejected input, a failed call) is dropped: the last good runs stay.
+ */
+export function useProjectionRuns({
+  years,
+  excludePersonalRealEstate,
+  draft,
+}: ProjectionRunsArgs): ProjectionRunsState {
+  const { currencyCode, fxRevision } = useCurrency();
+  const viewType = projectionViewType(years);
+  const stored = useQuery<ProjectionRuns>({
+    queryKey: [
+      'projection',
+      currencyCode,
+      fxRevision,
+      years,
+      viewType,
+      excludePersonalRealEstate,
+      'band',
+    ],
+    queryFn: () =>
+      fetchProjectionRuns(
+        { horizonYears: years, viewType, excludePersonalRealEstate },
+        currencyCode
+      ),
+    refetchOnMount: 'always',
+  });
+
+  const baseKey = projectionBaseKey({
+    currency: currencyCode,
+    fxRevision,
+    years,
+    excludePersonalRealEstate,
+  });
+  const draftKey = JSON.stringify(draft);
+  const [draftResult, setDraftResult] = useState<{ key: string; runs: ProjectionRuns } | null>(
+    null
+  );
+  const [runner] = useState(() =>
+    createLatestRunner<DraftRequest, ProjectionRuns>(
+      (request) => fetchProjectionRuns(request.input, request.currency),
+      {
+        onResult: (runs, request) => setDraftResult({ key: request.key, runs }),
+        // A failed draft run keeps the last result on screen; the stored runs stay the truth
+        onError: () => {},
+      }
+    )
+  );
+
+  // A draft that ends forgets its runs (state adjusted during render, not in an effect)
+  const [hadDraft, setHadDraft] = useState(draft.length > 0);
+  if (hadDraft !== draft.length > 0) {
+    setHadDraft(draft.length > 0);
+    if (draft.length === 0) setDraftResult(null);
+  }
+
+  useEffect(() => {
+    if (draft.length === 0) {
+      runner.reset();
+      return;
+    }
+    runner.push({
+      key: baseKey,
+      input: { horizonYears: years, viewType, excludePersonalRealEstate, settings: [...draft] },
+      currency: currencyCode,
+    });
+    // Keyed by baseKey and draftKey, which cover every value read here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseKey, draftKey, runner]);
+
+  // Nothing is delivered after unmount
+  useEffect(() => () => runner.reset(), [runner]);
+
+  const { runs, fromDraft } = pickRuns({
+    draftActive: draft.length > 0,
+    draftResult,
+    baseKey,
+    stored: stored.data,
+  });
+  return { runs, isLoading: stored.isLoading, fromDraft };
+}

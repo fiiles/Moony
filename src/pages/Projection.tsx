@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -12,15 +12,16 @@ import {
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
-import type { PortfolioProjection, ProjectionSettings } from '@shared/schema';
+import type { ProjectionSettings } from '@shared/schema';
 import { projectionApi } from '@/lib/tauri-api';
 import { useAuth } from '@/hooks/use-auth';
 import { useCurrency } from '@/lib/currency';
 import { useFormat } from '@/lib/use-format';
 import { useShellPage } from '@/components/shell/shell-context';
 import { horizonAxisLabels, payoffIndex, roundMilestones } from '@/utils/projection-milestones';
-import { toProjectionPoint } from '@/utils/projection-assumptions';
-import { amountOf } from '@/utils/positions';
+import { isEmptyProjection, toBand, weightedRate } from '@/utils/projection-band';
+import { useProjectionRuns } from '@/hooks/use-projection-runs';
+import { useSaveProjectionSettings } from '@/hooks/use-projection-mutations';
 import { projectionEmptyOffers, type ProjectionOffer } from '@/utils/getting-started';
 import { PageHead } from '@/components/shell/PageHead';
 import { Button } from '@/components/ui/button';
@@ -38,11 +39,7 @@ import {
 import { HeroCard, HeroValue } from '@/components/common/HeroCard';
 import { SeriesDot, Stat, StatSkeleton, Stats } from '@/components/common/Stat';
 import { EmptyState } from '@/components/common/EmptyState';
-import {
-  MoonyBandChart,
-  type BandMilestone,
-  type BandPoint,
-} from '@/components/charts/MoonyBandChart';
+import { MoonyBandChart, type BandMilestone } from '@/components/charts/MoonyBandChart';
 import { ChartLegend } from '@/components/charts/ChartLegend';
 import { ProjectionParamsDialog } from '@/components/projection/ProjectionParamsDialog';
 import { resolveClassParams } from '@/utils/projection-classes';
@@ -51,15 +48,6 @@ import { cn } from '@/lib/utils';
 
 const HORIZONS = ['5', '10', '20', '30'] as const;
 type Horizon = (typeof HORIZONS)[number];
-/** Scenario band: every active rate ± this many percentage points. */
-const SHIFT = 2;
-
-interface Band {
-  lo: PortfolioProjection;
-  mid: PortfolioProjection;
-  hi: PortfolioProjection;
-}
-
 /**
  * Net-worth projection (design system §7 Outlook, prototype `projection.html`):
  * horizon segment, hero with the expected line, the ± 2 p.p. scenario band,
@@ -70,16 +58,12 @@ export default function Projection() {
   const { t } = useTranslation('reports');
   const { t: tc } = useTranslation('common');
   const fmt = useFormat();
-  const { currencyCode, fxRevision, convert } = useCurrency();
+  const { currencyCode, convert } = useCurrency();
   const { user } = useAuth();
-  const queryClient = useQueryClient();
 
   const [horizon, setHorizon] = useState<Horizon>('20');
   const [paramsOpen, setParamsOpen] = useState(false);
   const years = Number(horizon);
-  // Monthly points keep the short horizons smooth; yearly points suffice beyond
-  const viewType = years <= 10 ? 'monthly' : 'yearly';
-  const monthsPerPoint = viewType === 'monthly' ? 1 : 12;
   const excludePersonalRE = user?.excludePersonalRealEstate ?? false;
 
   const { data: settings = [] } = useQuery<ProjectionSettings[]>({
@@ -88,35 +72,13 @@ export default function Projection() {
   });
 
   // Three runs of the same model: expected, and every active rate ± 2 p.p.
-  const { data: band, isLoading } = useQuery<Band>({
-    queryKey: ['projection', currencyCode, fxRevision, years, viewType, excludePersonalRE, 'band'],
-    queryFn: async () => {
-      const run = (rateShift: number) =>
-        projectionApi.calculate(
-          {
-            horizonYears: years,
-            viewType,
-            excludePersonalRealEstate: excludePersonalRE,
-            rateShift,
-          },
-          currencyCode
-        );
-      const [lo, mid, hi] = await Promise.all([run(-SHIFT), run(0), run(SHIFT)]);
-      return { lo, mid, hi };
-    },
-    refetchOnMount: 'always',
+  const { runs, isLoading } = useProjectionRuns({
+    years,
+    excludePersonalRealEstate: excludePersonalRE,
+    draft: [],
   });
-
-  const saveMutation = useMutation({
-    mutationFn: (next: ProjectionSettings[]) => projectionApi.saveSettings(next),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projection-settings'] });
-      queryClient.invalidateQueries({ queryKey: ['projection'] });
-      toast.success(t('projection.dialog.saved'));
-      setParamsOpen(false);
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
+  const band = useMemo(() => (runs ? toBand(runs) : undefined), [runs]);
+  const saveSettings = useSaveProjectionSettings();
 
   useShellPage({
     status: { text: t('projection.status', { date: fmt.date(new Date()) }), tone: 'neutral' },
@@ -126,20 +88,18 @@ export default function Projection() {
     () =>
       resolveClassParams(
         settings,
-        band?.mid.calculatedDefaults ?? { savingsRate: 0, bondsRate: 0 }
+        runs?.mid.calculatedDefaults ?? { savingsRate: 0, bondsRate: 0 }
       ),
-    [settings, band]
+    [settings, runs]
   );
 
   // Everything below is in the report currency the backend valued the projection in
-  const reportCurrency = band?.mid.currency ?? currencyCode;
+  const reportCurrency = runs?.mid.currency ?? currencyCode;
   const money = (v: number) => fmt.money(v, reportCurrency, { decimals: 0 });
   const short = (v: number) => fmt.money(v, reportCurrency, { compact: true });
   const signed = (v: number) => fmt.money(v, reportCurrency, { decimals: 0, signed: true });
 
-  const timeline = useMemo(() => band?.mid.timeline.map(toProjectionPoint) ?? [], [band]);
-  const loNetWorth = useMemo(() => band?.lo.timeline.map((p) => amountOf(p.netWorth) ?? 0), [band]);
-  const hiNetWorth = useMemo(() => band?.hi.timeline.map((p) => amountOf(p.netWorth) ?? 0), [band]);
+  const timeline = useMemo(() => band?.timeline ?? [], [band]);
 
   // A stored contribution in the report currency; null while no quote converts it (the
   // projection leaves it out as well)
@@ -147,23 +107,7 @@ export default function Projection() {
     p.contribution > 0 && p.contributionCurrency
       ? convert(p.contribution, p.contributionCurrency, reportCurrency)
       : 0;
-  const monthlyContributions = params.reduce(
-    (s, p) => s + (p.enabled ? (contributionInReport(p) ?? 0) : 0),
-    0
-  );
-
-  const points = useMemo<BandPoint[]>(() => {
-    if (!band) return [];
-    const first = timeline[0];
-    return timeline.map((p, i) => ({
-      x: i,
-      value: p.netWorth,
-      lo: loNetWorth?.[i] ?? p.netWorth,
-      hi: hiNetWorth?.[i] ?? p.netWorth,
-      // Today's assets plus the contributions paid in so far, minus the loans at that point
-      base: first.totalAssets + monthlyContributions * i * monthsPerPoint - p.totalLiabilities,
-    }));
-  }, [band, timeline, loNetWorth, hiNetWorth, monthlyContributions, monthsPerPoint]);
+  const points = band?.points ?? [];
 
   const yearOf = (index: number) =>
     timeline[index] ? fmt.day(timeline[index].date, { year: 'numeric' }) : '';
@@ -226,12 +170,20 @@ export default function Projection() {
       open={paramsOpen}
       onOpenChange={setParamsOpen}
       params={params}
-      onSave={(next) => saveMutation.mutate(next)}
-      isPending={saveMutation.isPending}
+      onSave={(next) =>
+        saveSettings.mutate(next, {
+          onSuccess: () => {
+            toast.success(t('projection.dialog.saved'));
+            setParamsOpen(false);
+          },
+          onError: (error) => toast.error(error.message),
+        })
+      }
+      isPending={saveSettings.isPending}
     />
   );
 
-  if (isLoading || !band) {
+  if (isLoading || !runs || !band) {
     return (
       <>
         {head}
@@ -247,9 +199,8 @@ export default function Projection() {
 
   const first = timeline[0];
   const last = timeline[timeline.length - 1];
-  const today = first?.netWorth ?? 0;
-  const projected = last?.netWorth ?? 0;
-  const contributions = amountOf(band.mid.totalContributions) ?? 0;
+  const { today, projected, contributions, monthlyContribution, lastLo, lastHi, delta, returns } =
+    band;
 
   // Nothing to project: no assets, no liabilities and no configured contributions. The buttons
   // lead only to pages of areas the person tracks (never bank accounts with the area off).
@@ -265,12 +216,7 @@ export default function Projection() {
     realEstate: { href: '/real-estate', label: tc('nav.realEstate'), Icon: HomeIcon },
     loans: { href: '/loans', label: tc('nav.loans'), Icon: CreditCard },
   };
-  if (
-    (first?.totalAssets ?? 0) === 0 &&
-    (first?.totalLiabilities ?? 0) === 0 &&
-    projected === 0 &&
-    contributions === 0
-  ) {
+  if (isEmptyProjection(runs.mid)) {
     return (
       <>
         {head}
@@ -301,25 +247,10 @@ export default function Projection() {
     );
   }
 
-  const delta = projected - today;
-  const lastLo = loNetWorth?.[loNetWorth.length - 1] ?? projected;
-  const lastHi = hiNetWorth?.[hiNetWorth.length - 1] ?? projected;
-  const assetGrowth = (last?.totalAssets ?? 0) - (first?.totalAssets ?? 0);
-  const returns = assetGrowth - contributions;
   const share = (part: number) => (delta > 0 ? fmt.percent(part / delta, 0) : null);
 
   // Weighted expected return over today's active holdings
-  const activeValue = params.reduce(
-    (s, p) => s + (p.enabled && first ? Math.max(0, first[p.cls.field]) : 0),
-    0
-  );
-  const weightedRate =
-    activeValue > 0
-      ? params.reduce(
-          (s, p) => s + (p.enabled && first ? Math.max(0, first[p.cls.field]) * p.rate : 0),
-          0
-        ) / activeValue
-      : 0;
+  const expectedReturn = weightedRate(params, first);
 
   const startYear = new Date().getUTCFullYear();
   const activeCount = params.filter((p) => p.enabled).length;
@@ -333,7 +264,7 @@ export default function Projection() {
   return (
     <>
       {head}
-      <ConversionQualityNote quality={band.mid.fxQuality} currency={reportCurrency} />
+      <ConversionQualityNote quality={runs.mid.fxQuality} currency={reportCurrency} />
 
       <HeroCard
         aside={
@@ -342,7 +273,7 @@ export default function Projection() {
             label={t('projection.hero.today')}
             value={money(today)}
             deltaNote={t('projection.hero.weightedReturn', {
-              rate: fmt.percent(weightedRate / 100, 1),
+              rate: fmt.percent(expectedReturn / 100, 1),
             })}
           />
         }
@@ -400,11 +331,11 @@ export default function Projection() {
           note={
             share(contributions)
               ? t('projection.stats.contributionsNote', {
-                  monthly: money(monthlyContributions),
+                  monthly: money(monthlyContribution),
                   share: share(contributions),
                 })
               : t('projection.stats.contributionsNoteNoShare', {
-                  monthly: money(monthlyContributions),
+                  monthly: money(monthlyContribution),
                 })
           }
         />

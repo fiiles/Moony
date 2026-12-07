@@ -150,3 +150,35 @@ export function weightedRate(
   }
   return value > 0 ? weighted / value : 0;
 }
+
+/** What a run's result depends on besides the unsaved rows; a result is shown only while it matches. */
+export function projectionBaseKey(base: {
+  currency: string;
+  fxRevision: number | string;
+  years: number;
+  excludePersonalRealEstate: boolean;
+}): string {
+  return JSON.stringify([
+    base.currency,
+    base.fxRevision,
+    base.years,
+    base.excludePersonalRealEstate,
+  ]);
+}
+
+/**
+ * Which runs the screen shows: the draft's latest result while a draft exists and that result was
+ * calculated for the current base key; otherwise the stored runs.
+ */
+export function pickRuns(args: {
+  draftActive: boolean;
+  draftResult: { key: string; runs: ProjectionRuns } | null;
+  baseKey: string;
+  stored: ProjectionRuns | undefined;
+}): { runs: ProjectionRuns | undefined; fromDraft: boolean } {
+  const { draftActive, draftResult, baseKey, stored } = args;
+  if (draftActive && draftResult !== null && draftResult.key === baseKey) {
+    return { runs: draftResult.runs, fromDraft: true };
+  }
+  return { runs: stored, fromDraft: false };
+}

@@ -7,9 +7,12 @@ import {
   isEmptyProjection,
   isTooLittleData,
   monthsPerPoint,
+  pickRuns,
+  projectionBaseKey,
   projectionViewType,
   toBand,
   weightedRate,
+  type ProjectionRuns,
 } from './projection-band';
 
 function point(netWorth: number, assets = netWorth, liabilities = 0): ProjectionTimelinePoint {
@@ -199,5 +202,66 @@ describe('weightedRate', () => {
     const today = { ...toProjectionPoint(point(4000)), savings: 1000, investments: 3000 };
     expect(weightedRate(params, today)).toBe(2);
     expect(weightedRate(params, undefined)).toBe(0);
+  });
+});
+
+describe('projectionBaseKey', () => {
+  const base = { currency: 'EUR', fxRevision: 3, years: 20, excludePersonalRealEstate: false };
+
+  it('changes with each of its four parts', () => {
+    const key = projectionBaseKey(base);
+    expect(projectionBaseKey({ ...base })).toBe(key);
+    expect(projectionBaseKey({ ...base, currency: 'CZK' })).not.toBe(key);
+    expect(projectionBaseKey({ ...base, fxRevision: 4 })).not.toBe(key);
+    expect(projectionBaseKey({ ...base, years: 10 })).not.toBe(key);
+    expect(projectionBaseKey({ ...base, excludePersonalRealEstate: true })).not.toBe(key);
+  });
+});
+
+describe('pickRuns', () => {
+  const runsOf = (v: number): ProjectionRuns => {
+    const p = projection([point(v)]);
+    return { lo: p, mid: p, hi: p };
+  };
+  const stored = runsOf(1);
+  const drafted = runsOf(2);
+
+  it('shows the draft result while it matches the base key', () => {
+    const shown = pickRuns({
+      draftActive: true,
+      draftResult: { key: 'a', runs: drafted },
+      baseKey: 'a',
+      stored,
+    });
+    expect(shown).toEqual({ runs: drafted, fromDraft: true });
+  });
+
+  it('shows the stored runs without a draft, without a result or after the base key moved', () => {
+    const fallback = { runs: stored, fromDraft: false };
+    expect(
+      pickRuns({
+        draftActive: false,
+        draftResult: { key: 'a', runs: drafted },
+        baseKey: 'a',
+        stored,
+      })
+    ).toEqual(fallback);
+    expect(pickRuns({ draftActive: true, draftResult: null, baseKey: 'a', stored })).toEqual(
+      fallback
+    );
+    expect(
+      pickRuns({
+        draftActive: true,
+        draftResult: { key: 'a', runs: drafted },
+        baseKey: 'b',
+        stored,
+      })
+    ).toEqual(fallback);
+  });
+
+  it('shows nothing while the stored runs are still loading', () => {
+    expect(
+      pickRuns({ draftActive: false, draftResult: null, baseKey: 'a', stored: undefined })
+    ).toEqual({ runs: undefined, fromDraft: false });
   });
 });

@@ -163,6 +163,21 @@ describe('proposalHint', () => {
     });
   });
 
+  it('compares tickers as typed: case and surrounding spaces do not matter', () => {
+    const own = close(MON, '110.00');
+    const shown = { kind: 'exact', close: own, sourceFailed: false };
+    const state = { ...base, proposal: proposal({ close: own }) };
+    expect(proposalHint({ ...state, ticker: 'vwce.de' })).toEqual(shown);
+    expect(proposalHint({ ...state, ticker: ' Vwce.De ' })).toEqual(shown);
+    expect(proposalHint({ ...state, ticker: 'aapl' })).toBeNull();
+  });
+
+  it('shows nothing for a ticker that cannot be one', () => {
+    const state = { ...base, proposal: proposal({ close: close(MON, '1') }), ticker: 'Apple Inc' };
+    expect(proposalHint(state)).toBeNull();
+    expect(proposalHint({ ...state, loading: true })).toEqual({ kind: 'loading' });
+  });
+
   it('lets loading win over failed, and failed win over an existing proposal', () => {
     expect(proposalHint({ ...base, loading: true, failed: true })).toEqual({ kind: 'loading' });
     expect(

@@ -107,7 +107,7 @@ export function proposalHint(state: {
   proposal: PurchasePriceProposal | undefined;
   loading: boolean;
   failed: boolean;
-  /** When given, a proposal for another ticker has not arrived yet. */
+  /** When given (as typed is fine), a proposal for another ticker, or for none, has not arrived. */
   ticker?: string;
 }): ProposalHint | null {
   const { proposal, loading, failed } = state;
@@ -116,7 +116,10 @@ export function proposalHint(state: {
   if (loading) return { kind: 'loading' };
   if (failed) return { kind: 'unavailable' };
   if (!proposal || proposal.day !== day) return null;
-  if (state.ticker !== undefined && proposal.ticker !== state.ticker) return null;
+  if (state.ticker !== undefined) {
+    const wanted = typedTicker(state.ticker);
+    if (wanted === null || wanted !== typedTicker(proposal.ticker)) return null;
+  }
   if (proposal.close) {
     return {
       kind: proposal.close.day === day ? 'exact' : 'earlier',

@@ -283,6 +283,10 @@
     "noBalance": {
       "label": "Balance",
       "note": "No balance recorded yet"
+    },
+    "noTransactions": {
+      "title": "No transactions yet",
+      "text": "Import a statement for the last year and see right away where the money went."
     }
   },
   "loan": {

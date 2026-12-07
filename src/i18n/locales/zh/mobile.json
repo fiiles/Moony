@@ -262,6 +262,10 @@
     "noBalance": {
       "label": "余额",
       "note": "尚未录入余额"
+    },
+    "noTransactions": {
+      "title": "还没有交易",
+      "text": "导入过去一年的对账单，马上就能看到钱花到了哪里。"
     }
   },
   "loan": {

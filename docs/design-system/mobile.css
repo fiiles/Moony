@@ -723,6 +723,9 @@ button.m-sec__a { padding: 0; border: 0; background: none; font: inherit; font-s
    14 px below for the 10 px of its own gap, and the button (`.m-btn--block`) keeps the 14 px every block leaves. */
 .m-btn-pair--stack { margin-bottom: 10px; }
 .m-btn-pair--stack + .m-btn--block { margin-bottom: 14px; }
+/* A full-width primary over the pair's row (the account without payments: Importovat výpis over
+   Změnit zůstatek · Přidat transakci). */
+.m-btn-pair--lead > .m-btn:first-child { grid-column: 1 / -1; }
 
 /* ===== Sheet: forms and pickers rise from the bottom =====
    Paper, top radius 17, drag handle, title 20, one sentence, body, footer on well with the ghost

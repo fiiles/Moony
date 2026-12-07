@@ -283,6 +283,10 @@
     "noBalance": {
       "label": "Kontostand",
       "note": "Noch kein Kontostand erfasst"
+    },
+    "noTransactions": {
+      "title": "Noch keine Transaktionen",
+      "text": "Importieren Sie einen Kontoauszug des letzten Jahres und sehen Sie sofort, wohin das Geld geflossen ist."
     }
   },
   "loan": {

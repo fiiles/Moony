@@ -283,6 +283,10 @@
     "noBalance": {
       "label": "Saldo",
       "note": "Ingen saldo registrert ennå"
+    },
+    "noTransactions": {
+      "title": "Ingen transaksjoner ennå",
+      "text": "Importer et kontoutdrag for det siste året, så ser du med en gang hvor pengene gikk."
     }
   },
   "loan": {

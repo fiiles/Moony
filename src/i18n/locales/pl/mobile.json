@@ -325,6 +325,10 @@
     "noBalance": {
       "label": "Saldo",
       "note": "Saldo nie zostało jeszcze wpisane"
+    },
+    "noTransactions": {
+      "title": "Brak transakcji",
+      "text": "Zaimportuj wyciąg z ostatniego roku, a od razu zobaczysz, na co poszły pieniądze."
     }
   },
   "loan": {

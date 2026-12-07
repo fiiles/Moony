@@ -304,6 +304,10 @@
     "noBalance": {
       "label": "Zůstatek",
       "note": "Zůstatek zatím nezadán"
+    },
+    "noTransactions": {
+      "title": "Zatím žádné transakce",
+      "text": "Naimportujte výpis za poslední rok a hned uvidíte, kam šly peníze."
     }
   },
   "loan": {

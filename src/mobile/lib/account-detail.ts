@@ -46,3 +46,43 @@ export function hasMonthlyAverage(
   if (average === null) return false;
   return !average.sinceFirst || average.months >= 2;
 }
+
+/** Whether the account has payments: `unknown` until its complete history has loaded (or when it failed). */
+export type TransactionState = 'unknown' | 'none' | 'some';
+
+export function transactionState(args: { loaded: boolean; count: number }): TransactionState {
+  if (!args.loaded) return 'unknown';
+  return args.count > 0 ? 'some' : 'none';
+}
+
+/** The three ways to put data into an account. */
+export type AccountAction = 'record' | 'import' | 'addTransaction';
+
+export interface AccountActions {
+  /** The dark button. */
+  primary: AccountAction;
+  /** Light buttons: one shares the primary's row, two sit in a row under a full-width primary. */
+  secondary: readonly [AccountAction] | readonly [AccountAction, AccountAction];
+  /** What `···` offers of the three, after "Upravit účet". */
+  menu: readonly AccountAction[];
+}
+
+/**
+ * The account detail's buttons under its hero (spec 2026-12-06 G, item 6, audit O4). An account
+ * without payments is filled fastest by a statement, so "Importovat výpis" leads whatever the
+ * account's kind, with "Změnit zůstatek" and "Přidat transakci" beside it and nothing in `···`. With
+ * payments, or while that is not known yet, the buttons stay as they were (C14): "Změnit zůstatek"
+ * leads; a hand-kept account adds its payments one by one, so "Přidat transakci" is beside it and
+ * the import waits in `···`; an imported account keeps the import beside it.
+ */
+export function accountActions(args: {
+  transactions: TransactionState;
+  manual: boolean;
+}): AccountActions {
+  if (args.transactions === 'none') {
+    return { primary: 'import', secondary: ['record', 'addTransaction'], menu: [] };
+  }
+  return args.manual
+    ? { primary: 'record', secondary: ['addTransaction'], menu: ['import'] }
+    : { primary: 'record', secondary: ['import'], menu: ['addTransaction'] };
+}

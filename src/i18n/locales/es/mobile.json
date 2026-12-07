@@ -304,6 +304,10 @@
     "noBalance": {
       "label": "Saldo",
       "note": "Aún no hay saldo registrado"
+    },
+    "noTransactions": {
+      "title": "Aún no hay transacciones",
+      "text": "Importa un extracto del último año y verás enseguida adónde fue el dinero."
     }
   },
   "loan": {

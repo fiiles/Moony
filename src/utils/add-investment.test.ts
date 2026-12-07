@@ -18,7 +18,9 @@ import {
   proposalTarget,
   pickedRowCurrency,
   instrumentSearchText,
-  currencyMovedFor,
+  currencyMoveAfter,
+  currencyMoveAfterEdit,
+  type CurrencyMove,
   type OwnershipEvent,
   type PriceOwnership,
   typedMayAsk,
@@ -840,42 +842,90 @@ describe('priceOwnership: a ticker the profile already holds (S3)', () => {
   });
 });
 
-describe('currencyMovedFor: whose price the held currency was moved under (S3)', () => {
+describe("currencyMoveAfter: the currency moved under the person's own price (S3, R6)", () => {
   const held = {
     type: 'proposal' as const,
     proposal: { ticker: 'CSPX.L', day: MON, close: null, heldCurrency: 'GBP' },
     now: { ticker: 'CSPX.L', day: MON },
   };
+  const moveTo = { action: 'currency', currency: 'GBP' } as const;
+  const move: CurrencyMove = { ticker: 'CSPX.L', price: '100', currency: 'GBP' };
 
-  it('remembers the ticker when only the currency moved', () => {
-    expect(currencyMovedFor(null, held, { action: 'currency', currency: 'GBP' })).toBe('CSPX.L');
+  it('remembers the ticker, the price and the held currency when only the currency moved', () => {
+    expect(currencyMoveAfter(null, held, moveTo, { price: '100', currency: 'USD' })).toEqual(move);
+  });
+
+  it('remembers nothing when the field holds no price of the person', () => {
+    expect(currencyMoveAfter(null, held, moveTo, { price: 0, currency: 'USD' })).toBeNull();
+    expect(currencyMoveAfter(null, held, moveTo, { price: ' ', currency: 'USD' })).toBeNull();
   });
 
   it('keeps it while nothing is written, and ends it when the price is filled or emptied', () => {
-    expect(currencyMovedFor('CSPX.L', held, { action: 'none' })).toBe('CSPX.L');
+    const form = { price: '100', currency: 'GBP' };
+    expect(currencyMoveAfter(move, held, { action: 'none' }, form)).toBe(move);
     expect(
-      currencyMovedFor('CSPX.L', held, { action: 'set', price: 600, currency: 'GBP' })
+      currencyMoveAfter(move, held, { action: 'set', price: 600, currency: 'GBP' }, form)
     ).toBeNull();
+    const restore = {
+      type: 'restore' as const,
+      close: close(MON, '600', 'GBP'),
+      ticker: 'CSPX.L',
+      day: MON,
+    };
     expect(
-      currencyMovedFor('CSPX.L', { type: 'instrumentChanged' }, { action: 'clear' })
+      currencyMoveAfter(move, restore, { action: 'set', price: 600, currency: 'GBP' }, form)
     ).toBeNull();
   });
 
-  it('forgets it when the dialog opens', () => {
-    expect(currencyMovedFor('CSPX.L', { type: 'opened' }, { action: 'none' })).toBeNull();
+  it('ends it when the instrument changes or the dialog opens', () => {
+    const form = { price: '100', currency: 'GBP' };
+    const none = { action: 'none' } as const;
+    expect(currencyMoveAfter(move, { type: 'instrumentChanged' }, none, form)).toBeNull();
+    expect(currencyMoveAfter(move, { type: 'opened' }, none, form)).toBeNull();
+    expect(
+      currencyMoveAfter(move, { type: 'target', target: { ticker: 'AAPL', day: MON } }, none, form)
+    ).toBeNull();
+    expect(currencyMoveAfter(move, { type: 'target', target: null }, none, form)).toBeNull();
+    // another day of the same instrument keeps it
+    expect(
+      currencyMoveAfter(
+        move,
+        { type: 'target', target: { ticker: 'CSPX.L', day: FRI } },
+        none,
+        form
+      )
+    ).toBe(move);
+  });
+
+  it('ends it when the person changes the price or the currency by hand', () => {
+    expect(currencyMoveAfterEdit(move, { price: '100', currency: 'GBP' })).toBe(move);
+    expect(currencyMoveAfterEdit(move, { price: 100, currency: 'GBP' })).toBe(move);
+    expect(currencyMoveAfterEdit(move, { price: '105', currency: 'GBP' })).toBeNull();
+    expect(currencyMoveAfterEdit(move, { price: '', currency: 'GBP' })).toBeNull();
+    expect(currencyMoveAfterEdit(move, { price: '100', currency: 'USD' })).toBeNull();
+    expect(currencyMoveAfterEdit(null, { price: '100', currency: 'GBP' })).toBeNull();
   });
 });
 
 describe('priceOwnership in sequence (S6)', () => {
   type Form = { price: unknown; currency: string };
   type Step = OwnershipEvent | { type: 'person'; price?: unknown; currency?: string };
-  /** Folds events through the rule as the dialog does: writes land in the form, `owned` is fed back. */
-  const fold = (form: Form, steps: Step[], owned: PriceOwnership | null = null) => {
-    let state = { form: { ...form }, owned };
+  /**
+   * Folds events through the rules as the dialog does: writes land in the form, `owned` is fed
+   * back, and `moved` (the currency moved under the person's price) follows events and edits.
+   */
+  const fold = (
+    form: Form,
+    steps: Step[],
+    owned: PriceOwnership | null = null,
+    moved: CurrencyMove | null = null
+  ) => {
+    let state = { form: { ...form }, owned, moved };
     for (const step of steps) {
       if (step.type === 'person') {
         const { price = state.form.price, currency = state.form.currency } = step;
-        state = { ...state, form: { price, currency } };
+        const edited = { price, currency };
+        state = { ...state, form: edited, moved: currencyMoveAfterEdit(state.moved, edited) };
         continue;
       }
       const { write, owned: next } = priceOwnership(state.owned, step, state.form);
@@ -885,7 +935,11 @@ describe('priceOwnership in sequence (S6)', () => {
       if (write.action === 'clear')
         Object.assign(f, { price: 0 }, write.currency ? { currency: write.currency } : {});
       if (write.action === 'currency') f.currency = write.currency;
-      state = { form: f, owned: next };
+      state = {
+        form: f,
+        owned: next,
+        moved: currencyMoveAfterEdit(currencyMoveAfter(state.moved, step, write, state.form), f),
+      };
     }
     return state;
   };
@@ -915,7 +969,7 @@ describe('priceOwnership in sequence (S6)', () => {
     expect(moved.form).toEqual({ price: 110.5, currency: 'EUR' });
     expect(moved.owned).toEqual(applied.owned);
     const cleared = fold(moved.form, [proposalFor(FRI, null, FRI)], moved.owned);
-    expect(cleared).toEqual({ form: { price: 0, currency: 'EUR' }, owned: null });
+    expect(cleared).toEqual({ form: { price: 0, currency: 'EUR' }, owned: null, moved: null });
   });
 
   it("(2) the person's price from the opening survives a proposal; restore takes it; a new instrument clears it", () => {
@@ -924,14 +978,14 @@ describe('priceOwnership in sequence (S6)', () => {
       { type: 'target', target: { ticker: 'VWCE.DE', day: MON } },
       proposalFor(MON, monday, MON),
     ]);
-    expect(kept).toEqual({ form: { price: 95, currency: 'EUR' }, owned: null });
+    expect(kept).toEqual({ form: { price: 95, currency: 'EUR' }, owned: null, moved: null });
     const restored = fold(kept.form, [
       { type: 'restore', close: monday, ticker: 'VWCE.DE', day: MON },
     ]);
     expect(restored.form).toEqual({ price: 110.5, currency: 'EUR' });
     expect(restored.owned).not.toBeNull();
     const changed = fold(restored.form, [{ type: 'instrumentChanged' }], restored.owned);
-    expect(changed).toEqual({ form: { price: 0, currency: 'EUR' }, owned: null });
+    expect(changed).toEqual({ form: { price: 0, currency: 'EUR' }, owned: null, moved: null });
   });
 
   it('(3) a currency changed by hand survives the same close again; another ticker releases the price', () => {
@@ -948,7 +1002,7 @@ describe('priceOwnership in sequence (S6)', () => {
       [{ type: 'target', target: { ticker: 'AAPL', day: MON } }],
       again.owned
     );
-    expect(released).toEqual({ form: { price: 0, currency: 'CZK' }, owned: null });
+    expect(released).toEqual({ form: { price: 0, currency: 'CZK' }, owned: null, moved: null });
   });
 
   it('(4) a held ticker: the held currency wins over one chosen before the proposal arrived', () => {
@@ -960,7 +1014,79 @@ describe('priceOwnership in sequence (S6)', () => {
         now: { ticker: 'CSPX.L', day: MON },
       },
     ]);
-    expect(held).toEqual({ form: { price: 0, currency: 'GBP' }, owned: null });
+    expect(held).toEqual({ form: { price: 0, currency: 'GBP' }, owned: null, moved: null });
+  });
+
+  it("(4) a held ticker moves the currency under the person's price and says so until they edit it (R6)", () => {
+    const arrived = (closeIn: DayClose | null) => ({
+      type: 'proposal' as const,
+      proposal: { ticker: 'CSPX.L', day: MON, close: closeIn, heldCurrency: 'GBP' },
+      now: { ticker: 'CSPX.L', day: MON },
+    });
+    const view = (state: ReturnType<typeof fold>, closeIn: DayClose | null) => {
+      const shown = proposalHint({
+        day: MON,
+        loading: false,
+        failed: false,
+        ticker: 'CSPX.L',
+        proposal: proposal({ ticker: 'CSPX.L', heldCurrency: 'GBP', close: closeIn }),
+      });
+      return proposalHintView(shown!, {
+        day: MON,
+        typed: false,
+        ticker: 'CSPX.L',
+        latest: null,
+        price: state.form.price,
+        currency: state.form.currency,
+        heldCurrency: 'GBP',
+        currencyMoved: state.moved?.ticker === 'CSPX.L',
+      });
+    };
+    const typed = { price: '100', currency: 'USD' };
+    const target = { type: 'target' as const, target: { ticker: 'CSPX.L', day: MON } };
+
+    // no close to propose: the note alone
+    const moved = fold(typed, [target, arrived(null)]);
+    expect(moved.form).toEqual({ price: '100', currency: 'GBP' });
+    expect(moved.owned).toBeNull();
+    expect(view(moved, null)).toEqual({ kind: 'text', key: 'currencyMoved', currency: 'GBP' });
+    const retyped = fold(moved.form, [{ type: 'person', price: '105' }], moved.owned, moved.moved);
+    expect(retyped.moved).toBeNull();
+    expect(view(retyped, null)).toEqual({ kind: 'text', key: 'proposedNone' });
+
+    // a close in the held currency: the note keeps the restore link beside it
+    const gbp = close(MON, '600', 'GBP');
+    const withClose = fold(typed, [target, arrived(gbp)]);
+    expect(withClose.form).toEqual({ price: '100', currency: 'GBP' });
+    expect(view(withClose, gbp)).toEqual({
+      kind: 'text',
+      key: 'currencyMoved',
+      currency: 'GBP',
+      restore: gbp,
+    });
+    // the same proposal again (a refetch) keeps the note
+    const again = fold(withClose.form, [arrived(gbp)], withClose.owned, withClose.moved);
+    expect(again.moved).toEqual(withClose.moved);
+    // the person's own currency edit ends it; their price then gets the ordinary link
+    const currencyEdited = fold(
+      withClose.form,
+      [
+        { type: 'person', currency: 'EUR' },
+        { type: 'person', currency: 'GBP' },
+      ],
+      withClose.owned,
+      withClose.moved
+    );
+    expect(currencyEdited.moved).toBeNull();
+    expect(view(currencyEdited, gbp)).toEqual({ kind: 'restore', close: gbp });
+    // taking the close back ends it too
+    const restored = fold(
+      withClose.form,
+      [{ type: 'restore', close: gbp, ticker: 'CSPX.L', day: MON }],
+      withClose.owned,
+      withClose.moved
+    );
+    expect(restored).toMatchObject({ form: { price: 600, currency: 'GBP' }, moved: null });
   });
 });
 
@@ -1003,14 +1129,24 @@ describe('proposalHintView', () => {
     ).toEqual({ kind: 'text', key: 'heldCurrency', currency: 'GBP' });
   });
 
-  it('says why when the held currency replaced one the person chose over their price (S3)', () => {
+  it('says why when the held currency replaced one the person chose over their price (S3, R6)', () => {
     const held = { ...ctx, heldCurrency: 'EUR', price: 99 };
-    // the dialog moved the currency to the held one: the person's 99 is now read in it
+    // the dialog moved the currency to the held one: the person's 99 is now read in it, and the
+    // close in the held currency can still be taken
     expect(proposalHintView(hint, { ...held, currencyMoved: true })).toEqual({
       kind: 'text',
-      key: 'heldCurrency',
+      key: 'currencyMoved',
       currency: 'EUR',
+      restore: own,
     });
+    // whatever the hint was, the moved note is what shows
+    for (const other of [{ kind: 'none' as const }, { kind: 'unavailable' as const }]) {
+      expect(proposalHintView(other, { ...held, currencyMoved: true })).toEqual({
+        kind: 'text',
+        key: 'currencyMoved',
+        currency: 'EUR',
+      });
+    }
     // the person chose another currency afterwards: the create would refuse it
     expect(proposalHintView(hint, { ...held, currency: 'USD' })).toEqual({
       kind: 'text',
@@ -1019,8 +1155,14 @@ describe('proposalHintView', () => {
     });
     // their own price in the held currency: the usual restore link
     expect(proposalHintView(hint, held)).toEqual({ kind: 'restore', close: own });
-    // the field shows the proposal: the usual text, whatever moved before
+    // the field shows the proposal: no link to take it back
     expect(proposalHintView(hint, { ...held, price: 110.5, currencyMoved: true })).toEqual({
+      kind: 'text',
+      key: 'currencyMoved',
+      currency: 'EUR',
+    });
+    // the field shows the proposal, nothing moved: the usual text
+    expect(proposalHintView(hint, { ...held, price: 110.5 })).toEqual({
       kind: 'text',
       key: 'proposedExact',
       date: MON,
@@ -1067,8 +1209,9 @@ describe('the hint keys', () => {
     for (const key of PROPOSAL_HINT_KEYS) expect(add[key], key).toBeTruthy();
   });
 
-  it('include the held-currency hint (L2: the list is the type of every hint key)', () => {
+  it('include the held-currency hints (L2: the list is the type of every hint key)', () => {
     expect(PROPOSAL_HINT_KEYS).toContain('heldCurrency');
+    expect(PROPOSAL_HINT_KEYS).toContain('currencyMoved');
     expect(PROPOSAL_HINT_KEYS).toContain('restoreProposed');
   });
 });

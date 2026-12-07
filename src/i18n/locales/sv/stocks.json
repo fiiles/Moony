@@ -155,6 +155,7 @@
       "proposedNoneTyped": "Vi hittade inga priser för ”{{ticker}}”. Kontrollera tickern eller välj investeringen i listan.",
       "priceUnavailable": "Priserna kunde inte läsas in. Fyll i priset per aktie själv.",
       "heldCurrency": "Du har redan den här investeringen i {{currency}}. Fyll i priset i den valutan.",
+      "currencyMoved": "Valutan ändrades till {{currency}}, som du har den här investeringen i. Kontrollera priset.",
       "priceLoading": "Söker priset från {{date}}…",
       "restoreProposed": "Använd priset från {{date}}",
       "summary": "Värd {{value}} i dag · {{gain}} sedan köpet",

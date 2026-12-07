@@ -332,6 +332,7 @@ export const PROPOSAL_HINT_KEYS = [
   'proposedNoneTyped',
   'priceUnavailable',
   'heldCurrency',
+  'currencyMoved',
   'restoreProposed',
 ] as const;
 
@@ -516,30 +517,81 @@ export function priceOwnership(
 }
 
 /**
- * The ticker whose currency the dialog last moved to the held one under the person's own price
- * (a `currency` write), for the hint. A write of the price (filled or emptied) ends it, since the
- * field then holds the dialog's price or none; a new opening forgets it.
+ * The dialog moved the currency to the one a held ticker is held in while the price in the field
+ * was the person's own: for which ticker, and the price and currency the field held right after.
  */
-export function currencyMovedFor(
-  previous: string | null,
+export interface CurrencyMove {
+  ticker: string;
+  price: unknown;
+  currency: string;
+}
+
+/**
+ * The currency move the hint tells about after an event (`form` as it was before `write`). A
+ * proposal that only moves the currency (a `currency` write) under a price the person typed starts
+ * it; a write of the price (filled, emptied, taken back) ends it, since the field then holds the
+ * dialog's price or none; so does another instrument (a pick, "Změnit", other typed text, a
+ * vanished target) or a new opening.
+ */
+export function currencyMoveAfter(
+  previous: CurrencyMove | null,
   event: OwnershipEvent,
-  write: PriceWrite
-): string | null {
-  if (event.type === 'opened') return null;
-  if (write.action === 'currency' && event.type === 'proposal') return event.proposal.ticker;
+  write: PriceWrite,
+  form: { price: unknown; currency: string }
+): CurrencyMove | null {
+  switch (event.type) {
+    case 'opened':
+    case 'instrumentChanged':
+      return null;
+    case 'target':
+      return event.target !== null && event.target.ticker === previous?.ticker ? previous : null;
+    case 'proposal':
+      if (write.action === 'currency') {
+        return isUntyped(form.price)
+          ? null
+          : { ticker: event.proposal.ticker, price: form.price, currency: write.currency };
+      }
+      break;
+    case 'restore':
+      break;
+  }
   return write.action === 'none' ? previous : null;
+}
+
+/**
+ * The move after the person's own edit: it stands only while the field holds the price and the
+ * currency it held when the currency moved. Changing either by hand ends it.
+ */
+export function currencyMoveAfterEdit(
+  move: CurrencyMove | null,
+  form: { price: unknown; currency: string }
+): CurrencyMove | null {
+  if (!move || form.currency !== move.currency) return null;
+  const same =
+    Object.is(form.price, move.price) ||
+    (!isBlank(form.price) && !isBlank(move.price) && Number(form.price) === Number(move.price));
+  return same ? move : null;
 }
 
 export type HintView =
   | { kind: 'restore'; close: DayClose }
-  | { kind: 'text'; key: ProposalHintKey; date?: number; ticker?: string; currency?: string };
+  | {
+      kind: 'text';
+      key: ProposalHintKey;
+      date?: number;
+      ticker?: string;
+      currency?: string;
+      /** A close the link beside the text brings back. */
+      restore?: DayClose;
+    };
 
 /**
  * What sits under the price: the text of the hint, or, when it names a close the field no longer
- * shows (another price or currency), the link that brings that close back. For a held ticker
- * whose currency the dialog moved under the person's own price (`currencyMoved`), or whose
- * currency the person changed away from the held one, it says which currency the price must be in
- * instead: that matters more than the link.
+ * shows (another price or currency), the link that brings that close back. While the currency the
+ * dialog moved to a held ticker's stands under the person's own price (`currencyMoved`), it says
+ * so whatever the hint is, with the link beside it when a close in that currency can be taken.
+ * When the person changed the currency away from the held one, it says which currency the price
+ * must be in instead: that matters more than the link.
  */
 export function proposalHintView(
   hint: ProposalHint,
@@ -552,19 +604,26 @@ export function proposalHintView(
     currency: string;
     /** The proposal's `heldCurrency`. */
     heldCurrency: string | null;
-    /** The dialog moved the currency to the held one while the price stayed the person's. */
+    /** The currency move under the person's own price still stands (`currencyMoveAfterEdit`). */
     currencyMoved: boolean;
   }
 ): HintView {
-  if (
+  const takeBack =
     (hint.kind === 'exact' || hint.kind === 'earlier') &&
     !isProposedPrice(context.price, context.currency, hint.close)
-  ) {
+      ? hint.close
+      : null;
+  if (context.currencyMoved) {
+    // the close can be taken only in the currency the field now holds
+    const restore = takeBack?.currency === context.currency ? { restore: takeBack } : {};
+    return { kind: 'text', key: 'currencyMoved', currency: context.currency, ...restore };
+  }
+  if (takeBack) {
     const held = context.heldCurrency;
-    if (held && (context.currencyMoved || context.currency !== held)) {
+    if (held && context.currency !== held) {
       return { kind: 'text', ...proposalHintText({ kind: 'held', currency: held }, context) };
     }
-    return { kind: 'restore', close: hint.close };
+    return { kind: 'restore', close: takeBack };
   }
   return { kind: 'text', ...proposalHintText(hint, context) };
 }

@@ -157,6 +157,7 @@
       "proposedNoneTyped": "No encontramos precios para «{{ticker}}». Revisa el ticker o elige la inversión de la lista.",
       "priceUnavailable": "No se pudieron cargar los precios. Indica tú el precio por acción.",
       "heldCurrency": "Ya tienes esta inversión en {{currency}}. Indica el precio en esa moneda.",
+      "currencyMoved": "La moneda ha cambiado a {{currency}}, en la que tienes esta inversión. Revisa el precio.",
       "priceLoading": "Buscando el precio del {{date}}…",
       "restoreProposed": "Usar el precio del {{date}}",
       "summary": "Hoy vale {{value}} · desde la compra {{gain}}",

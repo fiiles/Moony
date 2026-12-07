@@ -19,7 +19,8 @@ import { todayIsoUtc } from '@/utils/period';
 import { isoDayToUnix } from '@/utils/stock-splits';
 import { instrumentEnter, instrumentSearchStatus } from '@/utils/first-item';
 import {
-  currencyMovedFor,
+  currencyMoveAfter,
+  currencyMoveAfterEdit,
   instrumentDetail,
   instrumentSearchText,
   isProposedPrice,
@@ -35,6 +36,7 @@ import {
   shouldResetOnOpen,
   instrumentIssue,
   type AddInvestmentInitial,
+  type CurrencyMove,
   type OwnershipEvent,
   type PriceOwnership,
   suggestionDetail,
@@ -131,18 +133,19 @@ export function AddInvestmentModal({
   const [picked, setPicked] = useState<PickedInstrument | null>(null);
   /** What this dialog last wrote into the price field (null: the person owns it). */
   const owned = useRef<PriceOwnership | null>(null);
-  /** The held ticker whose currency the dialog moved under the person's own price, for the hint. */
-  const [movedFor, setMovedFor] = useState<string | null>(null);
+  /** The currency the dialog moved to a held ticker's under the person's own price, for the hint. */
+  const [moved, setMoved] = useState<CurrencyMove | null>(null);
   /** Forwards an event to the "whose price is it" rule and writes what it returns. */
   const ownership = useCallback(
     (event: OwnershipEvent) => {
-      const outcome = priceOwnership(owned.current, event, {
+      const before = {
         price: form.getValues('pricePerUnit'),
         currency: form.getValues('currency'),
-      });
+      };
+      const outcome = priceOwnership(owned.current, event, before);
       owned.current = outcome.owned;
       const { write } = outcome;
-      setMovedFor((previous) => currencyMovedFor(previous, event, write));
+      setMoved((previous) => currencyMoveAfter(previous, event, write, before));
       if (write.action === 'set') {
         form.setValue('pricePerUnit', write.price, { shouldValidate: true });
         form.setValue('currency', write.currency, { shouldValidate: true });
@@ -279,7 +282,7 @@ export function AddInvestmentModal({
       onOpenChange(false);
       form.reset();
       owned.current = null;
-      setMovedFor(null);
+      setMoved(null);
       setPicked(null);
       toast(t('toast.added'));
 
@@ -304,6 +307,10 @@ export function AddInvestmentModal({
 
   const currency = form.watch('currency');
   const price = form.watch('pricePerUnit');
+  // The person's own edit of the price or the currency ends the "currency changed" note
+  useEffect(() => {
+    setMoved((previous) => currencyMoveAfterEdit(previous, { price, currency }));
+  }, [price, currency]);
   const date = form.watch('date');
   const ticker = form.watch('ticker');
   // A typed name is asked about only once it has rested; the date is empty until chosen, so the
@@ -395,7 +402,7 @@ export function AddInvestmentModal({
           price,
           currency,
           heldCurrency: proposal?.heldCurrency ?? null,
-          currencyMoved: movedFor === target.ticker,
+          currencyMoved: moved !== null && moved.ticker === target.ticker,
         })
       : null;
   const hintMessage =
@@ -406,10 +413,22 @@ export function AddInvestmentModal({
           currency: hintView.currency,
         })
       : null;
+  // The close the link under the price brings back, alone or beside the text
+  const restorable =
+    hintView?.kind === 'restore'
+      ? hintView.close
+      : hintView?.kind === 'text'
+        ? hintView.restore
+        : undefined;
   const restoreProposed = () => {
-    if (hintView?.kind !== 'restore' || !target) return;
-    ownership({ type: 'restore', close: hintView.close, ticker: target.ticker, day: target.day });
+    if (!restorable || !target) return;
+    ownership({ type: 'restore', close: restorable, ticker: target.ticker, day: target.day });
   };
+  const restoreLink = restorable ? (
+    <Button type="button" variant="link" size="sm" onClick={restoreProposed}>
+      {t('modal.add.restoreProposed', { date: fmt.day(restorable.day) })}
+    </Button>
+  ) : null;
   const summary = purchaseSummary({
     quantity: form.watch('quantity'),
     price,
@@ -599,11 +618,12 @@ export function AddInvestmentModal({
                     {hintView && (
                       <FormDescription>
                         {hintView.kind === 'restore' ? (
-                          <Button type="button" variant="link" size="sm" onClick={restoreProposed}>
-                            {t('modal.add.restoreProposed', { date: fmt.day(hintView.close.day) })}
-                          </Button>
+                          restoreLink
                         ) : (
-                          hintMessage
+                          <>
+                            {hintMessage}
+                            {restoreLink && <> {restoreLink}</>}
+                          </>
                         )}
                       </FormDescription>
                     )}

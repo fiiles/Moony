@@ -155,7 +155,19 @@
       "change": "Změnit",
       "purchaseDateHint": "Stačí přibližně. Od toho dne se počítá výkonnost.",
       "resultsFound": "Nalezeno. Vyberte ze seznamu.",
-      "changeNamed": "Změnit investici {{name}}"
+      "changeNamed": "Změnit investici {{name}}",
+      "proposedMark": "navržená cena",
+      "proposedExact": "Zavírací cena z {{date}}. Přepište ji, pokud jste platili jinak.",
+      "proposedEarlier": "Pro ten den zavírací cenu nemáme, toto je cena z {{date}}. Přepište ji, pokud jste platili jinak.",
+      "proposedUnconfirmed": "Cenu se nepodařilo ověřit u zdroje, toto je poslední uložená cena z {{date}}. Přepište ji, pokud jste platili jinak.",
+      "proposedNone": "Cenu pro tento den neznáme. Vyplňte ji sami.",
+      "proposedNoneTyped": "Pro „{{ticker}}“ jsme nenašli žádné ceny. Zkontrolujte ticker, nebo vyberte investici ze seznamu.",
+      "priceUnavailable": "Ceny se nepodařilo načíst. Cenu za kus vyplňte sami.",
+      "priceLoading": "Hledám cenu z {{date}}…",
+      "restoreProposed": "Vrátit cenu z {{date}}",
+      "summary": "Dnes má hodnotu {{value}} · od nákupu {{gain}}",
+      "summaryPriceDate": "Podle ceny z {{date}}.",
+      "importLink": "Máte víc obchodů? Importovat výpis od brokera"
     },
     "buy": {
       "titleNamed": "Nákup {{name}}",

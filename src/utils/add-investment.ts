@@ -225,3 +225,98 @@ export function purchaseSummary(input: {
   const gain = value - cost;
   return { value, gain, ratio: gain / cost, currency, day: latest.day };
 }
+
+/**
+ * The request the dialog may send for a proposal, or null. Only while it is open, for an
+ * instrument that can be stored (a picked symbol or the typed text, as its normalised ticker),
+ * and for a real purchase day up to `today`. `query` is the instrument field's text; the caller
+ * debounces it, and the date is empty until the person chooses one, so a half-typed name is not
+ * sent anywhere.
+ */
+export function proposalTarget(state: {
+  open: boolean;
+  /** The picked symbol; empty while the instrument is only typed. */
+  ticker: string;
+  query: string;
+  date: string;
+  today: string;
+}): { ticker: string; day: number } | null {
+  if (!state.open || state.date > state.today) return null;
+  const day = isoDayToUnix(state.date);
+  const instrument = resolveInstrument({
+    ticker: state.ticker,
+    companyName: '',
+    query: state.query,
+  });
+  return day === null || instrument === null ? null : { ticker: instrument.ticker, day };
+}
+
+export type ProposalHintKey =
+  | 'priceLoading'
+  | 'proposedExact'
+  | 'proposedEarlier'
+  | 'proposedUnconfirmed'
+  | 'proposedNone'
+  | 'proposedNoneTyped'
+  | 'priceUnavailable';
+
+/**
+ * Which `modal.add.*` string a hint is, and what it names: `date` (a UTC day start) or `ticker`.
+ * A close the source could not confirm says so; a typed (not picked) ticker with neither a close
+ * nor a current price is flagged, since any one-word name is a valid ticker.
+ */
+export function proposalHintText(
+  hint: ProposalHint,
+  context: { day: number; typed: boolean; ticker: string; latest: DayClose | null }
+): { key: ProposalHintKey; date?: number; ticker?: string } {
+  switch (hint.kind) {
+    case 'loading':
+      return { key: 'priceLoading', date: context.day };
+    case 'exact':
+    case 'earlier':
+      return {
+        key: hint.sourceFailed
+          ? 'proposedUnconfirmed'
+          : hint.kind === 'exact'
+            ? 'proposedExact'
+            : 'proposedEarlier',
+        date: hint.close.day,
+      };
+    case 'none':
+      return context.typed && context.latest === null
+        ? { key: 'proposedNoneTyped', ticker: context.ticker }
+        : { key: 'proposedNone' };
+    case 'unavailable':
+      return { key: 'priceUnavailable' };
+  }
+}
+
+/** What the dialog itself last wrote into the price and currency fields. */
+export interface AppliedProposal {
+  price: string;
+  currency: CurrencyCode;
+}
+
+export type ProposalFill =
+  | { action: 'set'; price: number; currency: CurrencyCode; applied: AppliedProposal }
+  | { action: 'clear' }
+  | { action: 'keep' };
+
+/**
+ * `nextPrice` plus the currency rule: once the dialog has applied a proposal, a currency the
+ * person changed since is theirs, and the proposal (a price in the close's currency) no longer
+ * touches either field. The restore link is how the person takes the proposal back.
+ */
+export function proposalFill(
+  current: unknown,
+  currentCurrency: string,
+  applied: AppliedProposal | null,
+  close: DayClose | null
+): ProposalFill {
+  if (applied && currentCurrency !== applied.currency) return { action: 'keep' };
+  const step = nextPrice(current, applied?.price ?? null, close);
+  if (step.action === 'set' && close) {
+    return { ...step, applied: { price: close.price, currency: step.currency } };
+  }
+  return step.action === 'set' ? { action: 'keep' } : step;
+}

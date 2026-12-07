@@ -151,7 +151,19 @@
       "change": "更换",
       "purchaseDateHint": "大致日期即可。收益从这一天开始计算。",
       "resultsFound": "已找到结果。请从列表中选择。",
-      "changeNamed": "更换投资 {{name}}"
+      "changeNamed": "更换投资 {{name}}",
+      "proposedMark": "建议价格",
+      "proposedExact": "{{date}}的收盘价。如果实际成交价不同，请直接改写。",
+      "proposedEarlier": "当天没有收盘价，这是{{date}}的价格。如果实际成交价不同，请直接改写。",
+      "proposedUnconfirmed": "无法向数据源确认价格，这是{{date}}最后保存的价格。如果实际成交价不同，请修改。",
+      "proposedNone": "不知道当天的价格，请自行填写。",
+      "proposedNoneTyped": "没有找到“{{ticker}}”的价格。请检查代码，或从列表中选择该投资。",
+      "priceUnavailable": "无法加载价格，请自行填写每股价格。",
+      "priceLoading": "正在查找{{date}}的价格…",
+      "restoreProposed": "使用{{date}}的价格",
+      "summary": "今日价值 {{value}} · 购买以来 {{gain}}",
+      "summaryPriceDate": "依据{{date}}的价格。",
+      "importLink": "交易不止一笔？导入券商对账单"
     },
     "buy": {
       "titleNamed": "买入 {{name}}",

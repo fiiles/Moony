@@ -153,7 +153,19 @@
       "change": "Ändra",
       "purchaseDateHint": "Ungefär räcker. Avkastningen räknas från den dagen.",
       "resultsFound": "Träffar hittades. Välj en i listan.",
-      "changeNamed": "Ändra investeringen {{name}}"
+      "changeNamed": "Ändra investeringen {{name}}",
+      "proposedMark": "föreslaget pris",
+      "proposedExact": "Slutkurs den {{date}}. Skriv över den om du betalade ett annat pris.",
+      "proposedEarlier": "Det finns ingen slutkurs för den dagen; detta är priset från {{date}}. Skriv över det om du betalade ett annat pris.",
+      "proposedUnconfirmed": "Priset kunde inte bekräftas hos källan; detta är det senast sparade priset, från {{date}}. Ändra det om du betalade ett annat pris.",
+      "proposedNone": "Vi känner inte till priset för den dagen. Fyll i det själv.",
+      "proposedNoneTyped": "Vi hittade inga priser för ”{{ticker}}”. Kontrollera tickern eller välj investeringen i listan.",
+      "priceUnavailable": "Priserna kunde inte läsas in. Fyll i priset per aktie själv.",
+      "priceLoading": "Söker priset från {{date}}…",
+      "restoreProposed": "Använd priset från {{date}}",
+      "summary": "Värd {{value}} i dag · {{gain}} sedan köpet",
+      "summaryPriceDate": "Baserat på priset från {{date}}.",
+      "importLink": "Fler affärer? Importera ett mäklarutdrag"
     },
     "buy": {
       "titleNamed": "Köp {{name}}",

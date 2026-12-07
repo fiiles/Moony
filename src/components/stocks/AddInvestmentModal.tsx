@@ -3,30 +3,41 @@ import { invalidateAfterPriceRefresh } from '@/lib/price-refresh';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRefreshAfterStockTransaction } from '@/hooks/use-investment-mutations';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Loader2, Search } from 'lucide-react';
+import { Loader2, Search, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { requiredNumber, optionalFee, feeForCreate } from '@/utils/form-schemas';
 import { investmentsApi, priceApi, type StockSearchResult } from '@/lib/tauri-api';
 import { useInstrumentSearch } from '@/hooks/use-instrument-search';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useFormat } from '@/lib/use-format';
 import { resolveTickerCurrency } from '@/utils/exchange-names';
 import { todayIsoUtc } from '@/utils/period';
 import { isoDayToUnix } from '@/utils/stock-splits';
 import { instrumentEnter, instrumentSearchStatus } from '@/utils/first-item';
 import {
   instrumentDetail,
+  isProposedPrice,
   openingDate,
   pickedFromResult,
+  proposalFill,
+  proposalHint,
+  proposalHintText,
+  proposalTarget,
+  purchaseSummary,
   resolveInstrument,
   shouldResetOnOpen,
+  typedTicker,
   type AddInvestmentInitial,
+  type AppliedProposal,
   suggestionDetail,
   type PickedInstrument,
 } from '@/utils/add-investment';
 import { currencyCodeSchema, type CurrencyCode } from '@shared/currencies';
+import type { PurchasePriceProposal } from '@shared/schema';
 import {
   Dialog,
   DialogContent,
@@ -47,6 +58,7 @@ import {
 import { Input, InputWrap } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { CurrencyCombobox } from '@/components/common/CurrencyCombobox';
+import { ChangeBadge } from '@/components/common/ChangeBadge';
 
 const formSchema = z
   .object({
@@ -79,17 +91,25 @@ interface AddInvestmentModalProps {
    * today unless given. Read when the dialog opens; a later change does nothing.
    */
   initial?: AddInvestmentInitial;
+  /** Opens the page's broker import; the link is shown only when given. */
+  onOpenImport?: () => void;
 }
 
 /**
  * "Přidat investici" (design system §6 Modal): one "Název nebo ticker" field that searches Yahoo
  * Finance as you type, then the purchase date and quantity, price and currency in paired rows.
  */
-export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmentModalProps) {
+export function AddInvestmentModal({
+  open,
+  onOpenChange,
+  initial,
+  onOpenImport,
+}: AddInvestmentModalProps) {
   const { t } = useTranslation('stocks');
   const { t: tc } = useTranslation('common');
   const queryClient = useQueryClient();
   const refreshAfterChange = useRefreshAfterStockTransaction();
+  const fmt = useFormat();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -106,6 +126,8 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
   });
 
   const [picked, setPicked] = useState<PickedInstrument | null>(null);
+  /** What this dialog last wrote into the price and currency (null: the person owns the fields). */
+  const applied = useRef<AppliedProposal | null>(null);
 
   // What a caller that already knows the instrument hands in (a watched stock, a retried first
   // item) is read once, when the dialog opens: a caller's re-render while it is open (a price
@@ -142,6 +164,8 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
       // a purchase made now, unless the caller knows the day
       date: openingDate(known.date, todayIsoUtc()),
     });
+    // a price handed in is the person's own
+    applied.current = null;
   }, [open, form]);
 
   // The same search and status rules as the first-item wizard's instrument field
@@ -176,6 +200,10 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
     });
     form.setValue('query', '', { shouldValidate: true });
     setPicked(pickedFromResult(result));
+    // a symbol that cannot be stored (an index, a long code) is said now, not on submit
+    if (typedTicker(result.symbol) === null) {
+      form.setError('query', { type: 'custom', message: 'validation.instrumentRequired' });
+    }
     // the input is gone: the next thing to answer is the date
     form.setFocus('date');
   };
@@ -184,6 +212,19 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
     form.setValue('ticker', '');
     form.setValue('companyName', '');
     form.setValue('query', '');
+    form.clearErrors('query');
+    // the old instrument's proposal leaves the price field with it
+    if (
+      proposalFill(
+        form.getValues('pricePerUnit'),
+        form.getValues('currency'),
+        applied.current,
+        null
+      ).action === 'clear'
+    ) {
+      form.setValue('pricePerUnit', 0);
+    }
+    applied.current = null;
     setPicked(null);
   };
 
@@ -210,6 +251,7 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
       void refreshAfterChange();
       onOpenChange(false);
       form.reset();
+      applied.current = null;
       setPicked(null);
       toast(t('toast.added'));
 
@@ -233,6 +275,87 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
   });
 
   const currency = form.watch('currency');
+  const price = form.watch('pricePerUnit');
+  const date = form.watch('date');
+  const ticker = form.watch('ticker');
+  // A typed name is asked about only once it has rested; the date is empty until chosen, so the
+  // request never leaves while the person is still typing in the search field.
+  const settledQuery = useDebouncedValue(query, 800);
+  const target = proposalTarget({
+    open,
+    ticker,
+    query: settledQuery,
+    date,
+    today: todayIsoUtc(),
+  });
+  const proposalQuery = useQuery<PurchasePriceProposal>({
+    queryKey: ['purchase-price-proposal', target?.ticker, target?.day],
+    queryFn: () => investmentsApi.getPurchasePriceProposal(target!.ticker, target!.day),
+    enabled: target !== null,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  // No placeholder data: a proposal always belongs to the instrument and day asked about
+  const proposal =
+    target && proposalQuery.data?.ticker === target.ticker && proposalQuery.data.day === target.day
+      ? proposalQuery.data
+      : undefined;
+  const close = proposal?.close ?? null;
+  const latest = proposal?.latest ?? null;
+
+  useEffect(() => {
+    if (!proposal) return;
+    const step = proposalFill(
+      form.getValues('pricePerUnit'),
+      form.getValues('currency'),
+      applied.current,
+      proposal.close
+    );
+    if (step.action === 'set') {
+      form.setValue('pricePerUnit', step.price, { shouldValidate: true });
+      form.setValue('currency', step.currency, { shouldValidate: true });
+      applied.current = step.applied;
+    } else if (step.action === 'clear') {
+      form.setValue('pricePerUnit', 0);
+      applied.current = null;
+    }
+  }, [proposal, form]);
+
+  const proposed = isProposedPrice(price, currency, close);
+  // A rejected request (a day the form already refuses) says nothing
+  const hint =
+    target && !proposalQuery.isError
+      ? proposalHint({
+          day: target.day,
+          proposal: proposalQuery.data,
+          loading: proposalQuery.isFetching,
+          failed: false,
+          ticker: target.ticker,
+        })
+      : null;
+  const hintText = hint
+    ? proposalHintText(hint, {
+        day: target!.day,
+        typed: picked === null,
+        ticker: target!.ticker,
+        latest,
+      })
+    : null;
+  const restoreProposed = () => {
+    if (hint?.kind !== 'exact' && hint?.kind !== 'earlier') return;
+    const currencyOfClose = currencyCodeSchema.safeParse(hint.close.currency);
+    if (!currencyOfClose.success) return;
+    form.setValue('pricePerUnit', Number(hint.close.price), { shouldValidate: true });
+    form.setValue('currency', currencyOfClose.data, { shouldValidate: true });
+    applied.current = { price: hint.close.price, currency: currencyOfClose.data };
+  };
+  const summary = purchaseSummary({
+    quantity: form.watch('quantity'),
+    price,
+    fee: form.watch('fee'),
+    currency,
+    latest,
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -394,12 +517,31 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
                 name="pricePerUnit"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('modal.add.pricePerShare')}</FormLabel>
+                    <FormLabel className="flex justify-between">
+                      <span>{t('modal.add.pricePerShare')}</span>
+                      {proposed && (
+                        <span className="font-500 text-ink-5">{t('modal.add.proposedMark')}</span>
+                      )}
+                    </FormLabel>
                     <InputWrap unit={currency}>
                       <FormControl>
                         <Input type="number" step="any" placeholder="0.00" {...field} />
                       </FormControl>
                     </InputWrap>
+                    {hintText && (
+                      <FormDescription>
+                        {(hint?.kind === 'exact' || hint?.kind === 'earlier') && !proposed ? (
+                          <Button type="button" variant="link" size="sm" onClick={restoreProposed}>
+                            {t('modal.add.restoreProposed', { date: fmt.day(hint.close.day) })}
+                          </Button>
+                        ) : (
+                          t(`modal.add.${hintText.key}`, {
+                            date: hintText.date === undefined ? undefined : fmt.day(hintText.date),
+                            ticker: hintText.ticker,
+                          })
+                        )}
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -433,6 +575,38 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
                 </FormItem>
               )}
             />
+            {summary && (
+              <div className="rounded-r3 bg-well px-3 py-2.5" aria-live="polite">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-table text-ink-2">
+                  <span>
+                    {t('modal.add.summary', {
+                      value: fmt.money(summary.value, summary.currency),
+                      gain: fmt.money(summary.gain, summary.currency, { signed: true }),
+                    })}
+                  </span>
+                  <ChangeBadge ratio={summary.ratio} />
+                </p>
+                <p className="mt-0.5 text-micro font-500 text-ink-4">
+                  {t('modal.add.summaryPriceDate', { date: fmt.day(summary.day) })}
+                </p>
+              </div>
+            )}
+            {onOpenImport && (
+              <div className="flex justify-start">
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onOpenImport();
+                  }}
+                >
+                  <Upload />
+                  {t('modal.add.importLink')}
+                </Button>
+              </div>
+            )}
           </form>
         </Form>
         <DialogFooter>

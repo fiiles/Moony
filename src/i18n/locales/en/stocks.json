@@ -153,7 +153,19 @@
       "change": "Change",
       "purchaseDateHint": "Roughly is fine. Performance counts from that day.",
       "resultsFound": "Results found. Pick one from the list.",
-      "changeNamed": "Change the investment {{name}}"
+      "changeNamed": "Change the investment {{name}}",
+      "proposedMark": "proposed price",
+      "proposedExact": "Closing price on {{date}}. Type over it if you paid a different price.",
+      "proposedEarlier": "There is no close for that day; this is the price of {{date}}. Type over it if you paid a different price.",
+      "proposedUnconfirmed": "The price could not be confirmed with the source; this is the last stored price, from {{date}}. Change it if you paid a different price.",
+      "proposedNone": "No price is known for that day. Enter it yourself.",
+      "proposedNoneTyped": "No prices were found for “{{ticker}}”. Check the ticker or pick the investment from the list.",
+      "priceUnavailable": "Prices could not be loaded. Enter the price per share yourself.",
+      "priceLoading": "Looking up the price on {{date}}…",
+      "restoreProposed": "Use the price from {{date}}",
+      "summary": "Worth {{value}} today · {{gain}} since purchase",
+      "summaryPriceDate": "Based on the price of {{date}}.",
+      "importLink": "More trades? Import a broker statement"
     },
     "buy": {
       "titleNamed": "Buy {{name}}",

@@ -155,7 +155,19 @@
       "change": "Cambiar",
       "purchaseDateHint": "Basta con una fecha aproximada. El rendimiento se cuenta desde ese día.",
       "resultsFound": "Resultados encontrados. Elige uno de la lista.",
-      "changeNamed": "Cambiar la inversión {{name}}"
+      "changeNamed": "Cambiar la inversión {{name}}",
+      "proposedMark": "precio propuesto",
+      "proposedExact": "Precio de cierre del {{date}}. Escríbalo encima si pagó otro precio.",
+      "proposedEarlier": "Ese día no hay precio de cierre; este es el precio del {{date}}. Escríbalo encima si pagó otro precio.",
+      "proposedUnconfirmed": "No se pudo confirmar el precio con la fuente; este es el último precio guardado, del {{date}}. Cámbielo si pagó otro precio.",
+      "proposedNone": "No conocemos el precio de ese día. Indíquelo usted.",
+      "proposedNoneTyped": "No encontramos precios para «{{ticker}}». Revise el ticker o elija la inversión de la lista.",
+      "priceUnavailable": "No se pudieron cargar los precios. Indique usted el precio por acción.",
+      "priceLoading": "Buscando el precio del {{date}}…",
+      "restoreProposed": "Usar el precio del {{date}}",
+      "summary": "Hoy vale {{value}} · desde la compra {{gain}}",
+      "summaryPriceDate": "Según el precio del {{date}}.",
+      "importLink": "¿Más operaciones? Importar un extracto del bróker"
     },
     "buy": {
       "titleNamed": "Comprar {{name}}",

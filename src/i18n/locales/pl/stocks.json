@@ -157,7 +157,19 @@
       "change": "Zmień",
       "purchaseDateHint": "Wystarczy w przybliżeniu. Wyniki liczą się od tego dnia.",
       "resultsFound": "Znaleziono wyniki. Wybierz z listy.",
-      "changeNamed": "Zmień inwestycję {{name}}"
+      "changeNamed": "Zmień inwestycję {{name}}",
+      "proposedMark": "proponowana cena",
+      "proposedExact": "Cena zamknięcia z dnia {{date}}. Nadpisz ją, jeśli zapłacono inaczej.",
+      "proposedEarlier": "Dla tego dnia nie mamy ceny zamknięcia, to cena z dnia {{date}}. Nadpisz ją, jeśli zapłacono inaczej.",
+      "proposedUnconfirmed": "Nie udało się potwierdzić ceny u źródła; to ostatnia zapisana cena z dnia {{date}}. Zmień ją, jeśli zapłacono inaczej.",
+      "proposedNone": "Nie znamy ceny z tego dnia. Wpisz ją samodzielnie.",
+      "proposedNoneTyped": "Nie znaleziono cen dla „{{ticker}}”. Sprawdź ticker lub wybierz inwestycję z listy.",
+      "priceUnavailable": "Nie udało się wczytać cen. Wpisz cenę za sztukę samodzielnie.",
+      "priceLoading": "Szukam ceny z dnia {{date}}…",
+      "restoreProposed": "Użyj ceny z dnia {{date}}",
+      "summary": "Dziś warte {{value}} · od zakupu {{gain}}",
+      "summaryPriceDate": "Na podstawie ceny z dnia {{date}}.",
+      "importLink": "Więcej transakcji? Zaimportuj wyciąg z domu maklerskiego"
     },
     "buy": {
       "titleNamed": "Kup {{name}}",

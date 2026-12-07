@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isoDayToUnix } from '@/utils/stock-splits';
 import type { DayClose, PurchasePriceProposal } from '@shared/schema';
 import {
   instrumentDetail,
@@ -6,7 +7,10 @@ import {
   nextPrice,
   openingDate,
   pickedFromResult,
+  proposalFill,
   proposalHint,
+  proposalHintText,
+  proposalTarget,
   purchaseSummary,
   resolveInstrument,
   shouldResetOnOpen,
@@ -369,5 +373,129 @@ describe('opening the dialog', () => {
     expect(openingDate('2026-02-30', '2026-12-06')).toBe('2026-12-06');
     expect(openingDate('06.12.2026', '2026-12-06')).toBe('2026-12-06');
     expect(openingDate(undefined, '2026-12-06')).toBe('2026-12-06');
+  });
+});
+
+describe('proposalTarget', () => {
+  const base = {
+    open: true,
+    ticker: 'VWCE.DE',
+    query: '',
+    date: '2025-09-29',
+    today: '2025-12-01',
+  };
+
+  it('asks for a chosen instrument on a real, past day', () => {
+    expect(proposalTarget(base)).toEqual({ ticker: 'VWCE.DE', day: MON });
+    expect(proposalTarget({ ...base, date: '2025-12-01' })).toEqual({
+      ticker: 'VWCE.DE',
+      day: isoDayToUnix('2025-12-01'),
+    });
+  });
+
+  it('asks for a typed ticker as its normalised form', () => {
+    expect(proposalTarget({ ...base, ticker: '', query: ' vwce.de ' })).toEqual({
+      ticker: 'VWCE.DE',
+      day: MON,
+    });
+  });
+
+  it('never asks while closed, without a day, for a future day or an empty instrument', () => {
+    expect(proposalTarget({ ...base, open: false })).toBeNull();
+    expect(proposalTarget({ ...base, date: '' })).toBeNull();
+    expect(proposalTarget({ ...base, date: '2025-13-40' })).toBeNull();
+    expect(proposalTarget({ ...base, date: '2025-12-02' })).toBeNull();
+    expect(proposalTarget({ ...base, ticker: '', query: '' })).toBeNull();
+  });
+
+  it('never asks for a symbol that cannot be stored, picked or typed', () => {
+    expect(proposalTarget({ ...base, ticker: '^GSPC' })).toBeNull();
+    expect(proposalTarget({ ...base, ticker: 'ABCDEFGHIJK' })).toBeNull();
+    expect(proposalTarget({ ...base, ticker: '', query: 'Apple Inc' })).toBeNull();
+  });
+});
+
+describe('proposalHintText', () => {
+  const own = close(MON, '110.00');
+  const friday = close(FRI, '100.00');
+  const ctx = { day: MON, typed: false, ticker: 'VWCE.DE', latest: null };
+
+  it('says the day while loading', () => {
+    expect(proposalHintText({ kind: 'loading' }, ctx)).toEqual({ key: 'priceLoading', date: MON });
+  });
+
+  it('names a confirmed close, its own day or an earlier one', () => {
+    expect(proposalHintText({ kind: 'exact', close: own, sourceFailed: false }, ctx)).toEqual({
+      key: 'proposedExact',
+      date: MON,
+    });
+    expect(proposalHintText({ kind: 'earlier', close: friday, sourceFailed: false }, ctx)).toEqual({
+      key: 'proposedEarlier',
+      date: FRI,
+    });
+  });
+
+  it('says a close could not be confirmed when the source failed, with the close day', () => {
+    expect(proposalHintText({ kind: 'exact', close: own, sourceFailed: true }, ctx)).toEqual({
+      key: 'proposedUnconfirmed',
+      date: MON,
+    });
+    expect(proposalHintText({ kind: 'earlier', close: friday, sourceFailed: true }, ctx)).toEqual({
+      key: 'proposedUnconfirmed',
+      date: FRI,
+    });
+  });
+
+  it('says no price is known, and unavailable', () => {
+    expect(proposalHintText({ kind: 'none' }, ctx)).toEqual({ key: 'proposedNone' });
+    expect(proposalHintText({ kind: 'unavailable' }, ctx)).toEqual({ key: 'priceUnavailable' });
+  });
+
+  it('warns about a typed ticker the source knows no price for', () => {
+    expect(proposalHintText({ kind: 'none' }, { ...ctx, typed: true })).toEqual({
+      key: 'proposedNoneTyped',
+      ticker: 'VWCE.DE',
+    });
+    // a current price exists: the ticker is real, only that day has no close
+    expect(proposalHintText({ kind: 'none' }, { ...ctx, typed: true, latest: own })).toEqual({
+      key: 'proposedNone',
+    });
+    // a picked instrument never gets the warning
+    expect(proposalHintText({ kind: 'none' }, ctx)).toEqual({ key: 'proposedNone' });
+  });
+});
+
+describe('proposalFill', () => {
+  const monday = close(MON, '110.5');
+  const applied = { price: '110.5', currency: 'EUR' as const };
+
+  it('fills a blank field and records price and currency as applied', () => {
+    expect(proposalFill(0, 'USD', null, monday)).toEqual({
+      action: 'set',
+      price: 110.5,
+      currency: 'EUR',
+      applied,
+    });
+  });
+
+  it('replaces its own proposal while the currency is still the one it applied', () => {
+    expect(proposalFill('110.5', 'EUR', applied, close(FRI, '100'))).toEqual({
+      action: 'set',
+      price: 100,
+      currency: 'EUR',
+      applied: { price: '100', currency: 'EUR' },
+    });
+  });
+
+  it('never overrides a currency the person changed after applying (the same close twice)', () => {
+    expect(proposalFill('110.5', 'USD', applied, monday)).toEqual({ action: 'keep' });
+    expect(proposalFill('', 'USD', applied, monday)).toEqual({ action: 'keep' });
+    expect(proposalFill('110.5', 'USD', applied, null)).toEqual({ action: 'keep' });
+  });
+
+  it('never replaces a typed price, and clears its own proposal when no close remains', () => {
+    expect(proposalFill('99', 'EUR', applied, monday)).toEqual({ action: 'keep' });
+    expect(proposalFill('110.5', 'EUR', applied, null)).toEqual({ action: 'clear' });
+    expect(proposalFill(0, 'EUR', null, null)).toEqual({ action: 'keep' });
   });
 });

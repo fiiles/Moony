@@ -346,7 +346,11 @@ export default function Stocks() {
         </>
       )}
 
-      <AddInvestmentModal open={addOpen} onOpenChange={setAddOpen} />
+      <AddInvestmentModal
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        onOpenImport={() => setImportOpen(true)}
+      />
       {/* One instance for both layouts: after the import the table replaces the empty
           state, and the result screen must survive that switch */}
       <StockImportDialog open={importOpen} onOpenChange={setImportOpen} />

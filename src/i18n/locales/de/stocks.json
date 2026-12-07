@@ -153,7 +153,19 @@
       "change": "Ändern",
       "purchaseDateHint": "Ungefähr genügt. Ab diesem Tag wird die Wertentwicklung berechnet.",
       "resultsFound": "Treffer gefunden. Wählen Sie einen aus der Liste.",
-      "changeNamed": "Anlage {{name}} ändern"
+      "changeNamed": "Anlage {{name}} ändern",
+      "proposedMark": "vorgeschlagener Preis",
+      "proposedExact": "Schlusskurs vom {{date}}. Überschreiben Sie ihn, wenn Sie einen anderen Preis bezahlt haben.",
+      "proposedEarlier": "Für diesen Tag gibt es keinen Schlusskurs, dies ist der Kurs vom {{date}}. Überschreiben Sie ihn, wenn Sie einen anderen Preis bezahlt haben.",
+      "proposedUnconfirmed": "Der Kurs konnte bei der Quelle nicht bestätigt werden; dies ist der zuletzt gespeicherte Kurs vom {{date}}. Ändern Sie ihn, wenn Sie einen anderen Preis bezahlt haben.",
+      "proposedNone": "Für diesen Tag ist kein Kurs bekannt. Tragen Sie ihn selbst ein.",
+      "proposedNoneTyped": "Für „{{ticker}}“ wurden keine Kurse gefunden. Prüfen Sie das Kürzel oder wählen Sie die Anlage aus der Liste.",
+      "priceUnavailable": "Die Kurse konnten nicht geladen werden. Tragen Sie den Preis pro Stück selbst ein.",
+      "priceLoading": "Suche den Kurs vom {{date}}…",
+      "restoreProposed": "Kurs vom {{date}} übernehmen",
+      "summary": "Heute {{value}} wert · seit dem Kauf {{gain}}",
+      "summaryPriceDate": "Basierend auf dem Kurs vom {{date}}.",
+      "importLink": "Mehr Transaktionen? Brokerauszug importieren"
     },
     "buy": {
       "titleNamed": "{{name}} kaufen",

@@ -151,7 +151,19 @@
       "change": "変更",
       "purchaseDateHint": "おおよその日付で構いません。運用成績はその日から計算されます。",
       "resultsFound": "候補が見つかりました。一覧から選んでください。",
-      "changeNamed": "投資先 {{name}} を変更"
+      "changeNamed": "投資先 {{name}} を変更",
+      "proposedMark": "提案価格",
+      "proposedExact": "{{date}}の終値です。実際の価格が違う場合は上書きしてください。",
+      "proposedEarlier": "その日の終値はないため、{{date}}の価格を表示しています。実際の価格が違う場合は上書きしてください。",
+      "proposedUnconfirmed": "取得元で価格を確認できませんでした。これは{{date}}に保存された最新の価格です。実際の価格が違う場合は変更してください。",
+      "proposedNone": "その日の価格は不明です。ご自身で入力してください。",
+      "proposedNoneTyped": "「{{ticker}}」の価格は見つかりませんでした。ティッカーを確認するか、リストから銘柄を選んでください。",
+      "priceUnavailable": "価格を読み込めませんでした。1株あたりの価格をご自身で入力してください。",
+      "priceLoading": "{{date}}の価格を検索中…",
+      "restoreProposed": "{{date}}の価格を使う",
+      "summary": "現在の評価額は{{value}}・購入後{{gain}}",
+      "summaryPriceDate": "{{date}}の価格に基づきます。",
+      "importLink": "取引が複数ありますか？証券会社の明細をインポート"
     },
     "buy": {
       "titleNamed": "{{name}}の買付",

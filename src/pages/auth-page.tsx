@@ -21,6 +21,7 @@
  * the unlock. "Zapomenuté heslo?" there ends the wizard cleanly and opens the recovery; a restored
  * backup replaces the profile (the app reloads).
  */
+import { greetingNameToShow } from '@/utils/greeting-name';
 import { useCallback, useEffect, useState } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
@@ -93,6 +94,7 @@ export default function AuthPage() {
   const {
     user,
     appStatus,
+    isLoading,
     unlockMutation,
     unlockWithPassword,
     unlockWithBiometricsMutation,
@@ -274,7 +276,11 @@ export default function AuthPage() {
     }
     setPanel('recover');
   };
-  const greetingName = readStorage(GREETING_NAME_KEY);
+  // Neutral until the backend has said what the profile's state is (the first paint)
+  const greetingName = greetingNameToShow(readStorage(GREETING_NAME_KEY), {
+    statusKnown: !isLoading,
+    profileExists: appStatus !== 'needs_setup',
+  });
   const lockedAt = Number(readStorage(LOCKED_AT_KEY)) || null;
   const lockedToday =
     lockedAt !== null && new Date(lockedAt).toDateString() === new Date().toDateString();

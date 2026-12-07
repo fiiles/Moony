@@ -17,6 +17,7 @@ import { translateApiError } from '@/lib/translate-api-error';
 import { isAuthApiError } from '@/lib/api-error';
 import { clearFirstItemRetry } from '@/lib/first-item-retry';
 import type { WizardEntry } from '@/utils/demo-profile';
+import { greetingNameWrite } from '@/utils/greeting-name';
 import type { DemoStatus, UserProfile } from '@shared/schema';
 import type { MutateOptions, UseMutationResult } from '@tanstack/react-query';
 
@@ -125,11 +126,29 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export const GREETING_NAME_KEY = 'moony-greeting-name';
 export const LOCKED_AT_KEY = 'moony-locked-at';
 
-/** Only the first name, for "Vítejte zpět, Filipe"; nothing else leaves the encrypted database. */
+/**
+ * What the lock card remembers: the profile's name, as written, in this webview's localStorage under
+ * `moony-greeting-name` (nothing else; the rest stays in the encrypted database). It is set when a
+ * profile with a name opens (setup, unlock, recovery, a join, a name change in the first run) and
+ * cleared when the profile that opens has none, when a backup replaces the profile, when the
+ * profile is deleted (all local storage goes) and when the sample is opened or closed.
+ */
 // eslint-disable-next-line react-refresh/only-export-components -- shared with the first run's declined path
 export function rememberGreetingName(name: string | null | undefined) {
   try {
-    if (name) localStorage.setItem(GREETING_NAME_KEY, name);
+    const write = greetingNameWrite(name);
+    if (write.action === 'set') localStorage.setItem(GREETING_NAME_KEY, write.name);
+    else localStorage.removeItem(GREETING_NAME_KEY);
+  } catch {
+    /* private mode */
+  }
+}
+
+/** The remembered name no longer belongs to the profile on this device. */
+// eslint-disable-next-line react-refresh/only-export-components -- shared with both restore flows
+export function clearGreetingName() {
+  try {
+    localStorage.removeItem(GREETING_NAME_KEY);
   } catch {
     /* private mode */
   }
@@ -486,6 +505,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const openDemoMutation = useMutation<UserProfile, Error, string>({
     mutationFn: (language) => demoApi.open(language),
     onSuccess: (profile) => {
+      // The sample has no name of its own to greet with, and no real profile exists to keep one
+      clearGreetingName();
       setWizardEntry(null);
       setIsDemo(true);
       setStoredDemo({ exists: true, lastOpenedAt: Math.floor(Date.now() / 1000) });
@@ -509,6 +530,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The whole dataset goes, as on a lock, and with it a first item waiting to be offered again
       queryClient.clear();
       clearFirstItemRetry();
+      clearGreetingName();
       setIsDemo(false);
       setStoredDemo(status ? storedDemoFrom(status) : { exists: true, lastOpenedAt: null });
       setWizardEntry(exit === 'ownProfile' ? { from: 'demo', path: 'new' } : null);

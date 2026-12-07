@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { clearGreetingName } from '@/hooks/use-auth';
 import { useQuery } from '@tanstack/react-query';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
@@ -105,6 +106,8 @@ export function useRestoreBackup(): {
               break;
             case 'restore':
               await dataApi.restoreBackup(inspection.archivePath);
+              // The restored profile has its own name, known only once it is unlocked
+              clearGreetingName();
               break;
             case 'reload':
               toast(t('data.restored'), { description: t('data.restoredDescription') });

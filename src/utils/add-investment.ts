@@ -31,15 +31,16 @@ export function resolveInstrument(entry: {
 
 export type ProposalHint =
   | { kind: 'loading' }
-  | { kind: 'exact'; close: DayClose }
-  | { kind: 'earlier'; close: DayClose }
+  | { kind: 'exact'; close: DayClose; sourceFailed: boolean }
+  | { kind: 'earlier'; close: DayClose; sourceFailed: boolean }
   | { kind: 'none' }
   | { kind: 'unavailable' };
 
 /**
  * What the price field says about the proposal for `day`: loading, the day's own close, the
  * nearest earlier close (its day is said), none known, or prices unavailable. Null while there is
- * no day or no instrument to ask about.
+ * no day or no instrument to ask about. `sourceFailed` on `exact`/`earlier` means the close is
+ * only a fallback (the provider could not be reached; it may be unsettled), so it is unconfirmed.
  */
 export function proposalHint(state: {
   day: number | null;
@@ -53,7 +54,11 @@ export function proposalHint(state: {
   if (failed) return { kind: 'unavailable' };
   if (!proposal || proposal.day !== day) return null;
   if (proposal.close) {
-    return { kind: proposal.close.day === day ? 'exact' : 'earlier', close: proposal.close };
+    return {
+      kind: proposal.close.day === day ? 'exact' : 'earlier',
+      close: proposal.close,
+      sourceFailed: proposal.sourceFailed,
+    };
   }
   return proposal.sourceFailed ? { kind: 'unavailable' } : { kind: 'none' };
 }

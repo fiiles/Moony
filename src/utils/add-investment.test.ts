@@ -79,6 +79,7 @@ describe('proposalHint', () => {
     expect(proposalHint({ ...base, proposal: proposal({ close: own }) })).toEqual({
       kind: 'exact',
       close: own,
+      sourceFailed: false,
     });
   });
 
@@ -87,7 +88,23 @@ describe('proposalHint', () => {
     expect(proposalHint({ ...base, proposal: proposal({ close: friday }) })).toEqual({
       kind: 'earlier',
       close: friday,
+      sourceFailed: false,
     });
+  });
+
+  it('carries sourceFailed on a fallback close, exact or earlier', () => {
+    const own = close(MON, '110.00');
+    const friday = close(FRI, '100.00');
+    expect(
+      proposalHint({ ...base, proposal: proposal({ close: own, sourceFailed: true }) })
+    ).toEqual({
+      kind: 'exact',
+      close: own,
+      sourceFailed: true,
+    });
+    expect(
+      proposalHint({ ...base, proposal: proposal({ close: friday, sourceFailed: true }) })
+    ).toEqual({ kind: 'earlier', close: friday, sourceFailed: true });
   });
 
   it('says none when no close is known, and unavailable when the source failed', () => {

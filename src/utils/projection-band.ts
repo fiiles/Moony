@@ -4,7 +4,7 @@
  * Shared by the desktop page and the phone's projection screen (spec 2026-12-06, F and H3):
  * pure, no React, no desktop imports.
  */
-import type { PortfolioProjection, ProjectionInput } from '@shared/schema';
+import type { PortfolioProjection, ProjectionInput, ProjectionSettings } from '@shared/schema';
 import { amountOf } from '@/utils/positions';
 import { toProjectionPoint, type ProjectionPoint } from '@/utils/projection-assumptions';
 import type { ClassParams } from '@/utils/projection-classes';
@@ -175,15 +175,26 @@ export function projectionBaseKey(base: {
  */
 export function pickRuns(args: {
   draftActive: boolean;
-  draftResult: { key: string; runs: ProjectionRuns } | null;
+  draftResult: { key: string; runs: ProjectionRuns; rows: ProjectionSettings[] } | null;
   failedKey: string | null;
   baseKey: string;
   stored: ProjectionRuns | undefined;
-}): { runs: ProjectionRuns | undefined; fromDraft: boolean; draftFailed: boolean } {
+}): {
+  runs: ProjectionRuns | undefined;
+  fromDraft: boolean;
+  draftFailed: boolean;
+  /** The unsaved rows the shown runs were calculated with (none for the stored runs). */
+  shownDraft: ProjectionSettings[];
+} {
   const { draftActive, draftResult, failedKey, baseKey, stored } = args;
   const draftFailed = draftActive && failedKey !== null && failedKey === baseKey;
   if (!draftFailed && draftActive && draftResult !== null && draftResult.key === baseKey) {
-    return { runs: draftResult.runs, fromDraft: true, draftFailed: false };
+    return {
+      runs: draftResult.runs,
+      fromDraft: true,
+      draftFailed: false,
+      shownDraft: draftResult.rows,
+    };
   }
-  return { runs: stored, fromDraft: false, draftFailed };
+  return { runs: stored, fromDraft: false, draftFailed, shownDraft: [] };
 }

@@ -4,9 +4,13 @@
  * the prompt's amounts, which classes get a row, and the unsaved rows a slider produces. Pure.
  */
 import type { PortfolioProjection, ProjectionSettings } from '@shared/schema';
-import { isTooLittleData } from '@/utils/projection-band';
+import { isEmptyProjection, isTooLittleData } from '@/utils/projection-band';
 import type { ProjectionPoint } from '@/utils/projection-assumptions';
-import type { ClassParams, ProjectionClass } from '@/utils/projection-classes';
+import {
+  resolveClassParams,
+  type ClassParams,
+  type ProjectionClass,
+} from '@/utils/projection-classes';
 
 export type ControlClassKey = ProjectionClass['key'];
 
@@ -144,6 +148,40 @@ export function showsPrompt(args: {
   return !!mid && !fromDraft && !draftFailed && target !== null && isTooLittleData(mid);
 }
 
+/** The empty state is decided from stored results only: a draft never flips the page to it mid-drag. */
+export function showsEmpty(args: { mid: PortfolioProjection; fromDraft: boolean }): boolean {
+  return !args.fromDraft && isEmptyProjection(args.mid);
+}
+
+export type ProjectionScreen = 'loading' | 'empty' | 'prompt' | 'chart';
+
+/** Which screen the projection page shows. */
+export function projectionScreen(args: {
+  isLoading: boolean;
+  mid: PortfolioProjection | undefined;
+  fromDraft: boolean;
+  draftFailed: boolean;
+  target: ControlClassKey | null;
+}): ProjectionScreen {
+  const { isLoading, mid, fromDraft, draftFailed, target } = args;
+  if (isLoading || !mid) return 'loading';
+  if (showsEmpty({ mid, fromDraft })) return 'empty';
+  return showsPrompt({ mid, fromDraft, draftFailed, target }) ? 'prompt' : 'chart';
+}
+
+/**
+ * The parameters the table, the weighted-return note and the summary read: those the SHOWN runs
+ * were calculated with (the draft rows that went into the shown draft result, none for the
+ * stored runs), not the live draft the sliders are on.
+ */
+export function paramsOfShownRuns(
+  stored: readonly ProjectionSettings[],
+  shownDraft: readonly ProjectionSettings[],
+  defaults: { savingsRate: number; bondsRate: number }
+): ClassParams[] {
+  return resolveClassParams(overlaySettings(stored, shownDraft), defaults);
+}
+
 /** The stored rows with the unsaved ones over them (the same rule as the backend's `overlay_rows`). */
 export function overlaySettings(
   stored: readonly ProjectionSettings[],
@@ -200,11 +238,6 @@ export const EMPTY_DRAFT: ProjectionDraft = { rows: [], generation: 0 };
 
 export function draftChanged(draft: ProjectionDraft, row: ProjectionSettings): ProjectionDraft {
   return { rows: overlaySettings(draft.rows, [row]), generation: draft.generation + 1 };
-}
-
-/** After a save of `generation` finished (or failed): clear unless something changed since. */
-export function draftSettled(draft: ProjectionDraft, generation: number): ProjectionDraft {
-  return draft.generation === generation ? { rows: [], generation } : draft;
 }
 
 /**
@@ -314,13 +347,13 @@ export function saveOutcome(
   if (save.generation < track.queued) {
     return { draft, track, showSaved: false, notifyFailure: false };
   }
+  const rows = draft.rows.filter((r) => !save.rows.some((c) => sameRow(c, r)));
+  // The mark only while no class that save carried is mid-change at a newer unsaved value
+  const carriedClassLeft = rows.some((r) => save.rows.some((c) => c.assetType === r.assetType));
   return {
-    draft: {
-      rows: draft.rows.filter((r) => !save.rows.some((c) => sameRow(c, r))),
-      generation: draft.generation,
-    },
+    draft: { rows, generation: draft.generation },
     track: { ...track, settled: save.generation },
-    showSaved: result === 'saved',
+    showSaved: result === 'saved' && !carriedClassLeft,
     notifyFailure: result === 'failed',
   };
 }
@@ -380,4 +413,24 @@ export function settleAfterSave(
 /** Decimals that show a slider's step: whole units unless the step is a fraction of one. */
 export function stepDecimals(step: number): 0 | 2 {
   return Math.abs(step - Math.round(step)) < 1e-9 ? 0 : 2;
+}
+
+/** A pointer that travelled this far (px) between going down and up is a drag, not a click. */
+export const DRAG_THRESHOLD = 3;
+
+export function pointerMoved(dx: number, dy: number): boolean {
+  return Math.hypot(dx, dy) >= DRAG_THRESHOLD;
+}
+
+/**
+ * A click on a thumb without a drag changes and saves nothing (Radix snaps the value to its grid
+ * on the first jitter): the class's row goes back to what it was when the pointer went down.
+ */
+export function restoreClassRow(
+  draft: ProjectionDraft,
+  key: ControlClassKey,
+  before: ProjectionSettings | undefined
+): ProjectionDraft {
+  const rows = draft.rows.filter((r) => r.assetType !== key);
+  return { rows: before ? [...rows, before] : rows, generation: draft.generation };
 }

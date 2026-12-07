@@ -31,9 +31,9 @@ interface ProjectionControlsProps {
   /** Released (pointer up) or a key step: save. */
   onCommit: (key: ControlClassKey, change: SliderChange) => void;
   /** A slider interaction ended (pointer up or cancel, blur): settles a draft without a commit. */
-  onInteractionEnd: (kind: 'pointer' | 'blur') => void;
+  onInteractionEnd: (kind: 'pointer' | 'blur', still?: boolean) => void;
   /** A pointer went down on a slider. */
-  onInteractionStart: () => void;
+  onInteractionStart: (key: ControlClassKey) => void;
   /** Shows "Uloženo" (a polite live region). */
   saved: boolean;
   /** The projection could not be calculated with the unsaved values. */
@@ -168,7 +168,7 @@ export function ProjectionControls({
                     {contribution ? (
                       <Slider
                         disabled={!usable}
-                        onInteractionStart={onInteractionStart}
+                        onInteractionStart={() => onInteractionStart(key)}
                         onInteractionEnd={onInteractionEnd}
                         thumbId={`projection-${key}-contribution`}
                         thumbLabel={`${label} · ${t('projection.dialog.contribution')}`}
@@ -221,7 +221,7 @@ export function ProjectionControls({
                   </div>
                   <Slider
                     disabled={!usable}
-                    onInteractionStart={onInteractionStart}
+                    onInteractionStart={() => onInteractionStart(key)}
                     onInteractionEnd={onInteractionEnd}
                     thumbId={`projection-${key}-growth`}
                     thumbLabel={`${label} · ${t('projection.dialog.growth')}`}

@@ -23,7 +23,6 @@ import {
   heroPinned,
   MIN_ROWS_ROOM,
   rowSliders,
-  summaryParams,
 } from './phone-projection';
 
 const row = (
@@ -334,22 +333,5 @@ describe('heroPinned', () => {
   it('stays pinned until both sizes are measured', () => {
     expect(heroPinned(0, 744)).toBe(true);
     expect(heroPinned(300, 0)).toBe(true);
-  });
-});
-
-describe('summaryParams', () => {
-  const draftParams = resolveClassParams([row('investments', { yearlyGrowthRate: '2' })], {
-    savingsRate: 0,
-    bondsRate: 0,
-  });
-  const args = { stored: params, draftParams };
-  it('reads the draft only while the shown runs are the draft runs', () => {
-    expect(summaryParams({ ...args, draftActive: true, fromDraft: true })).toBe(draftParams);
-  });
-  it('reads the stored parameters while a draft is not (or not yet) calculated', () => {
-    expect(summaryParams({ ...args, draftActive: true, fromDraft: false })).toBe(params);
-  });
-  it('reads the same thing without a draft', () => {
-    expect(summaryParams({ ...args, draftActive: false, fromDraft: false })).toBe(draftParams);
   });
 });

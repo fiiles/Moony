@@ -31,11 +31,12 @@ export interface SliderSave {
 /**
  * Saves the sliders' draft on release (spec 2026-12-06 F). Saves run one at a time and a newer
  * release replaces one that waits, so an older value never lands after a newer one. After unmount
- * a save in flight and the waiting one still run (no release is lost); only the callbacks stop.
+ * a save in flight and the waiting one still run (no release is lost); only the success callback stops (a failure is still reported, without state updates).
  */
 export function useProjectionSliderSave(handlers: {
   onSaved: (save: SliderSave) => void;
-  onFailed: (save: SliderSave, error: unknown) => void;
+  /** `mounted` is false after unmount: tell the person, skip the state updates. */
+  onFailed: (save: SliderSave, error: unknown, mounted: boolean) => void;
 }): (save: SliderSave) => void {
   const { mutateAsync } = useSaveProjectionSettings();
   const latest = useRef({ mutateAsync, handlers });
@@ -59,7 +60,7 @@ export function useProjectionSliderSave(handlers: {
           if (mounted.current) latest.current.handlers.onSaved(save);
         },
         onError: (error, save) => {
-          if (mounted.current) latest.current.handlers.onFailed(save, error);
+          latest.current.handlers.onFailed(save, error, mounted.current);
         },
       }
     )

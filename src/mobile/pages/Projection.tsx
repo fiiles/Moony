@@ -19,7 +19,7 @@ import { projectionApi } from '@/lib/tauri-api';
 import { useCurrency } from '@/lib/currency';
 import { useFormat } from '@/lib/use-format';
 import { cn } from '@/lib/utils';
-import { isEmptyProjection, isTooLittleData, toBand, weightedRate } from '@/utils/projection-band';
+import { isTooLittleData, toBand, weightedRate } from '@/utils/projection-band';
 import { horizonAxisLabels } from '@/utils/projection-milestones';
 import { resolveClassParams } from '@/utils/projection-classes';
 import { rateDigits } from '@/utils/projection-assumptions';
@@ -30,6 +30,8 @@ import {
   overlaySettings,
   promptClass,
   rateRange,
+  paramsOfShownRuns,
+  showsEmpty,
   showsPrompt,
   stepDecimals,
   type ControlClassKey,
@@ -58,7 +60,6 @@ import {
   hasDraftChanges,
   heroPinned,
   rowSliders,
-  summaryParams,
   PHONE_PROJECTION_YEARS,
   phoneOpenClass,
   phoneProjectionClasses,
@@ -100,7 +101,7 @@ export default function Projection() {
     queryFn: () => projectionApi.getSettings(),
   });
   const [draft, setDraft] = useState<ProjectionDraft>(EMPTY_DRAFT);
-  const { runs, isLoading, fromDraft, draftFailed } = useProjectionRuns({
+  const { runs, isLoading, fromDraft, draftFailed, shownDraft } = useProjectionRuns({
     years: PHONE_PROJECTION_YEARS,
     excludePersonalRealEstate: user?.excludePersonalRealEstate ?? false,
     draft: draft.rows,
@@ -116,7 +117,11 @@ export default function Projection() {
     () => resolveClassParams(overlaySettings(settings, draft.rows), defaults),
     [settings, draft.rows, defaults]
   );
-  const storedParams = useMemo(() => resolveClassParams(settings, defaults), [settings, defaults]);
+  // The summary line reads the parameters of the shown runs, not the live draft
+  const shownParams = useMemo(
+    () => paramsOfShownRuns(settings, shownDraft, defaults),
+    [settings, shownDraft, defaults]
+  );
   const rows = phoneProjectionClasses(params, user?.menuPreferences);
   const target = promptClass(rows);
   const flat = runs ? isTooLittleData(runs.mid) : false;
@@ -152,7 +157,7 @@ export default function Projection() {
       </Screen>
     );
   }
-  if (isEmptyProjection(runs.mid)) {
+  if (showsEmpty({ mid: runs.mid, fromDraft })) {
     return (
       <Screen title={title} leading={leading}>
         <ScaledEmptyState
@@ -309,18 +314,7 @@ export default function Projection() {
       <p className="mx-1 mb-1.5 text-m-sub text-ink-3 num">
         {t('projection.sum', {
           monthly: money(band.monthlyContribution),
-          rate: fmt.percent(
-            weightedRate(
-              summaryParams({
-                stored: storedParams,
-                draftParams: params,
-                draftActive: draft.rows.length > 0,
-                fromDraft,
-              }),
-              first
-            ) / 100,
-            1
-          ),
+          rate: fmt.percent(weightedRate(shownParams, first) / 100, 1),
         })}
       </p>
       <div className="mx-1 mb-2 flex flex-wrap items-center justify-between gap-x-2.5 text-m-caption text-ink-4">

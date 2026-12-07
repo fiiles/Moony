@@ -19,7 +19,7 @@ import { useCurrency } from '@/lib/currency';
 import { useFormat } from '@/lib/use-format';
 import { useShellPage } from '@/components/shell/shell-context';
 import { horizonAxisLabels, payoffIndex, roundMilestones } from '@/utils/projection-milestones';
-import { isEmptyProjection, toBand, weightedRate } from '@/utils/projection-band';
+import { toBand, weightedRate } from '@/utils/projection-band';
 import { useProjectionRuns } from '@/hooks/use-projection-runs';
 import {
   useProjectionSliderSave,
@@ -60,7 +60,9 @@ import {
   settleAfterSave,
   trackQueued,
   type SaveTrack,
-  showsPrompt,
+  paramsOfShownRuns,
+  projectionScreen,
+  restoreClassRow,
   type ControlClassKey,
   type ProjectionDraft,
   type InteractionEnd,
@@ -104,7 +106,7 @@ export default function Projection() {
     draftRef.current = next;
     setDraftState(next);
   };
-  const { runs, isLoading, fromDraft, draftFailed } = useProjectionRuns({
+  const { runs, isLoading, fromDraft, draftFailed, shownDraft } = useProjectionRuns({
     years,
     excludePersonalRealEstate: excludePersonalRE,
     draft: draft.rows,
@@ -124,6 +126,18 @@ export default function Projection() {
         runs?.mid.calculatedDefaults ?? { savingsRate: 0, bondsRate: 0 }
       ),
     [settings, draft.rows, runs]
+  );
+
+  // The table and the weighted-return note read the parameters of the SHOWN runs; the panel and
+  // the sliders stay on the live draft
+  const shownParams = useMemo(
+    () =>
+      paramsOfShownRuns(
+        settings,
+        shownDraft,
+        runs?.mid.calculatedDefaults ?? { savingsRate: 0, bondsRate: 0 }
+      ),
+    [settings, shownDraft, runs]
   );
 
   // Everything below is in the report currency the backend valued the projection in
@@ -164,7 +178,18 @@ export default function Projection() {
       window.clearTimeout(savedTimer.current);
       savedTimer.current = window.setTimeout(() => setSaved(false), 1600);
     },
-    onFailed: (save, error) => {
+    onFailed: (save, error, mounted) => {
+      const message = () =>
+        toast.error(t('projection.controls.saveFailed'), {
+          description:
+            error instanceof Error || typeof error === 'string'
+              ? translateApiError(error, tc)
+              : undefined,
+        });
+      if (!mounted) {
+        message();
+        return;
+      }
       const { outcome, end } = settleAfterSave(
         draftRef.current,
         trackRef.current,
@@ -179,12 +204,7 @@ export default function Projection() {
       if (!outcome.notifyFailure) return;
       window.clearTimeout(savedTimer.current);
       setSaved(false);
-      toast.error(t('projection.controls.saveFailed'), {
-        description:
-          error instanceof Error || typeof error === 'string'
-            ? translateApiError(error, tc)
-            : undefined,
-      });
+      message();
     },
   });
   const sendDraft = (next: ProjectionDraft) => {
@@ -202,11 +222,24 @@ export default function Projection() {
   };
   // Pointer up or cancel, blur: Radix commits only a changed value, a drag back to the start
   // leaves a draft that nothing would clear. Runs after Radix's own pointer-up commit.
-  const interactionStarted = () => {
+  const downRow = useRef<{ key: ControlClassKey; before: ProjectionSettings | undefined } | null>(
+    null
+  );
+  const interactionStarted = (key: ControlClassKey) => {
     pointerDown.current = true;
+    downRow.current = {
+      key,
+      before: draftRef.current.rows.find((r) => r.assetType === key),
+    };
   };
-  const interactionEnded = (kind: 'pointer' | 'blur') => {
-    if (kind === 'pointer') pointerDown.current = false;
+  const interactionEnded = (kind: 'pointer' | 'blur', still?: boolean) => {
+    if (kind === 'pointer') {
+      pointerDown.current = false;
+      const down = downRow.current;
+      downRow.current = null;
+      // A click on a thumb without a drag changes and saves nothing
+      if (still && down) setDraft(restoreClassRow(draftRef.current, down.key, down.before));
+    }
     settle(endInteraction(draftRef.current, trackRef.current, storedRows(), pointerDown.current));
   };
   // A pointer released outside the page, a swallowed pointer-up or a lost window focus must not
@@ -216,9 +249,11 @@ export default function Projection() {
     endedRef.current = interactionEnded;
   });
   useEffect(() => {
-    const reset = () => {
-      if (pointerDown.current) endedRef.current('pointer');
-    };
+    // Deferred like the slider's own end, so a click's change is dropped before this settles
+    const reset = () =>
+      queueMicrotask(() => {
+        if (pointerDown.current) endedRef.current('pointer');
+      });
     window.addEventListener('pointerup', reset);
     window.addEventListener('pointercancel', reset);
     window.addEventListener('blur', reset);
@@ -327,7 +362,14 @@ export default function Projection() {
     />
   );
 
-  if (isLoading || !runs || !band) {
+  const screen = projectionScreen({
+    isLoading,
+    mid: runs?.mid,
+    fromDraft,
+    draftFailed,
+    target,
+  });
+  if (screen === 'loading' || !runs || !band) {
     return (
       <>
         {head}
@@ -360,59 +402,160 @@ export default function Projection() {
     realEstate: { href: '/real-estate', label: tc('nav.realEstate'), Icon: HomeIcon },
     loans: { href: '/loans', label: tc('nav.loans'), Icon: CreditCard },
   };
-  if (isEmptyProjection(runs.mid)) {
+  if (screen === 'empty') {
     return (
       <>
         {head}
-        <EmptyState
-          icon={<TrendingUp />}
-          title={t('projection.empty.title')}
-          description={t('projection.empty.description')}
-          action={
-            emptyOffers.length > 0 ? (
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {emptyOffers.map((offer, index) => {
-                  const { href, label, Icon } = emptyOffer[offer];
-                  return (
-                    <Button key={offer} asChild variant={index === 0 ? 'default' : 'outline'}>
-                      <Link href={href}>
-                        {index === 0 && <Icon />}
-                        {label}
-                      </Link>
-                    </Button>
-                  );
-                })}
-              </div>
-            ) : undefined
-          }
-        />
+        <>
+          <EmptyState
+            icon={<TrendingUp />}
+            title={t('projection.empty.title')}
+            description={t('projection.empty.description')}
+            action={
+              emptyOffers.length > 0 ? (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {emptyOffers.map((offer, index) => {
+                    const { href, label, Icon } = emptyOffer[offer];
+                    return (
+                      <Button key={offer} asChild variant={index === 0 ? 'default' : 'outline'}>
+                        <Link href={href}>
+                          {index === 0 && <Icon />}
+                          {label}
+                        </Link>
+                      </Button>
+                    );
+                  })}
+                </div>
+              ) : undefined
+            }
+          />
+        </>
         {dialog}
       </>
     );
   }
 
-  if (showsPrompt({ mid: runs.mid, fromDraft, draftFailed, target })) {
+  if (screen === 'prompt') {
     const targetLabelKey = params.find((p) => p.cls.key === target)?.cls.labelKey ?? 'savings';
     return (
       <>
         {head}
+        <>
+          <ConversionQualityNote quality={runs.mid.fxQuality} currency={reportCurrency} />
+          <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1fr)_320px]">
+            <HeroCard
+              chart={
+                <ProjectionPrompt
+                  years={years}
+                  scale={contributionScale(reportCurrency, convert)}
+                  classLabel={t(`projection.categories.${targetLabelKey}`)}
+                  onPick={pick}
+                  onOpenParams={() => setParamsOpen(true)}
+                />
+              }
+            >
+              <HeroValue
+                label={t('projection.prompt.heroLabel')}
+                value={money(today)}
+                deltaNote={t('projection.prompt.heroNote')}
+              />
+            </HeroCard>
+            <ProjectionControls
+              params={params}
+              today={first}
+              reportCurrency={reportCurrency}
+              open={resolveOpenClass(openChoice, params, first)}
+              onOpenChange={setOpenChoice}
+              onChange={applyChange}
+              onCommit={commitChange}
+              onInteractionStart={interactionStarted}
+              onInteractionEnd={interactionEnded}
+              saved={saved}
+              draftFailed={draftFailed}
+            />
+          </div>
+        </>
+        {dialog}
+      </>
+    );
+  }
+
+  const share = (part: number) => (delta > 0 ? fmt.percent(part / delta, 0) : null);
+
+  // Weighted expected return over today's active holdings
+  const expectedReturn = weightedRate(shownParams, first);
+
+  const startYear = new Date().getUTCFullYear();
+  const activeCount = shownParams.filter((p) => p.enabled).length;
+  const scenarios = [
+    { key: 'pessimistic', value: lastLo, expected: false },
+    { key: 'expected', value: projected, expected: true },
+    { key: 'optimistic', value: lastHi, expected: false },
+  ] as const;
+  const scenarioMax = Math.max(lastHi, projected, lastLo, 1);
+
+  return (
+    <>
+      {head}
+      <>
         <ConversionQualityNote quality={runs.mid.fxQuality} currency={reportCurrency} />
+
         <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1fr)_320px]">
           <HeroCard
-            chart={
-              <ProjectionPrompt
-                years={years}
-                scale={contributionScale(reportCurrency, convert)}
-                classLabel={t(`projection.categories.${targetLabelKey}`)}
-                onPick={pick}
-                onOpenParams={() => setParamsOpen(true)}
+            aside={
+              <HeroValue
+                compact
+                label={t('projection.hero.today')}
+                value={money(today)}
+                deltaNote={t('projection.hero.weightedReturn', {
+                  rate: fmt.percent(expectedReturn / 100, 1),
+                })}
               />
+            }
+            chart={
+              <>
+                <MoonyBandChart
+                  className="-mx-1 mt-[18px]"
+                  points={points}
+                  height={230}
+                  formatValue={money}
+                  axisLabels={horizonAxisLabels(startYear, years, tc('charts.today'))}
+                  milestones={milestones}
+                  renderTip={(p) => ({
+                    title: money(p.value),
+                    lines: [
+                      t('projection.tip.scenarios', {
+                        year: yearOf(p.x),
+                        lo: short(p.lo),
+                        hi: short(p.hi),
+                      }),
+                      t('projection.tip.assetsLiabilities', {
+                        assets: short(timeline[p.x]?.totalAssets ?? 0),
+                        liabilities: short(timeline[p.x]?.totalLiabilities ?? 0),
+                      }),
+                    ],
+                  })}
+                />
+                <ChartLegend
+                  items={[
+                    { label: t('projection.legend.expected'), swatch: { kind: 'line' } },
+                    {
+                      label: t('projection.legend.band'),
+                      swatch: { kind: 'block', color: 'var(--s4)' },
+                    },
+                    { label: t('projection.legend.base'), swatch: { kind: 'dash' } },
+                    { label: t('projection.legend.milestone'), swatch: { kind: 'ring' } },
+                  ]}
+                />
+              </>
             }
           >
             <HeroValue
-              label={t('projection.prompt.heroLabel')}
-              value={money(today)}
-              deltaNote={t('projection.prompt.heroNote')}
+              label={t('projection.hero.label', { count: years })}
+              value={money(projected)}
+              tone={delta >= 0 ? 'gain' : 'loss'}
+              delta={`${delta >= 0 ? '↗' : '↘'} ${signed(delta)}`}
+              deltaNote={t('projection.hero.deltaNote', { lo: short(lastLo), hi: short(lastHi) })}
             />
           </HeroCard>
           <ProjectionControls
@@ -429,264 +572,173 @@ export default function Projection() {
             draftFailed={draftFailed}
           />
         </div>
-        {dialog}
-      </>
-    );
-  }
 
-  const share = (part: number) => (delta > 0 ? fmt.percent(part / delta, 0) : null);
-
-  // Weighted expected return over today's active holdings
-  const expectedReturn = weightedRate(params, first);
-
-  const startYear = new Date().getUTCFullYear();
-  const activeCount = params.filter((p) => p.enabled).length;
-  const scenarios = [
-    { key: 'pessimistic', value: lastLo, expected: false },
-    { key: 'expected', value: projected, expected: true },
-    { key: 'optimistic', value: lastHi, expected: false },
-  ] as const;
-  const scenarioMax = Math.max(lastHi, projected, lastLo, 1);
-
-  return (
-    <>
-      {head}
-      <ConversionQualityNote quality={runs.mid.fxQuality} currency={reportCurrency} />
-
-      <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1fr)_320px]">
-        <HeroCard
-          aside={
-            <HeroValue
-              compact
-              label={t('projection.hero.today')}
-              value={money(today)}
-              deltaNote={t('projection.hero.weightedReturn', {
-                rate: fmt.percent(expectedReturn / 100, 1),
-              })}
-            />
-          }
-          chart={
-            <>
-              <MoonyBandChart
-                className="-mx-1 mt-[18px]"
-                points={points}
-                height={230}
-                formatValue={money}
-                axisLabels={horizonAxisLabels(startYear, years, tc('charts.today'))}
-                milestones={milestones}
-                renderTip={(p) => ({
-                  title: money(p.value),
-                  lines: [
-                    t('projection.tip.scenarios', {
-                      year: yearOf(p.x),
-                      lo: short(p.lo),
-                      hi: short(p.hi),
-                    }),
-                    t('projection.tip.assetsLiabilities', {
-                      assets: short(timeline[p.x]?.totalAssets ?? 0),
-                      liabilities: short(timeline[p.x]?.totalLiabilities ?? 0),
-                    }),
-                  ],
-                })}
-              />
-              <ChartLegend
-                items={[
-                  { label: t('projection.legend.expected'), swatch: { kind: 'line' } },
-                  {
-                    label: t('projection.legend.band'),
-                    swatch: { kind: 'block', color: 'var(--s4)' },
-                  },
-                  { label: t('projection.legend.base'), swatch: { kind: 'dash' } },
-                  { label: t('projection.legend.milestone'), swatch: { kind: 'ring' } },
-                ]}
-              />
-            </>
-          }
-        >
-          <HeroValue
-            label={t('projection.hero.label', { count: years })}
-            value={money(projected)}
-            tone={delta >= 0 ? 'gain' : 'loss'}
-            delta={`${delta >= 0 ? '↗' : '↘'} ${signed(delta)}`}
-            deltaNote={t('projection.hero.deltaNote', { lo: short(lastLo), hi: short(lastHi) })}
+        <Stats columns={4} className="mt-[17px]">
+          <Stat
+            label={t('projection.stats.contributions', { count: years })}
+            value={money(contributions)}
+            note={
+              share(contributions)
+                ? t('projection.stats.contributionsNote', {
+                    monthly: money(monthlyContribution),
+                    share: share(contributions),
+                  })
+                : t('projection.stats.contributionsNoteNoShare', {
+                    monthly: money(monthlyContribution),
+                  })
+            }
           />
-        </HeroCard>
-        <ProjectionControls
-          params={params}
-          today={first}
-          reportCurrency={reportCurrency}
-          open={resolveOpenClass(openChoice, params, first)}
-          onOpenChange={setOpenChoice}
-          onChange={applyChange}
-          onCommit={commitChange}
-          onInteractionStart={interactionStarted}
-          onInteractionEnd={interactionEnded}
-          saved={saved}
-          draftFailed={draftFailed}
-        />
-      </div>
+          <Stat
+            label={t('projection.stats.growth')}
+            value={signed(returns)}
+            tone={returns > 0 ? 'gain' : returns < 0 ? 'loss' : 'neutral'}
+            noteTone="neutral"
+            note={
+              share(returns)
+                ? t('projection.stats.growthNote', { share: share(returns) })
+                : t('projection.stats.growthNoteNoShare')
+            }
+          />
+          <Stat
+            label={t('projection.stats.assets', { count: years })}
+            value={money(last?.totalAssets ?? 0)}
+            note={t('projection.stats.assetsNote', { amount: money(first?.totalAssets ?? 0) })}
+          />
+          <Stat
+            label={t('projection.stats.liabilities', { count: years })}
+            value={money(last?.totalLiabilities ?? 0)}
+            note={
+              (first?.totalLiabilities ?? 0) === 0
+                ? t('projection.stats.noLiabilities')
+                : payoff !== null
+                  ? t('projection.stats.paidOff', { year: yearOf(payoff) })
+                  : t('projection.stats.remaining')
+            }
+          />
+        </Stats>
 
-      <Stats columns={4} className="mt-[17px]">
-        <Stat
-          label={t('projection.stats.contributions', { count: years })}
-          value={money(contributions)}
-          note={
-            share(contributions)
-              ? t('projection.stats.contributionsNote', {
-                  monthly: money(monthlyContribution),
-                  share: share(contributions),
-                })
-              : t('projection.stats.contributionsNoteNoShare', {
-                  monthly: money(monthlyContribution),
-                })
-          }
-        />
-        <Stat
-          label={t('projection.stats.growth')}
-          value={signed(returns)}
-          tone={returns > 0 ? 'gain' : returns < 0 ? 'loss' : 'neutral'}
-          noteTone="neutral"
-          note={
-            share(returns)
-              ? t('projection.stats.growthNote', { share: share(returns) })
-              : t('projection.stats.growthNoteNoShare')
-          }
-        />
-        <Stat
-          label={t('projection.stats.assets', { count: years })}
-          value={money(last?.totalAssets ?? 0)}
-          note={t('projection.stats.assetsNote', { amount: money(first?.totalAssets ?? 0) })}
-        />
-        <Stat
-          label={t('projection.stats.liabilities', { count: years })}
-          value={money(last?.totalLiabilities ?? 0)}
-          note={
-            (first?.totalLiabilities ?? 0) === 0
-              ? t('projection.stats.noLiabilities')
-              : payoff !== null
-                ? t('projection.stats.paidOff', { year: yearOf(payoff) })
-                : t('projection.stats.remaining')
-          }
-        />
-      </Stats>
-
-      <div className="grid grid-cols-[1.5fr_0.5fr] items-start gap-[18px]">
-        <Card variant="table">
-          <CardHeader>
-            <div>
-              <CardTitle>{t('projection.table.title')}</CardTitle>
-              <CardDescription>{t('projection.table.sub')}</CardDescription>
-            </div>
-          </CardHeader>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[28%]">{t('projection.table.class')}</TableHead>
-                <TableHead className="text-right">{t('projection.table.today')}</TableHead>
-                <TableHead className="text-right">{t('projection.table.growth')}</TableHead>
-                <TableHead className="text-right">{t('projection.table.contribution')}</TableHead>
-                <TableHead className="text-right">
-                  {t('projection.table.at', { count: years })}
-                </TableHead>
-                <TableHead className="w-[10%] text-right">{t('projection.table.share')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {params.map((p) => {
-                const now = first?.[p.cls.field] ?? 0;
-                const then = last?.[p.cls.field] ?? 0;
-                const totalThen = last?.totalAssets ?? 0;
-                return (
-                  <TableRow key={p.cls.key} className={cn('h-[50px]', !p.enabled && 'text-ink-4')}>
-                    <TableCell>
-                      <span className="inline-flex items-center gap-2">
-                        <SeriesDot className="size-2" color={p.cls.color} />
-                        <b
-                          className={cn(
-                            'text-caption font-650',
-                            p.enabled ? 'text-ink' : 'text-ink-4'
-                          )}
-                        >
-                          {t(`projection.categories.${p.cls.labelKey}`)}
-                        </b>
-                        {!p.enabled && (
-                          <Badge variant="outline">{t('projection.table.excluded')}</Badge>
-                        )}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right num">{money(now)}</TableCell>
-                    <TableCell className="text-right num">
-                      {p.enabled ? fmt.percent(p.rate / 100, 1) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right num">
-                      {p.enabled && p.contribution > 0 ? (
-                        (() => {
-                          const converted = contributionInReport(p);
-                          // No quote: the stored amount stays visible in its own currency
-                          return converted !== null
-                            ? money(converted)
-                            : fmt.money(p.contribution, p.contributionCurrency, { decimals: 0 });
-                        })()
-                      ) : (
-                        <span className="text-ink-5">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className={cn('text-right font-650 num', p.enabled && 'text-ink')}>
-                      {money(then)}
-                    </TableCell>
-                    <TableCell className="text-right num">
-                      {fmt.percent(totalThen > 0 ? then / totalThen : 0, 0)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-          <div className="flex items-center justify-between gap-4 border-t border-line px-[14px] py-3 text-micro font-500 text-ink-4">
-            <span className="num">
-              {t('projection.table.classes', { count: params.length })} ·{' '}
-              {t('projection.table.active', { count: activeCount })} ·{' '}
-              {t('projection.table.assetsAt', {
-                count: years,
-                amount: money(last?.totalAssets ?? 0),
-              })}
-            </span>
-            <span>{t('projection.table.loansNote')}</span>
-          </div>
-        </Card>
-
-        <Card variant="flat">
-          <CardHeader className="pb-1.5">
-            <div>
-              <CardTitle className="text-[16px]">{t('projection.scenarios.title')}</CardTitle>
-              <CardDescription>{t('projection.scenarios.sub', { count: years })}</CardDescription>
-            </div>
-          </CardHeader>
-          <div className="grid gap-[14px] px-[21px] pb-5 pt-[10px]">
-            {scenarios.map((s) => (
-              <div
-                key={s.key}
-                className="grid grid-cols-[110px_1fr_auto] items-center gap-3 text-table text-ink-2"
-              >
-                <span>
-                  {t(`projection.scenarios.${s.key}`)}
-                  <small className="block text-micro font-500 text-ink-4">
-                    {t(`projection.scenarios.${s.key}Note`)}
-                  </small>
-                </span>
-                <div className="h-2 overflow-hidden rounded-[4px] bg-well-3">
-                  <i
-                    className={cn('block h-full rounded-[4px]', s.expected ? 'bg-s1' : 'bg-s3')}
-                    style={{ width: `${Math.max(0, (s.value / scenarioMax) * 100)}%` }}
-                  />
-                </div>
-                <b className="font-650 text-ink num">{short(s.value)}</b>
+        <div className="grid grid-cols-[1.5fr_0.5fr] items-start gap-[18px]">
+          <Card variant="table">
+            <CardHeader>
+              <div>
+                <CardTitle>{t('projection.table.title')}</CardTitle>
+                <CardDescription>{t('projection.table.sub')}</CardDescription>
               </div>
-            ))}
-          </div>
-        </Card>
-      </div>
+            </CardHeader>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[28%]">{t('projection.table.class')}</TableHead>
+                  <TableHead className="text-right">{t('projection.table.today')}</TableHead>
+                  <TableHead className="text-right">{t('projection.table.growth')}</TableHead>
+                  <TableHead className="text-right">{t('projection.table.contribution')}</TableHead>
+                  <TableHead className="text-right">
+                    {t('projection.table.at', { count: years })}
+                  </TableHead>
+                  <TableHead className="w-[10%] text-right">
+                    {t('projection.table.share')}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shownParams.map((p) => {
+                  const now = first?.[p.cls.field] ?? 0;
+                  const then = last?.[p.cls.field] ?? 0;
+                  const totalThen = last?.totalAssets ?? 0;
+                  return (
+                    <TableRow
+                      key={p.cls.key}
+                      className={cn('h-[50px]', !p.enabled && 'text-ink-4')}
+                    >
+                      <TableCell>
+                        <span className="inline-flex items-center gap-2">
+                          <SeriesDot className="size-2" color={p.cls.color} />
+                          <b
+                            className={cn(
+                              'text-caption font-650',
+                              p.enabled ? 'text-ink' : 'text-ink-4'
+                            )}
+                          >
+                            {t(`projection.categories.${p.cls.labelKey}`)}
+                          </b>
+                          {!p.enabled && (
+                            <Badge variant="outline">{t('projection.table.excluded')}</Badge>
+                          )}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right num">{money(now)}</TableCell>
+                      <TableCell className="text-right num">
+                        {p.enabled ? fmt.percent(p.rate / 100, 1) : '—'}
+                      </TableCell>
+                      <TableCell className="text-right num">
+                        {p.enabled && p.contribution > 0 ? (
+                          (() => {
+                            const converted = contributionInReport(p);
+                            // No quote: the stored amount stays visible in its own currency
+                            return converted !== null
+                              ? money(converted)
+                              : fmt.money(p.contribution, p.contributionCurrency, { decimals: 0 });
+                          })()
+                        ) : (
+                          <span className="text-ink-5">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className={cn('text-right font-650 num', p.enabled && 'text-ink')}>
+                        {money(then)}
+                      </TableCell>
+                      <TableCell className="text-right num">
+                        {fmt.percent(totalThen > 0 ? then / totalThen : 0, 0)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            <div className="flex items-center justify-between gap-4 border-t border-line px-[14px] py-3 text-micro font-500 text-ink-4">
+              <span className="num">
+                {t('projection.table.classes', { count: shownParams.length })} ·{' '}
+                {t('projection.table.active', { count: activeCount })} ·{' '}
+                {t('projection.table.assetsAt', {
+                  count: years,
+                  amount: money(last?.totalAssets ?? 0),
+                })}
+              </span>
+              <span>{t('projection.table.loansNote')}</span>
+            </div>
+          </Card>
 
+          <Card variant="flat">
+            <CardHeader className="pb-1.5">
+              <div>
+                <CardTitle className="text-[16px]">{t('projection.scenarios.title')}</CardTitle>
+                <CardDescription>{t('projection.scenarios.sub', { count: years })}</CardDescription>
+              </div>
+            </CardHeader>
+            <div className="grid gap-[14px] px-[21px] pb-5 pt-[10px]">
+              {scenarios.map((s) => (
+                <div
+                  key={s.key}
+                  className="grid grid-cols-[110px_1fr_auto] items-center gap-3 text-table text-ink-2"
+                >
+                  <span>
+                    {t(`projection.scenarios.${s.key}`)}
+                    <small className="block text-micro font-500 text-ink-4">
+                      {t(`projection.scenarios.${s.key}Note`)}
+                    </small>
+                  </span>
+                  <div className="h-2 overflow-hidden rounded-[4px] bg-well-3">
+                    <i
+                      className={cn('block h-full rounded-[4px]', s.expected ? 'bg-s1' : 'bg-s3')}
+                      style={{ width: `${Math.max(0, (s.value / scenarioMax) * 100)}%` }}
+                    />
+                  </div>
+                  <b className="font-650 text-ink num">{short(s.value)}</b>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </>
       {dialog}
     </>
   );

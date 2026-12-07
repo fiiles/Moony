@@ -38,6 +38,8 @@ export interface ProjectionRunsState {
   fromDraft: boolean;
   /** The draft could not be calculated: the runs shown are the stored ones, not the draft's. */
   draftFailed: boolean;
+  /** The unsaved rows the shown runs were calculated with (none for the stored runs). */
+  shownDraft: ProjectionSettings[];
 }
 
 interface DraftRequest {
@@ -85,16 +87,22 @@ export function useProjectionRuns({
     excludePersonalRealEstate,
   });
   const draftKey = JSON.stringify(draft);
-  const [draftResult, setDraftResult] = useState<{ key: string; runs: ProjectionRuns } | null>(
-    null
-  );
+  // Counts the draft's beginnings and ends; it is part of every request's key, so a run that
+  // resolves after its draft ended (or for a draft before the current one began) never matches
+  const [epoch, setEpoch] = useState(0);
+  const requestKey = JSON.stringify([baseKey, epoch]);
+  const [draftResult, setDraftResult] = useState<{
+    key: string;
+    runs: ProjectionRuns;
+    rows: ProjectionSettings[];
+  } | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const [runner] = useState(() =>
     createLatestRunner<DraftRequest, ProjectionRuns>(
       (request) => fetchProjectionRuns(request.input, request.currency),
       {
         onResult: (runs, request) => {
-          setDraftResult({ key: request.key, runs });
+          setDraftResult({ key: request.key, runs, rows: request.input.settings ?? [] });
           setFailedKey(null);
         },
         onError: (error, request) => {
@@ -106,14 +114,13 @@ export function useProjectionRuns({
     )
   );
 
-  // A draft that ends forgets its runs (state adjusted during render, not in an effect)
+  // A draft that begins or ends forgets its runs (state adjusted during render, not in an effect)
   const [hadDraft, setHadDraft] = useState(draft.length > 0);
   if (hadDraft !== draft.length > 0) {
     setHadDraft(draft.length > 0);
-    if (draft.length === 0) {
-      setDraftResult(null);
-      setFailedKey(null);
-    }
+    setEpoch(epoch + 1);
+    setDraftResult(null);
+    setFailedKey(null);
   }
 
   useEffect(() => {
@@ -122,23 +129,23 @@ export function useProjectionRuns({
       return;
     }
     runner.push({
-      key: baseKey,
+      key: requestKey,
       input: { horizonYears: years, viewType, excludePersonalRealEstate, settings: [...draft] },
       currency: currencyCode,
     });
     // Keyed by baseKey and draftKey, which cover every value read here
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseKey, draftKey, runner]);
+  }, [baseKey, draftKey, epoch, runner]);
 
   // Nothing is delivered after unmount
   useEffect(() => () => runner.reset(), [runner]);
 
-  const { runs, fromDraft, draftFailed } = pickRuns({
+  const { runs, fromDraft, draftFailed, shownDraft } = pickRuns({
     draftActive: draft.length > 0,
     draftResult,
     failedKey,
-    baseKey,
+    baseKey: requestKey,
     stored: stored.data,
   });
-  return { runs, isLoading: stored.isLoading, fromDraft, draftFailed };
+  return { runs, isLoading: stored.isLoading, fromDraft, draftFailed, shownDraft };
 }

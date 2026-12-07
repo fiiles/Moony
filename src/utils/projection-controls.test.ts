@@ -10,6 +10,11 @@ import {
   draftAfterChange,
   resolveOpenClass,
   saveOutcome,
+  paramsOfShownRuns,
+  pointerMoved,
+  projectionScreen,
+  restoreClassRow,
+  showsEmpty,
   settleAfterSave,
   EMPTY_TRACK,
   endInteraction,
@@ -19,7 +24,6 @@ import {
   contributionStart,
   controlClasses,
   draftChanged,
-  draftSettled,
   initialOpenClass,
   niceStep,
   overlaySettings,
@@ -231,6 +235,71 @@ describe('showsPrompt', () => {
   });
 });
 
+describe('showsEmpty and projectionScreen', () => {
+  const empty = projection(0, 0, 0);
+  const base = {
+    isLoading: false,
+    fromDraft: false,
+    draftFailed: false,
+    target: 'savings' as const,
+  };
+
+  it('shows the empty state for stored empty results only', () => {
+    expect(showsEmpty({ mid: empty, fromDraft: false })).toBe(true);
+    expect(showsEmpty({ mid: empty, fromDraft: true })).toBe(false);
+  });
+  it('picks loading, empty, prompt or chart', () => {
+    expect(projectionScreen({ ...base, isLoading: true, mid: empty })).toBe('loading');
+    expect(projectionScreen({ ...base, mid: undefined })).toBe('loading');
+    expect(projectionScreen({ ...base, mid: empty })).toBe('empty');
+    expect(projectionScreen({ ...base, mid: projection(0) })).toBe('prompt');
+    expect(projectionScreen({ ...base, mid: projection(1000) })).toBe('chart');
+  });
+  it('keeps the chart while a draft run comes back empty (a contribution dragged through 0)', () => {
+    // Stored: a contribution and nothing else, so the chart; the draft run is empty
+    expect(projectionScreen({ ...base, mid: projection(500, 0, 0) })).toBe('chart');
+    expect(projectionScreen({ ...base, mid: empty, fromDraft: true })).toBe('chart');
+  });
+});
+
+describe('paramsOfShownRuns', () => {
+  const stored = [row('investments', { yearlyGrowthRate: '7' })];
+  const draft = [row('investments', { yearlyGrowthRate: '2' })];
+  const rateOf = (params: ReturnType<typeof paramsOfShownRuns>) =>
+    params.find((p) => p.cls.key === 'investments')?.rate;
+
+  it('reads the rows the shown draft result was calculated with', () => {
+    expect(rateOf(paramsOfShownRuns(stored, draft, derived))).toBe(2);
+  });
+  it('reads the stored rows for the stored runs (no shown draft)', () => {
+    expect(rateOf(paramsOfShownRuns(stored, [], derived))).toBe(7);
+  });
+});
+
+describe('restoreClassRow and pointerMoved', () => {
+  it('puts a class back to its row at pointer-down, or drops it, and leaves the others', () => {
+    const before = row('crypto', { yearlyGrowthRate: '5' });
+    const now = draftChanged(
+      draftChanged(EMPTY_DRAFT, row('savings', { yearlyGrowthRate: '2' })),
+      row('crypto', { yearlyGrowthRate: '6' })
+    );
+    expect(restoreClassRow(now, 'crypto', before).rows).toEqual([
+      row('savings', { yearlyGrowthRate: '2' }),
+      before,
+    ]);
+    expect(restoreClassRow(now, 'crypto', undefined).rows).toEqual([
+      row('savings', { yearlyGrowthRate: '2' }),
+    ]);
+    expect(restoreClassRow(now, 'crypto', undefined).generation).toBe(now.generation);
+  });
+  it('calls under 3 px a click', () => {
+    expect(pointerMoved(1, 1)).toBe(false);
+    expect(pointerMoved(0, 2.9)).toBe(false);
+    expect(pointerMoved(3, 0)).toBe(true);
+    expect(pointerMoved(-2, 2.5)).toBe(true);
+  });
+});
+
 describe('contributionScale prompt amounts', () => {
   it('offers round amounts per currency scale', () => {
     expect(contributionScale('CZK', convert)?.prompt).toEqual([2000, 5000, 10000]);
@@ -312,21 +381,12 @@ describe('sliderRow enabled switch', () => {
   });
 });
 
-describe('draftChanged and draftSettled', () => {
+describe('draftChanged', () => {
   it('collects one row per class and counts every change', () => {
     const one = draftChanged(EMPTY_DRAFT, row('savings', { monthlyContribution: '500' }));
     const two = draftChanged(one, row('savings', { monthlyContribution: '1000' }));
     expect(two.rows).toEqual([row('savings', { monthlyContribution: '1000' })]);
     expect(two.generation).toBe(2);
-  });
-  it('clears only when nothing changed since the save began', () => {
-    const draft = draftChanged(EMPTY_DRAFT, row('savings'));
-    expect(draftSettled(draft, draft.generation)).toEqual({
-      rows: [],
-      generation: draft.generation,
-    });
-    const newer = draftChanged(draft, row('crypto'));
-    expect(draftSettled(newer, draft.generation)).toBe(newer);
   });
 });
 
@@ -692,6 +752,7 @@ describe('a save landing while another class is mid-drag', () => {
     w.move('crypto', 7);
     const landed = w.land(1, 'saved');
     expect(landed.rows).toEqual({ crypto: '7' });
+    expect(landed.messages).toEqual([]);
     expect(w.end().action).toBe('commit');
   });
 });

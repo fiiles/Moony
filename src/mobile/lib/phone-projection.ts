@@ -173,18 +173,3 @@ export function heroPinned(heroHeight: number, areaHeight: number): boolean {
   if (heroHeight <= 0 || areaHeight <= 0) return true;
   return areaHeight - heroHeight >= MIN_ROWS_ROOM;
 }
-
-/**
- * The parameters the summary line ("vážený očekávaný výnos") is read from: the same source as the
- * figures shown. While a draft exists but the shown runs are not its runs (still calculating, or
- * failed), the stored parameters.
- */
-export function summaryParams(args: {
-  stored: readonly ClassParams[];
-  draftParams: readonly ClassParams[];
-  draftActive: boolean;
-  fromDraft: boolean;
-}): readonly ClassParams[] {
-  const { stored, draftParams, draftActive, fromDraft } = args;
-  return draftActive && !fromDraft ? stored : draftParams;
-}

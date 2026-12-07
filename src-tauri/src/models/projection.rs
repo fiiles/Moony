@@ -86,17 +86,14 @@ const ASSET_TYPES: [&str; 7] = [
 /// More unsaved rows than there are asset types cannot be a valid request.
 const MAX_UNSAVED_ROWS: usize = ASSET_TYPES.len();
 
-/// A yearly rate below this (percent) would make the growth factor non-positive.
-const MIN_RATE: f64 = -100.0;
-/// A yearly rate above this (percent) is not a plausible slider value.
-const MAX_RATE: f64 = 1000.0;
+/// (The rate has no range: a stored row can hold any finite rate and the sliders send it back.)
 /// A monthly contribution above this is not a plausible slider value (and keeps sums finite).
 const MAX_CONTRIBUTION: f64 = 1e12;
 
 impl ProjectionInput {
     /// Validate input data at the trust boundary: every unsaved row as a saved one would be,
     /// plus what only an unsaved row can get wrong: an unknown or repeated asset type, a rate
-    /// that is not a finite number in range (an empty one means "not set"), an absurd amount,
+    /// that is not a finite number (an empty one means "not set"), an absurd amount,
     /// more rows than asset types.
     pub fn validate(&self) -> Result<()> {
         let invalid = || AppError::Validation("validation.projectionSettingInvalid".into());
@@ -116,7 +113,7 @@ impl ProjectionInput {
             if !rate.is_empty() {
                 rate.parse::<f64>()
                     .ok()
-                    .filter(|r| r.is_finite() && *r > MIN_RATE && *r <= MAX_RATE)
+                    .filter(|r| r.is_finite())
                     .ok_or_else(invalid)?;
             }
             // validate() accepted the amount as a finite, non-negative number

@@ -59,7 +59,7 @@ devices in step and needs a sync server you run, see [PRIVACY.md](./PRIVACY.md#d
   rental income, recurring costs, linked loans and policies, loan schedules and attachments.
 - **Budgets, cashflow and planning:** a cashflow report by month, quarter or year, cashflow
   planning with categories as groups (any row or category can be left out of the plan), a
-  net-worth projection with sliders per asset class beside the chart, and annuity and real estate investment calculators. Budgets show
+  net-worth projection, and annuity and real estate investment calculators. Budgets show
   spending against the limits; one "Manage budgets" dialog lists each category's limit in
   effect with its scheduled changes and earlier limits. A limit can run from one month to
   another (the earlier limit returns afterwards) or for good; the newest limit replaces the

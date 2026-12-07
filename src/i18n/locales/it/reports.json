@@ -115,7 +115,7 @@
     },
     "table": {
       "title": "Classi di attività",
-      "sub": "Modificali con i cursori accanto al grafico o in Parametri della proiezione",
+      "sub": "Modifica i parametri con il pulsante Parametri della proiezione",
       "class": "Classe",
       "today": "Oggi",
       "growth": "Crescita annua",
@@ -161,18 +161,7 @@
       "blankHint": "Una crescita vuota mantiene il valore predefinito: per conti bancari e obbligazioni, il tasso ponderato dei tuoi conti e delle tue obbligazioni."
     },
     "controls": {
-      "title": "Provalo",
-      "sub": "Ogni tipo di patrimonio a parte. Le modifiche vengono salvate come parametri della proiezione.",
-      "saved": "Salvato",
-      "saveFailed": "Non è stato possibile salvare la modifica. Il cursore è tornato al valore salvato.",
-      "rowLine": "{{value}} · {{rate}} all'anno · {{contribution}} al mese",
-      "rowLineGrowthOnly": "{{value}} · {{rate}} all'anno",
-      "derivedSavings": "Predefinito: l'interesse medio ponderato dei tuoi conti",
-      "derivedBonds": "Predefinito: il rendimento medio ponderato delle tue obbligazioni",
-      "noRate": "Senza un tasso di cambio il versamento non si può spostare. Inseriscilo in Parametri della proiezione.",
-      "noneActive": "Nessuna classe è nella proiezione. Attivale in Parametri della proiezione.",
-      "draftFailed": "Non è stato possibile calcolare la proiezione con questi valori.",
-      "switchedOff": "Questa classe è disattivata. Attivala in Parametri della proiezione."
+      "draftFailed": "Non è stato possibile calcolare la proiezione con questi valori."
     },
     "loadError": {
       "title": "Non è stato possibile calcolare la proiezione.",
@@ -233,10 +222,7 @@
       "title_many": "Dove porterà tra {{count}} anni?",
       "title_other": "Dove porterà tra {{count}} anni?",
       "body": "Qui ancora nulla cresce né si aggiunge, quindi verrebbe una linea piatta. Scegli quanto metti da parte ogni mese e vedrai subito le prospettive.",
-      "amount": "{{amount}} al mese",
-      "target": "Viene salvato come versamento mensile: {{class}}",
-      "heroLabel": "Patrimonio netto oggi",
-      "heroNote": "senza versamenti e senza rendimento"
+      "amount": "{{amount}} al mese"
     }
   },
   "stocksAnalysis": {

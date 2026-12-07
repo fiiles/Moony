@@ -115,7 +115,7 @@
     },
     "table": {
       "title": "Třídy aktiv",
-      "sub": "Parametry upravíte táhly u grafu nebo v Parametrech projekce",
+      "sub": "Parametry upravíte tlačítkem Parametry projekce",
       "class": "Třída",
       "today": "Dnes",
       "growth": "Růst ročně",
@@ -161,18 +161,7 @@
       "blankHint": "Prázdné tempo růstu znamená výchozí hodnotu: u bankovních účtů a dluhopisů vážený úrok z vašich účtů a dluhopisů."
     },
     "controls": {
-      "title": "Zkuste si to",
-      "sub": "Každý typ majetku zvlášť. Změny se ukládají jako parametry projekce.",
-      "saved": "Uloženo",
-      "saveFailed": "Změnu se nepodařilo uložit. Táhlo je zpět na uložené hodnotě.",
-      "rowLine": "{{value}} · {{rate}} ročně · {{contribution}} měsíčně",
-      "rowLineGrowthOnly": "{{value}} · {{rate}} ročně",
-      "derivedSavings": "Výchozí: vážený úrok vašich účtů",
-      "derivedBonds": "Výchozí: vážený výnos vašich dluhopisů",
-      "noRate": "Bez kurzu měny vklad posunout nejde. Zadejte ho v Parametrech projekce.",
-      "noneActive": "Žádná třída není v projekci. Zapněte je v Parametrech projekce.",
-      "draftFailed": "Projekci se s těmito hodnotami nepodařilo spočítat.",
-      "switchedOff": "Tato třída je vypnutá. Zapněte ji v Parametrech projekce."
+      "draftFailed": "Projekci se s těmito hodnotami nepodařilo spočítat."
     },
     "loadError": {
       "title": "Projekci se nepodařilo spočítat.",
@@ -233,10 +222,7 @@
       "title_few": "Kam to povede za {{count}} roky?",
       "title_other": "Kam to povede za {{count}} let?",
       "body": "Zatím tu nic neroste ani nepřibývá, takže by vyšla rovná čára. Zvolte, kolik měsíčně odkládáte, a výhled uvidíte hned.",
-      "amount": "{{amount}} měsíčně",
-      "target": "Uloží se jako měsíční vklad: {{class}}",
-      "heroLabel": "Čisté jmění dnes",
-      "heroNote": "bez vkladů a bez výnosu"
+      "amount": "{{amount}} měsíčně"
     }
   },
   "stocksAnalysis": {

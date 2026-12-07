@@ -120,7 +120,7 @@
     },
     "table": {
       "title": "Klasy aktywów",
-      "sub": "Dostosujesz je suwakami przy wykresie lub w Parametrach prognozy",
+      "sub": "Parametry zmienisz przyciskiem Parametry prognozy",
       "class": "Klasa",
       "today": "Dziś",
       "growth": "Wzrost rocznie",
@@ -171,18 +171,7 @@
       "blankHint": "Puste pole wzrostu zostawia wartość domyślną: dla kont bankowych i obligacji jest to średnia ważona stawek twoich kont i obligacji."
     },
     "controls": {
-      "title": "Wypróbuj",
-      "sub": "Każdy rodzaj majątku osobno. Zmiany zapisują się jako parametry prognozy.",
-      "saved": "Zapisano",
-      "saveFailed": "Nie udało się zapisać zmiany. Suwak wrócił do zapisanej wartości.",
-      "rowLine": "{{value}} · {{rate}} rocznie · {{contribution}} miesięcznie",
-      "rowLineGrowthOnly": "{{value}} · {{rate}} rocznie",
-      "derivedSavings": "Domyślnie: średnie ważone oprocentowanie twoich kont",
-      "derivedBonds": "Domyślnie: średnia ważona rentowność twoich obligacji",
-      "noRate": "Bez kursu waluty nie można zmienić wpłaty. Wpisz ją w Parametrach prognozy.",
-      "noneActive": "Żadna klasa nie jest w prognozie. Włącz je w Parametrach prognozy.",
-      "draftFailed": "Nie udało się obliczyć prognozy dla tych wartości.",
-      "switchedOff": "Ta klasa jest wyłączona. Włącz ją w Parametrach prognozy."
+      "draftFailed": "Nie udało się obliczyć prognozy dla tych wartości."
     },
     "loadError": {
       "title": "Nie udało się obliczyć prognozy.",
@@ -244,10 +233,7 @@
       "title_many": "Dokąd to doprowadzi za {{count}} lat?",
       "title_other": "Dokąd to doprowadzi za {{count}} lat?",
       "body": "Na razie nic tu nie rośnie ani nie przybywa, więc wyszłaby płaska linia. Wybierz, ile odkładasz miesięcznie, a od razu zobaczysz prognozę.",
-      "amount": "{{amount}} miesięcznie",
-      "target": "Zapisze się jako wpłata miesięczna: {{class}}",
-      "heroLabel": "Majątek netto dziś",
-      "heroNote": "bez wpłat i bez zysków"
+      "amount": "{{amount}} miesięcznie"
     }
   },
   "stocksAnalysis": {

@@ -110,7 +110,7 @@
     },
     "table": {
       "title": "Asset classes",
-      "sub": "Adjust them with the sliders beside the chart or in Projection parameters",
+      "sub": "Adjust the parameters with the Projection parameters button",
       "class": "Class",
       "today": "Today",
       "growth": "Growth a year",
@@ -151,18 +151,7 @@
       "blankHint": "A blank growth keeps the default: for bank accounts and bonds the weighted rate of your own accounts and bonds."
     },
     "controls": {
-      "title": "Try it",
-      "sub": "Each asset class on its own. Changes are saved as the projection parameters.",
-      "saved": "Saved",
-      "saveFailed": "The change could not be saved. The slider is back at the saved value.",
-      "rowLine": "{{value}} · {{rate}} a year · {{contribution}} a month",
-      "rowLineGrowthOnly": "{{value}} · {{rate}} a year",
-      "derivedSavings": "Default: the weighted interest of your accounts",
-      "derivedBonds": "Default: the weighted yield of your bonds",
-      "noRate": "Without an exchange rate the contribution cannot be moved. Enter it in Projection parameters.",
-      "noneActive": "No class is in the projection. Switch them on in Projection parameters.",
-      "draftFailed": "The projection could not be calculated with these values.",
-      "switchedOff": "This class is switched off. Switch it on in Projection parameters."
+      "draftFailed": "The projection could not be calculated with these values."
     },
     "loadError": {
       "title": "The projection could not be calculated.",
@@ -222,10 +211,7 @@
       "title_one": "Where will it lead in {{count}} year?",
       "title_other": "Where will it lead in {{count}} years?",
       "body": "Nothing here grows or gets added yet, so the line would stay flat. Pick how much you put aside each month and see the outlook right away.",
-      "amount": "{{amount}} a month",
-      "target": "Saved as the monthly contribution to {{class}}",
-      "heroLabel": "Net worth today",
-      "heroNote": "no contributions and no returns"
+      "amount": "{{amount}} a month"
     }
   },
   "stocksAnalysis": {

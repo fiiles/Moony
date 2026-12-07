@@ -65,3 +65,34 @@ describe('demoQuestions', () => {
     ]);
   });
 });
+
+describe('question sub-lines', () => {
+  type Tree = Record<string, unknown>;
+  const files = import.meta.glob<Tree>('../../i18n/locales/*/*.json', {
+    eager: true,
+    import: 'default',
+  });
+  const file = (language: string, namespace: string): Tree =>
+    files[`../../i18n/locales/${language}/${namespace}.json`];
+  const at = (tree: Tree, path: string): string =>
+    path.split('.').reduce<unknown>((node, key) => (node as Tree)[key], tree) as string;
+
+  // The screen each question opens, by the key of that screen's own title
+  const titles: Record<string, [namespace: string, key: string]> = {
+    cashflow: ['mobile', 'tabs.cashflow'],
+    stocks: ['stocks', 'title'],
+    projection: ['common', 'nav.projection'],
+  };
+  const languages = ['en', 'cs', 'de', 'es', 'it', 'nb', 'pl', 'sv', 'ja', 'zh'];
+
+  describe.each(languages)('%s', (language) => {
+    it.each(DEMO_QUESTIONS.map((q) => q.key))('%s leads with the name its screen has', (key) => {
+      const [namespace, path] = titles[key];
+      const title = at(file(language, namespace), path);
+      const line = at(file(language, 'mobile'), `demo.questions.${key}`);
+      // The stocks screen is titled "Stocks and ETFs"; its sub-line leads with the first word
+      const lead = line.split(' · ')[0];
+      expect(title.startsWith(lead), `"${lead}" is not how "${title}" begins`).toBe(true);
+    });
+  });
+});

@@ -1207,9 +1207,9 @@
   "demo": {
     "cardLead": "Alex Meyer jest zmyślony, ale ceny akcji i kursy walut są prawdziwe. Zacznij od pytania:",
     "questions": {
-      "cashflow": "Cashflow · przychody i wydatki według kategorii",
+      "cashflow": "Przepływy · przychody i wydatki według kategorii",
       "stocks": "Akcje · pozycje i zwrot od zakupu",
-      "projection": "Projekcja · wartość netto za dwadzieścia lat"
+      "projection": "Prognoza · majątek netto za dwadzieścia lat"
     }
   },
   "projection": {

@@ -310,7 +310,7 @@
     },
     "noTransactions": {
       "title": "Ancora nessuna transazione",
-      "text": "Importa un estratto conto dell'ultimo anno e vedrai subito dove sono andati i soldi."
+      "text": "Importa un estratto conto dell’ultimo anno e vedrai subito dove sono andati i soldi."
     }
   },
   "loan": {
@@ -1160,7 +1160,7 @@
   "demo": {
     "cardLead": "Alex Meyer è inventato; i prezzi delle azioni e i tassi di cambio sono reali. Parti da una domanda:",
     "questions": {
-      "cashflow": "Cashflow · entrate e uscite per categoria",
+      "cashflow": "Flusso di cassa · entrate e uscite per categoria",
       "stocks": "Azioni · posizioni e rendimento dall'acquisto",
       "projection": "Proiezione · patrimonio netto tra vent'anni"
     }

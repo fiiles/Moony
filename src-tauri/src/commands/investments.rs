@@ -5,8 +5,9 @@ use crate::db::Database;
 use crate::error::{AppError, Result};
 use crate::models::{
     DividendOverride, InsertInvestmentTransaction, InsertStockInvestment, InvestmentTransaction,
-    InvestmentWithDetails, StockBenchmark, StockInvestment, StockPerformance,
-    StockPerformanceRequest, StockPosition, StockPositions, StockPriceOverride, StockTag,
+    InvestmentWithDetails, PurchasePriceProposal, StockBenchmark, StockInvestment,
+    StockPerformance, StockPerformanceRequest, StockPosition, StockPositions, StockPriceOverride,
+    StockTag,
 };
 use crate::services::fx;
 use crate::services::history_recalc::{HistoryRecalc, Job};
@@ -15,6 +16,7 @@ use crate::services::position_reports;
 use crate::services::price_api;
 use crate::services::price_overrides as price_override_service;
 use crate::services::pricing::AssetKind;
+use crate::services::purchase_price;
 use crate::services::stock_performance;
 use crate::services::ticker_history;
 use tauri::{AppHandle, Emitter, State};
@@ -578,4 +580,40 @@ pub async fn get_stock_benchmark(
             &report_currency,
         )
     })
+}
+
+/// The proposed price of a purchase of `ticker` on `day` (any time of that UTC day) and the
+/// ticker's newest price, for the Přidat investici dialog (`services::purchase_price`): stored
+/// history first, then one Yahoo request when it lacks the day's close or a current price. The
+/// database lock is not held during the request. Offline or with the provider failing, the
+/// proposal says `sourceFailed` instead of returning an error.
+#[tauri::command]
+pub async fn get_purchase_price_proposal(
+    db: State<'_, Database>,
+    ticker: String,
+    day: i64,
+) -> Result<PurchasePriceProposal> {
+    let now = chrono::Utc::now().timestamp();
+    let (ticker, day) = purchase_price::validate_request(&ticker, day, now)?;
+    let stored = db.with_conn(|conn| purchase_price::stored_facts(conn, &ticker, day, now))?;
+    let fetched = if purchase_price::needs_fetch(&stored, day) {
+        Some(
+            price_api::get_historical_stock_prices_yahoo_strict(
+                std::slice::from_ref(&ticker),
+                day - purchase_price::LOOKBACK_SECONDS,
+                now,
+            )
+            .await
+            .map(|mut by_ticker| by_ticker.remove(&ticker).unwrap_or_default()),
+        )
+    } else {
+        None
+    };
+    Ok(purchase_price::proposal(
+        &ticker,
+        day,
+        purchase_price::day_start(now),
+        stored,
+        fetched,
+    ))
 }

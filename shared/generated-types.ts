@@ -875,6 +875,20 @@ previousAmount: string | null;
 count: number | null }
 
 /**
+ * A daily close (or the current price) of a ticker, in the currency its source states (Yahoo's
+ * minor units already scaled to the major currency by `quote_unit`). Never converted.
+ */
+export type DayClose = { 
+/**
+ * Decimal TEXT, two to six decimals.
+ */
+price: string; 
+/**
+ * The UTC day start (unix seconds) the price belongs to.
+ */
+day: number; currency: string }
+
+/**
  * A closing balance the source declares (CAMT `CLBD`, MT940 `:62F:`, OFX
  * `LEDGERBAL`), in the statement's own currency. `asOf` is the calendar day as
  * written in the file, stored as UTC midnight.
@@ -2152,6 +2166,33 @@ monthlyContribution: string; contributionCurrency: string; enabled: boolean; cre
  * currency, rounded at its minor unit.
  */
 export type ProjectionTimelinePoint = { date: number; totalAssets: string; totalLiabilities: string; netWorth: string; savings: string; investments: string; crypto: string; bonds: string; realEstate: string; otherAssets: string; loans: string }
+
+/**
+ * What the Přidat investici dialog proposes for a purchase (`get_purchase_price_proposal`).
+ */
+export type PurchasePriceProposal = { 
+/**
+ * The validated ticker (upper case).
+ */
+ticker: string; 
+/**
+ * The requested purchase day (UTC day start).
+ */
+day: number; 
+/**
+ * The close of `day`, else the nearest earlier close at most 14 days before it; `null` when
+ * none is known.
+ */
+close: DayClose | null; 
+/**
+ * The newest price: the one the app values the ticker at (price cache or a newer manual
+ * price), else the newest fetched close; `null` when none is known.
+ */
+latest: DayClose | null; 
+/**
+ * The price source was asked and failed (offline, provider error).
+ */
+sourceFailed: boolean }
 
 /**
  * Real estate property

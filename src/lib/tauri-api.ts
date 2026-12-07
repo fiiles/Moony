@@ -130,6 +130,7 @@ import type {
   CryptoPositions,
   StockPerformance,
   StockPerformanceRequest,
+  PurchasePriceProposal,
   StockBenchmark,
   TickerValueHistoryReport,
   McpServerStatus,
@@ -747,6 +748,13 @@ export const investmentsApi = {
       toTs,
       reportCurrency,
     }),
+  /**
+   * The proposed price of a purchase of `ticker` on `day` (UTC day start, unix seconds) and its
+   * newest price, each with its own currency. Stored history first, then Yahoo; offline the
+   * result has `sourceFailed` set instead of throwing.
+   */
+  getPurchasePriceProposal: (ticker: string, day: number) =>
+    tauriInvoke<PurchasePriceProposal>('get_purchase_price_proposal', { ticker, day }),
 };
 
 // ============================================================================

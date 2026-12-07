@@ -2738,6 +2738,32 @@ export interface TickerValueHistoryReport {
   points: TickerValueHistory[];
 }
 
+/**
+ * A daily close (or the current price) of a ticker, in the currency its source states (Yahoo's
+ * minor units already scaled to the major currency by `quote_unit`). Never converted.
+ */
+export interface DayClose {
+  /** Decimal TEXT, two to six decimals. */
+  price: string;
+  /** The UTC day start (unix seconds) the price belongs to. */
+  day: number;
+  currency: string;
+}
+
+/** What the Přidat investici dialog proposes for a purchase (`get_purchase_price_proposal`). */
+export interface PurchasePriceProposal {
+  /** The validated ticker (upper case). */
+  ticker: string;
+  /** The requested purchase day (UTC day start). */
+  day: number;
+  /** The close of `day`, else the nearest earlier close at most 14 days before it. */
+  close: DayClose | null;
+  /** The newest price: the one the app values the ticker at, else the newest fetched close. */
+  latest: DayClose | null;
+  /** The price source was asked and failed (offline, provider error). */
+  sourceFailed: boolean;
+}
+
 export interface StockInvestmentWithTags {
   id: string;
   ticker: string;

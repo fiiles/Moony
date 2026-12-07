@@ -251,6 +251,7 @@ describe('shownWealthCards', () => {
     visible: ['investments', 'crypto', 'bonds', 'otherAssets'] as const,
     realEstateOn: true,
     hasProperty: true,
+    propertiesFailed: false,
     realEstateValue: 0,
     realEstateUnknown: false,
     accountsOn: true,
@@ -302,6 +303,12 @@ describe('shownWealthCards', () => {
     ).toEqual([]);
   });
 
+  it('keeps Nemovitosti when the properties could not be read', () => {
+    expect(shownWealthCards({ ...all, hasProperty: false, propertiesFailed: true })).toContain(
+      'realEstate'
+    );
+  });
+
   it('leaves out Hotovost with the accounts area off', () => {
     expect(shownWealthCards({ ...all, accountsOn: false })).not.toContain('savings');
   });
@@ -309,8 +316,10 @@ describe('shownWealthCards', () => {
 
 describe('leavesRealEstatePage', () => {
   it('leaves only once the list has loaded and is empty', () => {
-    expect(leavesRealEstatePage(false, 0)).toBe(true);
-    expect(leavesRealEstatePage(true, 0)).toBe(false);
-    expect(leavesRealEstatePage(false, 2)).toBe(false);
+    expect(leavesRealEstatePage(false, false, 0)).toBe(true);
+    expect(leavesRealEstatePage(true, false, 0)).toBe(false);
+    expect(leavesRealEstatePage(false, false, 2)).toBe(false);
+    // A failed read is not "no property": the page stays with its error
+    expect(leavesRealEstatePage(false, true, 0)).toBe(false);
   });
 });

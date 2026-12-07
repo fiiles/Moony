@@ -50,10 +50,22 @@ export interface PropertyRow {
 
 /**
  * The properties and their last revaluations, from the desktop Nemovitosti page's queries (one
- * cache entry); `loading` is true while the list is read. The Nemovitosti page reads only this.
+ * cache entry); `loading` is true while the list is read, `failed` when it could not be. The Nemovitosti page reads only this.
  */
-export function useWealthProperties(): { rows: PropertyRow[]; loading: boolean } {
-  const { data: properties = [], isLoading } = useQuery<RealEstate[]>({
+export function useWealthProperties(): {
+  rows: PropertyRow[];
+  loading: boolean;
+  /** The list could not be read and nothing was loaded before: not "no property". */
+  failed: boolean;
+  retry: () => void;
+} {
+  const {
+    data: properties = [],
+    isLoading,
+    isError,
+    data,
+    refetch,
+  } = useQuery<RealEstate[]>({
     queryKey: ['real-estate'],
     queryFn: () => realEstateApi.getAll(),
   });
@@ -70,7 +82,12 @@ export function useWealthProperties(): { rows: PropertyRow[]; loading: boolean }
       change: propertyChange(byProperty.get(property.id) ?? []),
     }));
   }, [properties, valuations]);
-  return { rows, loading: isLoading };
+  return {
+    rows,
+    loading: isLoading,
+    failed: isError && data === undefined,
+    retry: () => void refetch(),
+  };
 }
 
 export interface WealthData {
@@ -98,6 +115,8 @@ export interface WealthData {
   realEstate: { ownShare: number | null; propertyIds: string[] };
   /** Something is held in another currency than the report's: the total moves with rates (A8). */
   movesWithRates: boolean;
+  /** The properties' list could not be read (never "no property"). */
+  propertiesFailed: boolean;
   /** The properties' list is still being read: the card stands in outline, never missing (E1). */
   propertiesLoading: boolean;
   visible: InvestmentClass[];
@@ -131,7 +150,11 @@ export function useWealth(): WealthData {
     queryKey: ['other-assets'],
     queryFn: () => otherAssetsApi.getAll(),
   });
-  const { rows: propertyRows, loading: propertiesLoading } = useWealthProperties();
+  const {
+    rows: propertyRows,
+    loading: propertiesLoading,
+    failed: propertiesFailed,
+  } = useWealthProperties();
   const properties = useMemo(() => propertyRows.map((row) => row.property), [propertyRows]);
   const { accounts } = useBankAccounts();
 
@@ -230,6 +253,7 @@ export function useWealth(): WealthData {
       reportCurrency
     ),
     propertiesLoading,
+    propertiesFailed,
     visible: visibleClasses(user?.menuPreferences ?? { investments: true, bonds: true }),
     isLoading: overview.isCheckingPortfolio,
   };

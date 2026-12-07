@@ -218,6 +218,8 @@ export function shownWealthCards(input: {
   visible: readonly InvestmentClass[];
   realEstateOn: boolean;
   hasProperty: boolean;
+  /** The properties' list could not be read: the card stays, it never reads as "no property". */
+  propertiesFailed: boolean;
   realEstateValue: number;
   realEstateUnknown: boolean;
   accountsOn: boolean;
@@ -226,7 +228,10 @@ export function shownWealthCards(input: {
     if (cls === 'realEstate') {
       return (
         input.realEstateOn &&
-        (input.hasProperty || input.realEstateValue > 0 || input.realEstateUnknown)
+        (input.hasProperty ||
+          input.propertiesFailed ||
+          input.realEstateValue > 0 ||
+          input.realEstateUnknown)
       );
     }
     if (cls === 'savings') return input.accountsOn;
@@ -236,8 +241,12 @@ export function shownWealthCards(input: {
 
 /**
  * Nemovitosti reached without a property (a stale link, the last one deleted meanwhile): once the
- * list has loaded and is empty the page has nothing to show and goes back to Majetek.
+ * list has loaded successfully and is empty the page has nothing to show and goes back to Majetek.
  */
-export function leavesRealEstatePage(loading: boolean, propertyCount: number): boolean {
-  return !loading && propertyCount === 0;
+export function leavesRealEstatePage(
+  loading: boolean,
+  failed: boolean,
+  propertyCount: number
+): boolean {
+  return !loading && !failed && propertyCount === 0;
 }

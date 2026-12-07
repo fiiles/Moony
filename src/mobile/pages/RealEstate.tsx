@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useNetWorthOverview } from '@/hooks/use-net-worth-overview';
 import { useFormat } from '@/lib/use-format';
 import { amountOf } from '@/utils/positions';
+import { LoadError } from '@/mobile/components/LoadError';
 import { EntityRow, EntityRows, RowChip } from '@/mobile/components/EntityRow';
 import { RowBadge } from '@/mobile/components/RowBadge';
 import { RowMenuItem } from '@/mobile/components/RowMenu';
@@ -45,14 +46,19 @@ export default function RealEstate() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   // Only the properties and the net-worth totals: no other class's query is started here
-  const { rows: properties, loading: propertiesLoading } = useWealthProperties();
+  const {
+    rows: properties,
+    loading: propertiesLoading,
+    failed: propertiesFailed,
+    retry,
+  } = useWealthProperties();
   const overview = useNetWorthOverview('30D');
   const { reportCurrency, display } = overview;
   const valueUnknown = overview.portfolioMetrics?.totalRealEstate === null;
-  const empty = leavesRealEstatePage(propertiesLoading, properties.length);
+  const empty = leavesRealEstatePage(propertiesLoading, propertiesFailed, properties.length);
   // A stale link: nothing to show, back to Majetek (replacing this screen, not pushing)
   useEffect(() => {
-    if (empty) setLocation(routes.wealth, { replace: true });
+    if (empty) setLocation(routes.wealth, { replace: true, state: window.history.state });
   }, [empty, setLocation]);
   const excludePersonal = user?.excludePersonalRealEstate ?? false;
 
@@ -67,7 +73,9 @@ export default function RealEstate() {
         currency={reportCurrency}
         className="mx-0.5 mb-3.5"
       />
-      {empty ? null : propertiesLoading ? (
+      {empty ? null : propertiesFailed ? (
+        <LoadError message={t('loadError.detail')} onRetry={retry} />
+      ) : propertiesLoading ? (
         <section aria-busy="true">
           <SectionHead title={t('wealth.sections.realEstate')} />
           <RowsSkeleton count={1} />

@@ -243,6 +243,7 @@ function WealthCards({
     visible: wealth.visible,
     realEstateOn: user?.menuPreferences?.realEstate ?? true,
     hasProperty: wealth.properties.length > 0,
+    propertiesFailed: wealth.propertiesFailed,
     realEstateValue: classes.realEstate.value,
     realEstateUnknown: classes.realEstate.unknown,
     accountsOn: areasFromPreferences(user?.menuPreferences).accounts,

@@ -23,7 +23,11 @@
     "emptyDescriptionSync": "Add an account or an investment and Moony builds your overview, charts and trends from it.",
     "ringCenter": "Assets",
     "emptyDescriptionNoAccounts": "Add an investment or another asset and Moony builds your overview, charts and trends from it. Everything stays on this phone.",
-    "emptyDescriptionNoAccountsSync": "Add an investment or another asset and Moony builds your overview, charts and trends from it."
+    "emptyDescriptionNoAccountsSync": "Add an investment or another asset and Moony builds your overview, charts and trends from it.",
+    "projection": {
+      "sub": "Net worth in 20 years ≈ {{amount}}",
+      "subPlain": "Where your net worth goes in 20 years"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -1021,7 +1025,8 @@
     "overview": "The overview could not be loaded.",
     "finance": "Finance could not be loaded.",
     "wealth": "Wealth could not be loaded.",
-    "detail": "The details could not be loaded."
+    "detail": "The details could not be loaded.",
+    "projection": "The projection could not be calculated."
   },
   "pull": {
     "refreshing": "Refreshing…"
@@ -1080,7 +1085,9 @@
     "value": "Value",
     "equity": "Equity",
     "grossYield": "Gross yield",
-    "netCashflow": "Net cashflow"
+    "netCashflow": "Net cashflow",
+    "deposits20": "20-year deposits",
+    "growth": "Growth from returns"
   },
   "period": {
     "month": "{{amount}} / mo",
@@ -1110,5 +1117,20 @@
       "stocks": "Stocks · positions and return since purchase",
       "projection": "Projection · net worth in twenty years"
     }
+  },
+  "projection": {
+    "flat": "the same as today",
+    "noDeposits": "no deposits",
+    "sum": "Deposits {{monthly}} a month in total · weighted expected return {{rate}} a year",
+    "whatIf": "Just to try out; nothing is saved. Parameters are set and saved on the computer.",
+    "reset": "Restore the original values",
+    "classSub": "Growth {{rate}} a year · deposit {{amount}}",
+    "classSubGrowth": "Growth {{rate}} a year",
+    "classOff": "left out · stays at today's value",
+    "noDeposit": "Real estate has no monthly deposit.",
+    "inProjection": "In the projection",
+    "inProjectionSub": "A class switched off stays at today's value.",
+    "promptTarget": "Just to try out as the monthly deposit to {{class}}; nothing is saved.",
+    "noRate": "Without an exchange rate the deposit cannot be moved."
   }
 }

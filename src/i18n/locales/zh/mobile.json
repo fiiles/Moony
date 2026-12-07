@@ -23,7 +23,11 @@
     "emptyDescriptionSync": "添加账户或投资后，Moony 会据此生成您的概览、图表和趋势。",
     "ringCenter": "总资产",
     "emptyDescriptionNoAccounts": "添加投资或其他资产后，Moony 会据此生成您的概览、图表和趋势。所有内容都保存在这部手机上。",
-    "emptyDescriptionNoAccountsSync": "添加投资或其他资产后，Moony 会据此生成您的概览、图表和趋势。"
+    "emptyDescriptionNoAccountsSync": "添加投资或其他资产后，Moony 会据此生成您的概览、图表和趋势。",
+    "projection": {
+      "sub": "20年后净资产 ≈ {{amount}}",
+      "subPlain": "你的净资产20年后会如何"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -975,7 +979,8 @@
     "overview": "无法加载概览。",
     "finance": "无法加载财务。",
     "wealth": "无法加载资产。",
-    "detail": "无法加载数据。"
+    "detail": "无法加载数据。",
+    "projection": "无法计算预测。"
   },
   "pull": {
     "refreshing": "正在刷新…"
@@ -1033,7 +1038,9 @@
     "value": "价值",
     "equity": "权益",
     "grossYield": "毛收益率",
-    "netCashflow": "净现金流"
+    "netCashflow": "净现金流",
+    "deposits20": "20年存入",
+    "growth": "收益增长"
   },
   "period": {
     "month": "{{amount}}/月",
@@ -1063,5 +1070,20 @@
       "stocks": "股票 · 持仓与买入以来的收益",
       "projection": "预测 · 二十年后的净资产"
     }
+  },
+  "projection": {
+    "flat": "与今天相同",
+    "noDeposits": "无存入",
+    "sum": "每月共存入 {{monthly}} · 加权预期年收益率 {{rate}}",
+    "whatIf": "仅供试算，不会保存任何内容。参数在电脑上设置和保存。",
+    "reset": "恢复原始数值",
+    "classSub": "年增长 {{rate}} · 存入 {{amount}}",
+    "classSubGrowth": "年增长 {{rate}}",
+    "classOff": "不计入 · 保持今天的价值",
+    "noDeposit": "房产没有每月存入。",
+    "inProjection": "计入预测",
+    "inProjectionSub": "关闭的类别保持今天的价值。",
+    "promptTarget": "仅试算为每月存入「{{class}}」，不会保存任何内容。",
+    "noRate": "没有汇率，无法调整存入金额。"
   }
 }

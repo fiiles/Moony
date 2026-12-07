@@ -18,6 +18,7 @@ import { lockReturn } from '@/mobile/lib/lock-return';
 import { notificationTarget } from '@/mobile/lib/notification-target';
 import { clearEnrolmentAsked } from '@/lib/biometrics';
 import Agenda from '@/mobile/pages/Agenda';
+import Projection from '@/mobile/pages/Projection';
 import Bonds from '@/mobile/pages/Bonds';
 import Budgets from '@/mobile/pages/Budgets';
 import Cashflow from '@/mobile/pages/Cashflow';
@@ -77,6 +78,7 @@ function Routes() {
       <Route path={routes.auth} component={Lock} />
       <ProtectedRoute path={routes.overview} component={Overview} />
       <ProtectedRoute path={routes.agenda} component={Agenda} />
+      <ProtectedRoute path={routes.projection} component={Projection} />
       <ProtectedRoute path={routes.finance} component={Finance} />
       {/* Pushed on Finance: an account, a loan, a policy and the categorize queue. */}
       <ProtectedRoute path={routes.accountDetail} component={AccountDetail} />

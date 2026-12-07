@@ -23,7 +23,11 @@
     "emptyDescriptionSync": "Přidejte účet nebo investici a Moony z nich sestaví přehled, grafy a vývoj.",
     "ringCenter": "Aktiva",
     "emptyDescriptionNoAccounts": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj. Všechna data zůstávají v tomto telefonu.",
-    "emptyDescriptionNoAccountsSync": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj."
+    "emptyDescriptionNoAccountsSync": "Přidejte investici nebo jiný majetek a Moony z nich sestaví přehled, grafy a vývoj.",
+    "projection": {
+      "sub": "Čisté jmění za 20 let ≈ {{amount}}",
+      "subPlain": "Kam povede vaše jmění za 20 let"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -1075,7 +1079,8 @@
     "overview": "Přehled se nepodařilo načíst.",
     "finance": "Finance se nepodařilo načíst.",
     "wealth": "Majetek se nepodařilo načíst.",
-    "detail": "Údaje se nepodařilo načíst."
+    "detail": "Údaje se nepodařilo načíst.",
+    "projection": "Projekci se nepodařilo spočítat."
   },
   "pull": {
     "refreshing": "Aktualizuji…"
@@ -1135,7 +1140,9 @@
     "value": "Hodnota",
     "equity": "Vlastní kapitál",
     "grossYield": "Hrubý výnos",
-    "netCashflow": "Čistý cashflow"
+    "netCashflow": "Čistý cashflow",
+    "deposits20": "Vklady za 20 let",
+    "growth": "Růst z výnosů"
   },
   "period": {
     "month": "{{amount}} / měs.",
@@ -1165,5 +1172,20 @@
       "stocks": "Akcie · pozice a výnos od nákupu",
       "projection": "Projekce · čisté jmění za dvacet let"
     }
+  },
+  "projection": {
+    "flat": "stejně jako dnes",
+    "noDeposits": "bez vkladů",
+    "sum": "Vklady celkem {{monthly}} měsíčně · vážený očekávaný výnos {{rate}} ročně",
+    "whatIf": "Jen na zkoušku, nic se neuloží. Parametry se nastavují a ukládají na počítači.",
+    "reset": "Vrátit původní hodnoty",
+    "classSub": "Růst ročně {{rate}} · vklad {{amount}}",
+    "classSubGrowth": "Růst ročně {{rate}}",
+    "classOff": "mimo projekci · zůstává na dnešní hodnotě",
+    "noDeposit": "Nemovitosti nemají měsíční vklad.",
+    "inProjection": "V projekci",
+    "inProjectionSub": "Vypnutá třída zůstává na dnešní hodnotě.",
+    "promptTarget": "Jen na zkoušku jako měsíční vklad do třídy {{class}}, nic se neuloží.",
+    "noRate": "Bez kurzu nelze vklad posouvat."
   }
 }

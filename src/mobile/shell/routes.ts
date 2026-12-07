@@ -9,6 +9,8 @@ export const routes = {
   overview: '/',
   /** "Co vás čeká" in full, pushed on Přehled. */
   agenda: '/agenda',
+  /** Projekce, pushed on Přehled (spec H3). */
+  projection: '/projection',
   finance: '/finance',
   /** Pushed on Finance: an account, a loan and a policy (the `:id` is the record's id), and the categorize queue. */
   accountDetail: '/finance/accounts/:id',
@@ -98,7 +100,7 @@ export function isSettingsSection(value: string): value is SettingsSection {
 }
 
 /** Screens pushed on Přehled (its root "/" cannot prefix them). */
-const OVERVIEW_DETAILS: readonly string[] = [routes.agenda];
+const OVERVIEW_DETAILS: readonly string[] = [routes.agenda, routes.projection];
 
 /** The four tabs, in tab bar order. */
 export const TABS = ['overview', 'finance', 'cashflow', 'wealth'] as const;

@@ -4,8 +4,8 @@ import { routes } from '@/mobile/shell/routes';
 
 /**
  * The questions the sample's Přehled card answers (spec 2026-12-06 G, item 7; the desktop's welcome
- * card asks the same three): each opens the screen that answers it. Data, so the Projection question
- * is one more entry once the phone has that screen (package H).
+ * card asks the same three): each opens the screen that answers it. Data, so one more question is
+ * one more entry.
  */
 export type DemoQuestionKey = 'cashflow' | 'stocks' | 'projection';
 
@@ -28,6 +28,8 @@ export const DEMO_QUESTIONS: readonly DemoQuestionDef[] = [
   },
   // Akcie is a class page of Majetek, left in by `investments` alone (`visibleClasses`)
   { key: 'stocks', href: routes.stocks, shown: (prefs) => prefs?.investments !== false },
+  // Projekce reads every class, so it is asked whatever the areas
+  { key: 'projection', href: routes.projection, shown: () => true },
 ];
 
 /** The questions to show, in the data's order, for the sample's menu preferences. */

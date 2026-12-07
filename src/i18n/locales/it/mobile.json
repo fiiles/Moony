@@ -23,7 +23,11 @@
     "emptyDescriptionSync": "Aggiungi un conto o un investimento e Moony costruisce da lì panoramica, grafici e andamenti.",
     "ringCenter": "Attività",
     "emptyDescriptionNoAccounts": "Aggiungi un investimento o un altro bene e Moony costruisce da lì panoramica, grafici e andamenti. Tutto resta su questo telefono.",
-    "emptyDescriptionNoAccountsSync": "Aggiungi un investimento o un altro bene e Moony costruisce da lì panoramica, grafici e andamenti."
+    "emptyDescriptionNoAccountsSync": "Aggiungi un investimento o un altro bene e Moony costruisce da lì panoramica, grafici e andamenti.",
+    "projection": {
+      "sub": "Patrimonio netto tra 20 anni ≈ {{amount}}",
+      "subPlain": "Dove porta il tuo patrimonio tra 20 anni"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -1067,7 +1071,8 @@
     "overview": "Impossibile caricare la panoramica.",
     "finance": "Impossibile caricare le finanze.",
     "wealth": "Impossibile caricare il patrimonio.",
-    "detail": "Impossibile caricare i dati."
+    "detail": "Impossibile caricare i dati.",
+    "projection": "Non è stato possibile calcolare la proiezione."
   },
   "pull": {
     "refreshing": "Aggiornamento…"
@@ -1127,7 +1132,9 @@
     "value": "Valore",
     "equity": "Capitale proprio",
     "grossYield": "Rendimento lordo",
-    "netCashflow": "Flusso di cassa netto"
+    "netCashflow": "Flusso di cassa netto",
+    "deposits20": "Versamenti a 20 anni",
+    "growth": "Crescita dai rendim."
   },
   "period": {
     "month": "{{amount}} / mese",
@@ -1157,5 +1164,20 @@
       "stocks": "Azioni · posizioni e rendimento dall'acquisto",
       "projection": "Proiezione · patrimonio netto tra vent'anni"
     }
+  },
+  "projection": {
+    "flat": "come oggi",
+    "noDeposits": "senza versamenti",
+    "sum": "Versamenti in totale {{monthly}} al mese · rendimento atteso ponderato {{rate}} all'anno",
+    "whatIf": "Solo per provare, non viene salvato nulla. I parametri si impostano e si salvano sul computer.",
+    "reset": "Ripristina i valori originali",
+    "classSub": "Crescita {{rate}} all'anno · versamento {{amount}}",
+    "classSubGrowth": "Crescita {{rate}} all'anno",
+    "classOff": "esclusa · resta al valore di oggi",
+    "noDeposit": "Gli immobili non hanno un versamento mensile.",
+    "inProjection": "Nella proiezione",
+    "inProjectionSub": "Una classe disattivata resta al valore di oggi.",
+    "promptTarget": "Solo per provare come versamento mensile in {{class}}, non viene salvato nulla.",
+    "noRate": "Senza un tasso di cambio il versamento non si può spostare."
   }
 }

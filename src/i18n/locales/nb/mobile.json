@@ -23,7 +23,11 @@
     "emptyDescriptionSync": "Legg til en konto eller en investering, så bygger Moony oversikten, diagrammene og utviklingen din ut fra dem.",
     "ringCenter": "Eiendeler",
     "emptyDescriptionNoAccounts": "Legg til en investering eller en annen eiendel, så bygger Moony oversikten, diagrammene og utviklingen din ut fra den. Alt blir på denne telefonen.",
-    "emptyDescriptionNoAccountsSync": "Legg til en investering eller en annen eiendel, så bygger Moony oversikten, diagrammene og utviklingen din ut fra den."
+    "emptyDescriptionNoAccountsSync": "Legg til en investering eller en annen eiendel, så bygger Moony oversikten, diagrammene og utviklingen din ut fra den.",
+    "projection": {
+      "sub": "Nettoformue om 20 år ≈ {{amount}}",
+      "subPlain": "Hvor formuen din er på vei om 20 år"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -1021,7 +1025,8 @@
     "overview": "Oversikten kunne ikke lastes.",
     "finance": "Økonomien kunne ikke lastes.",
     "wealth": "Formuen kunne ikke lastes.",
-    "detail": "Opplysningene kunne ikke lastes."
+    "detail": "Opplysningene kunne ikke lastes.",
+    "projection": "Framskrivingen kunne ikke beregnes."
   },
   "pull": {
     "refreshing": "Oppdaterer…"
@@ -1080,7 +1085,9 @@
     "value": "Verdi",
     "equity": "Egenkapital",
     "grossYield": "Brutto avkastning",
-    "netCashflow": "Netto kontantstrøm"
+    "netCashflow": "Netto kontantstrøm",
+    "deposits20": "Innskudd over 20 år",
+    "growth": "Vekst fra avkastning"
   },
   "period": {
     "month": "{{amount}} / mnd.",
@@ -1110,5 +1117,20 @@
       "stocks": "Aksjer · posisjoner og avkastning siden kjøp",
       "projection": "Framskriving · nettoformue om tjue år"
     }
+  },
+  "projection": {
+    "flat": "som i dag",
+    "noDeposits": "ingen innskudd",
+    "sum": "Innskudd i alt {{monthly}} i måneden · vektet forventet avkastning {{rate}} i året",
+    "whatIf": "Bare for å prøve, ingenting lagres. Parametrene stilles inn og lagres på datamaskinen.",
+    "reset": "Tilbakestill til opprinnelige verdier",
+    "classSub": "Vekst {{rate}} i året · innskudd {{amount}}",
+    "classSubGrowth": "Vekst {{rate}} i året",
+    "classOff": "utelatt · blir stående på dagens verdi",
+    "noDeposit": "Eiendom har ikke noe månedlig innskudd.",
+    "inProjection": "I framskrivingen",
+    "inProjectionSub": "En klasse som er slått av, blir stående på dagens verdi.",
+    "promptTarget": "Bare for å prøve som månedlig innskudd i {{class}}, ingenting lagres.",
+    "noRate": "Uten valutakurs kan innskuddet ikke flyttes."
   }
 }

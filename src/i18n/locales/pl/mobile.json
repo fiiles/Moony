@@ -23,7 +23,11 @@
     "emptyDescriptionSync": "Dodaj konto lub inwestycję, a Moony zbuduje z nich twój przegląd, wykresy i trendy.",
     "ringCenter": "Aktywa",
     "emptyDescriptionNoAccounts": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy. Wszystko zostaje na tym telefonie.",
-    "emptyDescriptionNoAccountsSync": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy."
+    "emptyDescriptionNoAccountsSync": "Dodaj inwestycję lub inny składnik majątku, a Moony zbuduje z nich twój przegląd, wykresy i trendy.",
+    "projection": {
+      "sub": "Wartość netto za 20 lat ≈ {{amount}}",
+      "subPlain": "Dokąd zmierza Twój majątek za 20 lat"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -1113,7 +1117,8 @@
     "overview": "Nie udało się wczytać przeglądu.",
     "finance": "Nie udało się wczytać finansów.",
     "wealth": "Nie udało się wczytać majątku.",
-    "detail": "Nie udało się wczytać danych."
+    "detail": "Nie udało się wczytać danych.",
+    "projection": "Nie udało się obliczyć projekcji."
   },
   "pull": {
     "refreshing": "Odświeżanie…"
@@ -1174,7 +1179,9 @@
     "value": "Wartość",
     "equity": "Kapitał własny",
     "grossYield": "Stopa brutto",
-    "netCashflow": "Przepływy netto"
+    "netCashflow": "Przepływy netto",
+    "deposits20": "Wpłaty w 20 lat",
+    "growth": "Wzrost z zysków"
   },
   "period": {
     "month": "{{amount}} / mies.",
@@ -1204,5 +1211,20 @@
       "stocks": "Akcje · pozycje i zwrot od zakupu",
       "projection": "Projekcja · wartość netto za dwadzieścia lat"
     }
+  },
+  "projection": {
+    "flat": "tyle co dziś",
+    "noDeposits": "bez wpłat",
+    "sum": "Wpłaty łącznie {{monthly}} miesięcznie · ważona oczekiwana stopa zwrotu {{rate}} rocznie",
+    "whatIf": "Tylko na próbę, nic się nie zapisuje. Parametry ustawia się i zapisuje na komputerze.",
+    "reset": "Przywróć pierwotne wartości",
+    "classSub": "Wzrost {{rate}} rocznie · wpłata {{amount}}",
+    "classSubGrowth": "Wzrost {{rate}} rocznie",
+    "classOff": "poza projekcją · zostaje przy dzisiejszej wartości",
+    "noDeposit": "Nieruchomości nie mają miesięcznej wpłaty.",
+    "inProjection": "W projekcji",
+    "inProjectionSub": "Wyłączona klasa zostaje przy dzisiejszej wartości.",
+    "promptTarget": "Tylko na próbę jako miesięczna wpłata do: {{class}}, nic się nie zapisuje.",
+    "noRate": "Bez kursu wymiany nie można przesunąć wpłaty."
   }
 }

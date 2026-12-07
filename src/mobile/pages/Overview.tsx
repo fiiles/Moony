@@ -35,6 +35,7 @@ import { GettingStartedCard } from '@/mobile/components/GettingStartedCard';
 import { Hero } from '@/mobile/components/Hero';
 import { HistoryStatusNote } from '@/mobile/components/HistoryStatusNote';
 import { Money } from '@/mobile/components/Money';
+import { ProjectionRow } from '@/mobile/components/ProjectionRow';
 import { SectionHead } from '@/mobile/components/SectionHead';
 import { StatRow, type StatItem } from '@/mobile/components/StatRow';
 import { DemoCard } from '@/mobile/components/demo/DemoCard';
@@ -252,6 +253,7 @@ export default function Overview() {
             )}
           </Hero>
           <StatRow stats={stats} />
+          <ProjectionRow />
         </>
       )}
       {/* Under the net worth and its three stats (D4), only while something is due (it also asks

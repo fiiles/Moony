@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ProjectionSettings } from '@shared/schema';
+import type { MenuPreferences, PortfolioProjection, ProjectionSettings } from '@shared/schema';
+import type { ProjectionRuns } from '@/utils/projection-band';
 import { resolveClassParams } from '@/utils/projection-classes';
 import {
   EMPTY_DRAFT,
@@ -9,7 +10,17 @@ import {
   type ProjectionDraft,
   type SliderChange,
 } from '@/utils/projection-controls';
-import { hasDraftChanges, PHONE_PROJECTION_YEARS } from './phone-projection';
+import { contributionSlider } from '@/utils/projection-controls';
+import {
+  classSub,
+  contributionChange,
+  hasDraftChanges,
+  overviewProjectionSub,
+  PHONE_PROJECTION_YEARS,
+  phoneOpenClass,
+  phoneProjectionClasses,
+  promptOffer,
+} from './phone-projection';
 
 const row = (
   assetType: ProjectionSettings['assetType'],
@@ -114,5 +125,149 @@ describe('hasDraftChanges', () => {
 
   it('is false again after a reset to the empty draft', () => {
     expect(hasDraftChanges(stored, EMPTY_DRAFT)).toBe(false);
+  });
+});
+
+const convert = (amount: number, from: string, to: string) =>
+  from === to ? amount : from === 'EUR' && to === 'CZK' ? amount * 25 : null;
+const params = resolveClassParams(stored, { savingsRate: 1, bondsRate: 2 });
+const prefs: MenuPreferences = {
+  loans: true,
+  insurance: true,
+  investments: true,
+  bonds: true,
+  realEstate: true,
+  crypto: true,
+  otherAssets: true,
+  bankAccounts: true,
+};
+
+describe('phoneProjectionClasses', () => {
+  const keys = (p: MenuPreferences | null | undefined) =>
+    phoneProjectionClasses(params, p).map((c) => c.cls.key);
+
+  it('lists all six in class order while every area is tracked or nothing is stored', () => {
+    const all = ['savings', 'investments', 'crypto', 'bonds', 'real_estate', 'other_assets'];
+    expect(keys(prefs)).toEqual(all);
+    expect(keys(undefined)).toEqual(all);
+  });
+
+  it('leaves out a class whose area is off', () => {
+    expect(keys({ ...prefs, bankAccounts: false })).not.toContain('savings');
+    expect(keys({ ...prefs, realEstate: false })).not.toContain('real_estate');
+    expect(keys({ ...prefs, investments: false, bonds: false, crypto: false })).toEqual([
+      'savings',
+      'real_estate',
+    ]);
+  });
+});
+
+describe('classSub', () => {
+  const of = (key: ControlClassKey) => params.find((p) => p.cls.key === key)!;
+  it('says off, growth only for real estate, growth with the deposit otherwise', () => {
+    expect(classSub({ ...of('crypto'), enabled: false }, 'CZK', convert)).toEqual({ kind: 'off' });
+    expect(classSub(of('real_estate'), 'CZK', convert)).toEqual({ kind: 'growth', rate: 3 });
+    expect(classSub(of('investments'), 'CZK', convert)).toEqual({
+      kind: 'growthDeposit',
+      rate: 7,
+      deposit: { value: 7500, currency: 'CZK' },
+    });
+  });
+
+  it('shows a deposit with no rate in its own currency, never relabelled', () => {
+    const sub = classSub(of('investments'), 'USD', convert);
+    expect(sub).toMatchObject({ deposit: { value: 300, currency: 'EUR' } });
+  });
+});
+
+describe('contributionChange', () => {
+  const of = (key: ControlClassKey) => params.find((p) => p.cls.key === key)!;
+  it('carries the slider own currency', () => {
+    const inv = of('investments');
+    expect(contributionChange(inv, contributionSlider(inv, 'CZK', convert), 5000)).toEqual({
+      field: 'contribution',
+      value: 5000,
+      currency: 'CZK',
+    });
+    // No rate to the report currency: the slider stays in EUR and so does the change
+    expect(contributionChange(inv, contributionSlider(inv, 'USD', convert), 100)).toMatchObject({
+      currency: 'EUR',
+    });
+  });
+
+  it('sends nothing for real estate or a slider that cannot move', () => {
+    const re = of('real_estate');
+    expect(contributionChange(re, contributionSlider(re, 'CZK', convert), 100)).toBeNull();
+    expect(contributionChange(of('investments'), null, 100)).toBeNull();
+  });
+});
+
+describe('phoneOpenClass', () => {
+  const rows = phoneProjectionClasses(params, prefs);
+  it('opens Akcie first, the prompt class while flat, the choice always', () => {
+    expect(phoneOpenClass(undefined, rows, false, 'savings')).toBe('investments');
+    expect(phoneOpenClass(undefined, rows, true, 'savings')).toBe('savings');
+    expect(phoneOpenClass(null, rows, true, 'savings')).toBeNull();
+    expect(phoneOpenClass('bonds', rows, true, 'savings')).toBe('bonds');
+  });
+
+  it('ignores a prompt class that has no row', () => {
+    const noSavings = rows.filter((r) => r.cls.key !== 'savings');
+    expect(phoneOpenClass(undefined, noSavings, true, 'savings')).toBe('investments');
+  });
+});
+
+describe('promptOffer', () => {
+  it('offers the three amounts of the scale, none without a rate', () => {
+    expect(promptOffer('CZK', convert)).toEqual({ currency: 'CZK', amounts: [2000, 5000, 10000] });
+    expect(promptOffer('USD', convert)).toBeNull();
+  });
+});
+
+describe('overviewProjectionSub', () => {
+  const pt = (nw: number) => ({
+    date: 0,
+    totalAssets: nw.toFixed(2),
+    totalLiabilities: '0.00',
+    netWorth: nw.toFixed(2),
+    savings: nw.toFixed(2),
+    investments: '0.00',
+    crypto: '0.00',
+    bonds: '0.00',
+    realEstate: '0.00',
+    otherAssets: '0.00',
+    loans: '0.00',
+  });
+  const mid = (a: number, b: number, contributions = 0): PortfolioProjection => ({
+    currency: 'EUR',
+    fxQuality: { missingCurrencies: [], missingCount: 0, estimated: false },
+    horizonYears: 20,
+    viewType: 'yearly',
+    timeline: [pt(a), pt(b)],
+    projectedNetWorth: b.toFixed(2),
+    totalContributions: contributions.toFixed(2),
+    totalGrowth: '0.00',
+    calculatedDefaults: { savingsRate: 0, bondsRate: 0 },
+  });
+  const runsOf = (m: PortfolioProjection): ProjectionRuns => ({ lo: m, mid: m, hi: m });
+
+  it('is loading, then the 20-year net worth', () => {
+    expect(overviewProjectionSub({ isLoading: true, runs: undefined })).toEqual({
+      kind: 'loading',
+    });
+    expect(overviewProjectionSub({ isLoading: false, runs: runsOf(mid(100, 250, 50)) })).toEqual({
+      kind: 'amount',
+      amount: 250,
+    });
+  });
+
+  it('is plain for a flat, an empty or a missing projection', () => {
+    expect(overviewProjectionSub({ isLoading: false, runs: runsOf(mid(100, 100)) })).toEqual({
+      kind: 'plain',
+    });
+    expect(overviewProjectionSub({ isLoading: false, runs: runsOf(mid(0, 0)) })).toEqual({
+      kind: 'plain',
+    });
+    expect(overviewProjectionSub({ isLoading: false, runs: undefined })).toEqual({ kind: 'plain' });
   });
 });

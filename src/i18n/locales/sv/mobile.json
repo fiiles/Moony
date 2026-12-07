@@ -23,7 +23,11 @@
     "emptyDescriptionSync": "Lägg till ett konto eller en investering så bygger Moony din översikt, dina diagram och trender utifrån det.",
     "ringCenter": "Tillgångar",
     "emptyDescriptionNoAccounts": "Lägg till en investering eller en annan tillgång så bygger Moony din översikt, dina diagram och trender utifrån det. Allt stannar på den här telefonen.",
-    "emptyDescriptionNoAccountsSync": "Lägg till en investering eller en annan tillgång så bygger Moony din översikt, dina diagram och trender utifrån det."
+    "emptyDescriptionNoAccountsSync": "Lägg till en investering eller en annan tillgång så bygger Moony din översikt, dina diagram och trender utifrån det.",
+    "projection": {
+      "sub": "Nettoförmögenhet om 20 år ≈ {{amount}}",
+      "subPlain": "Vart din förmögenhet är på väg om 20 år"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -1021,7 +1025,8 @@
     "overview": "Översikten kunde inte läsas in.",
     "finance": "Ekonomin kunde inte läsas in.",
     "wealth": "Förmögenheten kunde inte läsas in.",
-    "detail": "Uppgifterna kunde inte läsas in."
+    "detail": "Uppgifterna kunde inte läsas in.",
+    "projection": "Prognosen kunde inte beräknas."
   },
   "pull": {
     "refreshing": "Uppdaterar…"
@@ -1080,7 +1085,9 @@
     "value": "Värde",
     "equity": "Eget kapital",
     "grossYield": "Bruttoavkastning",
-    "netCashflow": "Nettokassaflöde"
+    "netCashflow": "Nettokassaflöde",
+    "deposits20": "Insättn. på 20 år",
+    "growth": "Tillväxt från avkastn."
   },
   "period": {
     "month": "{{amount}} / mån",
@@ -1110,5 +1117,20 @@
       "stocks": "Aktier · positioner och avkastning sedan köpet",
       "projection": "Prognos · nettoförmögenhet om tjugo år"
     }
+  },
+  "projection": {
+    "flat": "oförändrat jämfört med i dag",
+    "noDeposits": "inga insättningar",
+    "sum": "Insättningar totalt {{monthly}} i månaden · viktad förväntad avkastning {{rate}} per år",
+    "whatIf": "Bara för att prova, inget sparas. Parametrarna ställs in och sparas på datorn.",
+    "reset": "Återställ ursprungliga värden",
+    "classSub": "Tillväxt {{rate}} per år · insättning {{amount}}",
+    "classSubGrowth": "Tillväxt {{rate}} per år",
+    "classOff": "utelämnad · står kvar på dagens värde",
+    "noDeposit": "Fastigheter har ingen månatlig insättning.",
+    "inProjection": "I prognosen",
+    "inProjectionSub": "En avstängd klass står kvar på dagens värde.",
+    "promptTarget": "Bara för att prova som månatlig insättning i {{class}}, inget sparas.",
+    "noRate": "Utan växelkurs går insättningen inte att flytta."
   }
 }

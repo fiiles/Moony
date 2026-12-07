@@ -23,7 +23,11 @@
     "emptyDescriptionSync": "口座または投資を追加すると、Moony が概要、グラフ、推移を作成します。",
     "ringCenter": "総資産",
     "emptyDescriptionNoAccounts": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。すべてのデータはこのスマートフォン内に保存されます。",
-    "emptyDescriptionNoAccountsSync": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。"
+    "emptyDescriptionNoAccountsSync": "投資またはその他の資産を追加すると、Moony が概要、グラフ、推移を作成します。",
+    "projection": {
+      "sub": "20年後の純資産 ≈ {{amount}}",
+      "subPlain": "20年後の純資産の行方"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -975,7 +979,8 @@
     "overview": "概要を読み込めませんでした。",
     "finance": "財務を読み込めませんでした。",
     "wealth": "資産を読み込めませんでした。",
-    "detail": "データを読み込めませんでした。"
+    "detail": "データを読み込めませんでした。",
+    "projection": "予測を計算できませんでした。"
   },
   "pull": {
     "refreshing": "更新中…"
@@ -1033,7 +1038,9 @@
     "value": "評価額",
     "equity": "自己資本",
     "grossYield": "表面利回り",
-    "netCashflow": "純キャッシュフロー"
+    "netCashflow": "純キャッシュフロー",
+    "deposits20": "20年の積立",
+    "growth": "運用による増加"
   },
   "period": {
     "month": "{{amount}}/月",
@@ -1063,5 +1070,20 @@
       "stocks": "株式 · 保有銘柄と購入後のリターン",
       "projection": "予測 · 20年後の純資産"
     }
+  },
+  "projection": {
+    "flat": "今日と同じ",
+    "noDeposits": "積立なし",
+    "sum": "積立は合計で月{{monthly}} · 加重平均の期待利回り 年{{rate}}",
+    "whatIf": "試すだけで、何も保存されません。パラメーターはコンピューターで設定・保存します。",
+    "reset": "元の値に戻す",
+    "classSub": "年間成長率 {{rate}} · 積立 {{amount}}",
+    "classSubGrowth": "年間成長率 {{rate}}",
+    "classOff": "対象外 · 今日の値のまま",
+    "noDeposit": "不動産には毎月の積立がありません。",
+    "inProjection": "予測に含める",
+    "inProjectionSub": "オフにしたクラスは今日の値のままです。",
+    "promptTarget": "{{class}}への毎月の積立として試すだけです。何も保存されません。",
+    "noRate": "為替レートがないため、積立は動かせません。"
   }
 }

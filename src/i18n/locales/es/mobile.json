@@ -23,7 +23,11 @@
     "emptyDescriptionSync": "Añade una cuenta o una inversión y Moony construirá a partir de ella tu resumen, gráficos y tendencias.",
     "ringCenter": "Activos",
     "emptyDescriptionNoAccounts": "Añade una inversión u otro activo y Moony construirá a partir de ello tu resumen, gráficos y tendencias. Todo se queda en este teléfono.",
-    "emptyDescriptionNoAccountsSync": "Añade una inversión u otro activo y Moony construirá a partir de ello tu resumen, gráficos y tendencias."
+    "emptyDescriptionNoAccountsSync": "Añade una inversión u otro activo y Moony construirá a partir de ello tu resumen, gráficos y tendencias.",
+    "projection": {
+      "sub": "Patrimonio neto en 20 años ≈ {{amount}}",
+      "subPlain": "Hacia dónde va su patrimonio en 20 años"
+    }
   },
   "money": {
     "approx": "≈ {{amount}}",
@@ -1067,7 +1071,8 @@
     "overview": "No se pudo cargar el resumen.",
     "finance": "No se pudieron cargar las finanzas.",
     "wealth": "No se pudo cargar el patrimonio.",
-    "detail": "No se pudieron cargar los datos."
+    "detail": "No se pudieron cargar los datos.",
+    "projection": "No se pudo calcular la proyección."
   },
   "pull": {
     "refreshing": "Actualizando…"
@@ -1127,7 +1132,9 @@
     "value": "Valor",
     "equity": "Capital propio",
     "grossYield": "Rentabilidad bruta",
-    "netCashflow": "Flujo de caja neto"
+    "netCashflow": "Flujo de caja neto",
+    "deposits20": "Aportes a 20 años",
+    "growth": "Crecimiento por rentab."
   },
   "period": {
     "month": "{{amount}} / mes",
@@ -1157,5 +1164,20 @@
       "stocks": "Acciones · posiciones y rentabilidad desde la compra",
       "projection": "Proyección · patrimonio neto dentro de veinte años"
     }
+  },
+  "projection": {
+    "flat": "igual que hoy",
+    "noDeposits": "sin aportaciones",
+    "sum": "Aportaciones en total {{monthly}} al mes · rentabilidad esperada ponderada {{rate}} al año",
+    "whatIf": "Solo para probar, no se guarda nada. Los parámetros se ajustan y se guardan en el ordenador.",
+    "reset": "Restablecer los valores originales",
+    "classSub": "Crecimiento {{rate}} al año · aportación {{amount}}",
+    "classSubGrowth": "Crecimiento {{rate}} al año",
+    "classOff": "excluida · se queda en el valor de hoy",
+    "noDeposit": "Los inmuebles no tienen aportación mensual.",
+    "inProjection": "En la proyección",
+    "inProjectionSub": "Una clase desactivada se queda en el valor de hoy.",
+    "promptTarget": "Solo para probar como aportación mensual a {{class}}, no se guarda nada.",
+    "noRate": "Sin tipo de cambio no se puede mover la aportación."
   }
 }

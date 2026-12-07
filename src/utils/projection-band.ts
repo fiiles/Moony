@@ -114,6 +114,24 @@ export function isEmptyProjection(mid: PortfolioProjection): boolean {
   );
 }
 
+export type ProjectionScreen = 'loading' | 'error' | 'empty' | 'chart';
+
+/**
+ * Which screen the desktop projection page shows. A failed latest fetch of the stored runs (a
+ * stored value the calculation refuses) is an error even with older runs cached; the page then
+ * says so and the parameters stay reachable.
+ */
+export function projectionScreen(args: {
+  isLoading: boolean;
+  loadFailed: boolean;
+  mid: PortfolioProjection | undefined;
+}): ProjectionScreen {
+  const { isLoading, loadFailed, mid } = args;
+  if (loadFailed && !isLoading) return 'error';
+  if (!mid || isLoading) return 'loading';
+  return isEmptyProjection(mid) ? 'empty' : 'chart';
+}
+
 /** Amounts are rounded to minor units; closer than half a cent is the same amount. */
 const SAME_AMOUNT = 0.005;
 

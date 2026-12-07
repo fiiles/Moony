@@ -1,11 +1,9 @@
 /**
- * The projection's inline controls (spec 2026-12-06 F, prototype scene 7), shared with the
- * phone's projection screen (H3): slider ranges and steps, the contribution scale per currency,
- * the prompt's amounts, which classes get a row, and the unsaved rows a slider produces. Pure.
+ * The phone's projection controls (spec 2026-12-06 H3): slider ranges and steps, the contribution
+ * scale per currency, the prompt's amounts, and the unsaved rows a slider produces. Pure.
  */
 import type { PortfolioProjection, ProjectionSettings } from '@shared/schema';
 import { isEmptyProjection, isTooLittleData } from '@/utils/projection-band';
-import type { ProjectionPoint } from '@/utils/projection-assumptions';
 import {
   resolveClassParams,
   type ClassParams,
@@ -103,22 +101,6 @@ export function contributionStart(
     : { value: converted, currency: reportCurrency };
 }
 
-/**
- * The classes that get a row: active ones that hold something today or receive a contribution
- * (spec: "takes part in the projection"), plus the open one, so a row never vanishes under the
- * cursor. Switched-off and empty classes stay in the Parametry projekce dialog.
- */
-export function controlClasses(
-  params: readonly ClassParams[],
-  today: ProjectionPoint | undefined,
-  open: ControlClassKey | null
-): ClassParams[] {
-  return params.filter(
-    (p) =>
-      p.cls.key === open || (p.enabled && ((today?.[p.cls.field] ?? 0) > 0 || p.contribution > 0))
-  );
-}
-
 /** Stocks open first (prototype), else the first row. */
 export function initialOpenClass(rows: readonly ClassParams[]): ControlClassKey | null {
   return rows.find((p) => p.cls.key === 'investments')?.cls.key ?? rows[0]?.cls.key ?? null;
@@ -151,25 +133,6 @@ export function showsPrompt(args: {
 /** The empty state is decided from stored results only: a draft never flips the page to it mid-drag. */
 export function showsEmpty(args: { mid: PortfolioProjection; fromDraft: boolean }): boolean {
   return !args.fromDraft && isEmptyProjection(args.mid);
-}
-
-export type ProjectionScreen = 'loading' | 'error' | 'empty' | 'prompt' | 'chart';
-
-/** Which screen the projection page shows. */
-export function projectionScreen(args: {
-  isLoading: boolean;
-  /** The latest fetch of the stored runs failed (a stored value the calculation refuses), even with stale data cached. */
-  loadFailed: boolean;
-  mid: PortfolioProjection | undefined;
-  fromDraft: boolean;
-  draftFailed: boolean;
-  target: ControlClassKey | null;
-}): ProjectionScreen {
-  const { isLoading, loadFailed, mid, fromDraft, draftFailed, target } = args;
-  if (loadFailed && !isLoading) return 'error';
-  if (!mid || isLoading) return 'loading';
-  if (showsEmpty({ mid, fromDraft })) return 'empty';
-  return showsPrompt({ mid, fromDraft, draftFailed, target }) ? 'prompt' : 'chart';
 }
 
 /**
@@ -296,152 +259,7 @@ export function contributionSlider(
   return scale ? { start, range: contributionRange(scale, start.value) } : null;
 }
 
-/** The row that is open: the person's choice (null = all closed), else the initial one. */
-export function resolveOpenClass(
-  choice: ControlClassKey | null | undefined,
-  params: readonly ClassParams[],
-  today: ProjectionPoint | undefined
-): ControlClassKey | null {
-  return choice === undefined ? initialOpenClass(controlClasses(params, today, null)) : choice;
-}
-
-/**
- * The saves handed to the saver: the newest queued generation and the newest one whose outcome
- * arrived. A save is pending while `queued > settled`; saves replaced while waiting never report,
- * which is why only the newest queued generation counts.
- */
-export interface SaveTrack {
-  queued: number;
-  settled: number;
-}
-
-export const EMPTY_TRACK: SaveTrack = { queued: 0, settled: 0 };
-
-export const savePending = (track: SaveTrack) => track.queued > track.settled;
-
-export const trackQueued = (track: SaveTrack, generation: number): SaveTrack => ({
-  ...track,
-  queued: Math.max(track.queued, generation),
-});
-
-export interface SaveOutcome {
-  draft: ProjectionDraft;
-  track: SaveTrack;
-  /** The quiet "Uloženo" mark. */
-  showSaved: boolean;
-  /** Tell the person the change was not saved (the draft is gone, so the sliders are back). */
-  notifyFailure: boolean;
-}
-
-/**
- * What a finished slider save means, row by row against what the save carried. While a newer
- * save is queued the outcome of an older one is skipped: the newer save carries every unsaved
- * row, shows its own mark and reports its own failure. With nothing newer queued, the rows still
- * equal to the carried ones leave the draft (after a save they are stored, after a failure the
- * sliders go back to the stored values and the person is told); rows changed since (another
- * class mid-drag, the same class moved again) stay, and their release commits them.
- */
-export function saveOutcome(
-  draft: ProjectionDraft,
-  track: SaveTrack,
-  save: { rows: readonly ProjectionSettings[]; generation: number },
-  result: 'saved' | 'failed'
-): SaveOutcome {
-  if (save.generation < track.queued) {
-    return { draft, track, showSaved: false, notifyFailure: false };
-  }
-  const rows = draft.rows.filter((r) => !save.rows.some((c) => sameRow(c, r)));
-  // The mark only while no class that save carried is mid-change at a newer unsaved value
-  const carriedClassLeft = rows.some((r) => save.rows.some((c) => c.assetType === r.assetType));
-  return {
-    draft: { rows, generation: draft.generation },
-    track: { ...track, settled: save.generation },
-    showSaved: result === 'saved' && !carriedClassLeft,
-    notifyFailure: result === 'failed',
-  };
-}
-
-export type InteractionEnd =
-  | { action: 'none' }
-  | { action: 'clear'; draft: ProjectionDraft }
-  | { action: 'commit'; draft: ProjectionDraft };
-
-/**
- * A slider interaction ended (pointer up or cancel, blur). Radix commits only when the value
- * differs from the one at pointer-down, but every move changed the draft. With no save pending
- * and a draft newer than the last queued save: a draft equal to the stored rows (dragged away and
- * back) goes, any other is saved as it stands.
- */
-export function endInteraction(
-  draft: ProjectionDraft,
-  track: SaveTrack,
-  stored: readonly ProjectionSettings[],
-  pointerDown = false
-): InteractionEnd {
-  // A pointer still down on any slider: that interaction settles the draft when it ends
-  if (
-    pointerDown ||
-    savePending(track) ||
-    draft.rows.length === 0 ||
-    draft.generation <= track.queued
-  ) {
-    return { action: 'none' };
-  }
-  const unchanged = draft.rows.every((r) => {
-    const base = stored.find((s) => s.assetType === r.assetType);
-    return base !== undefined && sameRow(base, r);
-  });
-  return unchanged
-    ? { action: 'clear', draft: { rows: [], generation: draft.generation } }
-    : { action: 'commit', draft };
-}
-
-/**
- * A finished save followed by the interaction-end settling: an end that was ignored while this
- * save was pending (another slider released with nothing to commit) is settled now, so no draft
- * outlives the save it waited for. `stored` must be the refetched rows.
- */
-export function settleAfterSave(
-  draft: ProjectionDraft,
-  track: SaveTrack,
-  save: { rows: readonly ProjectionSettings[]; generation: number },
-  result: 'saved' | 'failed',
-  stored: readonly ProjectionSettings[],
-  pointerDown: boolean
-): { outcome: SaveOutcome; end: InteractionEnd } {
-  const outcome = saveOutcome(draft, track, save, result);
-  return { outcome, end: endInteraction(outcome.draft, outcome.track, stored, pointerDown) };
-}
-
 /** Decimals that show a slider's step: whole units unless the step is a fraction of one. */
 export function stepDecimals(step: number): 0 | 2 {
   return Math.abs(step - Math.round(step)) < 1e-9 ? 0 : 2;
-}
-
-/** A pointer that travelled this far (px) between going down and up is a drag, not a click. */
-export const DRAG_THRESHOLD = 3;
-
-export function pointerMoved(dx: number, dy: number): boolean {
-  return Math.hypot(dx, dy) >= DRAG_THRESHOLD;
-}
-
-/**
- * A press on a thumb that never travelled changes and saves nothing (Radix snaps the value to its
- * grid on the first jitter). This undoes only what THAT PRESS changed: the class's row goes back
- * to what it was at pointer-down, unless a save outcome arrived during the press (`track.settled`
- * moved), which may have settled that row: then the row the press produced is dropped and what
- * the outcome left stands.
- */
-export function undoStillPress(
-  draft: ProjectionDraft,
-  key: ControlClassKey,
-  press: { before: ProjectionSettings | undefined; settledAtDown: number },
-  track: SaveTrack
-): ProjectionDraft {
-  const rows = draft.rows.filter((r) => r.assetType !== key);
-  const outcomeSince = track.settled !== press.settledAtDown;
-  return {
-    rows: press.before && !outcomeSince ? [...rows, press.before] : rows,
-    generation: draft.generation,
-  };
 }

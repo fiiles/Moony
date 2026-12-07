@@ -8,6 +8,7 @@ import {
   isTooLittleData,
   monthsPerPoint,
   pickRuns,
+  projectionScreen,
   projectionBaseKey,
   projectionViewType,
   toBand,
@@ -313,5 +314,27 @@ describe('pickRuns', () => {
     const base = { draftResult: null, baseKey: 'b', stored };
     expect(pickRuns({ ...base, draftActive: true, failedKey: 'a' }).draftFailed).toBe(false);
     expect(pickRuns({ ...base, draftActive: false, failedKey: 'b' }).draftFailed).toBe(false);
+  });
+});
+
+describe('projectionScreen', () => {
+  const base = { isLoading: false, loadFailed: false };
+  const empty = projection([point(0)]);
+  const normal = projection([point(1000), point(1100)], 120);
+
+  it('is loading while the runs load or are missing', () => {
+    expect(projectionScreen({ ...base, isLoading: true, mid: normal })).toBe('loading');
+    expect(projectionScreen({ ...base, mid: undefined })).toBe('loading');
+  });
+  it('is the empty state or the chart for stored runs', () => {
+    expect(projectionScreen({ ...base, mid: empty })).toBe('empty');
+    expect(projectionScreen({ ...base, mid: normal })).toBe('chart');
+  });
+  it('is the error state when the latest fetch failed, with or without stale runs', () => {
+    expect(projectionScreen({ ...base, loadFailed: true, mid: undefined })).toBe('error');
+    expect(projectionScreen({ ...base, loadFailed: true, mid: normal })).toBe('error');
+  });
+  it('waits while a retry runs', () => {
+    expect(projectionScreen({ isLoading: true, loadFailed: true, mid: undefined })).toBe('loading');
   });
 });

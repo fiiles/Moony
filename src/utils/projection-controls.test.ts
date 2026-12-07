@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { PortfolioProjection, ProjectionSettings } from '@shared/schema';
-import { toProjectionPoint } from './projection-assumptions';
 import { resolveClassParams } from './projection-classes';
 import {
   EMPTY_DRAFT,
@@ -8,21 +7,10 @@ import {
   contributionScale,
   contributionSlider,
   draftAfterChange,
-  resolveOpenClass,
-  saveOutcome,
   paramsOfShownRuns,
-  pointerMoved,
-  projectionScreen,
-  undoStillPress,
   showsEmpty,
-  settleAfterSave,
-  EMPTY_TRACK,
-  endInteraction,
   slidersUsable,
-  trackQueued,
-  type ProjectionDraft,
   contributionStart,
-  controlClasses,
   draftChanged,
   initialOpenClass,
   niceStep,
@@ -80,19 +68,6 @@ function projection(contributions: number, endGrowth = 0, assets = 48500): Portf
   };
 }
 const derived = { savingsRate: 1.25, bondsRate: 0 };
-const zeroPoint = toProjectionPoint({
-  date: 0,
-  totalAssets: '0',
-  totalLiabilities: '0',
-  netWorth: '0',
-  savings: '0',
-  investments: '0',
-  crypto: '0',
-  bonds: '0',
-  realEstate: '0',
-  otherAssets: '0',
-  loans: '0',
-});
 
 describe('rateRange', () => {
   it('is 0–12 % in half points', () => {
@@ -165,33 +140,13 @@ describe('contributionStart', () => {
   });
 });
 
-describe('controlClasses and initialOpenClass', () => {
-  const params = resolveClassParams(
-    [row('crypto', { monthlyContribution: '50' }), row('bonds', { enabled: false })],
-    derived
-  );
-  const today = { ...zeroPoint, savings: 48500, investments: 39823, bonds: 1000 };
+describe('initialOpenClass', () => {
+  const params = resolveClassParams([], derived);
+  const only = (...keys: string[]) => params.filter((p) => keys.includes(p.cls.key));
 
-  it('lists the active classes that hold something or receive a contribution', () => {
-    expect(controlClasses(params, today, null).map((p) => p.cls.key)).toEqual([
-      'savings',
-      'investments',
-      'crypto',
-    ]);
-  });
-  it('keeps the open class listed', () => {
-    expect(controlClasses(params, today, 'other_assets').map((p) => p.cls.key)).toEqual([
-      'savings',
-      'investments',
-      'crypto',
-      'other_assets',
-    ]);
-  });
   it('opens stocks first, else the first row, else nothing', () => {
-    expect(initialOpenClass(controlClasses(params, today, null))).toBe('investments');
-    expect(initialOpenClass(controlClasses(params, { ...zeroPoint, savings: 100 }, null))).toBe(
-      'savings'
-    );
+    expect(initialOpenClass(only('savings', 'investments', 'crypto'))).toBe('investments');
+    expect(initialOpenClass(only('savings', 'crypto'))).toBe('savings');
     expect(initialOpenClass([])).toBeNull();
   });
 });
@@ -235,41 +190,11 @@ describe('showsPrompt', () => {
   });
 });
 
-describe('showsEmpty and projectionScreen', () => {
-  const empty = projection(0, 0, 0);
-  const base = {
-    isLoading: false,
-    loadFailed: false,
-    fromDraft: false,
-    draftFailed: false,
-    target: 'savings' as const,
-  };
-
+describe('showsEmpty', () => {
   it('shows the empty state for stored empty results only', () => {
+    const empty = projection(0, 0, 0);
     expect(showsEmpty({ mid: empty, fromDraft: false })).toBe(true);
     expect(showsEmpty({ mid: empty, fromDraft: true })).toBe(false);
-  });
-  it('picks loading, empty, prompt or chart', () => {
-    expect(projectionScreen({ ...base, isLoading: true, mid: empty })).toBe('loading');
-    expect(projectionScreen({ ...base, mid: undefined, loadFailed: true })).toBe('error');
-    expect(projectionScreen({ ...base, mid: undefined, loadFailed: true, isLoading: true })).toBe(
-      'loading'
-    );
-    expect(projectionScreen({ ...base, mid: undefined })).toBe('loading');
-    expect(projectionScreen({ ...base, mid: empty })).toBe('empty');
-    expect(projectionScreen({ ...base, mid: projection(0) })).toBe('prompt');
-    expect(projectionScreen({ ...base, mid: projection(1000) })).toBe('chart');
-  });
-  it('says it cannot calculate when the latest stored fetch failed, even with stale data', () => {
-    expect(projectionScreen({ ...base, mid: projection(1000), loadFailed: true })).toBe('error');
-  });
-  it('a failed draft run is not the error state (the chart stays, the panel notes it)', () => {
-    expect(projectionScreen({ ...base, mid: projection(1000), draftFailed: true })).toBe('chart');
-  });
-  it('keeps the chart while a draft run comes back empty (a contribution dragged through 0)', () => {
-    // Stored: a contribution and nothing else, so the chart; the draft run is empty
-    expect(projectionScreen({ ...base, mid: projection(500, 0, 0) })).toBe('chart');
-    expect(projectionScreen({ ...base, mid: empty, fromDraft: true })).toBe('chart');
   });
 });
 
@@ -284,34 +209,6 @@ describe('paramsOfShownRuns', () => {
   });
   it('reads the stored rows for the stored runs (no shown draft)', () => {
     expect(rateOf(paramsOfShownRuns(stored, [], derived))).toBe(7);
-  });
-});
-
-describe('undoStillPress and pointerMoved', () => {
-  const before = row('crypto', { yearlyGrowthRate: '5' });
-  const jitter = row('crypto', { yearlyGrowthRate: '6' });
-  const other = row('savings', { yearlyGrowthRate: '2' });
-  const now = draftChanged(draftChanged(EMPTY_DRAFT, other), jitter);
-  const track = { queued: 1, settled: 1 };
-
-  it('puts the class back to its row at pointer-down, or drops it, and leaves the others', () => {
-    const press = { before, settledAtDown: 1 };
-    expect(undoStillPress(now, 'crypto', press, track).rows).toEqual([other, before]);
-    expect(
-      undoStillPress(now, 'crypto', { before: undefined, settledAtDown: 1 }, track).rows
-    ).toEqual([other]);
-    expect(undoStillPress(now, 'crypto', press, track).generation).toBe(now.generation);
-  });
-  it('does not bring back a row a save outcome settled during the press', () => {
-    const landedOrFailed = { queued: 1, settled: 2 };
-    const press = { before, settledAtDown: 1 };
-    expect(undoStillPress(now, 'crypto', press, landedOrFailed).rows).toEqual([other]);
-  });
-  it('calls under 3 px a click', () => {
-    expect(pointerMoved(1, 1)).toBe(false);
-    expect(pointerMoved(0, 2.9)).toBe(false);
-    expect(pointerMoved(3, 0)).toBe(true);
-    expect(pointerMoved(-2, 2.5)).toBe(true);
   });
 });
 
@@ -481,53 +378,6 @@ describe('contributionSlider', () => {
   });
 });
 
-describe('resolveOpenClass', () => {
-  const params = resolveClassParams([], derived);
-  const today = { ...zeroPoint, savings: 100, investments: 100 };
-
-  it('opens stocks until the person chooses, and honours closing all', () => {
-    expect(resolveOpenClass(undefined, params, today)).toBe('investments');
-    expect(resolveOpenClass(null, params, today)).toBeNull();
-    expect(resolveOpenClass('savings', params, today)).toBe('savings');
-  });
-});
-
-const saveOf = (draft: ProjectionDraft) => ({ rows: draft.rows, generation: draft.generation });
-
-describe('saveOutcome', () => {
-  const one = draftChanged(EMPTY_DRAFT, row('savings'));
-  const queuedOne = trackQueued(EMPTY_TRACK, one.generation);
-
-  it('removes what the save carried and shows the mark when the newest save landed', () => {
-    const out = saveOutcome(one, queuedOne, saveOf(one), 'saved');
-    expect(out.draft.rows).toEqual([]);
-    expect(out.track.settled).toBe(one.generation);
-    expect(out).toMatchObject({ showSaved: true, notifyFailure: false });
-  });
-  it('rolls back and tells the person when the newest save failed', () => {
-    const out = saveOutcome(one, queuedOne, saveOf(one), 'failed');
-    expect(out.draft.rows).toEqual([]);
-    expect(out.draft.generation).toBe(one.generation);
-    expect(out).toMatchObject({ showSaved: false, notifyFailure: true });
-  });
-  it('leaves the draft alone while a newer save is queued, whichever way the older one ended', () => {
-    const newer = draftChanged(one, row('crypto'));
-    const track = trackQueued(queuedOne, newer.generation);
-    for (const result of ['saved', 'failed'] as const) {
-      const out = saveOutcome(newer, track, saveOf(one), result);
-      expect(out.draft).toBe(newer);
-      expect(out.track).toBe(track);
-      expect(out).toMatchObject({ showSaved: false, notifyFailure: false });
-    }
-  });
-  it('keeps rows that differ from what the save carried', () => {
-    const moved = draftChanged(one, row('savings', { yearlyGrowthRate: '3' }));
-    const other = draftChanged(moved, row('crypto', { yearlyGrowthRate: '4' }));
-    const out = saveOutcome(other, queuedOne, saveOf(one), 'saved');
-    expect(out.draft.rows.map((r) => r.assetType).sort()).toEqual(['crypto', 'savings']);
-  });
-});
-
 describe('draftAfterChange is idempotent', () => {
   it('does not count the same change twice', () => {
     const change = { field: 'rate', value: 4 } as const;
@@ -542,233 +392,6 @@ describe('slidersUsable', () => {
     const byKey = (k: string) => all.find((p) => p.cls.key === k)!;
     expect(slidersUsable(byKey('crypto'))).toBe(false);
     expect(slidersUsable(byKey('savings'))).toBe(true);
-  });
-});
-
-/** The page's bookkeeping folded over events, as the page wires it (two classes). */
-function walk() {
-  let draft = EMPTY_DRAFT;
-  let track = EMPTY_TRACK;
-  let pointerDown = false;
-  const stored = [
-    row('crypto', { yearlyGrowthRate: '9' }),
-    row('investments', { yearlyGrowthRate: '7' }),
-  ];
-  const queue: { rows: ProjectionSettings[]; generation: number }[] = [];
-  const messages: string[] = [];
-  const state = () => ({
-    rows: Object.fromEntries(draft.rows.map((r) => [r.assetType, r.yearlyGrowthRate])),
-    queued: queue.map((q) => q.generation),
-    messages: messages.slice(),
-  });
-  const send = (d: ProjectionDraft) => {
-    track = trackQueued(track, d.generation);
-    queue.push(saveOf(d));
-  };
-  const at = (generation: number) => queue.find((q) => q.generation === generation)!;
-  const change = (key: 'crypto' | 'investments', value: number) => {
-    draft = draftAfterChange(stored, draft, key, { field: 'rate', value }, 'EUR');
-  };
-  return {
-    down: () => {
-      pointerDown = true;
-    },
-    move: (key: 'crypto' | 'investments', value: number) => {
-      change(key, value);
-      return state();
-    },
-    commit: (key: 'crypto' | 'investments', value: number) => {
-      change(key, value);
-      send(draft);
-      return state();
-    },
-    /** Pointer up (or blur) on a slider. */
-    end: (kind: 'pointer' | 'blur' = 'pointer') => {
-      if (kind === 'pointer') pointerDown = false;
-      const end = endInteraction(draft, track, stored, pointerDown);
-      if (end.action === 'clear') draft = end.draft;
-      if (end.action === 'commit') send(end.draft);
-      return { ...state(), action: end.action };
-    },
-    land: (generation: number, result: 'saved' | 'failed') => {
-      const { outcome: out, end } = settleAfterSave(
-        draft,
-        track,
-        at(generation),
-        result,
-        stored,
-        pointerDown
-      );
-      draft = out.draft;
-      track = out.track;
-      if (end.action === 'clear') draft = end.draft;
-      if (end.action === 'commit') send(end.draft);
-      if (out.notifyFailure) messages.push('failed');
-      if (out.showSaved) messages.push('saved');
-      return state();
-    },
-  };
-}
-
-describe('the walks that leave a draft without a commit', () => {
-  it('drag away and back to the start, release: the draft goes and nothing is saved', () => {
-    const w = walk();
-    w.down();
-    expect(w.move('crypto', 6).rows).toEqual({ crypto: '6' });
-    expect(w.move('crypto', 9).rows).toEqual({ crypto: '9' });
-    const end = w.end();
-    expect(end.action).toBe('clear');
-    expect(end.rows).toEqual({});
-    expect(end.queued).toEqual([]);
-    expect(end.messages).toEqual([]);
-  });
-
-  it('drag, release, drag again and end at the same value, then the first save fails', () => {
-    const w = walk();
-    w.down();
-    w.move('crypto', 6);
-    w.commit('crypto', 6);
-    w.end();
-    w.down();
-    w.move('crypto', 7);
-    w.move('crypto', 6);
-    expect(w.end().action).toBe('none');
-    const failed = w.land(1, 'failed');
-    expect(failed.rows).toEqual({});
-    expect(failed.messages).toEqual(['failed']);
-  });
-
-  it('the same walk with the first save landing leaves no draft and shows the mark', () => {
-    const w = walk();
-    w.move('crypto', 6);
-    w.commit('crypto', 6);
-    w.end();
-    w.down();
-    w.move('crypto', 7);
-    w.move('crypto', 6);
-    w.end();
-    const landed = w.land(1, 'saved');
-    expect(landed.rows).toEqual({});
-    expect(landed.messages).toEqual(['saved']);
-  });
-
-  it('an end that finds an unsent change saves it as it stands', () => {
-    const w = walk();
-    w.move('crypto', 6);
-    w.commit('crypto', 6);
-    w.end();
-    w.land(1, 'saved');
-    w.down();
-    w.move('crypto', 7);
-    const end = w.end();
-    expect(end.action).toBe('commit');
-    expect(end.queued).toEqual([1, 2]);
-    expect(w.land(2, 'failed').rows).toEqual({});
-  });
-
-  it('a key step or a pick that commits without a drag saves once and the end does nothing', () => {
-    const w = walk();
-    const stepped = w.commit('crypto', 9.5);
-    expect(stepped.queued).toEqual([1]);
-    expect(w.end('blur').action).toBe('none');
-    expect(w.land(1, 'saved').rows).toEqual({});
-  });
-});
-
-describe('an interaction end ignored while a save was pending', () => {
-  const pendingWalk = () => {
-    const w = walk();
-    w.move('crypto', 6);
-    w.commit('crypto', 6);
-    w.end();
-    // B dragged away and back, released while save 1 is in flight: no Radix commit
-    w.down();
-    w.move('investments', 8);
-    w.move('investments', 7);
-    expect(w.end().action).toBe('none');
-    return w;
-  };
-
-  it('is settled when the save lands: the draft is empty, nothing queued, no message but the mark', () => {
-    const w = pendingWalk();
-    const landed = w.land(1, 'saved');
-    expect(landed.rows).toEqual({});
-    expect(landed.queued).toEqual([1]);
-    expect(landed.messages).toEqual(['saved']);
-  });
-  it('is settled when the save fails: A rolled back with a message, the draft empty', () => {
-    const w = pendingWalk();
-    const failed = w.land(1, 'failed');
-    expect(failed.rows).toEqual({});
-    expect(failed.queued).toEqual([1]);
-    expect(failed.messages).toEqual(['failed']);
-  });
-  it('a new value released meanwhile commits through the release and is not touched', () => {
-    const w = walk();
-    w.commit('crypto', 6);
-    w.end();
-    w.down();
-    w.move('investments', 8);
-    w.commit('investments', 8);
-    w.end();
-    expect(w.land(1, 'saved').queued).toEqual([1, 2]);
-  });
-});
-
-describe('a save landing while another class is mid-drag', () => {
-  /** Release A (save 1 in flight), grab B and drag. */
-  const walkToMidDrag = () => {
-    const w = walk();
-    w.down();
-    w.move('crypto', 6);
-    w.commit('crypto', 6);
-    w.end();
-    w.down();
-    w.move('investments', 8);
-    return w;
-  };
-
-  it('keeps B’s dragged value and removes A, nothing queued; B’s release commits B', () => {
-    const w = walkToMidDrag();
-    expect(w.end('blur').action).toBe('none'); // A's thumb blurs while B's pointer is down
-    const landed = w.land(1, 'saved');
-    expect(landed.rows).toEqual({ investments: '8' });
-    expect(landed.queued).toEqual([1]);
-    expect(landed.messages).toEqual(['saved']);
-    expect(w.end('blur').action).toBe('none'); // still B's pointer
-    const released = w.end();
-    expect(released.action).toBe('commit');
-    expect(released.queued).toEqual([1, 2]);
-    expect(w.land(2, 'saved').rows).toEqual({});
-  });
-
-  it('holding still and releasing commits B although Radix fires no commit', () => {
-    const w = walkToMidDrag();
-    w.land(1, 'saved');
-    expect(w.end().action).toBe('commit');
-  });
-
-  it('with the first save failing: A rolls back with a message, B stays and is committed', () => {
-    const w = walkToMidDrag();
-    const failed = w.land(1, 'failed');
-    expect(failed.rows).toEqual({ investments: '8' });
-    expect(failed.messages).toEqual(['failed']);
-    const released = w.end();
-    expect(released.action).toBe('commit');
-    expect(released.queued).toEqual([1, 2]);
-  });
-
-  it('the same class moved again during its own save keeps the newer value', () => {
-    const w = walk();
-    w.move('crypto', 6);
-    w.commit('crypto', 6);
-    w.end();
-    w.down();
-    w.move('crypto', 7);
-    const landed = w.land(1, 'saved');
-    expect(landed.rows).toEqual({ crypto: '7' });
-    expect(landed.messages).toEqual([]);
-    expect(w.end().action).toBe('commit');
   });
 });
 

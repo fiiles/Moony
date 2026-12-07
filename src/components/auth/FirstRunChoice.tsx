@@ -167,7 +167,7 @@ export function FirstRunChoice({
               </svg>
               <div className="grid grid-cols-4 gap-1.5">
                 {SHOT_TILES.map(({ key, value }) => (
-                  <div key={key} className="min-w-0 rounded-r2 bg-well px-2 py-1.5">
+                  <div key={key} className="min-w-0 rounded-r2 bg-well px-1.5 py-1.5">
                     <small className="block text-micro text-ink-4">
                       {t(`firstRun.demo.shot.${key}`)}
                     </small>

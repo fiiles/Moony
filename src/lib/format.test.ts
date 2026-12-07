@@ -269,11 +269,23 @@ describe('compact money where the locale does not shorten thousands', () => {
   it('still shortens German millions with a decimal', () => {
     expect(compact('de-DE', 1_400_000, 'EUR')).toBe('1,4 Mio. €');
   });
+  it('writes a whole amount with the locale grouping where nothing is shortened', () => {
+    expect(compact('de-DE', 1234.5, 'EUR')).toBe('1.235 €');
+    expect(compact('de-DE', 9999.4, 'EUR')).toBe('9.999 €');
+    expect(compact('de-DE', -5000.5, 'EUR')).toBe('-5.000 €');
+    expect(compact('ja-JP', 1234.5, 'JPY')).toBe('￥1,235');
+    expect(compact('zh-CN', 1234.5, 'CNY')).toBe('¥1,235');
+  });
+  it('signs a whole German amount like any other', () => {
+    const f = createFormatters('de-DE', 'EUR');
+    expect(norm(f.money(5000.5, 'EUR', { compact: true, signed: true }))).toBe('+ 5.001 €');
+  });
   it('keeps the decimal where the locale shortens thousands', () => {
     expect(compact('cs-CZ', 662_132.1, 'CZK')).toBe('662,1 tis. Kč');
     expect(compact('en-US', 662_132.1, 'USD')).toBe('$662.1K');
     expect(compact('ja-JP', 1_234_567, 'JPY')).toBe('￥123.5万');
     expect(compact('ja-JP', 12_345, 'JPY')).toBe('￥1.2万');
+    expect(compact('cs-CZ', 1234.5, 'CZK')).toBe('1,2 tis. Kč');
   });
   it('keeps the caller decimals below a thousand, in every locale', () => {
     expect(compact('de-DE', 12.34, 'EUR', 2)).toBe('12,34 €');

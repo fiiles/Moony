@@ -3,7 +3,7 @@ import { Check, Info, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ImportNoteProps {
-  /** `info` and `ok` are the quiet `.m-note`; `warn` is the `loss` box (`.m-box--loss`). */
+  /** `info` and `ok` are the quiet `.m-note`; `warn` is the `loss` box (`.m-box--loss`), also the tone of an import that brought in nothing but errors. */
   tone?: 'info' | 'ok' | 'warn';
   children: ReactNode;
   /**

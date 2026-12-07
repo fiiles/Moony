@@ -10,6 +10,7 @@ import {
   firstItemPreview,
   followMainCurrency,
   instrumentEnter,
+  investmentRetryInitial,
   instrumentSearchStatus,
   retryableFirstItem,
   shownKind,
@@ -296,5 +297,42 @@ describe('the instrument field', () => {
     expect(instrumentEnter('results')).toBe('choose-first');
     for (const status of ['idle', 'searching', 'failed', 'noResults'] as const)
       expect(instrumentEnter(status)).toBe('submit');
+  });
+});
+
+describe('investmentRetryInitial', () => {
+  const draft = {
+    kind: 'investment' as const,
+    ticker: 'VWCE.DE',
+    companyName: 'Vanguard',
+    quantity: '2.5',
+    price: '110.2',
+    currency: 'EUR',
+    date: '2026-11-02',
+  };
+  it('hands over what was typed in the dialog numbers', () => {
+    expect(investmentRetryInitial(draft, '2026-12-06')).toEqual({
+      ticker: 'VWCE.DE',
+      companyName: 'Vanguard',
+      currency: 'EUR',
+      date: '2026-11-02',
+      quantity: 2.5,
+      pricePerUnit: 110.2,
+    });
+  });
+  it('leaves out what does not read', () => {
+    expect(
+      investmentRetryInitial(
+        { ...draft, quantity: '2,5', price: '-1', date: '2026-12-07' },
+        '2026-12-06'
+      )
+    ).toEqual({ ticker: 'VWCE.DE', companyName: 'Vanguard', currency: 'EUR' });
+    expect(
+      investmentRetryInitial({ ...draft, quantity: '', price: '0', date: '' }, '2026-12-06')
+    ).toEqual({
+      ticker: 'VWCE.DE',
+      companyName: 'Vanguard',
+      currency: 'EUR',
+    });
   });
 });

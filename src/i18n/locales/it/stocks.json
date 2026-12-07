@@ -153,7 +153,9 @@
       "instrumentHint": "Cerca mentre digiti, per nome o ticker. Se non trovi nulla, digita il ticker.",
       "noResults": "Nessun risultato. Prova un altro nome o digita il ticker.",
       "change": "Cambia",
-      "purchaseDateHint": "Va bene anche approssimativa. Il rendimento si calcola da quel giorno."
+      "purchaseDateHint": "Va bene anche approssimativa. Il rendimento si calcola da quel giorno.",
+      "resultsFound": "Risultati trovati. Scegline uno dalla lista.",
+      "changeNamed": "Cambia l'investimento {{name}}"
     },
     "buy": {
       "titleNamed": "Acquista {{name}}",

@@ -153,7 +153,9 @@
       "instrumentHint": "Busca mientras escribes, por nombre o ticker. Si no se encuentra nada, escribe el ticker.",
       "noResults": "No se ha encontrado nada. Prueba con otro nombre o escribe el ticker.",
       "change": "Cambiar",
-      "purchaseDateHint": "Basta con una fecha aproximada. El rendimiento se cuenta desde ese día."
+      "purchaseDateHint": "Basta con una fecha aproximada. El rendimiento se cuenta desde ese día.",
+      "resultsFound": "Resultados encontrados. Elige uno de la lista.",
+      "changeNamed": "Cambiar la inversión {{name}}"
     },
     "buy": {
       "titleNamed": "Comprar {{name}}",

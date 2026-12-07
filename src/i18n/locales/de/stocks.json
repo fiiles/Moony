@@ -151,7 +151,9 @@
       "instrumentHint": "Die Suche läuft beim Tippen, nach Name oder Ticker. Wird nichts gefunden, geben Sie den Ticker ein.",
       "noResults": "Nichts gefunden. Versuchen Sie einen anderen Namen oder geben Sie den Ticker ein.",
       "change": "Ändern",
-      "purchaseDateHint": "Ungefähr genügt. Ab diesem Tag wird die Wertentwicklung berechnet."
+      "purchaseDateHint": "Ungefähr genügt. Ab diesem Tag wird die Wertentwicklung berechnet.",
+      "resultsFound": "Treffer gefunden. Wählen Sie einen aus der Liste.",
+      "changeNamed": "Anlage {{name}} ändern"
     },
     "buy": {
       "titleNamed": "{{name}} kaufen",

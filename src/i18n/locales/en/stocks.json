@@ -151,7 +151,9 @@
       "instrumentHint": "Searches as you type, by name or ticker. If nothing is found, type the ticker.",
       "noResults": "Nothing found. Try another name, or type the ticker.",
       "change": "Change",
-      "purchaseDateHint": "Roughly is fine. Performance counts from that day."
+      "purchaseDateHint": "Roughly is fine. Performance counts from that day.",
+      "resultsFound": "Results found. Pick one from the list.",
+      "changeNamed": "Change the investment {{name}}"
     },
     "buy": {
       "titleNamed": "Buy {{name}}",

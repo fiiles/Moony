@@ -9,6 +9,7 @@ import type {
   InsertLoan,
   InsertRealEstate,
 } from '@shared/schema';
+import type { AddInvestmentInitial } from '@/utils/add-investment';
 import { utcDayStart } from '@/utils/period';
 import type { TrackedAreas } from '@/utils/tracked-areas';
 
@@ -127,6 +128,27 @@ export function retryableFirstItem(
   areas: TrackedAreas
 ): FirstItemDraft | null {
   return firstItemKinds(areas).includes(draft.kind) ? draft : null;
+}
+
+/**
+ * A failed investment draft as the Přidat investici dialog opens it again: what was typed, in the
+ * dialog's numbers. A quantity, price or date that does not read as the wizard reads it is left out.
+ */
+export function investmentRetryInitial(
+  draft: Extract<FirstItemDraft, { kind: 'investment' }>,
+  todayIso: string
+): AddInvestmentInitial {
+  const quantity = decimal(draft.quantity);
+  const price = decimal(draft.price);
+  const dated = /^\d{4}-\d{2}-\d{2}$/.test(draft.date) && draft.date <= todayIso;
+  return {
+    ticker: draft.ticker,
+    companyName: draft.companyName,
+    currency: draft.currency,
+    ...(dated ? { date: draft.date } : {}),
+    ...(quantity !== null && quantity > 0 ? { quantity } : {}),
+    ...(price !== null && price > 0 ? { pricePerUnit: price } : {}),
+  };
 }
 
 export type InstrumentSearchStatus = 'idle' | 'searching' | 'failed' | 'noResults' | 'results';

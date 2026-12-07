@@ -149,7 +149,9 @@
       "instrumentHint": "输入时即时搜索，可按名称或代码查找。如果没有找到，请输入代码。",
       "noResults": "没有找到。请尝试其他名称，或输入代码。",
       "change": "更换",
-      "purchaseDateHint": "大致日期即可。收益从这一天开始计算。"
+      "purchaseDateHint": "大致日期即可。收益从这一天开始计算。",
+      "resultsFound": "已找到结果。请从列表中选择。",
+      "changeNamed": "更换投资 {{name}}"
     },
     "buy": {
       "titleNamed": "买入 {{name}}",

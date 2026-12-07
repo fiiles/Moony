@@ -6,6 +6,7 @@
 import type { DayClose, PurchasePriceProposal } from '@shared/schema';
 import { currencyCodeSchema, type CurrencyCode } from '@shared/currencies';
 import { currencyForExchange, exchangeName } from '@/utils/exchange-names';
+import { isoDayToUnix } from '@/utils/stock-splits';
 
 /** What a stock position accepts (`InsertStockInvestment::validate`): 1–10 of A–Z, 0–9, `.`, `-`. */
 const TICKER = /^[A-Z0-9.-]{1,10}$/;
@@ -29,6 +30,27 @@ export function resolveInstrument(entry: {
   const ticker = typedTicker(entry.ticker || entry.query);
   if (!ticker) return null;
   return { ticker, companyName: (entry.ticker && entry.companyName.trim()) || ticker };
+}
+
+/** What a caller that already knows the purchase hands to the dialog; every field but the ticker is optional. */
+export interface AddInvestmentInitial {
+  ticker: string;
+  companyName?: string | null;
+  currency?: string | null;
+  /** ISO day `YYYY-MM-DD`; today when absent, malformed or in the future. */
+  date?: string;
+  quantity?: number;
+  pricePerUnit?: number;
+}
+
+/** The dialog resets its form when it opens, never because a caller's props changed while open. */
+export function shouldResetOnOpen(wasOpen: boolean, open: boolean): boolean {
+  return open && !wasOpen;
+}
+
+/** The purchase date an opening dialog shows: the caller's day when it is a real day up to today, else today. */
+export function openingDate(date: string | undefined, today: string): string {
+  return date !== undefined && isoDayToUnix(date) !== null && date <= today ? date : today;
 }
 
 /** The instrument chosen from the search (or handed in by a caller) that the dialog shows as a row. */

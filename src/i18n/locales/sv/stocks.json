@@ -151,7 +151,9 @@
       "instrumentHint": "Söker medan du skriver, på namn eller ticker. Om inget hittas, skriv tickern.",
       "noResults": "Inget hittades. Prova ett annat namn eller skriv tickern.",
       "change": "Ändra",
-      "purchaseDateHint": "Ungefär räcker. Avkastningen räknas från den dagen."
+      "purchaseDateHint": "Ungefär räcker. Avkastningen räknas från den dagen.",
+      "resultsFound": "Träffar hittades. Välj en i listan.",
+      "changeNamed": "Ändra investeringen {{name}}"
     },
     "buy": {
       "titleNamed": "Köp {{name}}",

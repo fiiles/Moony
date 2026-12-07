@@ -151,7 +151,9 @@
       "instrumentHint": "Søker mens du skriver, på navn eller ticker. Hvis ingenting finnes, skriv inn tickeren.",
       "noResults": "Ingenting funnet. Prøv et annet navn, eller skriv inn tickeren.",
       "change": "Endre",
-      "purchaseDateHint": "Omtrentlig er greit. Avkastningen regnes fra den dagen."
+      "purchaseDateHint": "Omtrentlig er greit. Avkastningen regnes fra den dagen.",
+      "resultsFound": "Fant treff. Velg ett fra listen.",
+      "changeNamed": "Endre investeringen {{name}}"
     },
     "buy": {
       "titleNamed": "Kjøp {{name}}",

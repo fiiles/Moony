@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { invalidateAfterPriceRefresh } from '@/lib/price-refresh';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,6 +8,7 @@ import { useRefreshAfterStockTransaction } from '@/hooks/use-investment-mutation
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Loader2, Search } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { requiredNumber, optionalFee, feeForCreate } from '@/utils/form-schemas';
 import { investmentsApi, priceApi, type StockSearchResult } from '@/lib/tauri-api';
 import { useInstrumentSearch } from '@/hooks/use-instrument-search';
@@ -17,8 +18,11 @@ import { isoDayToUnix } from '@/utils/stock-splits';
 import { instrumentEnter, instrumentSearchStatus } from '@/utils/first-item';
 import {
   instrumentDetail,
+  openingDate,
   pickedFromResult,
   resolveInstrument,
+  shouldResetOnOpen,
+  type AddInvestmentInitial,
   suggestionDetail,
   type PickedInstrument,
 } from '@/utils/add-investment';
@@ -70,8 +74,11 @@ const formSchema = z
 interface AddInvestmentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The instrument is already chosen ("Koupit do portfolia", a retried first item); the date is today. */
-  initial?: { ticker: string; companyName?: string | null; currency?: string | null };
+  /**
+   * The instrument is already chosen ("Koupit do portfolia", a retried first item); the date is
+   * today unless given. Read when the dialog opens; a later change does nothing.
+   */
+  initial?: AddInvestmentInitial;
 }
 
 /**
@@ -100,28 +107,42 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
 
   const [picked, setPicked] = useState<PickedInstrument | null>(null);
 
-  // A caller that already knows the instrument (a watched stock, a retried first item) hands it in
-  // chosen, with today's date: it is a purchase made now.
+  // What a caller that already knows the instrument hands in (a watched stock, a retried first
+  // item) is read once, when the dialog opens: a caller's re-render while it is open (a price
+  // refresh, a query settling) must never undo what the person has entered since.
+  const initialRef = useRef(initial);
   useEffect(() => {
-    if (!open || !initial) return;
-    const name = initial.companyName || initial.ticker;
+    initialRef.current = initial;
+  });
+  // The chosen row is set while the opening renders, so the empty search field never flashes (and
+  // its autoFocus never fires) before it.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (shouldResetOnOpen(wasOpen, open) && initial) {
+      setPicked({
+        symbol: initial.ticker,
+        name: initial.companyName || initial.ticker,
+        exchange: null,
+        currency: initial.currency ?? null,
+      });
+    }
+  }
+  useEffect(() => {
+    const known = initialRef.current;
+    if (!open || !known) return;
     form.reset({
       query: '',
-      ticker: initial.ticker,
-      companyName: name,
-      quantity: 0,
-      pricePerUnit: 0,
-      currency: (initial.currency as CurrencyCode | null) ?? 'USD',
+      ticker: known.ticker,
+      companyName: known.companyName || known.ticker,
+      quantity: known.quantity ?? 0,
+      pricePerUnit: known.pricePerUnit ?? 0,
+      currency: (known.currency as CurrencyCode | null) ?? 'USD',
       fee: '',
-      date: todayIsoUtc(),
+      // a purchase made now, unless the caller knows the day
+      date: openingDate(known.date, todayIsoUtc()),
     });
-    setPicked({
-      symbol: initial.ticker,
-      name,
-      exchange: null,
-      currency: initial.currency ?? null,
-    });
-  }, [open, initial, form]);
+  }, [open, form]);
 
   // The same search and status rules as the first-item wizard's instrument field
   const query = form.watch('query');
@@ -134,6 +155,18 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
     resultCount: results.length,
   });
 
+  const statusText =
+    searchStatus === 'results'
+      ? t('modal.add.resultsFound')
+      : searchStatus === 'searching'
+        ? t('modal.add.searching')
+        : searchStatus === 'failed'
+          ? t('modal.add.searchError')
+          : searchStatus === 'noResults'
+            ? t('modal.add.noResults')
+            : '';
+  const instrumentLabelId = useId();
+
   const selectTicker = (result: StockSearchResult) => {
     form.setValue('ticker', result.symbol, { shouldValidate: true });
     form.setValue('companyName', result.shortname || result.symbol, { shouldValidate: true });
@@ -143,6 +176,8 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
     });
     form.setValue('query', '', { shouldValidate: true });
     setPicked(pickedFromResult(result));
+    // the input is gone: the next thing to answer is the date
+    form.setFocus('date');
   };
 
   const changeInstrument = () => {
@@ -215,18 +250,31 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
             <FormField
               control={form.control}
               name="query"
-              render={({ field }) => (
+              render={({ field, fieldState }) => (
                 <FormItem>
-                  <FormLabel>{t('modal.add.instrument')}</FormLabel>
+                  <FormLabel id={instrumentLabelId}>{t('modal.add.instrument')}</FormLabel>
                   {picked ? (
-                    <div className="flex items-center gap-3 rounded-r3 border border-line px-3 py-2.5">
+                    <div
+                      role="group"
+                      aria-labelledby={instrumentLabelId}
+                      className={cn(
+                        'flex items-center gap-3 rounded-r3 border px-3 py-2.5',
+                        fieldState.error ? 'border-loss' : 'border-line'
+                      )}
+                    >
                       <div className="min-w-0 flex-1">
                         <b className="block truncate text-table font-650 text-ink">{picked.name}</b>
                         <small className="block truncate text-micro font-500 text-ink-4 num">
                           {instrumentDetail(picked)}
                         </small>
                       </div>
-                      <Button type="button" variant="link" size="sm" onClick={changeInstrument}>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        onClick={changeInstrument}
+                        aria-label={t('modal.add.changeNamed', { name: picked.name })}
+                      >
                         {t('modal.add.change')}
                       </Button>
                     </div>
@@ -264,16 +312,17 @@ export function AddInvestmentModal({ open, onOpenChange, initial }: AddInvestmen
                       )}
                     </>
                   )}
-                  <FormMessage />
+                  <FormMessage role="alert" />
                 </FormItem>
               )}
             />
 
+            {/* Announces the search's status, not every row */}
+            <p role="status" className="sr-only">
+              {statusText}
+            </p>
             {searchStatus !== 'idle' && (
-              <div
-                className="overflow-hidden rounded-r3 border border-line-strong bg-paper shadow-pop"
-                aria-live="polite"
-              >
+              <div className="overflow-hidden rounded-r3 border border-line-strong bg-paper shadow-pop">
                 {searchStatus === 'searching' ? (
                   <p className="flex items-center gap-2 px-3 py-2.5 text-table text-ink-3">
                     <Loader2 className="size-3.5 animate-spin" />

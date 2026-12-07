@@ -4,10 +4,12 @@ import {
   instrumentDetail,
   isProposedPrice,
   nextPrice,
+  openingDate,
   pickedFromResult,
   proposalHint,
   purchaseSummary,
   resolveInstrument,
+  shouldResetOnOpen,
   suggestionDetail,
   typedTicker,
 } from './add-investment';
@@ -334,5 +336,23 @@ describe('picked instrument rows', () => {
 
   it('shows the exchange and its usual currency in a suggestion', () => {
     expect(suggestionDetail('GER')).toMatch(/ · EUR$/);
+  });
+});
+
+describe('opening the dialog', () => {
+  it('resets only on the transition to open', () => {
+    expect(shouldResetOnOpen(false, true)).toBe(true);
+    expect(shouldResetOnOpen(true, true)).toBe(false);
+    expect(shouldResetOnOpen(true, false)).toBe(false);
+    expect(shouldResetOnOpen(false, false)).toBe(false);
+  });
+
+  it('shows the callers day when it is real and not in the future, else today', () => {
+    expect(openingDate('2026-11-02', '2026-12-06')).toBe('2026-11-02');
+    expect(openingDate('2026-12-06', '2026-12-06')).toBe('2026-12-06');
+    expect(openingDate('2026-12-07', '2026-12-06')).toBe('2026-12-06');
+    expect(openingDate('2026-02-30', '2026-12-06')).toBe('2026-12-06');
+    expect(openingDate('06.12.2026', '2026-12-06')).toBe('2026-12-06');
+    expect(openingDate(undefined, '2026-12-06')).toBe('2026-12-06');
   });
 });

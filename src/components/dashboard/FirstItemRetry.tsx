@@ -8,6 +8,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { useBankAccountMutations } from '@/hooks/use-bank-account-mutations';
 import { useLoanMutations } from '@/hooks/use-loan-mutations';
 import { clearFirstItemRetry, peekFirstItemRetry } from '@/lib/first-item-retry';
+import { investmentRetryInitial } from '@/utils/first-item';
+import { todayIsoUtc } from '@/utils/period';
 import { tracksMoney } from '@/utils/getting-started';
 
 /**
@@ -46,11 +48,7 @@ export function FirstItemRetry() {
         <AddInvestmentModal
           open
           onOpenChange={(o) => !o && close()}
-          initial={{
-            ticker: draft.ticker,
-            companyName: draft.companyName,
-            currency: draft.currency,
-          }}
+          initial={investmentRetryInitial(draft, todayIsoUtc())}
         />
       );
     case 'property':

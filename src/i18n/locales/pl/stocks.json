@@ -155,7 +155,9 @@
       "instrumentHint": "Wyszukuje podczas pisania, po nazwie lub tickerze. Jeśli nic nie znajdzie, wpisz ticker.",
       "noResults": "Nic nie znaleziono. Spróbuj innej nazwy albo wpisz ticker.",
       "change": "Zmień",
-      "purchaseDateHint": "Wystarczy w przybliżeniu. Wyniki liczą się od tego dnia."
+      "purchaseDateHint": "Wystarczy w przybliżeniu. Wyniki liczą się od tego dnia.",
+      "resultsFound": "Znaleziono wyniki. Wybierz z listy.",
+      "changeNamed": "Zmień inwestycję {{name}}"
     },
     "buy": {
       "titleNamed": "Kup {{name}}",

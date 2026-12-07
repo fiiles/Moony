@@ -3,6 +3,7 @@ import type { FirstItemDraft } from './first-item';
 import {
   canGoBack,
   initialOnboardingState,
+  isKeySaved,
   onboardingReducer,
   onboardingSteps,
   type OnboardingEvent,
@@ -210,5 +211,17 @@ describe('wizardPreviewItem', () => {
       { type: 'areasDone' }
     );
     expect(wizardPreviewItem(noAccounts, account)).toBeNull();
+  });
+});
+
+describe('isKeySaved', () => {
+  it('counts a tick only for the key that is shown', () => {
+    expect(isKeySaved('AAAA', 'AAAA')).toBe(true);
+    expect(isKeySaved('AAAA', 'BBBB')).toBe(false);
+    expect(isKeySaved(null, 'AAAA')).toBe(false);
+  });
+  it('is not saved when no key is shown', () => {
+    expect(isKeySaved('AAAA', null)).toBe(false);
+    expect(isKeySaved(null, null)).toBe(false);
   });
 });

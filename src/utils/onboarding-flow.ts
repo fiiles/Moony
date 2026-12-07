@@ -160,3 +160,8 @@ export function wizardPreviewItem(
   if (!draft || !firstItemKinds(state.areas).includes(draft.kind)) return null;
   return firstItemPreview(draft);
 }
+
+/** The "I have saved the key" tick counts only for the key that is shown; no key, not saved. */
+export function isKeySaved(tickedKey: string | null, shownKey: string | null): boolean {
+  return shownKey !== null && tickedKey === shownKey;
+}

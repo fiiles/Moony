@@ -70,6 +70,7 @@ import {
 import {
   canGoBack,
   initialOnboardingState,
+  isKeySaved,
   onboardingReducer,
   onboardingSteps,
   wizardPreviewItem,
@@ -78,7 +79,7 @@ import {
 import { planOnboardingWrites } from '@/utils/onboarding-writes';
 import { passwordStrength } from '@/utils/password-strength';
 import { profileNameSchema } from '@/utils/form-schemas';
-import { todayIsoLocal, todayIsoUtc, utcDayStart } from '@/utils/period';
+import { todayIsoUtc, utcDayStart } from '@/utils/period';
 import {
   RULE_PACK_COUNTRY_IDS,
   countryOptionsFromPacks,
@@ -206,8 +207,8 @@ export function OnboardingWizard({
     setItemErrors({});
   };
   const continueFirstItem = () => {
-    // The validation date is the person's own calendar day; the write takes the UTC day start
-    const errors = validateFirstItem(draft, todayIsoLocal());
+    // Like every dialog of the app: "not in the future" is the UTC day, the write's day too
+    const errors = validateFirstItem(draft, todayIsoUtc());
     setItemErrors(errors);
     if (Object.keys(errors).length === 0) dispatch({ type: 'firstItemChosen', draft });
     else setFocusInvalid((n) => n + 1);
@@ -271,7 +272,7 @@ export function OnboardingWizard({
   const shownKey = recoveryKey ?? heldKey;
   // The tick belongs to one key: a newly prepared key starts unticked
   const [tickedKey, setTickedKey] = useState<string | null>(null);
-  const keySaved = shownKey !== null && tickedKey === shownKey;
+  const keySaved = isKeySaved(tickedKey, shownKey);
   const creatingProfile = useRef(false);
 
   const backToAccount = () => {
@@ -306,8 +307,6 @@ export function OnboardingWizard({
       },
     });
   };
-  const creating =
-    confirmSetupMutation.isPending || state.writes === 'due' || state.writes === 'running';
 
   // ---------------- Připojení (join path) ----------------
   const unlocked = appStatus === 'unlocked';
@@ -326,6 +325,12 @@ export function OnboardingWizard({
   }, []);
 
   const [finishing, setFinishing] = useState(false);
+  // Until the wizard hands over, the key step stays inert (also between the writes and `finish`)
+  const creating =
+    confirmSetupMutation.isPending ||
+    state.writes === 'due' ||
+    state.writes === 'running' ||
+    finishing;
   const finish = async () => {
     setFinishing(true);
     try {
@@ -631,7 +636,7 @@ export function OnboardingWizard({
               onContinue={continueFirstItem}
               onSkip={() => dispatch({ type: 'firstItemSkipped' })}
               onBack={() => dispatch({ type: 'back' })}
-              pending={creating || finishing}
+              pending={creating}
             />
           )}
 
@@ -831,6 +836,7 @@ export function OnboardingWizard({
           areas={state.areas}
           name={firstName || undefined}
           item={item}
+          profileExists={state.profileExists || state.path === 'declined'}
           caption={item ? t('onboarding.preview.captionAccount') : t('onboarding.preview.caption')}
         />
       )}

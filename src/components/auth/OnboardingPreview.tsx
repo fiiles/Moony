@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { menuLabelKey, visibleGroups } from '@/components/common/nav-config';
+import { TOP_ITEMS, menuLabelKey, visibleGroups } from '@/components/common/nav-config';
+import { useLanguage } from '@/i18n/I18nProvider';
+import { greetingMessage } from '@/utils/greeting';
+import { vocative } from '@/utils/vocative';
 import { cn } from '@/lib/utils';
 import type { PreviewSlot } from '@/utils/first-item';
 import { preferencesWithAreas, type TrackedAreas } from '@/utils/tracked-areas';
@@ -11,6 +14,8 @@ interface OnboardingPreviewProps {
   name?: string;
   /** The first item's value ("128 400 Kč") and the tile it lands in. */
   item?: { slot: PreviewSlot; text: string };
+  /** The profile already exists (a declined join): the first item is written when the wizard finishes. */
+  profileExists?: boolean;
   /** Caption above the miniature: changes once the first item has a value. */
   caption: string;
 }
@@ -20,9 +25,19 @@ interface OnboardingPreviewProps {
  * the same groups and short labels as the app) for the chosen areas, the tiles are the chosen
  * areas, and the first item's value lands in the hero number and its own tile.
  */
-export function OnboardingPreview({ areas, name, item, caption }: OnboardingPreviewProps) {
+export function OnboardingPreview({
+  areas,
+  name,
+  item,
+  profileExists = false,
+  caption,
+}: OnboardingPreviewProps) {
   const { t } = useTranslation('common');
   const { t: ta } = useTranslation('auth');
+  const { t: td } = useTranslation('dashboard');
+  const { getLocale } = useLanguage();
+  // The overview's own first greeting, vocative included, so the two always agree
+  const greeting = greetingMessage(0, true, vocative(name ?? '', getLocale()));
   const groups = visibleGroups(preferencesWithAreas(null, areas));
 
   const row = (label: string, active = false) => (
@@ -63,8 +78,7 @@ export function OnboardingPreview({ areas, name, item, caption }: OnboardingPrev
         className="relative grid min-h-[260px] w-full max-w-[620px] grid-cols-[150px_1fr] overflow-hidden rounded-[14px] border border-line bg-canvas text-[9px] shadow-modal"
       >
         <div className="border-r border-line-sidebar bg-sidebar-2 px-2.5 py-3.5">
-          {row(t('nav.overview'), true)}
-          {row(t('nav.projection'))}
+          {TOP_ITEMS.map((top, index) => row(t(top.labelKey), index === 0))}
           {groups.map(({ group, items }) => (
             <div key={group.id}>
               <div className="mb-1 ml-2 mt-3 text-[6.5px] font-700 uppercase tracking-[0.1em] text-ink-4">
@@ -78,9 +92,7 @@ export function OnboardingPreview({ areas, name, item, caption }: OnboardingPrev
         <div className="px-[18px] py-4">
           <div className="mb-3.5 text-[7px] text-ink-4">{ta('onboarding.preview.crumb')}</div>
           <div className="text-[15px] font-700 tracking-[-0.05em] text-ink">
-            {name
-              ? ta('onboarding.preview.greetingNamed', { name })
-              : ta('onboarding.preview.greeting')}
+            {td(greeting.key, { name: greeting.name })}
           </div>
           <div className="my-2.5 rounded-[9px] border border-line bg-paper px-3.5 py-3 shadow-e1">
             <small className="text-[7.5px] font-600 text-ink-3">
@@ -90,7 +102,13 @@ export function OnboardingPreview({ areas, name, item, caption }: OnboardingPrev
               {item?.text ?? ta('onboarding.preview.empty')}
             </b>
             <small className="text-[7.5px] font-600 text-ink-4">
-              {item ? ta('onboarding.preview.afterAccount') : ta('onboarding.preview.fills')}
+              {item
+                ? ta(
+                    profileExists
+                      ? 'onboarding.preview.afterWizard'
+                      : 'onboarding.preview.afterAccount'
+                  )
+                : ta('onboarding.preview.fills')}
             </small>
             <svg
               viewBox="0 0 300 40"

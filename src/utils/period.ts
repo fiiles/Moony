@@ -96,16 +96,6 @@ export function todayIsoUtc(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-/**
- * `YYYY-MM-DD` of the person's LOCAL calendar day (what a date field's `max` and a "not in the
- * future" check mean to them). Not the UTC day: someone ahead of UTC would be refused their own
- * today for the first hours of it. Writes that need the UTC day keep `todayIsoUtc`.
- */
-export function todayIsoLocal(now: Date = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 /** Every horizon a value-over-time chart can offer, in display order. */
 export const ALL_CHART_PERIODS = ['30D', '90D', 'YTD', '1Y', '5Y', 'All'] as const;
 export type ChartPeriod = (typeof ALL_CHART_PERIODS)[number];

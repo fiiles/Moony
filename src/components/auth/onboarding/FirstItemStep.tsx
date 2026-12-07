@@ -11,8 +11,14 @@ import { Segmented } from '@/components/ui/segmented';
 import { useInstrumentSearch } from '@/hooks/use-instrument-search';
 import type { StockSearchResult } from '@/lib/tauri-api';
 import { exchangeName, resolveTickerCurrency } from '@/utils/exchange-names';
-import type { FirstItemDraft, FirstItemErrors, FirstItemKind } from '@/utils/first-item';
-import { todayIsoLocal } from '@/utils/period';
+import {
+  instrumentEnter,
+  instrumentSearchStatus,
+  type FirstItemDraft,
+  type FirstItemErrors,
+  type FirstItemKind,
+} from '@/utils/first-item';
+import { todayIsoUtc } from '@/utils/period';
 
 const NAME_MAX = 100;
 
@@ -310,7 +316,7 @@ export function FirstItemStep({
         <Segmented
           size="lg"
           className="mb-5"
-          aria-label={t('onboarding.firstItem.title')}
+          aria-label={t('onboarding.firstItem.kindLabel')}
           value={draft.kind}
           onValueChange={onKindChange}
           options={kinds.map((kind) => ({
@@ -351,9 +357,23 @@ function InvestmentFields({
       currency: resolveTickerCurrency(result.exchange).currency,
     });
 
-  const status =
-    chosen || tooShort ? null : failed ? 'searchFailed' : searching ? 'searching' : null;
-  const noResults = !chosen && !tooShort && !failed && !searching && results.length === 0;
+  const status = instrumentSearchStatus({
+    chosen,
+    tooShort,
+    failed,
+    searching,
+    resultCount: results.length,
+  });
+  const statusText =
+    status === 'results'
+      ? t('onboarding.firstItem.investment.resultsFound')
+      : status === 'searching'
+        ? t('onboarding.firstItem.investment.searching')
+        : status === 'failed'
+          ? t('onboarding.firstItem.investment.searchFailed')
+          : status === 'noResults'
+            ? t('onboarding.firstItem.investment.noResults')
+            : '';
 
   return (
     <div className="space-y-4">
@@ -371,15 +391,27 @@ function InvestmentFields({
               spellCheck={false}
               value={draft.ticker}
               onChange={(e) => onDraftChange({ ...draft, ticker: e.target.value, companyName: '' })}
+              onKeyDown={(e) => {
+                // With results showing Enter picks the first one instead of submitting the step
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                if (instrumentEnter(status) === 'choose-first') {
+                  e.preventDefault();
+                  choose(results[0]);
+                }
+              }}
             />
           )}
         </Field>
         {chosen && (
           <p className="m-0 mt-1.5 truncate text-micro font-500 text-ink-4">{draft.companyName}</p>
         )}
-        {(results.length > 0 || status || noResults) && (
-          <div className="mt-1.5 rounded-r3 border border-line bg-paper" aria-live="polite">
-            {results.length > 0 && !chosen ? (
+        {/* Announces the search's status, not every row */}
+        <p role="status" className="sr-only">
+          {statusText}
+        </p>
+        {status !== 'idle' && (
+          <div className="mt-1.5 rounded-r3 border border-line bg-paper">
+            {status === 'results' ? (
               <ul className="m-0 max-h-44 list-none overflow-y-auto p-1">
                 {results.map((result) => (
                   <li key={`${result.symbol}-${result.exchange}`}>
@@ -399,15 +431,7 @@ function InvestmentFields({
                 ))}
               </ul>
             ) : (
-              <p className="m-0 px-3 py-2.5 text-micro font-500 text-ink-4">
-                {t(
-                  status === 'searchFailed'
-                    ? 'onboarding.firstItem.investment.searchFailed'
-                    : status === 'searching'
-                      ? 'onboarding.firstItem.investment.searching'
-                      : 'onboarding.firstItem.investment.noResults'
-                )}
-              </p>
+              <p className="m-0 px-3 py-2.5 text-micro font-500 text-ink-4">{statusText}</p>
             )}
           </div>
         )}
@@ -431,7 +455,7 @@ function InvestmentFields({
             <Input
               {...props}
               type="date"
-              max={todayIsoLocal()}
+              max={todayIsoUtc()}
               value={draft.date}
               onChange={(e) => onDraftChange({ ...draft, date: e.target.value })}
             />

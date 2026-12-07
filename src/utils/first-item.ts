@@ -129,6 +129,28 @@ export function retryableFirstItem(
   return firstItemKinds(areas).includes(draft.kind) ? draft : null;
 }
 
+export type InstrumentSearchStatus = 'idle' | 'searching' | 'failed' | 'noResults' | 'results';
+
+/** What the instrument field's search is doing, from the hook's flags; a chosen result closes it. */
+export function instrumentSearchStatus(input: {
+  chosen: boolean;
+  tooShort: boolean;
+  failed: boolean;
+  searching: boolean;
+  resultCount: number;
+}): InstrumentSearchStatus {
+  if (input.chosen || input.tooShort) return 'idle';
+  if (input.resultCount > 0) return 'results';
+  if (input.failed) return 'failed';
+  if (input.searching) return 'searching';
+  return 'noResults';
+}
+
+/** Enter in the instrument field: with results showing it picks the first, else it submits the step. */
+export function instrumentEnter(status: InstrumentSearchStatus): 'choose-first' | 'submit' {
+  return status === 'results' ? 'choose-first' : 'submit';
+}
+
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 const decimal = (text: string): number | null => (DECIMAL.test(text.trim()) ? Number(text) : null);
 const positive = (text: string) => (decimal(text) ?? 0) > 0;
@@ -139,8 +161,8 @@ const NAME_MAX_BYTES = 100;
 const TICKER_MAX = 10;
 
 /**
- * `todayIso` is the person's LOCAL calendar date (`YYYY-MM-DD`), so someone ahead of UTC can
- * enter their own today; a purchase dated `todayIso` is valid, the next day is not. Limits the
+ * `todayIso` is today's UTC calendar date (`todayIsoUtc()`, as in every dialog of the app; the
+ * backend's "today" is the UTC day too): a purchase dated `todayIso` is valid, the next day is not. Limits the
  * backend enforces only at the write (name bytes, ticker, currency) are checked here too,
  * because that write happens after the profile exists.
  */
@@ -187,7 +209,8 @@ export function validateFirstItem(draft: FirstItemDraft, todayIso: string): Firs
 /**
  * The create command's input as the item's own dialog would send it. `today` is the UTC day
  * start (unix seconds) of today, never a local midnight: the backend refuses a `marketPriceDate`
- * in the future, which a local day ahead of UTC would be.
+ * in the future, which a local day ahead of UTC would be. The caller passes the same UTC day to
+ * `validateFirstItem` (`todayIsoUtc()`) and here (`utcDayStart(todayIsoUtc())`).
  */
 export function firstItemPayload(draft: FirstItemDraft, today: number): FirstItemPayload {
   switch (draft.kind) {

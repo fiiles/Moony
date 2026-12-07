@@ -14,8 +14,10 @@ import {
   type FirstItemDraft,
   type FirstItemErrors,
   type FirstItemKind,
+  instrumentEnter,
+  instrumentSearchStatus,
 } from '@/utils/first-item';
-import { todayIsoLocal } from '@/utils/period';
+import { todayIsoUtc } from '@/utils/period';
 import { AmountField } from '@/mobile/components/AmountField';
 import { DateField } from '@/mobile/components/DateField';
 import { KeyValueRow } from '@/mobile/components/KeyValueRow';
@@ -54,8 +56,8 @@ export function FirstItemStep({ flow }: { flow: FirstRunFlow }) {
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const pending = flow.pending.creating || flow.pending.finishing;
 
-  // The validation date is the person's own calendar day; the write takes the UTC day start
-  const today = todayIsoLocal();
+  // Like every dialog of the app: "not in the future" is the UTC day, the write's day too
+  const today = todayIsoUtc();
   const errors: FirstItemErrors = tried.has(draft.kind) ? validateFirstItem(draft, today) : {};
   const error = (field: string) => {
     const key = errors[field];
@@ -97,7 +99,7 @@ export function FirstItemStep({ flow }: { flow: FirstRunFlow }) {
       {kinds.length > 1 && (
         <Segment
           className="mb-4"
-          label={t('onboarding.firstItem.title')}
+          label={t('onboarding.firstItem.kindLabel')}
           value={draft.kind}
           onChange={flow.setWantedKind}
           options={kinds.map((kind) => ({
@@ -386,9 +388,23 @@ function InvestmentFields({
       currency: resolveTickerCurrency(result.exchange).currency,
     });
 
-  const status =
-    chosen || tooShort ? null : failed ? 'searchFailed' : searching ? 'searching' : null;
-  const noResults = !chosen && !tooShort && !failed && !searching && results.length === 0;
+  const status = instrumentSearchStatus({
+    chosen,
+    tooShort,
+    failed,
+    searching,
+    resultCount: results.length,
+  });
+  const statusText =
+    status === 'results'
+      ? t('onboarding.firstItem.investment.resultsFound')
+      : status === 'searching'
+        ? t('onboarding.firstItem.investment.searching')
+        : status === 'failed'
+          ? t('onboarding.firstItem.investment.searchFailed')
+          : status === 'noResults'
+            ? t('onboarding.firstItem.investment.noResults')
+            : '';
   const shown = results.slice(0, MAX_RESULTS);
 
   return (
@@ -404,11 +420,23 @@ function InvestmentFields({
         spellCheck={false}
         inputMode="search"
         enterKeyHint="search"
+        onKeyDown={(e) => {
+          // With results showing Enter picks the first one instead of submitting the step
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+          if (instrumentEnter(status) === 'choose-first') {
+            e.preventDefault();
+            choose(results[0]);
+          }
+        }}
       />
       {chosen && <p className={cn(caption, '-mt-1.5 mb-3 break-words')}>{draft.companyName}</p>}
-      {(shown.length > 0 || status || noResults) && (
-        <div className="-mt-1 mb-3" aria-live="polite">
-          {shown.length > 0 && !chosen ? (
+      {/* Announces the search's status, not every row */}
+      <p role="status" className="sr-only">
+        {statusText}
+      </p>
+      {status !== 'idle' && (
+        <div className="-mt-1 mb-3">
+          {status === 'results' ? (
             <ul className={cn(rowCard, 'm-0 mb-0 list-none py-0')}>
               {shown.map((result) => (
                 <li key={`${result.symbol}-${result.exchange}`}>
@@ -428,15 +456,7 @@ function InvestmentFields({
               ))}
             </ul>
           ) : (
-            <p className={caption}>
-              {t(
-                status === 'searchFailed'
-                  ? 'onboarding.firstItem.investment.searchFailed'
-                  : status === 'searching'
-                    ? 'onboarding.firstItem.investment.searching'
-                    : 'onboarding.firstItem.investment.noResults'
-              )}
-            </p>
+            <p className={caption}>{statusText}</p>
           )}
         </div>
       )}
@@ -451,7 +471,7 @@ function InvestmentFields({
         <DateField
           label={t('onboarding.firstItem.investment.date')}
           value={draft.date}
-          max={todayIsoLocal()}
+          max={todayIsoUtc()}
           onChange={(date) => onDraftChange({ ...draft, date })}
           error={error('date')}
           emptyText=""

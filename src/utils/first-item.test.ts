@@ -9,6 +9,8 @@ import {
   firstItemPayload,
   firstItemPreview,
   followMainCurrency,
+  instrumentEnter,
+  instrumentSearchStatus,
   retryableFirstItem,
   shownKind,
   validateFirstItem,
@@ -229,7 +231,7 @@ describe('validateFirstItem mirrors the backend limits', () => {
       });
     }
   });
-  it('takes the local calendar day as today: that day is valid, the next is not', () => {
+  it('takes the day it is given as today: that day is valid, the next is not', () => {
     expect(validateFirstItem({ ...stock, date: day }, day)).toEqual({});
     expect(validateFirstItem({ ...stock, date: '2026-12-07' }, day)).toEqual({
       date: 'validation.purchaseDateInFuture',
@@ -276,5 +278,23 @@ describe('the step keeps what was typed per kind', () => {
     expect(retryableFirstItem(account, ALL_AREAS)).toEqual(account);
     expect(retryableFirstItem(account, { ...ALL_AREAS, accounts: false })).toBeNull();
     expect(retryableFirstItem(stock, { ...ALL_AREAS, accounts: false })).toEqual(stock);
+  });
+});
+
+describe('the instrument field', () => {
+  const idle = { chosen: false, tooShort: false, failed: false, searching: false, resultCount: 0 };
+  it('names what the search is doing', () => {
+    expect(instrumentSearchStatus({ ...idle, tooShort: true })).toBe('idle');
+    expect(instrumentSearchStatus({ ...idle, chosen: true, resultCount: 3 })).toBe('idle');
+    expect(instrumentSearchStatus({ ...idle, searching: true })).toBe('searching');
+    expect(instrumentSearchStatus({ ...idle, failed: true })).toBe('failed');
+    expect(instrumentSearchStatus({ ...idle, resultCount: 2 })).toBe('results');
+    expect(instrumentSearchStatus({ ...idle, resultCount: 2, searching: true })).toBe('results');
+    expect(instrumentSearchStatus(idle)).toBe('noResults');
+  });
+  it('picks the first result on Enter only while results are showing', () => {
+    expect(instrumentEnter('results')).toBe('choose-first');
+    for (const status of ['idle', 'searching', 'failed', 'noResults'] as const)
+      expect(instrumentEnter(status)).toBe('submit');
   });
 });

@@ -1107,5 +1107,13 @@
       "textAndroid": "It is not in the phone's own backup (Google or a computer). If you lose the phone, you lose the data."
     },
     "sync": "Sync keeps an encrypted copy on your other devices. For now it needs your own sync server; Moony Cloud is on its way."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer is made up; stock prices and exchange rates are real. Start with a question:",
+    "questions": {
+      "cashflow": "Cashflow · income and spending by category",
+      "stocks": "Stocks · positions and return since purchase",
+      "projection": "Projection · net worth in twenty years"
+    }
   }
 }

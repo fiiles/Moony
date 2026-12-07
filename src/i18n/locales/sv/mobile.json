@@ -1107,5 +1107,13 @@
       "textAndroid": "De ingår inte i telefonens egen säkerhetskopia (Google eller dator). Tappar du telefonen förlorar du uppgifterna."
     },
     "sync": "Synkroniseringen håller en krypterad kopia på dina andra enheter. Just nu krävs en egen synkroniseringsserver; Moony Cloud är på väg."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer är påhittad, men aktiekurser och växelkurser är verkliga. Börja med en fråga:",
+    "questions": {
+      "cashflow": "Kassaflöde · inkomster och utgifter per kategori",
+      "stocks": "Aktier · positioner och avkastning sedan köpet",
+      "projection": "Prognos · nettoförmögenhet om tjugo år"
+    }
   }
 }

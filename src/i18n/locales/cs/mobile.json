@@ -1166,5 +1166,13 @@
       "textAndroid": "Do zálohy telefonu (Google ani počítač) se nedostanou. Když o telefon přijdete, přijdete i o ně."
     },
     "sync": "Synchronizace drží šifrovanou kopii na vašich dalších zařízeních. Zatím k ní potřebujete vlastní synchronizační server, Moony Cloud připravujeme."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer je smyšlený, ceny akcií a kurzy jsou skutečné. Začněte otázkou:",
+    "questions": {
+      "cashflow": "Cashflow · příjmy a výdaje po kategoriích",
+      "stocks": "Akcie · pozice a výnos od nákupu",
+      "projection": "Projekce · čisté jmění za dvacet let"
+    }
   }
 }

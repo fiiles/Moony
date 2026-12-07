@@ -1209,5 +1209,13 @@
       "textAndroid": "Nie trafiają do kopii zapasowej telefonu (Google ani komputer). Jeśli stracisz telefon, stracisz i dane."
     },
     "sync": "Synchronizacja trzyma zaszyfrowaną kopię na Twoich innych urządzeniach. Na razie potrzebuje własnego serwera synchronizacji; Moony Cloud jest w przygotowaniu."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer jest zmyślony, ale ceny akcji i kursy walut są prawdziwe. Zacznij od pytania:",
+    "questions": {
+      "cashflow": "Cashflow · przychody i wydatki według kategorii",
+      "stocks": "Akcje · pozycje i zwrot od zakupu",
+      "projection": "Projekcja · wartość netto za dwadzieścia lat"
+    }
   }
 }

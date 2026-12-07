@@ -1107,5 +1107,13 @@
       "textAndroid": "De kommer ikke med i telefonens egen sikkerhetskopi (Google eller datamaskin). Mister du telefonen, mister du dataene."
     },
     "sync": "Synkronisering holder en kryptert kopi på de andre enhetene dine. Foreløpig trenger den din egen synkroniseringsserver; Moony Cloud er på vei."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer er funnet på, men aksjekurser og valutakurser er ekte. Start med et spørsmål:",
+    "questions": {
+      "cashflow": "Kontantstrøm · inntekter og utgifter per kategori",
+      "stocks": "Aksjer · posisjoner og avkastning siden kjøp",
+      "projection": "Framskriving · nettoformue om tjue år"
+    }
   }
 }

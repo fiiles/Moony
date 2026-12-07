@@ -1158,5 +1158,13 @@
       "textAndroid": "No entran en la copia de seguridad del teléfono (Google ni ordenador). Si pierdes el teléfono, pierdes los datos."
     },
     "sync": "La sincronización mantiene una copia cifrada en tus otros dispositivos. Por ahora necesita tu propio servidor de sincronización; Moony Cloud está en camino."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer es inventado; los precios de las acciones y los tipos de cambio son reales. Empieza con una pregunta:",
+    "questions": {
+      "cashflow": "Flujo de caja · ingresos y gastos por categoría",
+      "stocks": "Acciones · posiciones y rentabilidad desde la compra",
+      "projection": "Proyección · patrimonio neto dentro de veinte años"
+    }
   }
 }

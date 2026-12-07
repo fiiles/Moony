@@ -1107,5 +1107,13 @@
       "textAndroid": "Sie sind nicht im Backup des Telefons (Google oder Computer) enthalten. Wenn Sie das Telefon verlieren, verlieren Sie auch die Daten."
     },
     "sync": "Die Synchronisierung hält eine verschlüsselte Kopie auf Ihren anderen Geräten. Dafür brauchen Sie vorerst einen eigenen Sync-Server; Moony Cloud ist in Vorbereitung."
+  },
+  "demo": {
+    "cardLead": "Alex Meyer ist erfunden, Aktienkurse und Wechselkurse sind echt. Beginnen Sie mit einer Frage:",
+    "questions": {
+      "cashflow": "Cashflow · Einnahmen und Ausgaben nach Kategorie",
+      "stocks": "Aktien · Positionen und Rendite seit dem Kauf",
+      "projection": "Prognose · Vermögen in zwanzig Jahren"
+    }
   }
 }

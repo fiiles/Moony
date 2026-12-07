@@ -355,6 +355,10 @@ pub struct PurchasePriceProposal {
     /// held. A purchase of a held ticker is stored only in this currency.
     #[serde(rename = "heldCurrency")]
     pub held_currency: Option<String>,
+    /// A price was left out because it is in another currency than `heldCurrency` (a stored or
+    /// fetched close, the unconfirmed stored row, or the newest price).
+    #[serde(rename = "currencyWithheld")]
+    pub currency_withheld: bool,
 }
 
 // Input validation at trust boundary

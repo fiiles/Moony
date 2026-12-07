@@ -45,6 +45,7 @@ const proposal = (over: Partial<PurchasePriceProposal> = {}): PurchasePricePropo
   sourceFailed: false,
   closeUnconfirmed: false,
   heldCurrency: null,
+  currencyWithheld: false,
   ...over,
 });
 
@@ -160,17 +161,32 @@ describe('proposalHint', () => {
     ).toEqual({ kind: 'exact', close: own, unconfirmed: true });
   });
 
-  it('says the held currency when a held ticker has no close to propose (S3)', () => {
-    const held = { ...base, proposal: proposal({ heldCurrency: 'GBP' }) };
+  it('says the held currency when a price in another one was withheld (S3, R5)', () => {
+    // CSPX.L held as GBP, quoted in USD: both prices withheld
+    const withheld = { heldCurrency: 'GBP', currencyWithheld: true };
+    const held = { ...base, proposal: proposal(withheld) };
     expect(proposalHint(held)).toEqual({ kind: 'held', currency: 'GBP' });
     expect(
-      proposalHint({ ...base, proposal: proposal({ heldCurrency: 'GBP', sourceFailed: true }) })
+      proposalHint({ ...base, proposal: proposal({ ...withheld, sourceFailed: true }) })
     ).toEqual({ kind: 'held', currency: 'GBP' });
     // a close in the held currency is proposed as any other
     const own = close(MON, '110.00', 'GBP');
     expect(
       proposalHint({ ...base, proposal: proposal({ heldCurrency: 'GBP', close: own }) })
     ).toEqual({ kind: 'exact', close: own, unconfirmed: false });
+  });
+
+  it('gives a held ticker the ordinary hints when nothing was withheld (R5)', () => {
+    // held in EUR, quoted in EUR, offline, bought before the first stored day
+    const offline = proposal({
+      heldCurrency: 'EUR',
+      sourceFailed: true,
+      latest: close(MON + 60 * DAY, '140.00'),
+    });
+    expect(proposalHint({ ...base, proposal: offline })).toEqual({ kind: 'unavailable' });
+    expect(proposalHint({ ...base, proposal: proposal({ heldCurrency: 'EUR' }) })).toEqual({
+      kind: 'none',
+    });
   });
 
   it('says none when no close is known, and unavailable when the source failed', () => {

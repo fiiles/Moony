@@ -2203,7 +2203,12 @@ closeUnconfirmed: boolean;
  * The currency the profile already holds this ticker in (upper case); `null` when it is not
  * held. A purchase of a held ticker is stored only in this currency.
  */
-heldCurrency: string | null }
+heldCurrency: string | null; 
+/**
+ * A price was left out because it is in another currency than `heldCurrency` (a stored or
+ * fetched close, the unconfirmed stored row, or the newest price).
+ */
+currencyWithheld: boolean }
 
 /**
  * Real estate property

@@ -132,7 +132,8 @@ export type ProposalHint =
 /**
  * What the price field says about the proposal for `day`: loading, the day's own close, the
  * nearest earlier close (its day is said), the currency a held ticker must be entered in when no
- * close can be proposed, none known, or prices unavailable. Null while there is no day or no
+ * close can be proposed because a price in another currency was withheld (`currencyWithheld`),
+ * none known, or prices unavailable. Null while there is no day or no
  * instrument to ask about. `unconfirmed` on `exact`/`earlier` means the close could not be
  * confirmed: the provider failed, or the close is a stored row not yet settled to the day's close.
  */
@@ -161,8 +162,10 @@ export function proposalHint(state: {
       unconfirmed: proposal.sourceFailed || proposal.closeUnconfirmed,
     };
   }
-  // the service withholds a price in another currency than a held ticker's (or knows none)
-  if (proposal.heldCurrency) return { kind: 'held', currency: proposal.heldCurrency };
+  // the service withheld a price in another currency than a held ticker's
+  if (proposal.heldCurrency && proposal.currencyWithheld) {
+    return { kind: 'held', currency: proposal.heldCurrency };
+  }
   return proposal.sourceFailed ? { kind: 'unavailable' } : { kind: 'none' };
 }
 

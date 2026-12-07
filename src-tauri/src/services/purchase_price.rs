@@ -6,14 +6,19 @@
 //!    before today; ADR 0033 settles finished days to Yahoo's daily closes) and the price the app
 //!    values a position at today (`pricing::resolve_stock_price`: the price cache or a newer
 //!    manual price). The history has a row for every held day, a weekend or a holiday carrying
-//!    the previous close, so a stored price is that close only on the day it was first seen.
-//! 2. Then one fetch, only when the stored history lacks the exact day's close or a current price
-//!    (a fresh ticker has neither): Yahoo's daily closes from `LOOKBACK_DAYS` before the day until
-//!    now, through `price_api::get_historical_stock_prices_yahoo_strict`, the history rebuild's own
-//!    request. The command makes the request; this module only decides.
+//!    the previous close (as the settled bar, or as the live quote the app wrote that day), so a
+//!    stored price is that close only on the day it was first seen, and only when the day before
+//!    that is stored too (otherwise when it was first seen is unknown).
+//! 2. Then one fetch, when the stored history lacks the exact day's close or a current price (a
+//!    fresh ticker has neither), and always for a Saturday or a Sunday: Yahoo's daily closes from
+//!    `LOOKBACK_DAYS` before the day until now, through
+//!    `price_api::get_historical_stock_prices_yahoo_strict`, the history rebuild's own request.
+//!    When it answers with a close for the day, that close is the proposal. The command makes the
+//!    request; this module only decides.
 //!
 //! Every price stays in the currency its source states; nothing is converted (ADR 0012).
 
+use chrono::{Datelike, Weekday};
 use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::{AppError, Result};
@@ -123,33 +128,56 @@ pub struct StoredFacts {
 /// begun there.
 const RUN_READ_BACK_SECONDS: i64 = 7 * SECONDS_PER_DAY;
 
-/// The rows of a stored history (oldest first) that start a run of equal prices: the history
-/// writes a row for every held day, and a day without its own close (a weekend, a holiday)
-/// carries the previous one (`plan_ticker_history` priced with `price_at_or_before`). A carried
-/// row is no close of its own day; its run's first row is the day the price was first seen. Two
-/// trading days with the same close read as one run too: the earlier day is named, the price is
-/// still true.
-fn run_starts(rows: Vec<HistoricalPrice>) -> Vec<HistoricalPrice> {
-    let mut starts: Vec<HistoricalPrice> = Vec::new();
-    let mut previous: Option<(f64, String)> = None;
+/// A run of one price in a stored history: its first row, and whether the calendar day before
+/// that row is among the rows read (else the day the price was first seen is unknown).
+struct Run {
+    first: HistoricalPrice,
+    beginning_seen: bool,
+}
+
+/// The runs of equal prices in a stored history (oldest first). The history writes a row for every
+/// held day, and a day without its own close (a weekend, a holiday) carries the previous one:
+/// as the settled bar (`plan_ticker_history` priced with `price_at_or_before`, the f64 as
+/// `to_string` writes it) or as the quote the live snapshot wrote that day
+/// (`record_current_values`, e.g. `141.18` after a settled `141.17999267578125`). Two rows are the
+/// same price when they read the same as a proposal (`price_text`) in the same currency, and only
+/// on consecutive days: a gap (a day not held, a stale day) begins a new run. A carried row is no
+/// close of its own day; its run's first row is the day the price was first seen. Two trading
+/// days with the same close read as one run too: the earlier day is named, the price is still
+/// true.
+fn runs(rows: Vec<HistoricalPrice>) -> Vec<Run> {
+    let mut runs: Vec<Run> = Vec::new();
+    let mut previous: Option<(i64, String, String)> = None;
     for row in rows {
-        let carried = previous
+        let row_day = day_start(row.timestamp);
+        let shown = price_text(row.price);
+        let follows = previous
             .as_ref()
-            .is_some_and(|(price, currency)| *price == row.price && *currency == row.currency);
-        previous = Some((row.price, row.currency.clone()));
+            .is_some_and(|(day, _, _)| *day + SECONDS_PER_DAY == row_day);
+        let carried = follows
+            && previous
+                .as_ref()
+                .is_some_and(|(_, price, currency)| *price == shown && *currency == row.currency);
+        previous = Some((row_day, shown, row.currency.clone()));
         if !carried {
-            starts.push(row);
+            runs.push(Run {
+                first: row,
+                beginning_seen: follows,
+            });
         }
     }
-    starts
+    runs
 }
 
 /// The stored close for `day` (finished, not stale days of `stock_value_history` within the
 /// look-back) and the price the app values the ticker at today. A stored row is a close only on
-/// the day its price was first seen (`run_starts`), and the look-back applies to that day. Only
-/// runs that began up to the settled-through mark are closes (ADR 0033: until the settle has run,
-/// a finished day's row may still be a mid-session price; no mark means nothing is settled). A
-/// later one is returned as `unsettled`, a fallback that never spares the fetch.
+/// the day its price was first seen (`runs`), and the look-back applies to that day. A run whose
+/// beginning cannot be seen (the first row read, the first row after a gap or a stale day: a
+/// position opened on a weekend starts with a row carrying Friday's price) is no close, and no
+/// earlier run is proposed through it: the nearest earlier close may lie inside it. Only runs that
+/// began up to the settled-through mark are closes (ADR 0033: until the settle has run, a
+/// finished day's row may still be a mid-session price; no mark means nothing is settled). A later
+/// one is returned as `unsettled`, a fallback that never spares the fetch.
 pub fn stored_facts(conn: &Connection, ticker: &str, day: i64, now: i64) -> Result<StoredFacts> {
     let day = day_start(day);
     let today = day_start(now);
@@ -185,8 +213,19 @@ pub fn stored_facts(conn: &Connection, ticker: &str, day: i64, now: i64) -> Resu
             currency,
         });
     }
+    let runs = runs(readable);
+    // Every row read lies at or before `day`; the runs after the last one whose beginning is
+    // unknown are the ones a close may come from.
+    let known_from = runs
+        .iter()
+        .rposition(|run| !run.beginning_seen)
+        .map_or(0, |unknown| unknown + 1);
+    let all: Vec<HistoricalPrice> = runs
+        .into_iter()
+        .skip(known_from)
+        .map(|run| run.first)
+        .collect();
     // The settled rows are the oldest ones, so a run that began up to the mark is settled.
-    let all = run_starts(readable);
     let settled: Vec<HistoricalPrice> = all
         .iter()
         .filter(|row| mark.is_some_and(|mark| day_start(row.timestamp) <= mark))
@@ -218,22 +257,29 @@ pub fn stored_facts(conn: &Connection, ticker: &str, day: i64, now: i64) -> Resu
     })
 }
 
-/// A request is needed unless the stored history has the exact day's close and a current price.
+/// A request is needed unless the stored history has the exact day's close and a current price,
+/// and always for a Saturday or a Sunday (UTC day): a stored row of such a day is never taken as
+/// its own close without asking (a weekend row may be a quote the live snapshot wrote; the bars
+/// then decide, see `proposal`). This guards the request only, not what counts as a close.
 pub fn needs_fetch(stored: &StoredFacts, day: i64) -> bool {
-    let exact = stored
-        .close
-        .as_ref()
-        .is_some_and(|close| close.day == day_start(day));
-    !(exact && stored.latest.is_some())
+    let day = day_start(day);
+    let weekend = chrono::DateTime::from_timestamp(day, 0)
+        .is_some_and(|at| matches!(at.weekday(), Weekday::Sat | Weekday::Sun));
+    let exact = stored.close.as_ref().is_some_and(|close| close.day == day);
+    weekend || !(exact && stored.latest.is_some())
 }
 
 /// The proposal from the stored facts and the fetch's outcome (`None` when nothing was fetched).
-/// The later close wins (the fetched one on a tie); the stored current price wins over the newest
-/// fetched close; a failed fetch keeps the stored facts and sets `source_failed`. `today` is the
-/// UTC day start of "now": bars of today are in progress and never the close (they may still be the
-/// newest price). An unsettled stored row is only a fallback, used when it is a later day than
-/// every confirmed close (so a fetched close of the same day wins), and then `close_unconfirmed`.
-/// For a held ticker (`held_currency`) a close or newest price in another currency is left out.
+/// When the source answered with a close for the day (its own, else the nearest earlier one within
+/// the look-back), that close is the proposal, whatever the stored history says: a stored row on a
+/// later day than that bar is a day the exchange had no session as far as the source says (a
+/// weekend row written from a stale quote, a manual price). Otherwise (nothing fetched, the fetch
+/// failed, or no usable close came back) the stored close stands, and an unsettled stored row is a
+/// fallback used only when it is a later day than the stored close, then `close_unconfirmed`. The
+/// stored current price wins over the newest fetched close; a failed fetch sets `source_failed`.
+/// `today` is the UTC day start of "now": bars of today are in progress and never the close (they
+/// may still be the newest price). For a held ticker (`held_currency`) a close or newest price in
+/// another currency is left out, and `currency_withheld` says so.
 pub fn proposal(
     ticker: &str,
     day: i64,
@@ -260,29 +306,36 @@ pub fn proposal(
     // A ticker the profile holds takes purchases only in the currency it is held in (the create
     // refuses any other): a price in another currency is never proposed for it.
     let held = stored.held_currency;
-    let in_held = |price: &DayClose| {
-        held.as_deref()
+    let mut currency_withheld = false;
+    let mut in_held = |price: Option<DayClose>| {
+        let price = price?;
+        if held
+            .as_deref()
             .is_none_or(|held| held.eq_ignore_ascii_case(&price.currency))
+        {
+            Some(price)
+        } else {
+            currency_withheld = true;
+            None
+        }
     };
-    let stored_close = stored.close.filter(|c| in_held(c));
-    let fetched_close = select_close(&finished, day).filter(|c| in_held(c));
-    let close = match (stored_close, fetched_close) {
-        (Some(stored), Some(fetched)) if stored.day > fetched.day => Some(stored),
-        (stored, fetched) => fetched.or(stored),
-    };
-    // An unsettled row is a fallback: used only when it is a later day than any confirmed close,
-    // and then said to be unconfirmed whether or not the fetch was answered.
-    let (close, close_unconfirmed) = match (close, stored.unsettled.filter(|c| in_held(c))) {
-        (Some(confirmed), Some(unsettled)) if unsettled.day <= confirmed.day => {
+    let fetched_close = in_held(select_close(&finished, day));
+    let stored_close = in_held(stored.close);
+    let unsettled = in_held(stored.unsettled);
+    let (close, close_unconfirmed) = match (fetched_close, stored_close, unsettled) {
+        // the source answered with a bar at or before the day: the bars decide
+        (Some(fetched), _, _) => (Some(fetched), false),
+        (None, Some(confirmed), Some(unsettled)) if unsettled.day <= confirmed.day => {
             (Some(confirmed), false)
         }
-        (_, Some(unsettled)) => (Some(unsettled), true),
-        (confirmed, None) => (confirmed, false),
+        // an unsettled row is a fallback, said to be unconfirmed
+        (None, _, Some(unsettled)) => (Some(unsettled), true),
+        (None, confirmed, None) => (confirmed, false),
     };
-    let latest = stored
-        .latest
-        .filter(|c| in_held(c))
-        .or_else(|| newest_close(&prices).filter(|c| in_held(c)));
+    let latest = match in_held(stored.latest) {
+        Some(latest) => Some(latest),
+        None => in_held(newest_close(&prices)),
+    };
     PurchasePriceProposal {
         ticker: ticker.to_string(),
         day,
@@ -291,6 +344,7 @@ pub fn proposal(
         source_failed,
         close_unconfirmed,
         held_currency: held,
+        currency_withheld,
     }
 }
 
@@ -498,6 +552,8 @@ mod tests {
         let conn = setup_test_db();
         let now = day(2026, 12, 6) + 3600;
         store(&conn, "a", "VWCE.DE", day(2026, 9, 25), "100.5", 0);
+        store(&conn, "sat", "VWCE.DE", day(2026, 9, 26), "100.5", 0);
+        store(&conn, "sun", "VWCE.DE", day(2026, 9, 27), "100.5", 0);
         store(&conn, "b", "VWCE.DE", day(2026, 9, 28), "110.25", 0);
         store(&conn, "x", "OTHER", day(2026, 9, 28), "1", 0);
         settle_through(&conn, day(2026, 12, 5));
@@ -517,6 +573,7 @@ mod tests {
     fn stale_rows_and_todays_live_row_are_not_closes() {
         let conn = setup_test_db();
         let now = day(2026, 9, 29) + 3600;
+        store(&conn, "thu", "VWCE.DE", day(2026, 9, 24), "99", 0);
         store(&conn, "a", "VWCE.DE", day(2026, 9, 25), "100", 0);
         store(&conn, "b", "VWCE.DE", day(2026, 9, 28), "999", 1);
         store(&conn, "c", "VWCE.DE", day(2026, 9, 29), "120", 0);
@@ -611,12 +668,13 @@ mod tests {
                 source_failed: false,
                 close_unconfirmed: false,
                 held_currency: None,
+                currency_withheld: false,
             }
         );
     }
 
     #[test]
-    fn the_later_of_the_stored_and_the_fetched_close_wins() {
+    fn a_fetched_close_wins_and_an_answer_without_one_keeps_the_stored_close() {
         let friday = StoredFacts {
             close: Some(close(day(2026, 9, 25), "100.00")),
             latest: None,
@@ -689,6 +747,7 @@ mod tests {
     fn a_row_after_the_settled_through_mark_is_not_a_confirmed_close() {
         let conn = setup_test_db();
         let now = day(2026, 9, 29) + 600;
+        store(&conn, "sun", "VWCE.DE", day(2026, 9, 27), "100", 0);
         store(&conn, "a", "VWCE.DE", day(2026, 9, 28), "110", 0);
         conn.execute(
             "INSERT INTO stock_data (ticker, original_price, currency, fetched_at)
@@ -711,6 +770,7 @@ mod tests {
     fn without_a_mark_nothing_is_settled() {
         let conn = setup_test_db();
         let now = day(2026, 9, 29) + 600;
+        store(&conn, "sun", "VWCE.DE", day(2026, 9, 27), "100", 0);
         store(&conn, "a", "VWCE.DE", day(2026, 9, 28), "110", 0);
         let facts = stored_facts(&conn, "VWCE.DE", day(2026, 9, 28), now).expect("facts");
         assert_eq!(facts.close, None);
@@ -721,6 +781,7 @@ mod tests {
     fn a_settled_exact_row_with_a_current_price_needs_no_fetch() {
         let conn = setup_test_db();
         let now = day(2026, 9, 29) + 600;
+        store(&conn, "sun", "VWCE.DE", day(2026, 9, 27), "100", 0);
         store(&conn, "a", "VWCE.DE", day(2026, 9, 28), "110", 0);
         conn.execute(
             "INSERT INTO stock_data (ticker, original_price, currency, fetched_at)
@@ -868,6 +929,7 @@ mod tests {
             &conn,
             "VWCE.DE",
             &[
+                (day(2026, 9, 28), "110"),
                 (day(2026, 9, 29), "120"),
                 (day(2026, 9, 30), "120"),
                 (day(2026, 10, 1), "125"),
@@ -928,7 +990,11 @@ mod tests {
         store_days(
             &conn,
             "VWCE.DE",
-            &[(day(2026, 9, 28), "110"), (day(2026, 9, 29), "110")],
+            &[
+                (day(2026, 9, 27), "100"),
+                (day(2026, 9, 28), "110"),
+                (day(2026, 9, 29), "110"),
+            ],
         );
         settle_through(&conn, day(2026, 9, 29));
         let tuesday = day(2026, 9, 29);
@@ -942,8 +1008,9 @@ mod tests {
     }
 
     #[test]
-    fn a_run_beginning_at_the_first_stored_row_is_dated_as_far_back_as_the_rows_go() {
-        // the position was opened on Saturday: its first row already carries Friday's close
+    fn a_position_opened_on_a_saturday_has_no_stored_close_for_its_first_days() {
+        // the position was opened on Saturday: its first row already carries Friday's close, but
+        // the history cannot say which day that price was first seen (R2)
         let conn = setup_test_db();
         store_days(
             &conn,
@@ -955,9 +1022,20 @@ mod tests {
             ],
         );
         settle_through(&conn, day(2026, 9, 28));
+        let saturday = day(2026, 9, 26);
+        let facts = stored_facts(&conn, "VWCE.DE", saturday, TODAY).expect("facts");
+        assert_eq!((facts.close.clone(), facts.unsettled.clone()), (None, None));
+        assert!(needs_fetch(&facts, saturday));
+        assert_eq!(stored_close(&conn, day(2026, 9, 27)), None);
+        // the source names the day: Friday's close, an earlier day
+        let fetched = vec![bar(2026, 9, 24, 99.0), bar(2026, 9, 25, 100.0)];
+        let proposed = proposal("VWCE.DE", saturday, TODAY, facts, Some(Ok(fetched)));
+        assert_eq!(proposed.close, Some(close(day(2026, 9, 25), "100.00")));
+        assert!(!proposed.close_unconfirmed);
+        // Monday follows a stored Sunday: its own close
         assert_eq!(
-            stored_close(&conn, day(2026, 9, 27)),
-            Some(close(day(2026, 9, 26), "100.00"))
+            stored_close(&conn, day(2026, 9, 28)),
+            Some(close(day(2026, 9, 28), "110.00"))
         );
     }
 
@@ -969,6 +1047,7 @@ mod tests {
             &conn,
             "VWCE.DE",
             &[
+                (day(2026, 9, 24), "99"),
                 (day(2026, 9, 25), "100"),
                 (day(2026, 9, 26), "100"),
                 (day(2026, 9, 27), "100"),
@@ -1098,6 +1177,7 @@ mod tests {
                 (None, None, false)
             );
             assert_eq!(proposed.held_currency.as_deref(), Some("GBP"));
+            assert!(proposed.currency_withheld);
         }
     }
 
@@ -1113,6 +1193,7 @@ mod tests {
         assert_eq!(proposed.close, Some(close(day(2026, 9, 28), "110.00")));
         assert_eq!(proposed.latest, Some(close(day(2026, 12, 6), "140.00")));
         assert_eq!(proposed.held_currency.as_deref(), Some("EUR"));
+        assert!(!proposed.currency_withheld);
     }
 
     #[test]
@@ -1133,5 +1214,251 @@ mod tests {
         );
         assert_eq!(proposed.close, Some(close(day(2026, 9, 25), "100.00")));
         assert_eq!(proposed.latest, Some(close(day(2026, 9, 25), "100.00")));
+        assert!(
+            proposed.currency_withheld,
+            "the stored close in GBP was left out"
+        );
+    }
+
+    // ---- fix round 2: rows as the running app writes them (R1) -------
+
+    /// Thu 24 Sep a settled bar, Fri 25 Sep a settled bar as `f64::to_string` writes Yahoo's
+    /// 32-bit close, Sat 26 and Sun 27 the quote's `regularMarketPrice` written by the live
+    /// snapshot, Mon 28 Sep its own bar; settled through Monday, a current price stored.
+    fn app_written_weekend(conn: &Connection) {
+        store_days(
+            conn,
+            "VWCE.DE",
+            &[
+                (day(2026, 9, 24), "140.52000427246094"),
+                (day(2026, 9, 25), "141.17999267578125"),
+                (day(2026, 9, 26), "141.18"),
+                (day(2026, 9, 27), "141.18"),
+                (day(2026, 9, 28), "142.30999755859375"),
+            ],
+        );
+        settle_through(conn, day(2026, 9, 28));
+        conn.execute(
+            "INSERT INTO stock_data (ticker, original_price, currency, fetched_at)
+             VALUES ('VWCE.DE', '150', 'EUR', ?1)",
+            [TODAY],
+        )
+        .expect("quote");
+    }
+
+    #[test]
+    fn a_weekend_quote_row_equal_as_shown_carries_fridays_settled_close() {
+        let conn = setup_test_db();
+        app_written_weekend(&conn);
+        let friday = close(day(2026, 9, 25), "141.18");
+        for weekend in [day(2026, 9, 26), day(2026, 9, 27)] {
+            let facts = stored_facts(&conn, "VWCE.DE", weekend, TODAY).expect("facts");
+            assert_eq!(facts.close, Some(friday.clone()), "an earlier day, Friday");
+            assert_eq!(facts.unsettled, None);
+            assert!(needs_fetch(&facts, weekend));
+        }
+        let monday = stored_facts(&conn, "VWCE.DE", day(2026, 9, 28), TODAY).expect("facts");
+        assert_eq!(monday.close, Some(close(day(2026, 9, 28), "142.31")));
+        assert!(
+            !needs_fetch(&monday, day(2026, 9, 28)),
+            "Monday's own close"
+        );
+        let fri = stored_facts(&conn, "VWCE.DE", day(2026, 9, 25), TODAY).expect("facts");
+        assert_eq!(fri.close, Some(friday));
+        assert!(!needs_fetch(&fri, day(2026, 9, 25)), "Friday's own close");
+    }
+
+    // ---- fix round 2: a run whose beginning cannot be seen (R2) --------
+
+    #[test]
+    fn a_re_buy_after_a_gap_has_no_stored_close_until_a_day_follows_a_stored_one() {
+        let conn = setup_test_db();
+        store_days(
+            &conn,
+            "VWCE.DE",
+            &[
+                (day(2026, 9, 7), "100"),
+                (day(2026, 9, 8), "104"),
+                // not held Wed 9 – Fri 11; bought again on Saturday at the price before the gap
+                (day(2026, 9, 12), "104"),
+                (day(2026, 9, 13), "104"),
+                (day(2026, 9, 14), "106"),
+            ],
+        );
+        settle_through(&conn, day(2026, 9, 14));
+        for weekend in [day(2026, 9, 12), day(2026, 9, 13)] {
+            let facts = stored_facts(&conn, "VWCE.DE", weekend, TODAY).expect("facts");
+            assert_eq!(
+                (facts.close, facts.unsettled),
+                (None, None),
+                "the closes of the gap are not known"
+            );
+        }
+        assert_eq!(
+            stored_close(&conn, day(2026, 9, 14)),
+            Some(close(day(2026, 9, 14), "106.00")),
+            "Monday follows a stored Sunday"
+        );
+        assert_eq!(
+            stored_close(&conn, day(2026, 9, 8)),
+            Some(close(day(2026, 9, 8), "104.00")),
+            "Tuesday before the gap follows a stored Monday"
+        );
+    }
+
+    #[test]
+    fn a_stale_day_before_a_run_hides_its_beginning() {
+        let conn = setup_test_db();
+        store(&conn, "thu", "VWCE.DE", day(2026, 9, 24), "99", 0);
+        store(&conn, "fri", "VWCE.DE", day(2026, 9, 25), "100", 0);
+        store(&conn, "sat", "VWCE.DE", day(2026, 9, 26), "100", 1);
+        store(&conn, "sun", "VWCE.DE", day(2026, 9, 27), "100", 0);
+        store(&conn, "mon", "VWCE.DE", day(2026, 9, 28), "110", 0);
+        settle_through(&conn, day(2026, 9, 28));
+        assert_eq!(stored_close(&conn, day(2026, 9, 27)), None);
+        assert_eq!(
+            stored_close(&conn, day(2026, 9, 25)),
+            Some(close(day(2026, 9, 25), "100.00"))
+        );
+    }
+
+    // ---- fix round 2: the bars decide (R3) ----------------------------
+
+    #[test]
+    fn a_fetched_close_beats_a_later_stored_settled_row() {
+        // Saturday's row was written from a mid-session quote and survives behind the mark
+        let conn = setup_test_db();
+        store_days(
+            &conn,
+            "VWCE.DE",
+            &[
+                (day(2026, 9, 24), "99"),
+                (day(2026, 9, 25), "100"),
+                (day(2026, 9, 26), "100.37"),
+            ],
+        );
+        settle_through(&conn, day(2026, 9, 26));
+        let saturday = day(2026, 9, 26);
+        let facts = stored_facts(&conn, "VWCE.DE", saturday, TODAY).expect("facts");
+        assert_eq!(facts.close, Some(close(saturday, "100.37")));
+        assert!(needs_fetch(&facts, saturday));
+        let fetched = vec![bar(2026, 9, 24, 99.0), bar(2026, 9, 25, 100.0)];
+        let proposed = proposal("VWCE.DE", saturday, TODAY, facts, Some(Ok(fetched)));
+        assert_eq!(proposed.close, Some(close(day(2026, 9, 25), "100.00")));
+        assert!(!proposed.close_unconfirmed && !proposed.source_failed);
+    }
+
+    #[test]
+    fn a_fetched_close_beats_a_later_unsettled_row() {
+        let stored = StoredFacts {
+            unsettled: Some(close(day(2026, 9, 26), "100.37")),
+            ..Default::default()
+        };
+        let fetched = vec![bar(2026, 9, 25, 100.0)];
+        let proposed = proposal("X", day(2026, 9, 26), TODAY, stored, Some(Ok(fetched)));
+        assert_eq!(proposed.close, Some(close(day(2026, 9, 25), "100.00")));
+        assert!(!proposed.close_unconfirmed);
+    }
+
+    #[test]
+    fn the_stored_close_stands_when_the_source_has_no_close_for_the_day() {
+        let stored = StoredFacts {
+            close: Some(close(day(2026, 9, 28), "110.00")),
+            ..Default::default()
+        };
+        let empty = proposal(
+            "X",
+            day(2026, 9, 28),
+            TODAY,
+            stored.clone(),
+            Some(Ok(vec![])),
+        );
+        assert_eq!(
+            (empty.close, empty.close_unconfirmed, empty.source_failed),
+            (stored.close.clone(), false, false)
+        );
+        let offline = proposal(
+            "X",
+            day(2026, 9, 28),
+            TODAY,
+            stored.clone(),
+            Some(Err(AppError::ExternalApi("offline".into()))),
+        );
+        assert_eq!(
+            (
+                offline.close,
+                offline.close_unconfirmed,
+                offline.source_failed
+            ),
+            (stored.close, false, true)
+        );
+    }
+
+    #[test]
+    fn bars_only_after_the_day_leave_the_unsettled_row_unconfirmed() {
+        let stored = StoredFacts {
+            unsettled: Some(close(day(2026, 9, 28), "105.00")),
+            ..Default::default()
+        };
+        let later = vec![bar(2026, 10, 1, 130.0), bar(2026, 10, 2, 131.0)];
+        let proposed = proposal("X", day(2026, 9, 28), TODAY, stored, Some(Ok(later)));
+        assert_eq!(proposed.close, Some(close(day(2026, 9, 28), "105.00")));
+        assert!(proposed.close_unconfirmed && !proposed.source_failed);
+    }
+
+    // ---- fix round 2: a weekend day always asks (R4) -------------------
+
+    #[test]
+    fn a_weekend_day_asks_even_with_an_exact_stored_close_and_a_current_price() {
+        let latest = Some(close(day(2026, 12, 6), "140.00"));
+        let exact = |d: i64| StoredFacts {
+            close: Some(close(d, "100.00")),
+            latest: latest.clone(),
+            ..Default::default()
+        };
+        let (saturday, sunday, monday) = (day(2026, 9, 26), day(2026, 9, 27), day(2026, 9, 28));
+        assert!(needs_fetch(&exact(saturday), saturday + 600));
+        assert!(needs_fetch(&exact(sunday), sunday));
+        assert!(!needs_fetch(&exact(monday), monday));
+    }
+
+    // ---- fix round 2: a withheld price is said (R5) --------------------
+
+    #[test]
+    fn a_held_ticker_quoted_in_its_own_currency_withholds_nothing() {
+        // held in EUR, quoted in EUR, offline, bought before the first stored day
+        let stored = StoredFacts {
+            latest: Some(close(day(2026, 12, 6), "140.00")),
+            held_currency: Some("EUR".to_string()),
+            ..Default::default()
+        };
+        let offline = Some(Err(AppError::ExternalApi("offline".into())));
+        let proposed = proposal("VWCE.DE", day(2026, 1, 5), TODAY, stored, offline);
+        assert_eq!(proposed.close, None);
+        assert!(proposed.source_failed);
+        assert!(!proposed.currency_withheld);
+    }
+
+    #[test]
+    fn a_newest_fetched_price_in_another_currency_is_withheld() {
+        let stored = StoredFacts {
+            held_currency: Some("GBP".to_string()),
+            ..Default::default()
+        };
+        // only today's bar: no close, and the newest price is in EUR
+        let today_bar = vec![HistoricalPrice {
+            timestamp: TODAY + 3600,
+            price: 1.0,
+            currency: "EUR".to_string(),
+        }];
+        let proposed = proposal(
+            "CSPX.L",
+            day(2026, 9, 28),
+            TODAY,
+            stored,
+            Some(Ok(today_bar)),
+        );
+        assert_eq!((proposed.close, proposed.latest), (None, None));
+        assert!(proposed.currency_withheld);
     }
 }

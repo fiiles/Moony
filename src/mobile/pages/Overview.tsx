@@ -71,7 +71,6 @@ const MOVES = 5;
 export default function Overview() {
   const { t } = useTranslation('mobile');
   const { t: td } = useTranslation('dashboard');
-  const { t: tc } = useTranslation('common');
   const { isDemo, user } = useAuth();
   const fmt = useFormat();
   // Money as text (the hero and the stats size themselves to it); `<Money>` where an element will do

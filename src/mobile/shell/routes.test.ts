@@ -202,11 +202,7 @@ describe('shownTabs', () => {
   });
 
   it('keeps Finance for loans and policies, but Cashflow goes with the accounts', () => {
-    expect(shownTabs({ ...ALL_AREAS, accounts: false })).toEqual([
-      'overview',
-      'finance',
-      'wealth',
-    ]);
+    expect(shownTabs({ ...ALL_AREAS, accounts: false })).toEqual(['overview', 'finance', 'wealth']);
   });
 
   it('keeps Majetek while the accounts fill its cash card', () => {

@@ -1082,6 +1082,7 @@
     "inProjectionSub": "关闭的类别保持今天的价值。",
     "promptTarget": "作为每月存入「{{class}}」的金额。",
     "noRate": "没有汇率，无法调整存入金额。",
-    "saveFailed": "无法保存更改。"
+    "saveFailed": "无法保存更改。",
+    "typeValue": "输入自定义数值"
   }
 }

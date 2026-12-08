@@ -22,6 +22,8 @@ import {
   phoneProjectionClasses,
   promptOffer,
   rowSliders,
+  typedContribution,
+  typedRate,
 } from './phone-projection';
 
 const row = (
@@ -357,5 +359,33 @@ describe('projectionLoading', () => {
     expect(projectionLoading(true, false)).toBe(true);
     // runs already cached, parameters still being read: no rows from defaults yet
     expect(projectionLoading(false, true)).toBe(true);
+  });
+});
+
+describe('typedRate', () => {
+  it('reads a typed percent in either decimal separator', () => {
+    expect(typedRate('35', 'cs')).toBe(35);
+    expect(typedRate('7,5', 'cs')).toBe(7.5);
+    expect(typedRate('7.25 %', 'en')).toBe(7.25);
+    expect(typedRate('-2', 'cs')).toBe(-2);
+    expect(typedRate('12,345', 'cs')).toBe(12.35);
+  });
+  it('refuses what is not a rate', () => {
+    expect(typedRate('', 'cs')).toBeNull();
+    expect(typedRate('abc', 'cs')).toBeNull();
+    expect(typedRate('-100', 'cs')).toBeNull();
+    expect(typedRate('1001', 'cs')).toBeNull();
+  });
+});
+
+describe('typedContribution', () => {
+  it('reads a typed amount with grouping and decimals', () => {
+    expect(typedContribution('80 000', 'cs')).toBe(80000);
+    expect(typedContribution('1 250,5', 'cs')).toBe(1250.5);
+    expect(typedContribution('0', 'cs')).toBe(0);
+  });
+  it('refuses a negative or unreadable amount', () => {
+    expect(typedContribution('-500', 'cs')).toBeNull();
+    expect(typedContribution('pět', 'cs')).toBeNull();
   });
 });

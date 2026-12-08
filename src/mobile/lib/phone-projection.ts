@@ -27,6 +27,7 @@ import {
   type ProjectionRuns,
 } from '@/utils/projection-band';
 import type { ClassParams } from '@/utils/projection-classes';
+import { parseAmountInput } from './amount-input';
 
 /**
  * Whether the screen still waits: the stored runs load, or the stored parameters are not read yet.
@@ -210,4 +211,32 @@ export function rowSliders(p: ClassParams, slider: ContributionSlider | null): R
     deposit: usable && slider !== null ? 'enabled' : 'disabled',
     note: !usable ? 'off' : slider === null ? 'noRate' : null,
   };
+}
+
+/** A typed rate is refused outside these bounds: below −100 % nothing is left, above 1 000 % is a typo. */
+export const TYPED_RATE_MIN = -100;
+export const TYPED_RATE_MAX = 1000;
+
+/**
+ * A growth rate typed in place of the slider ("35", "7,5", "-2"), in percent with at most two
+ * decimals (as a moved rate is stored); null for text that is not a number or is out of bounds.
+ */
+export function typedRate(text: string, locale?: string): number | null {
+  const parsed = parseAmountInput(text.replace(/%/g, ''), locale);
+  if (parsed === null) return null;
+  const value = Math.round(Number(parsed) * 100) / 100;
+  if (!Number.isFinite(value) || value <= TYPED_RATE_MIN || value > TYPED_RATE_MAX) return null;
+  return value;
+}
+
+/**
+ * A monthly contribution typed in place of the slider, rounded to cents; null for text that is not
+ * a number or is negative. No upper bound: the slider widens to hold it.
+ */
+export function typedContribution(text: string, locale?: string): number | null {
+  const parsed = parseAmountInput(text, locale);
+  if (parsed === null) return null;
+  const value = Math.round(Number(parsed) * 100) / 100;
+  if (!Number.isFinite(value) || value < 0) return null;
+  return value;
 }

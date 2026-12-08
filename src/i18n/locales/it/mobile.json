@@ -1176,6 +1176,7 @@
     "inProjectionSub": "Una classe disattivata resta al valore di oggi.",
     "promptTarget": "Come versamento mensile in {{class}}.",
     "noRate": "Senza un tasso di cambio il versamento non si può spostare.",
-    "saveFailed": "Non è stato possibile salvare la modifica."
+    "saveFailed": "Non è stato possibile salvare la modifica.",
+    "typeValue": "Inserisci un valore personalizzato"
   }
 }

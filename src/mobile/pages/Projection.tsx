@@ -60,7 +60,10 @@ import {
   projectionLoading,
   promptOffer,
   rowsToSave,
+  typedContribution,
+  typedRate,
 } from '@/mobile/lib/phone-projection';
+import { amountInputText, fieldUnitLabel } from '@/mobile/lib/amount-input';
 import { NavTextButton } from '@/mobile/shell/NavBar';
 import { routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
@@ -378,9 +381,15 @@ export default function Projection() {
                           label={tr('projection.table.growth')}
                           valueText={fmt.percent(p.rate / 100, rateDigits(p.rate))}
                           value={p.rate}
-                          {...rateRange(p.rate)}
+                          {...rateRange(p.rate, key)}
                           disabled={usable.rateDisabled}
                           onChange={(rate) => change(key, { field: 'rate', value: rate })}
+                          edit={{
+                            text: amountInputText(p.rate, fmt.locale),
+                            unit: '%',
+                            parse: (text) => typedRate(text, fmt.locale),
+                            label: t('projection.typeValue'),
+                          }}
                         />
                         {p.cls.hasContribution ? (
                           <>
@@ -401,6 +410,23 @@ export default function Projection() {
                                 const next = contributionChange(p, slider, value);
                                 if (next) change(key, next);
                               }}
+                              edit={
+                                slider
+                                  ? {
+                                      text: amountInputText(
+                                        Math.round(slider.start.value * 100) / 100,
+                                        fmt.locale
+                                      ),
+                                      unit: fieldUnitLabel(
+                                        slider.start.currency,
+                                        currencyCode,
+                                        fmt.locale
+                                      ),
+                                      parse: (text) => typedContribution(text, fmt.locale),
+                                      label: t('projection.typeValue'),
+                                    }
+                                  : undefined
+                              }
                             />
                           </>
                         ) : (

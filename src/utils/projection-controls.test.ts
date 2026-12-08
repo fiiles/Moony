@@ -69,13 +69,18 @@ function projection(contributions: number, endGrowth = 0, assets = 48500): Portf
 const derived = { savingsRate: 1.25, bondsRate: 0 };
 
 describe('rateRange', () => {
-  it('is 0–12 % in half points', () => {
-    expect(rateRange(7)).toEqual({ min: 0, max: 12, step: 0.5 });
-    expect(rateRange(1.25)).toEqual({ min: 0, max: 12, step: 0.5 });
+  it('runs from 0 to the class ceiling in half points', () => {
+    expect(rateRange(7, 'investments')).toEqual({ min: 0, max: 30, step: 0.5 });
+    expect(rateRange(1.25, 'savings')).toEqual({ min: 0, max: 10, step: 0.5 });
+    expect(rateRange(7, 'crypto')).toEqual({ min: 0, max: 50, step: 0.5 });
+    expect(rateRange(3, 'bonds').max).toBe(15);
+    expect(rateRange(3, 'real_estate').max).toBe(15);
+    expect(rateRange(0, 'other_assets').max).toBe(20);
   });
   it('widens to hold a rate outside it', () => {
-    expect(rateRange(-10)).toEqual({ min: -10, max: 12, step: 0.5 });
-    expect(rateRange(20.2)).toEqual({ min: 0, max: 20.5, step: 0.5 });
+    expect(rateRange(-10, 'investments')).toEqual({ min: -10, max: 30, step: 0.5 });
+    expect(rateRange(20.2, 'savings')).toEqual({ min: 0, max: 20.5, step: 0.5 });
+    expect(rateRange(42.3, 'investments')).toEqual({ min: 0, max: 42.5, step: 0.5 });
   });
 });
 
@@ -92,14 +97,14 @@ describe('contributionScale', () => {
     expect(contributionScale('CZK', convert)).toEqual({
       currency: 'CZK',
       step: 500,
-      max: 30000,
+      max: 50000,
       prompt: [2000, 5000, 10000],
     });
   });
   it('scales to the currency', () => {
     expect(contributionScale('EUR', convert)).toMatchObject({
       step: 20,
-      max: 1200,
+      max: 2000,
       prompt: [80, 200, 400],
     });
     expect(contributionScale('PLN', convert)).toMatchObject({
@@ -115,8 +120,8 @@ describe('contributionScale', () => {
 describe('contributionRange', () => {
   it('widens to hold a larger amount', () => {
     const czk = contributionScale('CZK', convert)!;
-    expect(contributionRange(czk, 5000)).toEqual({ min: 0, max: 30000, step: 500 });
-    expect(contributionRange(czk, 41200)).toEqual({ min: 0, max: 41500, step: 500 });
+    expect(contributionRange(czk, 5000)).toEqual({ min: 0, max: 50000, step: 500 });
+    expect(contributionRange(czk, 81200)).toEqual({ min: 0, max: 81500, step: 500 });
   });
 });
 
@@ -353,7 +358,7 @@ describe('contributionSlider', () => {
   it('starts in the report currency on its scale', () => {
     const slider = contributionSlider(p, 'CZK', convert);
     expect(slider?.start).toEqual({ value: 4000, currency: 'CZK' });
-    expect(slider?.range).toEqual({ min: 0, max: 30000, step: 500 });
+    expect(slider?.range).toEqual({ min: 0, max: 50000, step: 500 });
   });
   it('is null when the scale has no rate', () => {
     const kwd = resolveClassParams(

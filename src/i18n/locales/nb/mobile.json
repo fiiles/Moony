@@ -1129,6 +1129,7 @@
     "inProjectionSub": "En klasse som er slått av, blir stående på dagens verdi.",
     "promptTarget": "Som månedlig innskudd i {{class}}.",
     "noRate": "Uten valutakurs kan innskuddet ikke flyttes.",
-    "saveFailed": "Endringen kunne ikke lagres."
+    "saveFailed": "Endringen kunne ikke lagres.",
+    "typeValue": "Skriv inn egen verdi"
   }
 }

@@ -1184,6 +1184,7 @@
     "inProjectionSub": "Vypnutá třída zůstává na dnešní hodnotě.",
     "promptTarget": "Jako měsíční vklad do třídy {{class}}.",
     "noRate": "Bez kurzu nelze vklad posouvat.",
-    "saveFailed": "Změnu se nepodařilo uložit."
+    "saveFailed": "Změnu se nepodařilo uložit.",
+    "typeValue": "Napsat vlastní hodnotu"
   }
 }

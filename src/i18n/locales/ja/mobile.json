@@ -1082,6 +1082,7 @@
     "inProjectionSub": "オフにしたクラスは今日の値のままです。",
     "promptTarget": "{{class}}への毎月の積立として。",
     "noRate": "為替レートがないため、積立は動かせません。",
-    "saveFailed": "変更を保存できませんでした。"
+    "saveFailed": "変更を保存できませんでした。",
+    "typeValue": "値を直接入力"
   }
 }

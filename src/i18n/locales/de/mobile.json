@@ -1129,6 +1129,7 @@
     "inProjectionSub": "Eine ausgeschaltete Klasse bleibt beim heutigen Wert.",
     "promptTarget": "Als monatliche Einzahlung in {{class}}.",
     "noRate": "Ohne Wechselkurs lässt sich die Einzahlung nicht verschieben.",
-    "saveFailed": "Die Änderung konnte nicht gespeichert werden."
+    "saveFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "typeValue": "Eigenen Wert eingeben"
   }
 }

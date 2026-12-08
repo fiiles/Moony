@@ -1223,6 +1223,7 @@
     "inProjectionSub": "Wyłączona klasa zostaje przy dzisiejszej wartości.",
     "promptTarget": "Jako miesięczna wpłata do: {{class}}.",
     "noRate": "Bez kursu wymiany nie można przesunąć wpłaty.",
-    "saveFailed": "Nie udało się zapisać zmiany."
+    "saveFailed": "Nie udało się zapisać zmiany.",
+    "typeValue": "Wpisz własną wartość"
   }
 }

@@ -1129,6 +1129,7 @@
     "inProjectionSub": "En avstängd klass står kvar på dagens värde.",
     "promptTarget": "Som månatlig insättning i {{class}}.",
     "noRate": "Utan växelkurs går insättningen inte att flytta.",
-    "saveFailed": "Ändringen kunde inte sparas."
+    "saveFailed": "Ändringen kunde inte sparas.",
+    "typeValue": "Skriv in eget värde"
   }
 }

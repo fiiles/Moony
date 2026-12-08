@@ -12,10 +12,21 @@ import {
 
 export type ControlClassKey = ProjectionClass['key'];
 
-/** Growth: 0–12 % in half points (prototype), widened to hold the current rate. */
+/**
+ * Growth: 0 up to the class's ceiling in half points, widened to hold the current rate. The
+ * ceilings follow what each class can plausibly do in a year (owner, 2026-12-08: 12 % was too low
+ * for stocks); a value past them is typed (`typedRate`, phone-projection.ts), and the slider then widens to hold it.
+ */
 export const RATE_STEP = 0.5;
 export const RATE_MIN = 0;
-export const RATE_MAX = 12;
+export const RATE_MAX: Record<ControlClassKey, number> = {
+  savings: 10,
+  investments: 30,
+  crypto: 50,
+  bonds: 15,
+  real_estate: 15,
+  other_assets: 20,
+};
 
 export interface SliderRange {
   min: number;
@@ -23,18 +34,21 @@ export interface SliderRange {
   step: number;
 }
 
-export function rateRange(rate: number): SliderRange {
+export function rateRange(rate: number, key: ControlClassKey): SliderRange {
   return {
     min: Math.min(RATE_MIN, Math.floor(rate / RATE_STEP) * RATE_STEP),
-    max: Math.max(RATE_MAX, Math.ceil(rate / RATE_STEP) * RATE_STEP),
+    max: Math.max(RATE_MAX[key], Math.ceil(rate / RATE_STEP) * RATE_STEP),
     step: RATE_STEP,
   };
 }
 
 /** The contribution step, defined once in EUR: 500 Kč at 25 Kč per EUR, the prototype's step. */
 export const CONTRIBUTION_STEP_EUR = 20;
-/** The slider ends at 60 steps (30 000 Kč); the prompt offers 4, 10 and 20 steps (2 000, 5 000, 10 000 Kč). */
-const MAX_STEPS = 60;
+/**
+ * The slider ends at 100 steps (50 000 Kč, owner 2026-12-08; it was 30 000); the prompt offers 4,
+ * 10 and 20 steps (2 000, 5 000, 10 000 Kč). More is typed (`typedContribution`, phone-projection.ts).
+ */
+const MAX_STEPS = 100;
 const PROMPT_STEPS = [4, 10, 20] as const;
 
 /** The nearest of 1, 2, 5 × 10ⁿ on a log scale (486 → 500, 3 200 → 5 000). */

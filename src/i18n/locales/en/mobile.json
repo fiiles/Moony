@@ -1129,6 +1129,7 @@
     "inProjectionSub": "A class switched off stays at today's value.",
     "promptTarget": "As the monthly deposit to {{class}}.",
     "noRate": "Without an exchange rate the deposit cannot be moved.",
-    "saveFailed": "The change could not be saved."
+    "saveFailed": "The change could not be saved.",
+    "typeValue": "Type your own value"
   }
 }

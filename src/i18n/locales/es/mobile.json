@@ -1176,6 +1176,7 @@
     "inProjectionSub": "Una clase desactivada se queda en el valor de hoy.",
     "promptTarget": "Como aportación mensual a {{class}}.",
     "noRate": "Sin tipo de cambio no se puede mover la aportación.",
-    "saveFailed": "No se pudo guardar el cambio."
+    "saveFailed": "No se pudo guardar el cambio.",
+    "typeValue": "Escribir un valor propio"
   }
 }

@@ -48,6 +48,7 @@ import { NavIconButton } from '@/mobile/shell/NavBar';
 import { routes } from '@/mobile/shell/routes';
 import { LockButton } from '@/mobile/shell/LockButton';
 import { Screen } from '@/mobile/shell/Screen';
+import { SettingsButton } from '@/mobile/shell/SettingsButton';
 
 /** How long a card the bar sent the eye to stays marked. */
 const FLASH_MS = 1400;
@@ -130,15 +131,18 @@ export default function Wealth() {
       leading={<LockButton />}
       subtitle={t('wealth.subtitle')}
       trailing={
-        <AddAssetMenu
-          trigger={
-            <NavIconButton aria-label={t('wealth.add.label')}>
-              <Plus strokeWidth={1.75} aria-hidden />
-            </NavIconButton>
-          }
-          open={addKind}
-          onOpenChange={setAddKind}
-        />
+        <>
+          <AddAssetMenu
+            trigger={
+              <NavIconButton aria-label={t('wealth.add.label')}>
+                <Plus strokeWidth={1.75} aria-hidden />
+              </NavIconButton>
+            }
+            open={addKind}
+            onOpenChange={setAddKind}
+          />
+          <SettingsButton from={t('tabs.wealth')} />
+        </>
       }
     >
       {isLoading ? (

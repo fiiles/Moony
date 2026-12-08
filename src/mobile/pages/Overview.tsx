@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFoldNaming } from '@/hooks/use-fold-naming';
-import { Link, useLocation } from 'wouter';
-import { Landmark, Settings, Wallet } from 'lucide-react';
+import { useLocation } from 'wouter';
+import { Landmark, Wallet } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useChartRange } from '@/hooks/use-chart-range';
 import { useCategories, useCategoryName } from '@/hooks/use-categories';
@@ -55,6 +55,7 @@ import { useStatementHistorySpan } from '@/hooks/use-statement-history';
 import { usePhoneChecklist } from '@/mobile/hooks/use-checklist';
 import { routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
+import { SettingsButton } from '@/mobile/shell/SettingsButton';
 import { isCompactAmount, statMoneyOptions } from '@/mobile/lib/stat-money';
 
 /** Agenda rows shown on Přehled before "Zobrazit vše (N)". */
@@ -177,16 +178,7 @@ export default function Overview() {
       large
       subtitle={asOf}
       leading={<LockButton />}
-      trailing={
-        // Nastavení: the cog, drawn as the nav bar's icon buttons are (`NavIconButton`)
-        <Link
-          href={routes.settings}
-          aria-label={tc('nav.settings')}
-          className="inline-flex size-11 flex-none items-center justify-center rounded-[12px] text-ink [-webkit-touch-callout:none] active:bg-well-2 [&_svg]:size-6"
-        >
-          <Settings strokeWidth={1.75} aria-hidden />
-        </Link>
-      }
+      trailing={<SettingsButton from={t('tabs.overview')} />}
     >
       <FirstItemRetry />
       {isDemo && <DemoCard />}

@@ -133,6 +133,9 @@ export default function Stocks() {
       leading={<NavTextButton label={t('tabs.wealth')} onClick={back} chevron />}
       trailing={
         <>
+          <NavIconButton aria-label={ts('addInvestment')} onClick={() => setAddOpen(true)}>
+            <Plus strokeWidth={1.75} aria-hidden />
+          </NavIconButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <NavIconButton aria-label={tc('labels.moreActions')}>
@@ -165,9 +168,6 @@ export default function Stocks() {
               </RowMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <NavIconButton aria-label={ts('addInvestment')} onClick={() => setAddOpen(true)}>
-            <Plus strokeWidth={1.75} aria-hidden />
-          </NavIconButton>
         </>
       }
     >

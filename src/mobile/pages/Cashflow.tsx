@@ -65,6 +65,7 @@ import { afterHistorySettles } from '@/mobile/lib/history-settle';
 import { budgetsPath, cashflowCategoryPath, plansPath, routes } from '@/mobile/shell/routes';
 import { LockButton } from '@/mobile/shell/LockButton';
 import { Screen } from '@/mobile/shell/Screen';
+import { SettingsButton } from '@/mobile/shell/SettingsButton';
 import { BudgetLimitSheet } from '@/mobile/sheets/BudgetLimitSheet';
 import { CashflowAccountsSheet } from '@/mobile/sheets/CashflowAccountsSheet';
 
@@ -254,13 +255,16 @@ function CashflowReportView({ switcher }: { switcher: ReactNode }) {
       large
       leading={<LockButton />}
       trailing={
-        <CashflowMenu
-          accountsLabel={tr('readiness.accounts', { count: scope ?? accountCount })}
-          onAccounts={() => setAccountsOpen(true)}
-          budgetsHref={budgetsPath(search)}
-          exportDisabled={exporting || report.isPlaceholder || !actuals}
-          onExport={exportReport}
-        />
+        <>
+          <CashflowMenu
+            accountsLabel={tr('readiness.accounts', { count: scope ?? accountCount })}
+            onAccounts={() => setAccountsOpen(true)}
+            budgetsHref={budgetsPath(search)}
+            exportDisabled={exporting || report.isPlaceholder || !actuals}
+            onExport={exportReport}
+          />
+          <SettingsButton from={t('tabs.cashflow')} />
+        </>
       }
     >
       {switcher}

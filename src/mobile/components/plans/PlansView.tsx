@@ -31,6 +31,7 @@ import {
 import { NavIconButton } from '@/mobile/shell/NavBar';
 import { planPath } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';
+import { SettingsButton } from '@/mobile/shell/SettingsButton';
 import { ConfirmSheet } from '@/mobile/sheets/ConfirmSheet';
 import { PlanFormSheet } from '@/mobile/sheets/PlanFormSheet';
 
@@ -239,9 +240,12 @@ export function PlansView({ year, onYearChange, switcher, leading }: PlansViewPr
       large
       leading={leading}
       trailing={
-        <NavIconButton aria-label={tp('actions.newPlan')} onClick={newPlan}>
-          <Plus strokeWidth={1.75} aria-hidden />
-        </NavIconButton>
+        <>
+          <NavIconButton aria-label={tp('actions.newPlan')} onClick={newPlan}>
+            <Plus strokeWidth={1.75} aria-hidden />
+          </NavIconButton>
+          <SettingsButton from={t('tabs.cashflow')} />
+        </>
       }
     >
       {switcher}

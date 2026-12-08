@@ -88,6 +88,7 @@ import { NavIconButton } from '@/mobile/shell/NavBar';
 import { accountPath, loanPath, policyPath, routes } from '@/mobile/shell/routes';
 import { LockButton } from '@/mobile/shell/LockButton';
 import { Screen } from '@/mobile/shell/Screen';
+import { SettingsButton } from '@/mobile/shell/SettingsButton';
 import { movesWithRates, WHOLE } from '@/mobile/lib/money-rule';
 import { AccountChip } from '@/mobile/components/finance/AccountChip';
 
@@ -379,6 +380,7 @@ export default function Finance() {
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+          <SettingsButton from={t('tabs.finance')} />
         </>
       }
     >

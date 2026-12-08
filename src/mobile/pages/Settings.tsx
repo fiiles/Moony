@@ -40,7 +40,7 @@ import { DemoActionRows } from '@/mobile/components/demo/DemoActionRows';
 import { ResetDemoSheet } from '@/mobile/components/demo/ResetDemoSheet';
 import { EntityRows } from '@/mobile/components/EntityRow';
 import { SettingsRow } from '@/mobile/components/SettingsRow';
-import { useBack } from '@/mobile/hooks/use-back';
+import { useBack, useBackLabel } from '@/mobile/hooks/use-back';
 import { useCategorizationRules } from '@/mobile/hooks/use-categorization-rules';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
 import { useNotificationPermission } from '@/mobile/hooks/use-notification-permission';
@@ -129,6 +129,8 @@ export default function Settings() {
   const { updateProfile } = useSettingsMutations();
   const fmt = useFormat();
   const back = useBack(routes.overview);
+  // The tab root the cog was tapped on (the cog sits on every tab root)
+  const backText = useBackLabel(t('tabs.overview'));
   const version = useAppVersion();
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const closeSheet = (open: boolean) => {
@@ -257,7 +259,7 @@ export default function Settings() {
     <Screen
       title={tc('nav.settings')}
       tabBar={false}
-      leading={<NavTextButton label={t('tabs.overview')} onClick={back} chevron />}
+      leading={<NavTextButton label={backText} onClick={back} chevron />}
     >
       <div className="mx-0.5 mb-4 mt-1 flex items-center gap-3">
         <span

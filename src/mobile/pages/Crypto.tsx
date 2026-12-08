@@ -79,6 +79,9 @@ export default function Crypto() {
       leading={<NavTextButton label={t('tabs.wealth')} onClick={back} chevron />}
       trailing={
         <>
+          <NavIconButton aria-label={tcr('addCrypto')} onClick={() => setAddOpen(true)}>
+            <Plus strokeWidth={1.75} aria-hidden />
+          </NavIconButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <NavIconButton aria-label={tc('labels.moreActions')}>
@@ -101,9 +104,6 @@ export default function Crypto() {
               </RowMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <NavIconButton aria-label={tcr('addCrypto')} onClick={() => setAddOpen(true)}>
-            <Plus strokeWidth={1.75} aria-hidden />
-          </NavIconButton>
         </>
       }
     >

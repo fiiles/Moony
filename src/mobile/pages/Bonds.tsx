@@ -97,6 +97,9 @@ export default function Bonds() {
       leading={<NavTextButton label={backText} onClick={back} chevron />}
       trailing={
         <>
+          <NavIconButton aria-label={tb('addBond')} onClick={openAdd}>
+            <Plus strokeWidth={1.75} aria-hidden />
+          </NavIconButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <NavIconButton aria-label={tc('labels.moreActions')}>
@@ -114,9 +117,6 @@ export default function Bonds() {
               </RowMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <NavIconButton aria-label={tb('addBond')} onClick={openAdd}>
-            <Plus strokeWidth={1.75} aria-hidden />
-          </NavIconButton>
         </>
       }
     >

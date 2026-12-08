@@ -66,6 +66,9 @@ export default function OtherAssets() {
       leading={<NavTextButton label={t('tabs.wealth')} onClick={back} chevron />}
       trailing={
         <>
+          <NavIconButton aria-label={to('addAsset')} onClick={() => setAddOpen(true)}>
+            <Plus strokeWidth={1.75} aria-hidden />
+          </NavIconButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <NavIconButton aria-label={tc('labels.moreActions')}>
@@ -79,9 +82,6 @@ export default function OtherAssets() {
               </RowMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <NavIconButton aria-label={to('addAsset')} onClick={() => setAddOpen(true)}>
-            <Plus strokeWidth={1.75} aria-hidden />
-          </NavIconButton>
         </>
       }
     >

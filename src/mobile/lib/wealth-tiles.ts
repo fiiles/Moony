@@ -1,11 +1,10 @@
 import type { ConvertFn } from '@shared/fx';
 import { recordCurrency } from '@shared/currencies';
-import type { LinePoint } from '@/components/charts/MoonyLineChart';
 import { allocationPercents } from '@/utils/allocation-percent';
 import { clamp01 } from './clamp01';
 import { propertyPath, routes } from '@/mobile/shell/routes';
 import type { PeriodChange } from './change';
-import { pointsChange } from './class-trend';
+import type { BondPayment } from './bond-schedule';
 import type { InvestmentClass, WealthClass } from './wealth-rows';
 
 /** The cards of Majetek in today's order (owner, 6. 12.): never sorted by value. */
@@ -18,7 +17,7 @@ export const WEALTH_CARD_ORDER: readonly WealthClass[] = [
   'savings',
 ];
 
-/** Each class's colour: its bar segment, its legend swatch and its card's icon chip (tokens only). */
+/** Each class's colour: its bar segment, its legend swatch and its tile's icon chip (tokens only). */
 export const CLASS_COLOR: Record<WealthClass, `var(--${string})`> = {
   realEstate: 'var(--s1)',
   investments: 'var(--s2)',
@@ -63,18 +62,6 @@ export function wealthBarSegments(
 /** The maturity days still ahead, each once, oldest first. */
 const ahead = (maturities: readonly number[], todaySec: number) =>
   [...new Set(maturities.filter((day) => day > todaySec))].sort((a, b) => a - b);
-
-/**
- * The dots of the bonds card (0 = today, 1 = the last maturity): one per maturity day ahead; a single
- * one sits at the end. Matured issues and issues without a maturity are left out.
- */
-export function maturityDots(maturities: readonly number[], todaySec: number): number[] {
-  const days = ahead(maturities, todaySec);
-  if (days.length === 0) return [];
-  if (days.length === 1) return [1];
-  const span = days[days.length - 1] - todaySec;
-  return days.map((day) => (day - todaySec) / span);
-}
 
 export type MaturityYears =
   { kind: 'list'; years: number[] } | { kind: 'range'; from: number; to: number };
@@ -159,31 +146,60 @@ export function allPropertiesExcluded(
   return excludePersonal && properties.length > 0 && properties.every((p) => p.personal);
 }
 
-export type CardGraphic =
-  | { kind: 'spark'; points: LinePoint[] }
-  | { kind: 'maturities'; dots: number[] }
-  | { kind: 'share'; ratio: number }
-  | { kind: 'none' };
+/** The first payment the bonds still owe: a coupon, or a maturity (principal and last coupon). */
+export interface NextBondPayment {
+  /** The day it is due (UTC day, unix seconds). */
+  t: number;
+  kind: 'coupon' | 'maturity';
+  /** The payments of that day added up, native; `null` when they are in more than one currency. */
+  amount: number | null;
+  currency: string;
+}
 
-export type CardCaption =
+/**
+ * The bonds tile's key figure from `upcomingBondPayments`: the first day something is paid, its
+ * payments added up when they share a currency (never added across currencies), a maturity when
+ * one of them is. `null` without a payment in the window.
+ */
+export function nextBondPayment(payments: readonly BondPayment[]): NextBondPayment | null {
+  if (payments.length === 0) return null;
+  const first = payments[0].t;
+  const day = payments.filter((p) => p.t === first);
+  const currency = day[0].currency;
+  const oneCurrency = day.every((p) => p.currency === currency);
+  return {
+    t: first,
+    kind: day.some((p) => p.kind === 'maturity') ? 'maturity' : 'coupon',
+    amount: oneCurrency ? day.reduce((sum, p) => sum + p.amount, 0) : null,
+    currency,
+  };
+}
+
+/** The one labelled figure under a Majetek tile's number (owner's pick B, 8. 12.). */
+export type WealthTileFact =
   | { kind: 'change'; change: PeriodChange }
+  | { kind: 'payment'; payment: NextBondPayment }
   | { kind: 'maturity'; years: MaturityYears }
-  | { kind: 'names'; text: string }
-  | { kind: 'share'; ratio: number }
+  | { kind: 'items'; count: number; names: string }
+  | { kind: 'ownShare'; ratio: number; equity: number }
   | { kind: 'excluded' }
   | { kind: 'empty' }
   | null;
 
-export interface WealthCardInput {
+export interface WealthTileInput {
   cls: WealthClass;
   /** `classRowState`; Hotovost passes `unknown` or `valued`. */
   state: 'unknown' | 'empty' | 'valued';
-  /** Stocks and crypto: the class's last year, today's value last (`classTrendPoints`). */
-  trend: readonly LinePoint[];
-  /** Bonds: the maturity day of every issue (unix seconds). */
+  /** Today's value of the class in the report currency (the real-estate equity is a share of it). */
+  value: number;
+  /** Stocks, crypto and cash: the change over the last 30 days (`null` without a base). */
+  change: PeriodChange | null;
+  /** Bonds: the next payment within a year (`nextBondPayment`). */
+  nextPayment: NextBondPayment | null;
+  /** Bonds: the maturity day of every live issue (unix seconds), said when nothing is paid within a year. */
   maturities: readonly number[];
-  /** Other assets: the first names ("zlato, hodinky +1"); '' without any. */
-  names: string;
+  /** Other assets: how many there are and the first names ("zlato, hodinky +1"). */
+  items: { count: number; names: string };
   /** Real estate: `realEstateOwnShare`. */
   ownShare: number | null;
   /** Real estate: whether the linked loans were read; the share is never shown from missing data. */
@@ -194,46 +210,35 @@ export interface WealthCardInput {
 }
 
 /**
- * Which graphic and which caption a Majetek card shows (spec H1 table): a name, one number, one
- * graphic, at most one short caption. A class without the data its graphic needs shows its name and
- * number only; an empty class says so; Hotovost is a slim card without either.
+ * The key figure a Majetek tile names under its number: what is asked of that class — stocks,
+ * crypto and cash how they moved in 30 days, bonds the next payment (else the maturity years),
+ * other assets how many and which, real estate the owner's share. An empty class says so; a class
+ * without the data its figure needs shows its name and number only.
  */
-export function wealthCard(input: WealthCardInput): { graphic: CardGraphic; caption: CardCaption } {
-  const none = { graphic: { kind: 'none' } as const, caption: null };
-  if (input.state === 'empty') return { graphic: { kind: 'none' }, caption: { kind: 'empty' } };
-  if (input.state === 'unknown') return none;
+export function wealthTileFact(input: WealthTileInput): WealthTileFact {
+  if (input.state === 'empty') return { kind: 'empty' };
+  if (input.state === 'unknown') return null;
   switch (input.cls) {
     case 'investments':
-    case 'crypto': {
-      if (input.trend.length < 2) return none;
-      const change = pointsChange(input.trend);
-      return {
-        graphic: { kind: 'spark', points: [...input.trend] },
-        caption: change && change.ratio !== null ? { kind: 'change', change } : null,
-      };
-    }
+    case 'crypto':
+    case 'savings':
+      return input.change && input.change.ratio !== null
+        ? { kind: 'change', change: input.change }
+        : null;
     case 'bonds': {
+      if (input.nextPayment) return { kind: 'payment', payment: input.nextPayment };
       const years = maturityYears(input.maturities, input.todaySec);
-      if (years === null) return none;
-      return {
-        graphic: { kind: 'maturities', dots: maturityDots(input.maturities, input.todaySec) },
-        caption: { kind: 'maturity', years },
-      };
+      return years === null ? null : { kind: 'maturity', years };
     }
     case 'otherAssets':
-      return input.names
-        ? { graphic: { kind: 'none' }, caption: { kind: 'names', text: input.names } }
-        : none;
+      return input.items.count > 0 && input.items.names
+        ? { kind: 'items', count: input.items.count, names: input.items.names }
+        : null;
     case 'realEstate':
-      if (input.allExcluded) return { graphic: { kind: 'none' }, caption: { kind: 'excluded' } };
+      if (input.allExcluded) return { kind: 'excluded' };
       return input.ownShare === null || (input.loans ?? 'loaded') !== 'loaded'
-        ? none
-        : {
-            graphic: { kind: 'share', ratio: input.ownShare },
-            caption: { kind: 'share', ratio: input.ownShare },
-          };
-    case 'savings':
-      return none;
+        ? null
+        : { kind: 'ownShare', ratio: input.ownShare, equity: input.value * input.ownShare };
   }
 }
 

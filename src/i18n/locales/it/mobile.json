@@ -170,13 +170,10 @@
     "cards": {
       "accountsTotal": "totale {{amount}}",
       "rate": "{{rate}} annuo",
-      "flowLabel": "Questo mese: entrate {{income}}, uscite {{expense}}",
       "repaid": "{{percent}} rimborsato · fino al {{year}}",
-      "repaidNoEnd": "{{percent}} rimborsato",
-      "anniversary": "rinnovo {{date}}"
+      "repaidNoEnd": "{{percent}} rimborsato"
     },
     "manual": "manuale",
-    "nextPayment": "prossimo pagamento {{date}}",
     "menu": {
       "sort": "Ordina",
       "sortBalance": "Per saldo",
@@ -714,12 +711,7 @@
       "openPosition": "Apri posizione",
       "notesEmpty": "Ancora nessuna nota. Tocca Modifica per aggiungere note di ricerca — il markdown funziona."
     },
-    "assetsTrendLabel": "Grafico dell’andamento degli attivi",
-    "cards": {
-      "maturity": "scadenza {{years}}",
-      "maturityRange": "scadenza {{from}}–{{to}}",
-      "ownShare": "la tua quota {{percent}}"
-    }
+    "assetsTrendLabel": "Grafico dell’andamento degli attivi"
   },
   "settings": {
     "rows": {
@@ -1178,5 +1170,13 @@
     "noRate": "Senza un tasso di cambio il versamento non si può spostare.",
     "saveFailed": "Non è stato possibile salvare la modifica.",
     "typeValue": "Inserisci un valore personalizzato"
+  },
+  "tiles": {
+    "nextCoupon": "Prossima cedola",
+    "ownShare": "Quota propria",
+    "converted": "Convertito",
+    "items_one": "{{count}} oggetto",
+    "items_many": "{{count}} oggetti",
+    "items_other": "{{count}} oggetti"
   }
 }

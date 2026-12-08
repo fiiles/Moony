@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   CLASS_COLOR,
   WEALTH_CARD_ORDER,
-  maturityDots,
   maturityYears,
+  nextBondPayment,
   realEstateCardHref,
   leavesRealEstatePage,
   realEstateOwnShare,
@@ -11,9 +11,10 @@ import {
   allPropertiesExcluded,
   shownWealthCards,
   wealthBarSegments,
-  wealthCard,
-  type WealthCardInput,
-} from './wealth-cards';
+  wealthTileFact,
+  type WealthTileInput,
+} from './wealth-tiles';
+import type { BondPayment } from './bond-schedule';
 
 const DAY = 86_400;
 const at = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 1000;
@@ -85,19 +86,7 @@ describe('wealthBarSegments', () => {
   });
 });
 
-describe('maturityDots and maturityYears', () => {
-  it('places the maturities ahead on an axis from today to the last one', () => {
-    const dots = maturityDots([at('2027-06-15'), at('2029-06-15'), at('2025-01-01')], TODAY);
-    expect(dots).toHaveLength(2);
-    expect(dots[1]).toBe(1);
-    expect(dots[0]).toBeCloseTo((at('2027-06-15') - TODAY) / (at('2029-06-15') - TODAY), 6);
-  });
-
-  it('puts a single maturity at the end and leaves out past ones', () => {
-    expect(maturityDots([at('2028-01-01')], TODAY)).toEqual([1]);
-    expect(maturityDots([at('2026-01-01')], TODAY)).toEqual([]);
-  });
-
+describe('maturityYears', () => {
   it('lists up to three years and gives more as a range', () => {
     expect(maturityYears([at('2029-06-15'), at('2027-06-15'), at('2027-12-01')], TODAY)).toEqual({
       kind: 'list',
@@ -173,84 +162,107 @@ describe('realEstateOwnShare', () => {
   });
 });
 
-describe('wealthCard', () => {
-  const base: WealthCardInput = {
+describe('nextBondPayment', () => {
+  const payment = (t: number, kind: 'coupon' | 'maturity', amount: number, currency = 'CZK') =>
+    ({ t, kind, amount, currency, bond: {} }) as unknown as BondPayment;
+
+  it('is the first day something is paid, its payments added up', () => {
+    expect(
+      nextBondPayment([
+        payment(at('2027-01-15'), 'coupon', 4250),
+        payment(at('2027-01-15'), 'coupon', 850),
+        payment(at('2027-06-30'), 'maturity', 104900),
+      ])
+    ).toEqual({ t: at('2027-01-15'), kind: 'coupon', amount: 5100, currency: 'CZK' });
+  });
+
+  it('is a maturity when one is due that day, and never adds across currencies', () => {
+    expect(
+      nextBondPayment([
+        payment(at('2027-01-15'), 'coupon', 500),
+        payment(at('2027-01-15'), 'maturity', 10500),
+      ])
+    ).toMatchObject({ kind: 'maturity', amount: 11000 });
+    expect(
+      nextBondPayment([
+        payment(at('2027-01-15'), 'coupon', 500),
+        payment(at('2027-01-15'), 'coupon', 40, 'EUR'),
+      ])
+    ).toMatchObject({ amount: null, currency: 'CZK' });
+  });
+
+  it('is nothing without a payment in the window', () => {
+    expect(nextBondPayment([])).toBeNull();
+  });
+});
+
+describe('wealthTileFact', () => {
+  const base: WealthTileInput = {
     cls: 'investments',
     state: 'valued',
-    trend: [],
+    value: 1_000_000,
+    change: null,
+    nextPayment: null,
     maturities: [],
-    names: '',
+    items: { count: 0, names: '' },
     ownShare: null,
     todaySec: TODAY,
   };
-  const year = [
-    { t: TODAY - 365 * DAY, value: 100 },
-    { t: TODAY, value: 121 },
-  ];
+  const change = { delta: 51_800, ratio: 0.042 };
 
-  it('gives stocks and crypto the year as a sparkline and its change as the caption', () => {
-    const card = wealthCard({ ...base, trend: year });
-    expect(card.graphic).toEqual({ kind: 'spark', points: year });
-    expect(card.caption).toMatchObject({ kind: 'change', change: { delta: 21 } });
-    expect(wealthCard({ ...base, cls: 'crypto', trend: year }).graphic.kind).toBe('spark');
+  it('names how stocks, crypto and cash moved', () => {
+    for (const cls of ['investments', 'crypto', 'savings'] as const) {
+      expect(wealthTileFact({ ...base, cls, change })).toEqual({ kind: 'change', change });
+    }
+    expect(wealthTileFact({ ...base, change: { delta: 10, ratio: null } })).toBeNull();
+    expect(wealthTileFact(base)).toBeNull();
   });
 
-  it('shows the name and number only under two days of history', () => {
-    expect(wealthCard({ ...base, trend: [year[1]] })).toEqual({
-      graphic: { kind: 'none' },
-      caption: null,
+  it('names the next bond payment, else the maturity years', () => {
+    const next = { t: at('2027-01-15'), kind: 'coupon' as const, amount: 5100, currency: 'CZK' };
+    expect(wealthTileFact({ ...base, cls: 'bonds', nextPayment: next })).toEqual({
+      kind: 'payment',
+      payment: next,
     });
+    expect(
+      wealthTileFact({ ...base, cls: 'bonds', maturities: [at('2028-06-15'), at('2029-06-15')] })
+    ).toEqual({ kind: 'maturity', years: { kind: 'list', years: [2028, 2029] } });
+    expect(wealthTileFact({ ...base, cls: 'bonds' })).toBeNull();
   });
 
-  it('gives bonds their maturities, other assets their names, real estate its share', () => {
-    const bonds = wealthCard({
-      ...base,
-      cls: 'bonds',
-      maturities: [at('2027-06-15'), at('2029-06-15')],
-    });
-    expect(bonds.graphic.kind).toBe('maturities');
-    expect(bonds.caption).toEqual({
-      kind: 'maturity',
-      years: { kind: 'list', years: [2027, 2029] },
-    });
-    expect(wealthCard({ ...base, cls: 'otherAssets', names: 'zlato, hodinky' })).toEqual({
-      graphic: { kind: 'none' },
-      caption: { kind: 'names', text: 'zlato, hodinky' },
-    });
-    expect(wealthCard({ ...base, cls: 'realEstate', ownShare: 0.52 })).toEqual({
-      graphic: { kind: 'share', ratio: 0.52 },
-      caption: { kind: 'share', ratio: 0.52 },
-    });
+  it("names how many other assets there are and which, and the owner's share of real estate", () => {
+    expect(
+      wealthTileFact({
+        ...base,
+        cls: 'otherAssets',
+        items: { count: 3, names: 'zlato, hodinky +1' },
+      })
+    ).toEqual({ kind: 'items', count: 3, names: 'zlato, hodinky +1' });
+    expect(wealthTileFact({ ...base, cls: 'otherAssets' })).toBeNull();
+    expect(wealthTileFact({ ...base, cls: 'realEstate', value: 6_200_000, ownShare: 0.5 })).toEqual(
+      { kind: 'ownShare', ratio: 0.5, equity: 3_100_000 }
+    );
+    expect(wealthTileFact({ ...base, cls: 'realEstate' })).toBeNull();
   });
 
-  it('falls back to the name and number when a graphic has nothing to show', () => {
-    const none = { graphic: { kind: 'none' }, caption: null };
-    expect(wealthCard({ ...base, cls: 'bonds' })).toEqual(none);
-    expect(wealthCard({ ...base, cls: 'realEstate' })).toEqual(none);
-    expect(wealthCard({ ...base, cls: 'otherAssets' })).toEqual(none);
-    expect(wealthCard({ ...base, cls: 'savings', trend: year })).toEqual(none);
-    expect(wealthCard({ ...base, state: 'unknown', trend: year })).toEqual(none);
-  });
-
-  it('says "nothing yet" on an empty class', () => {
-    expect(wealthCard({ ...base, state: 'empty' })).toEqual({
-      graphic: { kind: 'none' },
-      caption: { kind: 'empty' },
-    });
+  it('says "nothing yet" on an empty class and names nothing on an unknown one', () => {
+    expect(wealthTileFact({ ...base, state: 'empty', change })).toEqual({ kind: 'empty' });
+    expect(wealthTileFact({ ...base, state: 'unknown', change })).toBeNull();
   });
 });
 
 describe('the share while the loans are read', () => {
-  const base: WealthCardInput = {
+  const base: WealthTileInput = {
     cls: 'realEstate',
     state: 'valued',
-    trend: [],
+    value: 1000,
+    change: null,
+    nextPayment: null,
     maturities: [],
-    names: '',
+    items: { count: 0, names: '' },
     ownShare: 0.52,
     todaySec: TODAY,
   };
-  const none = { graphic: { kind: 'none' }, caption: null };
 
   it('is read when every loan query answered (or there is none)', () => {
     expect(loansReading([])).toBe('loaded');
@@ -285,19 +297,19 @@ describe('the share while the loans are read', () => {
     ).toBe('failed');
   });
 
-  it('draws no bar and no share caption unless every loan was read', () => {
-    expect(wealthCard({ ...base, loans: 'loaded' }).graphic).toEqual({
-      kind: 'share',
+  it('names no share unless every loan was read', () => {
+    expect(wealthTileFact({ ...base, loans: 'loaded' })).toEqual({
+      kind: 'ownShare',
       ratio: 0.52,
+      equity: 520,
     });
-    expect(wealthCard({ ...base, loans: 'pending' })).toEqual(none);
-    expect(wealthCard({ ...base, loans: 'failed' })).toEqual(none);
+    expect(wealthTileFact({ ...base, loans: 'pending' })).toBeNull();
+    expect(wealthTileFact({ ...base, loans: 'failed' })).toBeNull();
   });
 
   it('says "outside net worth" when every property is an excluded residence', () => {
-    expect(wealthCard({ ...base, ownShare: null, allExcluded: true })).toEqual({
-      graphic: { kind: 'none' },
-      caption: { kind: 'excluded' },
+    expect(wealthTileFact({ ...base, ownShare: null, allExcluded: true })).toEqual({
+      kind: 'excluded',
     });
     expect(allPropertiesExcluded([{ personal: true }], true)).toBe(true);
     expect(allPropertiesExcluded([{ personal: true }, { personal: false }], true)).toBe(false);

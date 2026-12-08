@@ -146,13 +146,10 @@
     "cards": {
       "accountsTotal": "合計 {{amount}}",
       "rate": "年率{{rate}}",
-      "flowLabel": "今月：入金 {{income}}、出金 {{expense}}",
       "repaid": "{{percent}}返済済み · {{year}}年まで",
-      "repaidNoEnd": "{{percent}}返済済み",
-      "anniversary": "更新日 {{date}}"
+      "repaidNoEnd": "{{percent}}返済済み"
     },
     "manual": "手入力",
-    "nextPayment": "次回の支払い {{date}}",
     "menu": {
       "sort": "並べ替え",
       "sortBalance": "残高順",
@@ -648,12 +645,7 @@
       "openPosition": "保有銘柄を開く",
       "notesEmpty": "メモはまだありません。「編集」をタップしてリサーチメモを追加してください。Markdown が使えます。"
     },
-    "assetsTrendLabel": "資産の推移グラフ",
-    "cards": {
-      "maturity": "満期 {{years}}",
-      "maturityRange": "満期 {{from}}–{{to}}",
-      "ownShare": "持分 {{percent}}"
-    }
+    "assetsTrendLabel": "資産の推移グラフ"
   },
   "settings": {
     "rows": {
@@ -1084,5 +1076,11 @@
     "noRate": "為替レートがないため、積立は動かせません。",
     "saveFailed": "変更を保存できませんでした。",
     "typeValue": "値を直接入力"
+  },
+  "tiles": {
+    "nextCoupon": "次回利払い",
+    "ownShare": "自己持分",
+    "converted": "換算額",
+    "items_other": "{{count}}件"
   }
 }

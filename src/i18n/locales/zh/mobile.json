@@ -146,13 +146,10 @@
     "cards": {
       "accountsTotal": "合计 {{amount}}",
       "rate": "年利率 {{rate}}",
-      "flowLabel": "本月：收入 {{income}}，支出 {{expense}}",
       "repaid": "已还 {{percent}} · 至 {{year}} 年",
-      "repaidNoEnd": "已还 {{percent}}",
-      "anniversary": "{{date}} 续保"
+      "repaidNoEnd": "已还 {{percent}}"
     },
     "manual": "手动",
-    "nextPayment": "下次付款 {{date}}",
     "menu": {
       "sort": "排序",
       "sortBalance": "按余额",
@@ -648,12 +645,7 @@
       "openPosition": "打开持仓",
       "notesEmpty": "还没有笔记。点按“编辑”添加研究笔记，支持 Markdown。"
     },
-    "assetsTrendLabel": "资产走势图",
-    "cards": {
-      "maturity": "到期 {{years}}",
-      "maturityRange": "到期 {{from}}–{{to}}",
-      "ownShare": "您的份额 {{percent}}"
-    }
+    "assetsTrendLabel": "资产走势图"
   },
   "settings": {
     "rows": {
@@ -1084,5 +1076,11 @@
     "noRate": "没有汇率，无法调整存入金额。",
     "saveFailed": "无法保存更改。",
     "typeValue": "输入自定义数值"
+  },
+  "tiles": {
+    "nextCoupon": "下次付息",
+    "ownShare": "自有份额",
+    "converted": "折算",
+    "items_other": "{{count}} 项"
   }
 }

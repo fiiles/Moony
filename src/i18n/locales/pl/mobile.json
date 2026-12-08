@@ -182,13 +182,10 @@
     "cards": {
       "accountsTotal": "razem {{amount}}",
       "rate": "{{rate}} rocznie",
-      "flowLabel": "W tym miesiącu: wpływy {{income}}, wydatki {{expense}}",
       "repaid": "spłacono {{percent}} · do {{year}}",
-      "repaidNoEnd": "spłacono {{percent}}",
-      "anniversary": "odnowienie {{date}}"
+      "repaidNoEnd": "spłacono {{percent}}"
     },
     "manual": "ręcznie",
-    "nextPayment": "następna płatność {{date}}",
     "menu": {
       "sort": "Sortuj",
       "sortBalance": "Według salda",
@@ -747,12 +744,7 @@
       "openPosition": "Otwórz pozycję",
       "notesEmpty": "Brak notatek. Stuknij Edytuj, aby dodać notatki z analizy — markdown działa."
     },
-    "assetsTrendLabel": "Wykres aktywów",
-    "cards": {
-      "maturity": "wykup {{years}}",
-      "maturityRange": "wykup {{from}}–{{to}}",
-      "ownShare": "twój udział {{percent}}"
-    }
+    "assetsTrendLabel": "Wykres aktywów"
   },
   "settings": {
     "rows": {
@@ -1225,5 +1217,14 @@
     "noRate": "Bez kursu wymiany nie można przesunąć wpłaty.",
     "saveFailed": "Nie udało się zapisać zmiany.",
     "typeValue": "Wpisz własną wartość"
+  },
+  "tiles": {
+    "nextCoupon": "Następny kupon",
+    "ownShare": "Udział własny",
+    "converted": "Przeliczono",
+    "items_one": "{{count}} pozycja",
+    "items_few": "{{count}} pozycje",
+    "items_many": "{{count}} pozycji",
+    "items_other": "{{count}} pozycji"
   }
 }

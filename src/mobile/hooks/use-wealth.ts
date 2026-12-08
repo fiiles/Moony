@@ -7,23 +7,22 @@ import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { useBonds } from '@/hooks/use-bonds';
 import { useNetWorthOverview } from '@/hooks/use-net-worth-overview';
 import { useMainConvert } from '@/hooks/use-fx';
-import { usePortfolioHistory } from '@/hooks/use-portfolio';
 import { useAllRealEstateValuations } from '@/hooks/use-real-estate';
 import { useCurrency } from '@/lib/currency';
 import { cryptoApi, otherAssetsApi, realEstateApi } from '@/lib/tauri-api';
 import { isMatured } from '@/utils/bonds';
-import { chartPeriodStart } from '@/utils/period';
 import { toCryptoRow } from '@/utils/positions';
 import { tickerSummary } from '@/utils/trade-events';
 import { useStockPositions } from '@/mobile/hooks/use-stock-positions';
-import type { LinePoint } from '@/components/charts/MoonyLineChart';
-import { heldClassTrend, trendChangeBase } from '@/mobile/lib/class-trend';
+import { upcomingBondPayments } from '@/mobile/lib/bond-schedule';
 import {
   allPropertiesExcluded,
   loansReading,
+  nextBondPayment,
   realEstateOwnShare,
   type LoansReading,
-} from '@/mobile/lib/wealth-cards';
+  type NextBondPayment,
+} from '@/mobile/lib/wealth-tiles';
 import {
   propertyChange,
   visibleClasses,
@@ -32,7 +31,7 @@ import {
 } from '@/mobile/lib/wealth-rows';
 import { movesWithRates } from '@/mobile/lib/money-rule';
 
-/** Names of other assets named on their card before "+N". */
+/** Names of other assets named on their tile before "+N". */
 const NAMES_SHOWN = 2;
 
 /** The key of a class in `portfolioMetrics`: `null` there means held, but nothing converted. */
@@ -108,21 +107,16 @@ export interface WealthData {
   crypto: { records: number; loading: boolean };
   bonds: {
     records: number;
-    /** The maturity day of every issue still ahead (unix seconds): the bonds card's axis. */
+    /** The maturity day of every issue still ahead (unix seconds): said when nothing is paid within a year. */
     maturities: number[];
+    /** The next coupon or maturity within a year (the bonds tile's figure). */
+    nextPayment: NextBondPayment | null;
     loading: boolean;
   };
   otherAssets: { records: number; names: string; loading: boolean };
   properties: PropertyRow[];
   /**
-   * The last year of the two classes that draw a sparkline, from the class's first holding (as its
-   * own page starts it), today's value last; empty under two points of holding.
-   */
-  trends: { investments: LinePoint[]; crypto: LinePoint[] };
-  /** The day a trend's change is measured from when its line starts later than a year ago; else `null`. */
-  trendSince: { investments: number | null; crypto: number | null };
-  /**
-   * The properties card: the owner's share (`null` without a linked loan, and while the loans are
+   * The properties tile: the owner's share (`null` without a linked loan, and while the loans are
    * read or could not be: never a share from missing data), the ids it leads to, and whether every
    * property is left out of net worth.
    */
@@ -136,18 +130,18 @@ export interface WealthData {
   movesWithRates: boolean;
   /** The properties' list could not be read (never "no property"). */
   propertiesFailed: boolean;
-  /** The properties' list is still being read: the card stands in outline, never missing (E1). */
+  /** The properties' list is still being read: the tile stands in outline, never missing (E1). */
   propertiesLoading: boolean;
   visible: InvestmentClass[];
   isLoading: boolean;
 }
 
 /**
- * Everything Majetek's cards show (spec §8.8, H1), from the queries the desktop pages use so the
- * cache is shared: the class totals from `useNetWorthOverview('30D')`, the list queries for each
- * class's record count and the other assets' names, the classes' last year (the stocks and crypto
- * sparklines), the live maturities (the bonds axis), the properties and the owner's share from the
- * linked loans. The values are the backend's, in the report currency; a class it could not convert
+ * Everything Majetek's tiles show (spec §8.8, owner's pick B), from the queries the desktop pages
+ * use so the cache is shared: the class totals and their 30-day base from
+ * `useNetWorthOverview('30D')`, the list queries for each class's record count and the other
+ * assets' names, the bonds' next payment and live maturities, the properties and the owner's share
+ * from the linked loans. The values are the backend's, in the report currency; a class it could not convert
  * is `unknown`, never 0.
  */
 export function useWealth(): WealthData {
@@ -184,28 +178,6 @@ export function useWealth(): WealthData {
     })
   ) as WealthData['classes'];
 
-  // One year of history for the sparklines: the hero's query and cache entry at "1 rok"
-  const yearStart = chartPeriodStart('1Y', Date.now() / 1000);
-  const { data: yearHistory } = usePortfolioHistory(yearStart);
-  const investmentsValue = classes.investments.unknown ? null : classes.investments.value;
-  const cryptoValue = classes.crypto.unknown ? null : classes.crypto.value;
-  const trends = useMemo(
-    () => ({
-      investments: heldClassTrend(
-        yearHistory,
-        'investments',
-        reportCurrency,
-        investmentsValue,
-        Date.now() / 1000
-      ),
-      crypto: heldClassTrend(yearHistory, 'crypto', reportCurrency, cryptoValue, Date.now() / 1000),
-    }),
-    [yearHistory, reportCurrency, investmentsValue, cryptoValue]
-  );
-  const trendSince = {
-    investments: trendChangeBase(trends.investments, yearStart),
-    crypto: trendChangeBase(trends.crypto, yearStart),
-  };
   // The linked loans: the desktop Nemovitosti page's key, so the loan mutations reach it
   const { lists: loanLists, reading: loans } = useQueries({
     queries: properties.map((p) => ({
@@ -250,6 +222,12 @@ export function useWealth(): WealthData {
       maturities: bondRecords
         .filter((b) => b.maturityDate !== null && !isMatured(b, todayUtcDay()))
         .map((b) => b.maturityDate as number),
+      nextPayment: nextBondPayment(
+        upcomingBondPayments(
+          bondRecords.filter((b) => !isMatured(b, todayUtcDay())),
+          todayUtcDay()
+        )
+      ),
       loading: bondsLoading,
     },
     otherAssets: {
@@ -261,8 +239,6 @@ export function useWealth(): WealthData {
       loading: otherLoading,
     },
     properties: propertyRows,
-    trends,
-    trendSince,
     realEstate: {
       ownShare,
       loans,

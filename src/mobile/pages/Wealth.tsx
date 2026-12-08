@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Briefcase, Plus } from 'lucide-react';
 import { todayUtcDay } from '@shared/calculations';
@@ -11,15 +11,12 @@ import { Button } from '@/components/ui/button';
 import { LoadError } from '@/mobile/components/LoadError';
 import { ScaledConversionNote, ScaledEmptyState } from '@/mobile/components/Scaled';
 import { CLASS_ICON } from '@/mobile/components/class-icons';
-import { ClassChip, EntityCard, EntityCards } from '@/mobile/components/EntityCard';
+import { ClassChip, EntityTile, EntityTiles } from '@/mobile/components/EntityTile';
 import { Hero } from '@/mobile/components/Hero';
 import { HistoryStatusNote } from '@/mobile/components/HistoryStatusNote';
 import { LineSkeleton } from '@/mobile/components/LineSkeleton';
-import { MaturityAxis } from '@/mobile/components/MaturityAxis';
 import { Money } from '@/mobile/components/Money';
 import { RowsSkeleton } from '@/mobile/components/RowsSkeleton';
-import { ShareBar } from '@/mobile/components/ShareBar';
-import { Sparkline } from '@/mobile/components/Sparkline';
 import { AddAssetMenu, type AddKind } from '@/mobile/components/wealth/AddAssetMenu';
 import { ChangeLine } from '@/mobile/components/wealth/ChangeLine';
 import { ClassBar } from '@/mobile/components/wealth/ClassBar';
@@ -30,14 +27,15 @@ import { useRefetchShown } from '@/mobile/hooks/use-refetch-shown';
 import { useChartRange } from '@/hooks/use-chart-range';
 import { useWealth, type WealthData } from '@/mobile/hooks/use-wealth';
 import { changeSinceDayOptions, periodChange } from '@/mobile/lib/change';
+import { shortDayOptions } from '@/mobile/lib/format-day';
 import { WHOLE } from '@/mobile/lib/money-rule';
 import {
   CLASS_COLOR,
   realEstateCardHref,
   shownWealthCards,
   wealthBarSegments,
-  wealthCard,
-} from '@/mobile/lib/wealth-cards';
+  wealthTileFact,
+} from '@/mobile/lib/wealth-tiles';
 import {
   ALLOCATION_ORDER,
   classRowState,
@@ -50,10 +48,10 @@ import { LockButton } from '@/mobile/shell/LockButton';
 import { Screen } from '@/mobile/shell/Screen';
 import { SettingsButton } from '@/mobile/shell/SettingsButton';
 
-/** How long a card the bar sent the eye to stays marked. */
+/** How long a tile the bar sent the eye to stays marked. */
 const FLASH_MS = 1400;
 
-/** What differs between the classes: where a card leads and what an empty one adds. */
+/** What differs between the classes: where a tile leads and what an empty one adds. */
 const INVESTMENT_TARGETS: Record<InvestmentClass, { href: string; add: AddKind | null }> = {
   investments: { href: routes.stocks, add: null },
   crypto: { href: routes.cryptoList, add: 'crypto' },
@@ -62,12 +60,12 @@ const INVESTMENT_TARGETS: Record<InvestmentClass, { href: string; add: AddKind |
 };
 
 /**
- * Majetek tab root (spec §8.8, H1, prototype scene "Karty"): the "Celková aktiva" hero with its
- * line over the picked period and the class bar with its tappable legend (a tap scrolls to the
- * class's card and flashes it), then one card per class in the app's order — Akcie, Krypto,
- * Dluhopisy, Ostatní aktiva, Nemovitosti, Hotovost — each a name, one number, one graphic and at
- * most one caption; the detail is one tap further (Nemovitosti: the properties, on their own
- * page). Assets only: loans and policies live on Finance. The trailing `+` is the typed add menu.
+ * Majetek tab root (spec §8.8, H1; tiles: owner's pick B, 8. 12.): the "Celková aktiva" hero with
+ * its line over the picked period and the class bar with its tappable legend (a tap scrolls to the
+ * class's tile and flashes it), then one tile per class in the app's order — Akcie, Krypto,
+ * Dluhopisy, Ostatní aktiva, Nemovitosti, Hotovost — each a name, one number and one labelled key
+ * figure; the detail is one tap further (Nemovitosti: the properties, on their own page). Assets
+ * only: loans and policies live on Finance. The trailing `+` is the typed add menu.
  */
 export default function Wealth() {
   const { t } = useTranslation('mobile');
@@ -105,7 +103,7 @@ export default function Wealth() {
           date: fmt.day(hero.shortHistoryBase, changeSinceDayOptions(hero.shortHistoryBase)),
         });
 
-  // The bar shows the hero's total, so every class counts, also one without a card
+  // The bar shows the hero's total, so every class counts, also one without a tile
   const byClass = <T,>(pick: (cls: WealthClass) => T) =>
     Object.fromEntries(ALLOCATION_ORDER.map((cls) => [cls, pick(cls)])) as Record<WealthClass, T>;
   const segments = wealthBarSegments(
@@ -114,12 +112,12 @@ export default function Wealth() {
     byClass((cls) => (cls === 'investments' ? t('stocks:title') : td(`cards.${cls}`)))
   );
 
-  // A class without a card (hidden by a preference) has nothing to scroll to: the tap does nothing
-  const flashCard = (cls: WealthClass) => {
-    const card = document.getElementById(`wealth-card-${cls}`);
-    if (!card) return;
+  // A class without a tile (hidden by a preference) has nothing to scroll to: the tap does nothing
+  const flashTile = (cls: WealthClass) => {
+    const tile = document.getElementById(`wealth-tile-${cls}`);
+    if (!tile) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    card.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+    tile.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
     setFlashed(cls);
   };
 
@@ -197,18 +195,23 @@ export default function Wealth() {
               segments={segments}
               formatPercent={(ratio) => fmt.percent(ratio, 0)}
               formatValue={money}
-              onSegment={flashCard}
+              onSegment={flashTile}
             />
           </Hero>
-          <WealthCards wealth={wealth} flashed={flashed} onAdd={setAddKind} />
+          <WealthTiles wealth={wealth} flashed={flashed} onAdd={setAddKind} />
         </>
       )}
     </Screen>
   );
 }
 
-/** One card per class (spec H1), in the app's order, filtered by what the profile tracks. */
-function WealthCards({
+/**
+ * One tile per class (owner's pick B, 8. 12.), in the app's order, filtered by what the profile
+ * tracks: the name, the number and one labelled key figure — stocks, crypto and cash how they
+ * moved in 30 days, bonds the next payment, other assets how many and which, real estate the
+ * owner's share.
+ */
+function WealthTiles({
   wealth,
   flashed,
   onAdd,
@@ -224,7 +227,7 @@ function WealthCards({
   const moneyText = useMoneyText();
   const { user } = useAuth();
   const propertyMenu = usePropertyMenu();
-  const { reportCurrency, classes } = wealth;
+  const { reportCurrency, classes, overview } = wealth;
 
   const shown = shownWealthCards({
     visible: wealth.visible,
@@ -237,16 +240,31 @@ function WealthCards({
     accountsOn: areasFromPreferences(user?.menuPreferences).accounts,
   });
   const money = (value: number) => moneyText(value, reportCurrency, WHOLE);
+  // The 30-day change of a class: the overview's oldest day of the last 30 (or of a shorter history)
+  const change30 = (cls: WealthClass) =>
+    overview.hasHistory && !classes[cls].unknown
+      ? periodChange(classes[cls].value, overview.oldest?.[cls])
+      : null;
+  const changeLabel =
+    overview.shortHistoryBase === null
+      ? td('changePeriod.30D')
+      : td('changeSince', {
+          date: fmt.day(
+            overview.shortHistoryBase,
+            changeSinceDayOptions(overview.shortHistoryBase)
+          ),
+        });
+  const day = (sec: number) => fmt.day(sec, shortDayOptions(sec));
 
-  const cardFor = (cls: WealthClass) => {
+  const tileFor = (cls: WealthClass) => {
     const Icon = CLASS_ICON[cls];
     const { value, unknown } = classes[cls];
-    // Until the class's list has answered, its card is held, not empty (E1): the number is the
-    // hero's, the graphic and the caption stand in outline
+    // Until the class's list has answered, its tile is held, not empty (E1): the number is the
+    // hero's, the figure stands in outline
     const investment =
       cls === 'investments' || cls === 'crypto' || cls === 'bonds' || cls === 'otherAssets';
     const source = investment ? wealth[cls === 'investments' ? 'stocks' : cls] : null;
-    // The properties card is held while its list is read and while the loans its share needs are
+    // The properties tile is held while its list is read and while the loans its share needs are
     const loading = source
       ? source.loading
       : cls === 'realEstate' &&
@@ -257,72 +275,65 @@ function WealthCards({
       : unknown
         ? 'unknown'
         : 'valued';
-    const { graphic, caption } = wealthCard({
+    const fact = wealthTileFact({
       cls,
       state,
-      trend: wealth.trends[cls as 'investments' | 'crypto'] ?? [],
+      value,
+      change: cls === 'investments' || cls === 'crypto' || cls === 'savings' ? change30(cls) : null,
+      nextPayment: wealth.bonds.nextPayment,
       maturities: wealth.bonds.maturities,
-      names: wealth.otherAssets.names,
+      items: { count: wealth.otherAssets.records, names: wealth.otherAssets.names },
       ownShare: wealth.realEstate.ownShare,
       loans: wealth.realEstate.loans,
       allExcluded: wealth.realEstate.allExcluded,
       todaySec: todayUtcDay(),
     });
 
-    // The change's text for a screen reader: the real span when the line starts later than a year ago
-    const since = cls === 'investments' || cls === 'crypto' ? wealth.trendSince[cls] : null;
-    const spanLabel =
-      since === null
-        ? t('dashboard:changePeriod.1Y')
-        : td('changeSince', { date: fmt.day(since, changeSinceDayOptions(since)) });
-
-    let graphicNode = null;
-    // The caption says what the bonds axis and the share bar show, so they are left unlabelled
-    // (decorative); a sparkline is decorative because the caption carries the change
-    if (!loading) {
-      if (graphic.kind === 'spark') graphicNode = <Sparkline points={graphic.points} />;
-      else if (graphic.kind === 'maturities') graphicNode = <MaturityAxis dots={graphic.dots} />;
-      else if (graphic.kind === 'share') graphicNode = <ShareBar ratio={graphic.ratio} />;
-    }
-    let captionNode = null;
-    if (loading) captionNode = <LineSkeleton />;
-    else if (caption) {
-      switch (caption.kind) {
+    let label: string | undefined;
+    let figure: ReactNode = null;
+    if (loading) figure = <LineSkeleton />;
+    else if (fact) {
+      switch (fact.kind) {
         case 'change':
-          captionNode = (
-            <ChangeLine
-              change={caption.change}
-              currency={reportCurrency}
-              trail={null}
-              srLabel={spanLabel}
-            />
-          );
+          label = changeLabel;
+          figure = <ChangeLine change={fact.change} currency={reportCurrency} />;
           break;
+        case 'payment': {
+          const { payment } = fact;
+          label = payment.kind === 'coupon' ? t('tiles.nextCoupon') : t('bonds:table.maturity');
+          figure = [
+            day(payment.t),
+            payment.amount === null ? null : moneyText(payment.amount, payment.currency, WHOLE),
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          break;
+        }
         case 'maturity':
-          captionNode =
-            caption.years.kind === 'list'
-              ? t('wealth.cards.maturity', { years: list(caption.years.years.map(String)) })
-              : t('wealth.cards.maturityRange', {
-                  from: caption.years.from,
-                  to: caption.years.to,
-                });
+          label = t('bonds:table.maturity');
+          figure =
+            fact.years.kind === 'list'
+              ? list(fact.years.years.map(String))
+              : `${fact.years.from}–${fact.years.to}`;
           break;
-        case 'names':
-          captionNode = caption.text;
+        case 'items':
+          label = t('tiles.items', { count: fact.count });
+          figure = fact.names;
           break;
-        case 'share':
-          captionNode = t('wealth.cards.ownShare', { percent: fmt.percent(caption.ratio, 0) });
+        case 'ownShare':
+          label = t('tiles.ownShare');
+          figure = `${money(fact.equity)} · ${fmt.percent(fact.ratio, 0)}`;
           break;
         case 'excluded':
-          captionNode = t('realEstate:table.excluded');
+          figure = t('realEstate:table.excluded');
           break;
         case 'empty':
-          captionNode = t('wealth.empty.class');
+          figure = t('wealth.empty.class');
           break;
       }
     }
 
-    // The card that opens the one property directly carries that property's menu, as its row does
+    // The tile that opens the one property directly carries that property's menu, as its row does
     const soleProperty =
       cls === 'realEstate' && wealth.properties.length === 1 ? wealth.properties[0].property : null;
     const target =
@@ -338,9 +349,9 @@ function WealthCards({
             : { href: INVESTMENT_TARGETS[cls].href };
 
     return (
-      <EntityCard
+      <EntityTile
         key={cls}
-        id={`wealth-card-${cls}`}
+        id={`wealth-tile-${cls}`}
         flash={flashed === cls}
         chip={
           <ClassChip color={CLASS_COLOR[cls]}>
@@ -349,9 +360,8 @@ function WealthCards({
         }
         title={cls === 'investments' ? t('stocks:title') : td(`cards.${cls}`)}
         value={state === 'unknown' ? '—' : state === 'empty' ? undefined : money(value)}
-        graphic={graphicNode}
-        caption={captionNode}
-        captionOnly={caption?.kind === 'names'}
+        label={label}
+        figure={figure}
         {...target}
       />
     );
@@ -359,7 +369,7 @@ function WealthCards({
 
   // Nothing tracked shows no grid (it would leave only its bottom margin)
   if (shown.length === 0) return null;
-  return <EntityCards>{shown.map(cardFor)}</EntityCards>;
+  return <EntityTiles>{shown.map(tileFor)}</EntityTiles>;
 }
 
 /** A brand-new profile: the empty state with the typed add menu as its one action. */

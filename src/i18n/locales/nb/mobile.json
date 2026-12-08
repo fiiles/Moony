@@ -158,13 +158,10 @@
     "cards": {
       "accountsTotal": "totalt {{amount}}",
       "rate": "{{rate}} p.a.",
-      "flowLabel": "Denne måneden: inn {{income}}, ut {{expense}}",
       "repaid": "{{percent}} nedbetalt · til {{year}}",
-      "repaidNoEnd": "{{percent}} nedbetalt",
-      "anniversary": "fornyes {{date}}"
+      "repaidNoEnd": "{{percent}} nedbetalt"
     },
     "manual": "manuelt",
-    "nextPayment": "neste betaling {{date}}",
     "menu": {
       "sort": "Sorter",
       "sortBalance": "Etter saldo",
@@ -681,12 +678,7 @@
       "openPosition": "Åpne beholdningen",
       "notesEmpty": "Ingen notater ennå. Trykk på Rediger for å legge til analysenotater — markdown fungerer."
     },
-    "assetsTrendLabel": "Diagram over eiendeler",
-    "cards": {
-      "maturity": "forfall {{years}}",
-      "maturityRange": "forfall {{from}}–{{to}}",
-      "ownShare": "din andel {{percent}}"
-    }
+    "assetsTrendLabel": "Diagram over eiendeler"
   },
   "settings": {
     "rows": {
@@ -1131,5 +1123,12 @@
     "noRate": "Uten valutakurs kan innskuddet ikke flyttes.",
     "saveFailed": "Endringen kunne ikke lagres.",
     "typeValue": "Skriv inn egen verdi"
+  },
+  "tiles": {
+    "nextCoupon": "Neste kupong",
+    "ownShare": "Egen andel",
+    "converted": "Omregnet",
+    "items_one": "{{count}} gjenstand",
+    "items_other": "{{count}} gjenstander"
   }
 }

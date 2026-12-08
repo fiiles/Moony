@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Karty nástrojů</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..750&display=swap" rel="stylesheet" />
+<style>
+/* ===== Tokens: a copy of docs/design-system/tokens.css (light + dark) and the phone block of mobile.css ===== */
+:root {
+  color-scheme: light;
+  --canvas: #eeece7; --canvas-glow: #fbfaf7; --paper: #ffffff; --paper-2: #fdfcf9;
+  --well: #f7f6f2; --well-2: #e9e7e1; --well-3: #e3e0d9; --hero-orb: #f0eee8;
+  --line: #e2dfd7; --line-soft: #efede8; --line-strong: #d9d5cd;
+  --ink: #292822; --ink-2: #504d46; --ink-3: #5f5c56; --ink-4: #6e6b64; --ink-5: #8a8882;
+  --ink-inverse: #ffffff; --ink-inverse-2: #d6d3cc;
+  --dark-hi: #3b3932; --dark-lo: #27251f; --dark-grad: linear-gradient(145deg, var(--dark-hi), var(--dark-lo));
+  --gain: #107a60; --gain-soft: #e6f5ee; --loss: #bf4224; --loss-soft: #fcece6;
+  --s1: #212339; --s2: #454a73; --s3: #7176a0; --s4: #a6a9c8; --s2-tint: #8f95e0; --s4-tint: #d2d3e4;
+  --chart-line: #3c3f67; --chart-fill: rgba(60, 63, 103, 0.14); --chart-grid: #efeeea;
+  --focus-border: #57544d; --focus-ring: 0 0 0 3px rgba(39, 38, 32, 0.10);
+  --r-1: 6px; --r-2: 8px; --r-3: 13px; --r-4: 15px;
+  --sh-1: 0 2px 5px rgba(64, 58, 43, 0.05), 0 9px 22px rgba(64, 58, 43, 0.02);
+  --sh-2: 0 4px 10px rgba(68, 60, 43, 0.05), 0 16px 35px rgba(68, 60, 43, 0.03);
+  --sh-seg: 0 1px 3px rgba(34, 34, 34, 0.13);
+  --sh-dark: inset 0 1px rgba(255, 255, 255, 0.13), 0 3px 7px rgba(39, 35, 28, 0.15);
+  --sh-phone: 0 28px 90px rgba(46, 42, 34, .17), 0 2px 7px rgba(46, 42, 34, .07);
+  --font: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --t-fast: 120ms; --t-base: 180ms; --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --safe-top: 47px; --safe-bottom: 34px; --m-nav-h: 44px; --m-tabbar-h: 56px;
+  --m-fs-display: 36px; --m-fs-title-lg: 30px; --m-fs-title: 20px; --m-fs-section: 16px; --m-fs-stat: 17px;
+  --m-fs-row: 15px; --m-fs-lead: 13px; --m-fs-sub: 12px; --m-fs-caption: 11px; --m-fs-note: 10px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #1a1917; --canvas-glow: #22211e; --paper: #292826; --paper-2: #2b2a27;
+  --well: #232220; --well-2: #1e1d1b; --well-3: #181715; --hero-orb: #302f2b;
+  --line: #363531; --line-soft: #302f2c; --line-strong: #45443f;
+  --ink: #eceae4; --ink-2: #cdcbc4; --ink-3: #aba8a0; --ink-4: #918f85; --ink-5: #73716a;
+  --ink-inverse: #1d1c19; --ink-inverse-2: #5f5c54;
+  --dark-hi: #f3f1ec; --dark-lo: #e2e0d9;
+  --gain: #45c6a6; --gain-soft: #203c30; --loss: #ef7f5e; --loss-soft: #4a2d25;
+  --s1: #d8dbf0; --s2: #a2a7ec; --s3: #7b7ea5; --s4: #4f508e; --s2-tint: #5c62c8; --s4-tint: #3b3c58;
+  --chart-line: #b5b9eb; --chart-fill: rgba(181, 185, 235, 0.16); --chart-grid: #302f2c;
+  --focus-border: #a09d94; --focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.12);
+  --sh-1: 0 2px 5px rgba(0, 0, 0, 0.24), 0 9px 22px rgba(0, 0, 0, 0.14);
+  --sh-2: 0 4px 10px rgba(0, 0, 0, 0.26), 0 16px 35px rgba(0, 0, 0, 0.18);
+  --sh-seg: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --sh-dark: inset 0 1px rgba(255, 255, 255, 0.55), 0 3px 7px rgba(0, 0, 0, 0.35);
+  --sh-phone: 0 28px 90px rgba(0, 0, 0, .55), 0 2px 7px rgba(0, 0, 0, .4);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; overflow-x: hidden; color: var(--ink-2); font-family: var(--font); font-size: 14px;
+  background: radial-gradient(900px 600px at 70% 0%, var(--canvas-glow), transparent 70%), var(--canvas);
+  -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01";
+}
+button { color: inherit; font: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ===== Stage: intro + controls on the left, the phone on the right ===== */
+.stage {
+  display: grid; grid-template-columns: minmax(280px, 400px) 392px; gap: clamp(32px, 6vw, 96px);
+  align-items: start; justify-content: center; min-height: 100vh; padding: 40px 24px;
+}
+.intro { position: sticky; top: 32px; min-width: 0; }
+.eyebrow { margin: 0 0 12px; color: var(--ink-4); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+h1 { margin: 0; color: var(--ink); font-size: clamp(28px, 3.4vw, 38px); font-weight: 600; letter-spacing: -.06em; line-height: 1.05; }
+.lead { margin: 12px 0 18px; color: var(--ink-3); font-size: 14px; line-height: 1.5; }
+.lead q { color: var(--ink); font-style: italic; }
+.ctl { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 18px; }
+.ctl__g { display: grid; gap: 6px; }
+.ctl__l { color: var(--ink-4); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.seg { display: inline-flex; gap: 1px; padding: 3px; border-radius: var(--r-2); background: var(--well-2); }
+.seg button { min-height: 30px; padding: 4px 12px; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-3); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--paper); box-shadow: var(--sh-seg); color: var(--ink); }
+.vlist { display: grid; gap: 6px; }
+.v {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 54px;
+  padding: 8px 12px; border: 1px solid transparent; border-radius: var(--r-3); background: color-mix(in oklab, var(--paper) 55%, transparent);
+  text-align: left; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast);
+}
+.v:hover { background: var(--paper); }
+.v:focus-visible, .seg button:focus-visible { outline: 3px solid color-mix(in oklab, var(--s2) 40%, transparent); outline-offset: 2px; }
+.v[aria-pressed="true"] { border-color: var(--line-strong); background: var(--paper); box-shadow: var(--sh-1); }
+.v__k { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 9px; background: var(--well-2); color: var(--ink); font-size: 12px; font-weight: 750; }
+.v[aria-pressed="true"] .v__k { background: var(--dark-grad); box-shadow: var(--sh-dark); color: var(--ink-inverse); }
+.v strong { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 650; }
+.v small { display: block; margin-top: 2px; color: var(--ink-4); font-size: 11.5px; line-height: 1.35; }
+.rec { display: inline-flex; padding: 2px 7px; border-radius: 99px; background: var(--gain-soft); color: var(--gain); font-size: 10px; font-weight: 700; letter-spacing: .02em; }
+.why { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-1); }
+.why h2 { margin: 0 0 4px; color: var(--ink); font-size: 15px; font-weight: 650; letter-spacing: -.02em; }
+.why p { margin: 0 0 10px; color: var(--ink-3); font-size: 13px; line-height: 1.45; }
+.why ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.why li { position: relative; padding-left: 18px; color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }
+.why li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+.why li.p::before { content: "+"; color: var(--gain); }
+.why li.m::before { content: "−"; color: var(--loss); }
+.fine { margin: 14px 2px 0; color: var(--ink-4); font-size: 11.5px; line-height: 1.45; }
+
+/* ===== Phone frame ===== */
+.phone {
+  position: relative; width: 392px; height: 846px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 46px;
+  background: radial-gradient(520px 320px at 100% 0%, var(--canvas-glow), transparent 70%), var(--canvas); box-shadow: var(--sh-phone);
+  color: var(--ink-2); font-size: 15px; line-height: 1.45;
+}
+.status { position: absolute; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: center; height: var(--safe-top); padding: 0 32px 0 38px; color: var(--ink); font-size: 15px; font-weight: 650; pointer-events: none; }
+.status__r { display: flex; gap: 6px; align-items: center; }
+.status__r i { display: block; width: 25px; height: 12px; border: 1.5px solid currentColor; border-radius: 4px; position: relative; opacity: .9; }
+.status__r i::after { content: ""; position: absolute; inset: 1.5px 5px 1.5px 1.5px; border-radius: 1.5px; background: currentColor; }
+.island { position: absolute; top: 11px; left: 50%; z-index: 41; width: 122px; height: 35px; margin-left: -61px; border-radius: 20px; background: #000; }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.nav {
+  flex: none; display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 4px;
+  height: calc(var(--m-nav-h) + var(--safe-top)); padding: var(--safe-top) 6px 0;
+  border-bottom: 1px solid transparent; transition: border-color var(--t-base) var(--ease);
+}
+.nav.is-collapsed { border-bottom-color: var(--line); }
+.nav__title { grid-column: 2; color: var(--ink); font-size: var(--m-fs-title); font-weight: 650; letter-spacing: -.04em; opacity: 0; transition: opacity var(--t-base) var(--ease); }
+.nav.is-collapsed .nav__title { opacity: 1; }
+.nav__end { grid-column: 3; display: flex; justify-content: flex-end; }
+.nav__btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; }
+.nav__btn:active { background: var(--well-2); }
+.body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 16px calc(var(--m-tabbar-h) + var(--safe-bottom) + 24px); scrollbar-width: none; }
+.body::-webkit-scrollbar { display: none; }
+.title-lg { margin: 6px 2px 14px; color: var(--ink); font-size: var(--m-fs-title-lg); font-weight: 600; letter-spacing: -.05em; line-height: 1.1; }
+.tabbar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: calc(var(--m-tabbar-h) + var(--safe-bottom)); padding: 7px 10px var(--safe-bottom); border-top: 1px solid var(--line); background: var(--paper);
+}
+.tab { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink-4); font-size: 10px; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.tab.is-active { color: var(--ink); }
+.home-ind { position: absolute; left: 50%; bottom: 8px; z-index: 31; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); opacity: .85; }
+
+/* ===== Shared phone parts: card, section head, hero, segment, change badge, chip ===== */
+.card { position: relative; margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-4); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+.hero { overflow: hidden; padding: 16px 16px 12px; }
+.hero::after { content: ""; position: absolute; top: -92px; right: -76px; width: 220px; height: 220px; border-radius: 50%; background: var(--hero-orb); pointer-events: none; }
+.hero > * { position: relative; z-index: 1; }
+.hero__l { color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 500; }
+.hero__v { margin: 3px 0 6px; color: var(--ink); font-size: var(--m-fs-display); font-weight: 580; letter-spacing: -.06em; line-height: 1.05; white-space: nowrap; }
+.hero__d { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: var(--m-fs-sub); white-space: nowrap; }
+.hero__chart { display: block; width: 100%; height: 132px; margin-top: 4px; }
+.mseg { display: flex; gap: 1px; min-height: 36px; margin: 12px 0 8px; padding: 3px; border-radius: var(--r-2); background: var(--well-2); }
+.mseg button { flex: 1 0 auto; min-height: 30px; padding: 4px 6px; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-3); font-size: var(--m-fs-caption); font-weight: 600; cursor: pointer; }
+.mseg button.is-active { background: var(--paper); box-shadow: var(--sh-seg); color: var(--ink); }
+.abar { display: flex; gap: 1px; height: 8px; margin-top: 10px; }
+.abar > i { display: block; min-width: 3px; height: 100%; }
+.abar > i:first-child { border-radius: 999px 0 0 999px; }
+.abar > i:last-child { border-radius: 0 999px 999px 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: var(--m-fs-sub); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; }
+.legend i { display: block; width: 10px; height: 10px; border-radius: 3px; }
+.legend b { color: var(--ink); font-weight: 600; }
+.sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 2px 8px; }
+.sec__t { color: var(--ink); font-size: var(--m-fs-section); font-weight: 620; letter-spacing: -.03em; }
+.sec__n { color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 600; white-space: nowrap; }
+.chg { display: inline-flex; flex: none; align-items: center; min-height: 18px; padding: 1px 6px; border-radius: var(--r-1); background: var(--well-2); color: var(--ink-2); font-size: var(--m-fs-caption); font-weight: 600; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chg.gain { background: var(--gain-soft); color: var(--gain); }
+.chg.loss { background: var(--loss-soft); color: var(--loss); }
+.t-gain { color: var(--gain) !important; }
+.t-loss { color: var(--loss) !important; }
+.ic { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in oklab, var(--c) 22%, var(--paper)); color: color-mix(in oklab, var(--c) 62%, var(--ink)); }
+.ic svg.i { width: 18px; height: 18px; }
+.ic--n { background: var(--well-2); color: var(--ink-2); }
+.ic--sm { width: 28px; height: 28px; border-radius: 8px; }
+.ic--sm svg.i { width: 16px; height: 16px; }
+.soon { display: inline-flex; align-items: center; min-height: 18px; padding: 1px 6px; border-radius: var(--r-1); background: var(--dark-grad); box-shadow: var(--sh-dark); color: var(--ink-inverse); font-size: var(--m-fs-caption); font-weight: 650; white-space: nowrap; }
+.tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tap:active { background: var(--well) !important; }
+.spark { display: block; width: 100%; height: 32px; }
+.spark__a { fill: var(--chart-fill); }
+.spark__l { fill: none; stroke: var(--chart-line); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+/* ===== Variant "Dnes": the cards as they are (EntityCard, one column) ===== */
+.acards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 14px; }
+.acard { display: block; min-width: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-4); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+.acard__top { display: flex; align-items: center; gap: 12px; min-height: 24px; }
+.acard__main { flex: 1 1 0%; min-width: 0; }
+.acard__n, .acard__s { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acard__n { color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+.acard__s { margin-top: 1px; color: var(--ink-4); font-size: var(--m-fs-sub); font-weight: 500; }
+.acard__end { display: flex; flex: none; flex-direction: column; align-items: flex-end; margin-left: auto; text-align: right; }
+.acard__v { color: var(--ink); font-size: var(--m-fs-stat); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.acard__vs { color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; white-space: nowrap; }
+.acard__g { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-top: 10px; }
+.acard__gr { display: flex; flex: 1 1 0%; align-items: center; min-width: 0; }
+.acard__cap { min-width: 0; overflow: hidden; color: var(--ink-3); text-overflow: ellipsis; white-space: nowrap; font-size: var(--m-fs-sub); font-weight: 500; font-variant-numeric: tabular-nums; }
+.acard__cap--wrap { flex: 1; white-space: normal; }
+.sharebar { display: block; flex: 1; min-width: 0; height: 8px; overflow: hidden; border-radius: 999px; background: var(--well-3); }
+.sharebar > i { display: block; height: 100%; border-radius: 999px; background: var(--s1); }
+.mat { position: relative; display: block; flex: 1; min-width: 0; height: 14px; }
+.mat::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; border-top: 2px solid var(--line-strong); }
+.mat > i { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--chart-line); box-shadow: 0 0 0 2px var(--paper); }
+.flowbars { display: grid; flex: 1; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 6px 8px; min-width: 0; align-items: center; color: var(--ink-4); }
+.flowbars svg.i { width: 14px; height: 14px; }
+.flowbars__t { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--well-2); }
+.flowbars__t > i { display: block; height: 100%; border-radius: 3px; background: var(--s1); }
+.flowbars__t--out > i { background: var(--s3); }
+.flowbars__a { color: var(--ink); font-size: var(--m-fs-sub); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ===== Variant A and C: the entity row list (.m-rows / .m-row) ===== */
+.rows { margin-bottom: 14px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-1); }
+.row { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; background: var(--paper); }
+.row + .row::before { content: ""; position: absolute; top: 0; left: 62px; right: 0; border-top: 1px solid var(--line-soft); }
+.row .ic { width: 36px; height: 36px; }
+.row__main { min-width: 0; }
+.row__line { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.row__line + .row__line { margin-top: 3px; }
+.row__t, .row__s { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row__t { color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+.row__s { color: var(--ink-4); font-size: var(--m-fs-sub); font-weight: 500; line-height: 1.3; }
+.row__v { flex: none; margin-left: auto; color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row__vs { flex: none; margin-left: auto; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row__vs.chg { color: var(--ink-2); }
+.alloc { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 7px; }
+.alloc__bar { flex: 1; min-width: 0; height: 6px; overflow: hidden; border-radius: 3px; background: var(--well-3); }
+.alloc__bar > i { display: block; height: 100%; min-width: 3px; border-radius: 3px; }
+.alloc__p { flex: none; min-width: 36px; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.c-note { margin: -6px 4px 14px; color: var(--ink-4); font-size: var(--m-fs-caption); line-height: 1.4; }
+
+/* ===== Variant B: 2-up tiles with one key figure ===== */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { display: flex; flex-direction: column; min-width: 0; min-height: 132px; padding: 12px 12px 11px; border: 1px solid var(--line); border-radius: var(--r-4); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+.tile--wide { grid-column: span 2; min-height: 0; }
+.tile__h { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tile__n { min-width: 0; color: var(--ink); font-size: 14px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.tile__v { margin-top: auto; padding-top: 10px; color: var(--ink); font-size: var(--m-fs-stat); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tile__vs { color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tile__k { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line-soft); min-width: 0; }
+.tile__kl { display: block; overflow: hidden; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.tile__kf { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 1px; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tile__kf > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tile--wide .tile__body { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.tile--wide .tile__k { margin-top: 10px; }
+
+/* ===== Variant D: full-width cards, a chart only for a series that moves by itself, else labelled facts ===== */
+.dcard { display: block; margin-bottom: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-4); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+.dcard__h { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dcard__chev { flex: none; width: 16px; height: 16px; margin-left: auto; color: var(--ink-5); }
+.dcard__v { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 12px; }
+.dcard__v b { color: var(--ink); font-size: 22px; font-weight: 580; letter-spacing: -.05em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dcard__v small { color: var(--ink-4); font-size: var(--m-fs-sub); font-weight: 500; white-space: nowrap; }
+.dcard__chart { display: block; width: 100%; height: 48px; margin-top: 10px; }
+.dcard__axis { display: flex; justify-content: space-between; margin-top: 3px; color: var(--ink-5); font-size: var(--m-fs-note); font-weight: 500; }
+.facts { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.fact { min-width: 0; padding: 0 10px; }
+.fact:first-child { padding-left: 0; }
+.fact + .fact { border-left: 1px solid var(--line-soft); }
+.fact__l { display: block; overflow: hidden; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.fact__v { display: block; overflow: hidden; margin-top: 2px; color: var(--ink); font-size: 14px; font-weight: 600; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dcard__text { margin-top: 10px; color: var(--ink-3); font-size: 13px; line-height: 1.4; }
+.dcard__bar { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 500; white-space: nowrap; }
+
+/* ===== Variant E: one card per group, the total in its head, the first members inside ===== */
+.gcard { margin-bottom: 10px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-1); }
+.gcard__h { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 16px; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 14px; border: 0; background: linear-gradient(180deg, var(--paper), var(--paper-2)); text-align: left; cursor: pointer; }
+.gcard__h .row__t { display: block; }
+.gcard__h .row__s { display: block; margin-top: 2px; }
+.gcard__end { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.gcard__chev { width: 16px; height: 16px; color: var(--ink-5); transition: transform var(--t-base) var(--ease); }
+.gcard.is-closed .gcard__chev { transform: rotate(-90deg); }
+.gcard.is-closed .gcard__list { display: none; }
+.gcard__list { border-top: 1px solid var(--line-soft); background: var(--paper); }
+.mrow { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 7px 14px 7px 60px; }
+.mrow + .mrow::before, .gmore::before { content: ""; position: absolute; top: 0; left: 60px; right: 0; border-top: 1px solid var(--line-soft); }
+.mrow__main { flex: 1; min-width: 0; }
+.mrow__t { display: block; overflow: hidden; color: var(--ink); font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.mrow__s { display: block; overflow: hidden; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.mrow__end { display: flex; flex: none; flex-direction: column; align-items: flex-end; }
+.mrow__v { color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mrow__vs { font-size: var(--m-fs-caption); font-weight: 600; white-space: nowrap; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+.gmore { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px 0 60px; color: var(--ink-3); font-size: 13px; font-weight: 600; }
+.gmore svg.i { width: 16px; height: 16px; color: var(--ink-5); }
+
+/* ===== Narrow browser: stack the stage ===== */
+@media (max-width: 900px) {
+  .stage { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 24px 16px; gap: 28px; }
+  .intro { position: static; max-width: 560px; width: 100%; }
+}
+@media (max-width: 430px) {
+  .stage { padding: 16px 0 24px; }
+  .intro { padding: 0 16px; }
+  .phone { width: 100vw; max-width: 392px; height: 800px; border-radius: 0; border-left: 0; border-right: 0; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="intro">
+    <p class="eyebrow">Moony · telefon · prototyp 8. 12. 2026</p>
+    <h1>Karty nástrojů na&nbsp;Majetku a&nbsp;Financích</h1>
+    <p class="lead">Výtka: <q>Graf u Dluhopisů mi nedává smysl.</q> Dnešní karta má vždy jednu grafiku, ale každá znamená něco jiného: křivka je vývoj, tečky jsou splatnosti, pruh je podíl. Pět variant, každá s jedním pravidlem pro obě obrazovky. Hero nahoře zůstává; na Financích je to zástupce karty „Vývoj hotovosti“, kterou staví jiná relace.</p>
+    <div class="ctl">
+      <div class="ctl__g"><span class="ctl__l">Obrazovka</span>
+        <div class="seg" id="screenSeg"><button data-screen="wealth" aria-pressed="true">Majetek</button><button data-screen="finance" aria-pressed="false">Finance</button></div>
+      </div>
+      <div class="ctl__g"><span class="ctl__l">Vzhled</span>
+        <div class="seg" id="themeSeg"><button data-theme-set="light" aria-pressed="true">Světlý</button><button data-theme-set="dark" aria-pressed="false">Tmavý</button></div>
+      </div>
+    </div>
+    <p class="ctl__l" style="margin:0 0 6px">Varianta</p>
+    <div class="vlist" id="vlist"></div>
+    <section class="why" id="why" aria-live="polite"></section>
+    <p class="fine">Data jsou smyšlená, v Kč (Revolut v EUR, přepočet ≈ 25,09 Kč/€). Období v hero se přepíná jen vizuálně, změny na kartách jsou za 30 dní. Šipky ← → přepínají varianty, klávesa T vzhled. Pozn.: dnešní karty v aplikaci jsou v jednom sloupci (<code>EntityCards</code> = <code>grid-cols-1</code>), ne dvě vedle sebe.</p>
+  </aside>
+
+  <div class="phone" id="phone">
+    <div class="island" aria-hidden="true"></div>
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="status__r"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/></svg><i></i></span></div>
+    <div class="screen">
+      <header class="nav" id="nav">
+        <span class="nav__title" id="navTitle">Majetek</span>
+        <span class="nav__end" id="navEnd"></span>
+      </header>
+      <main class="body" id="body"></main>
+    </div>
+    <nav class="tabbar" id="tabbar"></nav>
+    <div class="home-ind" aria-hidden="true"></div>
+  </div>
+</div>
+
+<script>
+/* ===== Icons (Lucide, 24 × 24, stroke) ===== */
+const P = {
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  cog: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  dash: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  landmark: '<path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>',
+  column: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  briefcase: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  trend: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  bitcoin: '<path d="M11.767 19.089c4.924.868 6.14-6.025 1.216-6.894m-1.216 6.894L5.86 18.047m5.908 1.042-.347 1.97m1.563-8.864c4.924.869 6.14-6.025 1.215-6.893m-1.215 6.893-3.94-.694m5.155-6.2L8.29 4.26m5.908 1.042.348-1.97M7.48 20.364l3.126-17.727"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  gem: '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
+  house: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  piggy: '<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/>',
+  euro: '<path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
+  car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  sofa: '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M4 18v2"/><path d="M20 18v2"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  inArrow: '<path d="M17 7 7 17"/><path d="M17 17H7V7"/>',
+  outArrow: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+};
+const ic = (k, cls = 'i', style = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"${style ? ` style="${style}"` : ''}>${P[k]}</svg>`;
+
+/* ===== Czech formatting: narrow no-break space in thousands, no-break space before the unit ===== */
+const NN = ' ', NB = ' ';
+const num = (n, dec = 0) => { const [i, f] = Math.abs(n).toFixed(dec).split('.'); return (n < 0 ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, NN) + (f ? ',' + f : ''); };
+const kc = (n) => num(n) + NB + 'Kč';
+const skc = (n) => (n > 0 ? '+' : '') + kc(n);
+const eur = (n) => num(n, 2) + NB + '€';
+const pct = (r, dec = 1) => num(r * 100, dec) + NB + '%';
+const spct = (r, dec = 1) => (r > 0 ? '+' : '') + pct(r, dec);
+const mil = (n) => num(n / 1e6, 1) + NB + 'mil.' + NB + 'Kč';
+const d = (s) => s.replace(/ /g, NB);
+const tone = (n) => (n > 0 ? 'gain' : n < 0 ? 'loss' : '');
+const chg = (r, dec = 1) => r === 0 ? '<span class="chg">beze změny</span>' : `<span class="chg ${tone(r)}">${spct(r, dec)}</span>`;
+
+/* ===== Deterministic series for the sparklines and hero charts ===== */
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function walk(seed, n, start, end, vol, step = 0) {
+  const r = rng(seed); const v = [start];
+  for (let i = 1; i < n; i++) v.push(step && r() > step ? v[i - 1] : v[i - 1] * (1 + (r() - 0.5) * vol));
+  const diff = end - v[n - 1]; return v.map((x, i) => x + (diff * i) / (n - 1));
+}
+function paths(vals, w, h, pad = 2, step = false) {
+  const mn = Math.min(...vals), mx = Math.max(...vals), span = mx - mn || 1, n = vals.length;
+  const pts = vals.map((v, i) => [(i / (n - 1)) * w, pad + (1 - (v - mn) / span) * (h - 2 * pad)]);
+  let line = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+  for (let i = 1; i < n; i++) line += step ? ` H${pts[i][0].toFixed(2)} V${pts[i][1].toFixed(2)}` : ` L${pts[i][0].toFixed(2)} ${pts[i][1].toFixed(2)}`;
+  return { line, area: `${line} V${h} H0 Z` };
+}
+const spark = (vals, cls = 'spark', h = 32, step = false) => { const p = paths(vals, 100, h, 2, step); return `<svg class="${cls}" viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="spark__a" d="${p.area}"/><path class="spark__l" d="${p.line}"/></svg>`; };
+const heroChart = (vals, step) => { const p = paths(vals, 100, 60, 4, step); return `<svg class="hero__chart" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20H100M0 40H100" stroke="var(--chart-grid)" stroke-width="1" vector-effect="non-scaling-stroke"/><path class="spark__a" d="${p.area}"/><path class="spark__l" d="${p.line}" style="stroke-width:2"/></svg>`; };
+
+/* ===== Demo data ===== */
+const S = {
+  hero: walk(11, 30, 8510000, 8597000, 0.006),
+  akcie: walk(3, 52, 1080000, 1284000, 0.05),
+  krypto: walk(7, 52, 150000, 186000, 0.14),
+  hot: walk(5, 52, 360000, 412000, 0.04, 0.55),
+  cash: walk(9, 30, 399400, 412000, 0.03, 0.5),
+  spor: walk(13, 52, 240000, 285000, 0.015, 0.7),
+};
+const CLASSES = [
+  { key: 'akcie', name: 'Akcie', icon: 'trend', c: '--s2', v: 1284000, r: 0.042, abs: 51800, count: '12 pozic', share: 15,
+    members: [['Vanguard FTSE All-World', 'VWCE · 46 ks', 388900, 0.032], ['Apple', 'AAPL · 38 ks', 214300, 0.061], ['ČEZ', 'CEZ · 120 ks', 126500, -0.014]], more: 'Všech 12 pozic' },
+  { key: 'krypto', name: 'Krypto', icon: 'bitcoin', c: '--s2-tint', v: 186000, r: -0.068, abs: -13600, count: '3 mince', share: 2,
+    members: [['Bitcoin', '0,071 BTC', 142600, -0.059], ['Ethereum', '0,52 ETH', 38900, -0.098], ['Solana', '1,4 SOL', 4500, -0.121]], more: null },
+  { key: 'dluhopisy', name: 'Dluhopisy', icon: 'file', c: '--s4-tint', v: 420000, r: 0.004, abs: 1600, count: '4 emise', share: 5,
+    members: [['Spořicí dluhopis ČR', 'splatnost 30. 6. 2027 · 4,9 %', 100000, null], ['ČEZ 4,25 % / 2028', 'splatnost 2028 · kupon 15. 1.', 120000, null], ['Komerční banka 2029', 'splatnost 2029 · 4,4 %', 100000, null]], more: 'Všechny 4 emise' },
+  { key: 'ostatni', name: 'Ostatní aktiva', icon: 'gem', c: '--s4', v: 95000, r: 0, abs: 0, count: '3 položky', share: 1,
+    members: [['Zlato', '50 g · ocenění 11/2026', 52000, null], ['Hodinky', 'ocenění 3/2025', 28000, null], ['Obraz', 'ocenění 1/2024', 15000, null]], more: null },
+  { key: 'nem', name: 'Nemovitosti', icon: 'house', c: '--s1', v: 6200000, r: 0, abs: 0, count: '2 nemovitosti', share: 72,
+    members: [['Byt Vinohrady', 'hypotéka 3 100 000 Kč', 4900000, null], ['Chata Sázava', 'bez úvěru', 1300000, null]], more: null },
+  { key: 'hot', name: 'Hotovost', icon: 'landmark', c: '--s3', v: 412000, r: 0.032, abs: 12600, count: '4 účty', share: 5,
+    members: [['Spořicí účet', 'Česká spořitelna · 3,9 % p. a.', 285000, null], ['Revolut EUR', '2 140,50 €', 53700, null], ['Fio běžný účet', 'Fio banka', 48300, null]], more: 'Všechny 4 účty na Financích' },
+];
+const ACCOUNTS = [
+  { name: 'Fio běžný účet', bank: 'Fio banka', icon: 'wallet', type: 'checking', v: 48300, d30: 9800, inc: 62400, out: 48900, share: 12 },
+  { name: 'Spořicí účet', bank: 'Česká spořitelna', rate: '3,9 % p. a.', icon: 'piggy', type: 'savings', v: 285000, d30: 920, interest: 920, share: 69 },
+  { name: 'Revolut EUR', bank: 'Revolut', icon: 'euro', type: 'foreign', v: 53700, native: 2140.5, d30: 3080, dNative: 120, share: 13 },
+  { name: 'Společný účet', bank: 'Air Bank', icon: 'wallet', type: 'checking', v: 25000, d30: -1200, inc: 30000, out: 31200, share: 6 },
+];
+const LOANS = [
+  { name: 'Hypotéka Vinohrady', bank: 'Hypoteční banka', icon: 'house', rate: '4,19 %', left: 3100000, principal: 4200000, repaid: 0.26, pay: 21850, next: '15. 12.', inDays: 7, end: 2049 },
+  { name: 'Úvěr na auto', bank: 'ČSOB Leasing', icon: 'car', rate: '5,9 %', left: 186400, principal: 420000, repaid: 0.56, pay: 7850, next: '20. 12.', inDays: 12, end: 2028 },
+];
+const POLICIES = [
+  { name: 'Životní pojištění', ins: 'Kooperativa', icon: 'heart', year: 14400, pay: 1200, freq: 'měsíčně', next: '1. 1. 2027', short: '1. 1.', inDays: 24, share: 59 },
+  { name: 'Pojištění domácnosti', ins: 'Allianz', icon: 'sofa', year: 5820, pay: 5820, freq: 'ročně', next: '15. 3. 2027', short: '15. 3.', inDays: 97, share: 24 },
+  { name: 'Povinné ručení', ins: 'ČSOB Pojišťovna', icon: 'car', year: 4260, pay: 4260, freq: 'ročně', next: '12. 12. 2026', short: '12. 12.', inDays: 4, share: 17 },
+];
+const TOTAL = 8597000, CASH = 412000, LEFT = LOANS.reduce((a, l) => a + l.left, 0), PREM = POLICIES.reduce((a, p) => a + p.year, 0);
+const BY = Object.fromEntries(CLASSES.map((c) => [c.key, c]));
+const inDays = (n) => (n === 1 ? 'zítra' : `za ${n} ${n < 5 ? 'dny' : 'dní'}`);
+const due = (n) => (n <= 7 ? `<span class="soon">${inDays(n)}</span>` : `<span>${inDays(n)}</span>`);
+
+/* ===== Variants ===== */
+const VARIANTS = [
+  { id: '0', key: '·', name: 'Dnes', short: 'Karty pod sebou, jedna grafika na kartě. Referenční stav.',
+    idea: 'Jak to je: jméno, číslo, jedna grafika, nejvýš jeden popisek. Grafika ale znamená u každé třídy něco jiného (vývoj, osa splatností, podíl, příchozí/odchozí).',
+    plus: ['Hotové a otestované, žádná práce.', 'Akcie a krypto mají vývoj vidět bez prokliku.'],
+    minus: ['Osa splatností u Dluhopisů je bez měřítka a bez dat nečitelná.', 'Každá grafika má jiný význam, čtenář ho musí luštit.', 'Šest karet = skoro dvě obrazovky scrollu pod hero.'] },
+  { id: 'A', key: 'A', name: 'Řádky se změnou', short: 'Jeden seznam jako v bance: částka, změna za období, pod názvem jeden konkrétní údaj.',
+    idea: 'Žádná grafika na kartách — grafy nese jen hero. Každý řádek: název, částka, vpravo změna za zvolené období; v podřádku jeden konkrétní údaj (příští kupon, hypotéka, počet pozic).',
+    plus: ['Nejkratší stránka, čte se jako výpis z účtu.', 'Nic k luštění: všechno jsou slova a čísla.', 'Stavěné z existujícího EntityRow, skoro žádný nový kód.'],
+    minus: ['Ploché: Nemovitosti za 6 mil. vypadají stejně jako Ostatní za 95 tis.', 'U Nemovitostí a Ostatních je změna skoro vždy „beze změny“.', 'Vizuálně chudší — vše vizuální nese hero.'] },
+  { id: 'B', key: 'B', name: 'Dlaždice s klíčovým údajem', short: 'Mřížka 2 × 3. Pod částkou jediný údaj, který u té třídy rozhoduje.', rec: true,
+    idea: 'Grafika pryč, místo ní pojmenovaný údaj, na který se člověk u té třídy opravdu ptá: akcie a krypto změna, dluhopisy příští kupon, nemovitosti vlastní podíl, účty bilance měsíce, úvěry příští splátka, pojistky příští platba.',
+    plus: ['Přímo řeší výtku: žádná dekorace, každý údaj má popisek a smysl.', 'Celý Majetek se vejde pod hero bez scrollu (3 řady místo 6 karet).', 'Jedno pravidlo pro všechno: částka + „co dál“.'],
+    minus: ['174 pt na šířku: delší názvy se lámou na dva řádky.', 'Při větším písmu (Dynamic Type nad ~115 %) a na 360 pt nutný přechod na jeden sloupec.', 'Lichý počet (3 pojistky) nechá poslední dlaždici přes celou šířku.'] },
+  { id: 'C', key: 'C', name: 'Seznam podílů', short: 'Jedna grafika s jedním významem: pruh = kolik z celku. Seznam nahrazuje legendu v hero.',
+    idea: 'Všude stejný pruh se stejným významem — „část celku“. Majetek: podíl na aktivech (seznam je zároveň legenda, takže legenda pod pruhem v hero zmizí). Účty: podíl na hotovosti. Úvěry: splaceno. Pojistky: podíl na ročním pojistném.',
+    plus: ['Grafika je konečně srozumitelná a všude znamená totéž.', 'Hero bez legendy je o ~60 pt kratší.', 'Procento je vždy napsané, barva jen pomáhá.'],
+    minus: ['Podíl se v čase skoro nehýbe — po týdnu nuda.', 'Malé třídy (1–2 %) mají pruh skoro neviditelný.', 'U pojistek je „podíl na pojistném“ spíš vynucený.'] },
+  { id: 'D', key: 'D', name: 'Velké karty s fakty', short: 'Karta přes celou šířku. Graf jen tam, kde se hodnota hýbe sama (trh, úrok); jinde 2–3 pojmenovaná fakta.',
+    idea: 'Graf jen tam, kde je časová řada, která se hýbe sama: akcie, krypto, hotovost, spořicí účet. Dluhopisy, nemovitosti, úvěry a pojistky dostanou řádek 2–3 faktů s popiskem: výnos, příští kupon, splatnost; splátka, další platba, konec.',
+    plus: ['Nejvíc informací bez prokliku.', 'Dluhopisy ukazují to, co se u nich hledá (výnos, kupon, splatnost).', 'Každé číslo má popisek, nic se nehádá.'],
+    minus: ['Nejdelší stránka (Majetek ~2,5 obrazovky).', 'Zdvojuje část detailu.', 'Víc míst, kde chybějící data nechají prázdnou buňku.'] },
+  { id: 'E', key: 'E', name: 'Skupiny s náhledem', short: 'Karta = skupina s úhrnem v hlavičce a prvními třemi nástroji uvnitř. Hlavička se dá sbalit.',
+    idea: 'Místo abstraktní grafiky skutečné nástroje: v kartě Akcií tři největší pozice, v Dluhopisech emise se splatností, v Nemovitostech byt a chata s hypotékou. Na Financích se nadpis sekce a jeho součet stanou hlavičkou karty. Tap na hlavičku sbalí.',
+    plus: ['Ukazuje konkrétní nástroje — u dluhopisů přímo emise a data.', 'O jeden tap blíž ke konkrétní pozici.', 'Na Financích sjednotí nadpis, součet a souhrn („měsíčně splácíte…“).'],
+    minus: ['Rozbalené je to dlouhé; sbalené je to vlastně varianta A.', 'Zdvojuje stránky tříd.', 'Potřebuje pamatovat sbalení (preference).'] },
+];
+
+/* ----- Hero ----- */
+function wealthHero(withLegend = true) {
+  const order = [...CLASSES].sort((a, b) => b.v - a.v);
+  return `<section class="card hero">
+    <div class="hero__l">Celková aktiva</div>
+    <div class="hero__v num">${kc(TOTAL)}</div>
+    <div class="hero__d"><span class="chg gain">${spct(0.0061)}</span><span>${skc(52400)} za posledních 30 dní</span></div>
+    ${periodSeg()}
+    ${heroChart(S.hero)}
+    <div class="abar" aria-hidden="true">${order.map((c) => `<i style="flex-basis:${c.share}%;background:var(${c.c})"></i>`).join('')}</div>
+    ${withLegend ? `<ul class="legend num">${order.map((c) => `<li><i style="background:var(${c.c})"></i><b>${c.name}</b><span>${c.share}${NB}%</span></li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+function financeHero() {
+  return `<section class="card hero">
+    <div class="hero__l">Vývoj hotovosti</div>
+    <div class="hero__v num">${kc(CASH)}</div>
+    <div class="hero__d"><span class="chg gain">${spct(0.0316)}</span><span>${skc(12600)} za posledních 30 dní</span></div>
+    ${periodSeg()}
+    ${heroChart(S.cash, true)}
+  </section>`;
+}
+function periodSeg() {
+  return `<div class="mseg" role="group">${['30 dní', '90 dní', 'Letos', '1 rok', '5 let', 'Vše'].map((p, i) => `<button class="${i === 0 ? 'is-active' : ''}" data-period>${p}</button>`).join('')}</div>`;
+}
+const sec = (t, n) => `<div class="sec"><span class="sec__t">${t}</span>${n ? `<span class="sec__n num">${n}</span>` : ''}</div>`;
+const chip = (icon, c, sm = false) => `<span class="ic${c ? '' : ' ic--n'}${sm ? ' ic--sm' : ''}"${c ? ` style="--c:var(${c})"` : ''}>${ic(icon)}</span>`;
+const secTitles = { acc: ['Účty', `celkem ${kc(CASH)}`], loan: ['Úvěry', `nesplaceno ${kc(LEFT)}`], pol: ['Pojištění', `${kc(PREM)} ročně`] };
+
+/* ----- Dnes ----- */
+const R0 = {
+  acard(chipH, name, sub, value, vs, g, cap, wrap) {
+    return `<div class="acard tap">
+      <div class="acard__top">${chipH}<span class="acard__main"><span class="acard__n">${name}</span>${sub ? `<span class="acard__s">${sub}</span>` : ''}</span>
+      <span class="acard__end"><span class="acard__v">${value}</span>${vs ? `<span class="acard__vs">${vs}</span>` : ''}</span></div>
+      ${g || cap ? `<div class="acard__g">${g ? `<span class="acard__gr">${g}</span>` : ''}${cap ? `<span class="acard__cap${wrap ? ' acard__cap--wrap' : ''}">${cap}</span>` : ''}</div>` : ''}
+    </div>`;
+  },
+  wealth() {
+    const c = BY;
+    const mat = [0.11, 0.38, 0.62, 1].map((f) => `<i style="left:calc(5px + ${f} * (100% - 10px))"></i>`).join('');
+    return wealthHero() + `<div class="acards">
+      ${this.acard(chip('trend', '--s2'), 'Akcie', '', kc(c.akcie.v), '', spark(S.akcie), chg(c.akcie.r))}
+      ${this.acard(chip('bitcoin', '--s2-tint'), 'Krypto', '', kc(c.krypto.v), '', spark(S.krypto), chg(c.krypto.r))}
+      ${this.acard(chip('file', '--s4-tint'), 'Dluhopisy', '', kc(c.dluhopisy.v), '', `<span class="mat">${mat}</span>`, 'splatnost 2027–2031')}
+      ${this.acard(chip('gem', '--s4'), 'Ostatní aktiva', '', kc(c.ostatni.v), '', '', 'zlato, hodinky, obraz', true)}
+      ${this.acard(chip('house', '--s1'), 'Nemovitosti', '', kc(c.nem.v), '', '<span class="sharebar"><i style="width:50%"></i></span>', `vlastní podíl 50${NB}%`)}
+      ${this.acard(chip('landmark', '--s3'), 'Hotovost', '', kc(c.hot.v))}
+    </div>`;
+  },
+  finance() {
+    const flow = (a) => { const top = Math.max(a.inc, a.out); return `<span class="flowbars">${ic('inArrow')}<span class="flowbars__t"><i style="width:${(a.inc / top) * 100}%"></i></span><span class="flowbars__a">${kc(a.inc)}</span>${ic('outArrow')}<span class="flowbars__t flowbars__t--out"><i style="width:${(a.out / top) * 100}%"></i></span><span class="flowbars__a">${kc(a.out)}</span></span>`; };
+    const acc = ACCOUNTS.map((a) => a.type === 'checking' ? this.acard(chip(a.icon), a.name, a.bank, kc(a.v), '', flow(a))
+      : a.type === 'savings' ? this.acard(chip(a.icon), a.name, `${a.bank} · ${a.rate}`, kc(a.v), '', spark(S.spor, 'spark', 32, true))
+      : this.acard(chip(a.icon), a.name, `${a.bank} · EUR`, eur(a.native), `≈ ${kc(a.v)}`)).join('');
+    const loans = LOANS.map((l) => this.acard(chip(l.icon), l.name, l.rate, kc(l.left), '', `<span class="sharebar"><i style="width:${l.repaid * 100}%"></i></span>`, `splaceno ${pct(l.repaid, 0)} · do ${l.end}`)).join('');
+    const pols = POLICIES.map((p) => this.acard(chip(p.icon), p.name, p.ins, kc(p.year), '', '', d(`příští platba ${p.next}`))).join('');
+    return financeHero() + sec(...secTitles.acc) + `<div class="acards">${acc}</div>` + sec(...secTitles.loan) + `<div class="acards">${loans}</div>` + sec(...secTitles.pol) + `<div class="acards">${pols}</div>`;
+  },
+};
+
+/* ----- A: rows with the change ----- */
+const RA = {
+  row(chipH, t, s, v, vs) {
+    return `<div class="row tap">${chipH}<div class="row__main"><div class="row__line"><span class="row__t">${t}</span><span class="row__v">${v}</span></div><div class="row__line"><span class="row__s">${s}</span><span class="row__vs">${vs}</span></div></div></div>`;
+  },
+  wealth() {
+    const c = BY;
+    const subs = {
+      akcie: c.akcie.count + ' · ' + skc(c.akcie.abs), krypto: c.krypto.count + ' · ' + skc(c.krypto.abs),
+      dluhopisy: d(`příští kupon 15. 1. · ${kc(5100)}`), ostatni: 'zlato, hodinky, obraz',
+      nem: `vlastní podíl 50${NB}%`, hot: `4 účty · nejvýš 3,9${NB}% p.${NB}a.`,
+    };
+    return wealthHero() + `<div class="rows">${CLASSES.map((k) => this.row(chip(k.icon, k.c), k.name, subs[k.key], kc(k.v), chg(k.r))).join('')}</div>`;
+  },
+  finance() {
+    const acc = ACCOUNTS.map((a) => a.type === 'foreign'
+      ? this.row(chip(a.icon), a.name, `${a.bank} · ≈ ${kc(a.v)}`, eur(a.native), `<span class="chg gain">+${eur(a.dNative)}</span>`)
+      : this.row(chip(a.icon), a.name, a.rate ? `${a.bank} · ${a.rate}` : a.bank, kc(a.v), `<span class="chg ${tone(a.d30)}">${skc(a.d30)}</span>`)).join('');
+    const loans = LOANS.map((l) => this.row(chip(l.icon), l.name, `${l.rate} · do ${l.end}`, kc(l.left), d(`splátka ${l.next}`))).join('');
+    const pols = POLICIES.map((p) => this.row(chip(p.icon), p.name, `${p.ins} · ${kc(p.pay)} ${p.freq}`, kc(p.year) + '/rok', due(p.inDays))).join('');
+    return financeHero() + sec(...secTitles.acc) + `<div class="rows">${acc}</div>` + sec(...secTitles.loan) + `<div class="rows">${loans}</div>` + sec(...secTitles.pol) + `<div class="rows">${pols}</div>`;
+  },
+};
+
+/* ----- B: tiles with one key figure ----- */
+const RB = {
+  tile(chipH, name, v, vs, label, fig, wide = false) {
+    if (wide) return `<div class="tile tile--wide tap"><div class="tile__h">${chipH}<span class="tile__n">${name}</span></div><div class="tile__body"><div><div class="tile__v">${v}</div>${vs ? `<div class="tile__vs">${vs}</div>` : ''}</div><div class="tile__k" style="border:0;padding:0;text-align:right"><span class="tile__kl">${label}</span><span class="tile__kf" style="justify-content:flex-end">${fig}</span></div></div></div>`;
+    return `<div class="tile tap"><div class="tile__h">${chipH}<span class="tile__n">${name}</span></div><div class="tile__v">${v}</div>${vs ? `<div class="tile__vs">${vs}</div>` : ''}<div class="tile__k"><span class="tile__kl">${label}</span><span class="tile__kf">${fig}</span></div></div>`;
+  },
+  wealth() {
+    const c = BY, ch = (k) => `<span class="${'t-' + tone(k.r)}">${spct(k.r)}</span><span style="color:var(--ink-4);font-weight:500">${skc(k.abs)}</span>`;
+    return wealthHero() + `<div class="tiles">
+      ${this.tile(chip('trend', '--s2', true), 'Akcie', kc(c.akcie.v), '', 'Za 30 dní', ch(c.akcie))}
+      ${this.tile(chip('bitcoin', '--s2-tint', true), 'Krypto', kc(c.krypto.v), '', 'Za 30 dní', ch(c.krypto))}
+      ${this.tile(chip('file', '--s4-tint', true), 'Dluhopisy', kc(c.dluhopisy.v), '', 'Příští kupon', `<span>${d('15. 1.')} · ${kc(5100)}</span>`)}
+      ${this.tile(chip('gem', '--s4', true), 'Ostatní aktiva', kc(c.ostatni.v), '', '3 položky', '<span>zlato, hodinky, obraz</span>')}
+      ${this.tile(chip('house', '--s1', true), 'Nemovitosti', kc(c.nem.v), '', 'Vlastní podíl', `<span>${mil(3100000)} · 50${NB}%</span>`)}
+      ${this.tile(chip('landmark', '--s3', true), 'Hotovost', kc(c.hot.v), '', 'Za 30 dní', `<span class="t-gain">${spct(0.032)}</span><span style="color:var(--ink-4);font-weight:500">${skc(12600)}</span>`)}
+    </div>`;
+  },
+  finance() {
+    const acc = ACCOUNTS.map((a) => a.type === 'checking'
+      ? this.tile(chip(a.icon, null, true), a.name, kc(a.v), '', 'Tento měsíc', `<span class="t-${tone(a.inc - a.out)}">${skc(a.inc - a.out)}</span>`)
+      : a.type === 'savings' ? this.tile(chip(a.icon, null, true), a.name, kc(a.v), '', `Úrok ${a.rate}`, `<span class="t-gain">${skc(a.interest)}</span><span style="color:var(--ink-4);font-weight:500">tento měsíc</span>`)
+      : this.tile(chip(a.icon, null, true), a.name, eur(a.native), '', 'V korunách', `<span>≈ ${kc(a.v)}</span>`)).join('');
+    const loans = LOANS.map((l) => this.tile(chip(l.icon, null, true), l.name, kc(l.left), `zbývá · ${l.rate}`, d(`Splátka ${l.next}`), `<span>${kc(l.pay)}</span>${l.inDays <= 7 ? `<span class="soon">${inDays(l.inDays)}</span>` : ''}`)).join('');
+    const pols = POLICIES.map((p, i) => this.tile(chip(p.icon, null, true), p.name, kc(p.year), 'ročně', d(`Platba ${p.short}`), `<span>${kc(p.pay)}</span>${due(p.inDays)}`, i === POLICIES.length - 1 && POLICIES.length % 2 === 1)).join('');
+    return financeHero() + sec(...secTitles.acc) + `<div class="tiles">${acc}</div>` + sec(...secTitles.loan) + `<div class="tiles">${loans}</div>` + sec(...secTitles.pol) + `<div class="tiles">${pols}</div>`;
+  },
+};
+
+/* ----- C: share list ----- */
+const RC = {
+  row(chipH, t, v, share, color, label) {
+    return `<div class="row tap">${chipH}<div class="row__main"><div class="row__line"><span class="row__t">${t}</span><span class="row__v">${v}</span></div><div class="alloc"><span class="alloc__bar"><i style="width:${share}%;background:${color}"></i></span><span class="alloc__p">${label ?? share + NB + '%'}</span></div></div></div>`;
+  },
+  wealth() {
+    return wealthHero(false) + `<div class="rows">${CLASSES.map((k) => this.row(chip(k.icon, k.c), k.name, kc(k.v), k.share, `var(${k.c})`)).join('')}</div><p class="c-note">Pruh = podíl na celkových aktivech. Seznam je zároveň legendou pruhu v hero.</p>`;
+  },
+  finance() {
+    const acc = ACCOUNTS.map((a) => this.row(chip(a.icon), a.name, a.type === 'foreign' ? eur(a.native) : kc(a.v), a.share, 'var(--s3)')).join('');
+    const loans = LOANS.map((l) => this.row(chip(l.icon), l.name, kc(l.left), Math.round(l.repaid * 100), 'var(--s1)')).join('');
+    const pols = POLICIES.map((p) => this.row(chip(p.icon), p.name, kc(p.year), p.share, 'var(--s4)')).join('');
+    return financeHero() + sec('Účty', 'pruh = podíl na hotovosti') + `<div class="rows">${acc}</div>` + sec('Úvěry', 'pruh = splaceno') + `<div class="rows">${loans}</div>` + sec('Pojištění', 'pruh = podíl na pojistném') + `<div class="rows">${pols}</div>`;
+  },
+};
+
+/* ----- D: large cards ----- */
+const RD = {
+  card(chipH, name, sub, value, valueNote, inner) {
+    return `<div class="dcard tap"><div class="dcard__h">${chipH}<span class="acard__main"><span class="acard__n">${name}</span>${sub ? `<span class="acard__s">${sub}</span>` : ''}</span>${ic('right', 'i dcard__chev')}</div>
+      <div class="dcard__v"><b>${value}</b>${valueNote || ''}</div>${inner}</div>`;
+  },
+  chart(vals, step) { return spark(vals, 'dcard__chart', 48, step) + `<div class="dcard__axis"><span>${d('pros. 2025')}</span><span>dnes</span></div>`; },
+  facts(list) { return `<div class="facts" style="--n:${list.length}">${list.map(([l, v]) => `<div class="fact"><span class="fact__l">${l}</span><span class="fact__v">${v}</span></div>`).join('')}</div>`; },
+  wealth() {
+    const c = BY, note = (k) => `${chg(k.r)}<small>${skc(k.abs)} za 30 dní</small>`;
+    return wealthHero() + `
+      ${this.card(chip('trend', '--s2'), 'Akcie', c.akcie.count, kc(c.akcie.v), note(c.akcie), this.chart(S.akcie))}
+      ${this.card(chip('bitcoin', '--s2-tint'), 'Krypto', c.krypto.count, kc(c.krypto.v), note(c.krypto), this.chart(S.krypto))}
+      ${this.card(chip('file', '--s4-tint'), 'Dluhopisy', c.dluhopisy.count, kc(c.dluhopisy.v), '', this.facts([['Výnos', `4,6${NB}% p.${NB}a.`], ['Příští kupon', d('15. 1. 2027')], ['Nejbližší splatnost', d('6/2027')]]))}
+      ${this.card(chip('gem', '--s4'), 'Ostatní aktiva', c.ostatni.count, kc(c.ostatni.v), '', `<div class="dcard__text">Zlato ${kc(52000)}, hodinky ${kc(28000)}, obraz ${kc(15000)}</div>`)}
+      ${this.card(chip('house', '--s1'), 'Nemovitosti', c.nem.count, kc(c.nem.v), '<small>tržní cena</small>', this.facts([['Vlastní podíl', mil(3100000)], ['Hypotéka', mil(3100000)], ['Přeceněno', d('3/2026')]]))}
+      ${this.card(chip('landmark', '--s3'), 'Hotovost', c.hot.count, kc(c.hot.v), note(c.hot), this.chart(S.hot, true))}`;
+  },
+  finance() {
+    const acc = ACCOUNTS.map((a) => a.type === 'checking' ? this.card(chip(a.icon), a.name, a.bank, kc(a.v), '', this.facts([['Příchozí', `<span class="t-gain">${skc(a.inc)}</span>`], ['Odchozí', skc(-a.out)], ['Bilance', `<span class="t-${tone(a.inc - a.out)}">${skc(a.inc - a.out)}</span>`]]))
+      : a.type === 'savings' ? this.card(chip(a.icon), a.name, `${a.bank} · ${a.rate}`, kc(a.v), `${chg(0.0032)}<small>${skc(a.interest)} úrok tento měsíc</small>`, this.chart(S.spor, true))
+      : this.card(chip(a.icon), a.name, `${a.bank} · EUR`, eur(a.native), `<small>≈ ${kc(a.v)}</small>`, this.facts([['Tento měsíc', `<span class="t-gain">+${eur(a.dNative)}</span>`], ['Kurz ECB', `25,09${NB}Kč/€`]]))).join('');
+    const loans = LOANS.map((l) => this.card(chip(l.icon), l.name, `${l.bank} · ${l.rate}`, kc(l.left), '<small>zbývá splatit</small>',
+      this.facts([['Splátka', kc(l.pay)], ['Další', d(l.next)], ['Konec', String(l.end)]]) + `<div class="dcard__bar"><span class="sharebar"><i style="width:${l.repaid * 100}%"></i></span><span>splaceno ${pct(l.repaid, 0)} z ${mil(l.principal)}</span></div>`)).join('');
+    const pols = POLICIES.map((p) => this.card(chip(p.icon), p.name, p.ins, kc(p.year), '<small>ročně</small>', this.facts([['Další platba', d(p.short)], ['Výše', kc(p.pay)], ['Placeno', p.freq]]))).join('');
+    return financeHero() + sec(...secTitles.acc) + acc + sec(...secTitles.loan) + loans + sec(...secTitles.pol) + pols;
+  },
+};
+
+/* ----- E: groups with a preview ----- */
+const RE = {
+  group(id, chipH, t, s, v, vs, members, more) {
+    const rows = members.map(([n, sub, val, r]) => `<div class="mrow tap"><span class="mrow__main"><span class="mrow__t">${n}</span><span class="mrow__s">${d(sub)}</span></span><span class="mrow__end"><span class="mrow__v">${val}</span>${r !== null && r !== undefined ? `<span class="mrow__vs ${typeof r === 'number' ? 't-' + tone(r) : ''}">${typeof r === 'number' ? spct(r) : r}</span>` : ''}</span></div>`).join('');
+    return `<section class="gcard${closed.has(id) ? ' is-closed' : ''}" data-group="${id}">
+      <button class="gcard__h" aria-expanded="${!closed.has(id)}">${chipH}<span style="min-width:0"><span class="row__t">${t}</span><span class="row__s">${s}</span></span><span class="gcard__end"><span class="row__v">${v}</span>${vs || ''}</span>${ic('down', 'i gcard__chev')}</button>
+      <div class="gcard__list">${rows}${more ? `<div class="gmore tap"><span>${more}</span>${ic('right')}</div>` : ''}</div></section>`;
+  },
+  wealth() {
+    const subs = { akcie: '12 pozic · 3 největší', krypto: '3 mince', dluhopisy: d('4 emise · výnos 4,6 %'), ostatni: '3 položky', nem: `2 nemovitosti · vlastní 50${NB}%`, hot: '4 účty · 3 největší' };
+    return wealthHero() + CLASSES.map((k) => this.group(k.key, chip(k.icon, k.c), k.name, subs[k.key], kc(k.v), k.r || k.key === 'nem' || k.key === 'ostatni' ? chg(k.r) : '', k.members.map(([n, s, v, r]) => [n, s, kc(v), r]), k.more)).join('');
+  },
+  finance() {
+    const acc = ACCOUNTS.map((a) => [a.name, a.rate ? `${a.bank} · ${a.rate}` : a.type === 'foreign' ? `${a.bank} · ≈ ${kc(a.v)}` : a.bank, a.type === 'foreign' ? eur(a.native) : kc(a.v), a.type === 'foreign' ? `<span class="t-gain">+${eur(a.dNative)}</span>` : `<span class="t-${tone(a.d30)}">${skc(a.d30)}</span>`]);
+    const loans = LOANS.map((l) => [l.name, `${l.rate} · splaceno ${pct(l.repaid, 0)} · do ${l.end}`, kc(l.left), `<span style="color:var(--ink-4)">${d('splátka ' + l.next)}</span>`]);
+    const pols = POLICIES.map((p) => [p.name, `${p.ins} · ${kc(p.pay)} ${p.freq}`, kc(p.year), p.inDays <= 7 ? `<span class="soon">${inDays(p.inDays)}</span>` : `<span style="color:var(--ink-4)">${d(p.short)}</span>`]);
+    return financeHero()
+      + `<div style="height:4px"></div>`
+      + this.group('acc', chip('landmark', '--s3'), 'Účty', '4 účty', kc(CASH), '', acc, null)
+      + this.group('loan', chip('house', '--s1'), 'Úvěry', d(`${kc(29700)} měsíčně`), kc(LEFT), '<span class="row__vs">nesplaceno</span>', loans, null)
+      + this.group('pol', chip('shield', '--s4'), 'Pojištění', 'platba za 4 dny', kc(PREM), '<span class="row__vs">ročně</span>', pols, null);
+  },
+};
+const closed = new Set();
+const RENDER = { '0': R0, A: RA, B: RB, C: RC, D: RD, E: RE };
+
+/* ===== State + wiring ===== */
+const state = { v: 'B', screen: 'wealth' };
+const $ = (s) => document.querySelector(s);
+
+function renderVariants() {
+  $('#vlist').innerHTML = VARIANTS.map((v) => `<button class="v" data-v="${v.id}" aria-pressed="${v.id === state.v}"><span class="v__k">${v.key}</span><span><strong>${v.name}${v.rec ? '<span class="rec">doporučuji</span>' : ''}</strong><small>${v.short}</small></span></button>`).join('');
+  const v = VARIANTS.find((x) => x.id === state.v);
+  $('#why').innerHTML = `<h2>${v.id === '0' ? 'Dnes' : 'Varianta ' + v.id + ' · ' + v.name}</h2><p>${v.idea}</p><ul>${v.plus.map((p) => `<li class="p">${p}</li>`).join('')}${v.minus.map((m) => `<li class="m">${m}</li>`).join('')}</ul>`;
+}
+function renderPhone(keepScroll) {
+  const title = state.screen === 'wealth' ? 'Majetek' : 'Finance';
+  $('#navTitle').textContent = title;
+  $('#navEnd').innerHTML = [['plus', 'Přidat'], ['more', 'Další akce'], ['cog', 'Nastavení']].map(([k, l]) => `<button class="nav__btn" aria-label="${l}">${ic(k)}</button>`).join('');
+  const body = $('#body'); const top = body.scrollTop;
+  body.innerHTML = `<h1 class="title-lg">${title}</h1>` + RENDER[state.v][state.screen]();
+  body.scrollTop = keepScroll ? top : 0; onScroll();
+  $('#tabbar').innerHTML = [['dash', 'Přehled', null], ['landmark', 'Finance', 'finance'], ['column', 'Cashflow', null], ['briefcase', 'Majetek', 'wealth']]
+    .map(([i, l, s]) => `<button class="tab${s === state.screen ? ' is-active' : ''}"${s ? ` data-screen="${s}"` : ''}>${ic(i)}<span>${l}</span></button>`).join('');
+  document.querySelectorAll('#screenSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.screen === state.screen)));
+}
+function onScroll() { $('#nav').classList.toggle('is-collapsed', $('#body').scrollTop > 34); }
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('#themeSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === t)));
+}
+function setVariant(id) { state.v = id; renderVariants(); renderPhone(false); try { history.replaceState(null, '', '#' + id + '-' + state.screen); } catch (e) {} }
+function setScreen(s) { state.screen = s; renderPhone(false); try { history.replaceState(null, '', '#' + state.v + '-' + s); } catch (e) {} }
+
+document.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-v]'); if (v) return setVariant(v.dataset.v);
+  const s = e.target.closest('[data-screen]'); if (s) return setScreen(s.dataset.screen);
+  const t = e.target.closest('[data-theme-set]'); if (t) return setTheme(t.dataset.themeSet);
+  const p = e.target.closest('[data-period]'); if (p) { p.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b === p)); return; }
+  const g = e.target.closest('.gcard__h'); if (g) { const id = g.parentElement.dataset.group; closed.has(id) ? closed.delete(id) : closed.add(id); renderPhone(true); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, textarea')) return;
+  const ids = VARIANTS.map((v) => v.id), i = ids.indexOf(state.v);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); setVariant(ids[(i + 1) % ids.length]); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); setVariant(ids[(i - 1 + ids.length) % ids.length]); }
+  if (e.key === 't' || e.key === 'T') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+$('#body').addEventListener('scroll', onScroll, { passive: true });
+
+const [hv, hs] = (location.hash.slice(1) || '').split('-');
+if (VARIANTS.some((v) => v.id === hv)) state.v = hv;
+if (hs === 'finance' || hs === 'wealth') state.screen = hs;
+setTheme(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+renderVariants(); renderPhone(false);
+</script>
+</body>
+</html>

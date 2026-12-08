@@ -158,13 +158,10 @@
     "cards": {
       "accountsTotal": "total {{amount}}",
       "rate": "{{rate}} p.a.",
-      "flowLabel": "This month: in {{income}}, out {{expense}}",
       "repaid": "{{percent}} repaid · until {{year}}",
-      "repaidNoEnd": "{{percent}} repaid",
-      "anniversary": "renews {{date}}"
+      "repaidNoEnd": "{{percent}} repaid"
     },
     "manual": "by hand",
-    "nextPayment": "next payment {{date}}",
     "menu": {
       "sort": "Sort",
       "sortBalance": "By balance",
@@ -681,12 +678,7 @@
       "openPosition": "Open position",
       "notesEmpty": "No notes yet. Tap Edit to add research notes — markdown works."
     },
-    "assetsTrendLabel": "Assets trend chart",
-    "cards": {
-      "maturity": "maturing {{years}}",
-      "maturityRange": "maturing {{from}}–{{to}}",
-      "ownShare": "your share {{percent}}"
-    }
+    "assetsTrendLabel": "Assets trend chart"
   },
   "settings": {
     "rows": {
@@ -1131,5 +1123,12 @@
     "noRate": "Without an exchange rate the deposit cannot be moved.",
     "saveFailed": "The change could not be saved.",
     "typeValue": "Type your own value"
+  },
+  "tiles": {
+    "nextCoupon": "Next coupon",
+    "ownShare": "Own share",
+    "converted": "Converted",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items"
   }
 }

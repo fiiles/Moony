@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { ClassSegment } from '@/mobile/lib/wealth-cards';
+import type { ClassSegment } from '@/mobile/lib/wealth-tiles';
 import type { WealthClass } from '@/mobile/lib/wealth-rows';
 
 interface ClassBarProps {

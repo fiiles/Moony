@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bandage,
@@ -43,14 +43,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { RowMenuItem, RowMenuRadioItem, RowMenuCheckboxItem } from '@/mobile/components/RowMenu';
-import { EntityCard, EntityCards } from '@/mobile/components/EntityCard';
+import { EntityTile, EntityTiles } from '@/mobile/components/EntityTile';
 import { EntityRow, EntityRows, RowChip } from '@/mobile/components/EntityRow';
-import { FlowBars } from '@/mobile/components/FlowBars';
 import { RowBadge } from '@/mobile/components/RowBadge';
 import { UpcomingPremiums } from '@/mobile/components/finance/UpcomingPremiums';
 import { SectionHead } from '@/mobile/components/SectionHead';
-import { ShareBar } from '@/mobile/components/ShareBar';
-import { Sparkline } from '@/mobile/components/Sparkline';
 import { SubFacts } from '@/mobile/components/SubFacts';
 import { Hero } from '@/mobile/components/Hero';
 import { Money } from '@/mobile/components/Money';
@@ -67,12 +64,12 @@ import { useChartRange } from '@/hooks/use-chart-range';
 import { CHART_RANGE_DEFAULT } from '@/utils/chart-range-memory';
 import { changeSinceDayOptions, lineChange } from '@/mobile/lib/change';
 import {
-  accountCard,
-  loanCard,
+  accountTile,
   loanRate,
-  policyCard,
+  loanTile,
+  policyTile,
   sectionLayout,
-} from '@/mobile/lib/finance-cards';
+} from '@/mobile/lib/finance-tiles';
 import {
   accountSub,
   financeEmptyKind,
@@ -121,9 +118,9 @@ const nextDay = (row: FinanceData['insurance']['rows'][number]) =>
 /**
  * Finance tab root (spec §8.4, H1): the cash hero on top (the accounts' total with its trend, in
  * one card as Majetek's; owner 2026-12-08), the payments without a category, then the accounts,
- * loans and policies as cards — a name, one number, one graphic and at most one caption, the detail
- * one tap further — and as one-line rows (name and number) from six items in a section. Each
- * section head carries its one number. `+`
+ * loans and policies as tiles two a row — a name, one number and one labelled key figure, the
+ * detail one tap further (owner's pick B, 8. 12.) — and as one-line rows (name and number) from
+ * six items in a section. Each section head carries its one number. `+`
  * adds an account, a loan or a policy (the desktop's dialogs); `···` sorts the accounts, filters the
  * policies by type and shows the paid-off loans and ended policies. The desktop's list pages have no
  * phone equivalent beyond this (summary stats, trajectory); its payment calendar is "Nejbližší
@@ -134,7 +131,7 @@ export default function Finance() {
   const { t: tb } = useTranslation('bank_accounts');
   const { t: tc } = useTranslation('common');
   const fmt = useFormat();
-  // Money as text (the trend's head, the cards and the rows only render it)
+  // Money as text (the trend's head, the tiles and the rows only render it)
   const moneyText = useMoneyText();
   const finance = useFinance();
   // A pull from the top reads again what Finance shows (spec §8.8)
@@ -570,9 +567,9 @@ function UncategorizedRow({ finance }: { finance: FinanceData }) {
 }
 
 /**
- * Účty: a card per account up to five (chip, name, the bank with a savings account's rate and a
- * foreign currency, the balance, and this month's money in and out, the balance over the year or
- * nothing), one-line rows from six. The head carries the total.
+ * Účty: a tile per account up to five (chip, name, the bank, the balance and one labelled figure:
+ * this month's money in less out, a savings account's rate or its last 30 days, a foreign
+ * account's balance in the main currency), one-line rows from six. The head carries the total.
  */
 function AccountsSection({
   finance,
@@ -592,7 +589,7 @@ function AccountsSection({
   const { openImport } = useImportSheet();
   const moneyText = useMoneyText();
   const approx = useApprox();
-  const { accounts, activity, balanceLines, lastImportByAccount, mainCurrency, convert } = finance;
+  const { accounts, activity, lastImportByAccount, mainCurrency, convert } = finance;
 
   const sorted = useMemo(
     () =>
@@ -610,14 +607,15 @@ function AccountsSection({
   const entry = (account: BankAccountWithInstitution) => {
     const sub = accountSub(account, lastImportByAccount[account.id] ?? null);
     const balance = parseFloat(account.balance || '0') || 0;
-    const month = activity.get(account.id)?.month;
-    const card = accountCard({
+    const flow = activity.get(account.id);
+    const settled = flow && !flow.isLoading ? flow : undefined;
+    const tile = accountTile({
       accountType: account.accountType,
       currency: sub.currency,
       mainCurrency,
       interestRate: account.interestRate,
-      month: month && { income: month.income, expense: month.expense },
-      balance: balanceLines.get(account.id) ?? [],
+      month: settled && { income: settled.month.income, expense: settled.month.expense },
+      last30: settled?.last30.net,
     });
     const title = (
       <>
@@ -658,56 +656,40 @@ function AccountsSection({
         />
       );
     }
-    const { graphic } = card;
-    let graphicNode = null;
-    if (graphic.kind === 'flow') {
-      const incomeText = moneyText(graphic.income, sub.currency, WHOLE);
-      const expenseText = moneyText(graphic.expense, sub.currency, WHOLE);
-      graphicNode = (
-        <FlowBars
-          incomeShare={graphic.incomeShare}
-          expenseShare={graphic.expenseShare}
-          incomeText={incomeText}
-          expenseText={expenseText}
-          label={t('finance.cards.flowLabel', { income: incomeText, expense: expenseText })}
-        />
-      );
-    } else if (graphic.kind === 'spark') {
-      graphicNode = (
-        <Sparkline
-          points={graphic.points}
-          step
-          // No caption describes the line: the balance over the last year
-          label={tc('mobile:labelValue', {
-            label: tc('labels.balance'),
-            value: td('changePeriod.1Y'),
-          })}
-        />
-      );
+    let label: string | undefined;
+    let figure: ReactNode = null;
+    switch (tile.fact?.kind) {
+      case 'month':
+        label = tc('time.thisMonth');
+        figure = <SignedAmount value={tile.fact.net} currency={sub.currency} />;
+        break;
+      case 'last30':
+        label = td('changePeriod.30D');
+        figure = <SignedAmount value={tile.fact.net} currency={sub.currency} />;
+        break;
+      case 'rate':
+        label = tb('fields.interestRate');
+        figure = t('finance.cards.rate', { rate: fmt.percent(tile.fact.rate / 100, 1) });
+        break;
+      case 'converted': {
+        const converted = approx(balance, sub.currency);
+        if (converted) {
+          label = t('tiles.converted');
+          figure = converted;
+        }
+        break;
+      }
     }
     return (
-      <EntityCard
+      <EntityTile
         key={account.id}
         chip={<AccountChip type={account.accountType} />}
         title={title}
-        // The bank (never cut before its facts), a savings account's rate and a foreign currency
-        sub={
-          <SubFacts
-            lead={sub.institution ?? (sub.manual ? t('finance.manual') : null)}
-            tail={
-              [
-                card.rate !== null &&
-                  t('finance.cards.rate', { rate: fmt.percent(card.rate / 100, 1) }),
-                card.foreign && sub.currency,
-              ]
-                .filter(Boolean)
-                .join(' · ') || null
-            }
-          />
-        }
+        // The bank, or "ručně" for an account kept by hand
+        sub={sub.institution ?? (sub.manual ? t('finance.manual') : null)}
         value={value}
-        valueSub={card.foreign ? approx(balance, sub.currency) : undefined}
-        graphic={graphicNode}
+        label={label}
+        figure={figure}
         href={accountPath(account.id)}
         menu={menu}
       />
@@ -717,8 +699,8 @@ function AccountsSection({
   return (
     <section>
       <SectionHead title={t('finance.sections.accounts')} note={note} />
-      {layout === 'cards' ? (
-        <EntityCards>{sorted.map(entry)}</EntityCards>
+      {layout === 'tiles' ? (
+        <EntityTiles>{sorted.map(entry)}</EntityTiles>
       ) : (
         <EntityRows>{sorted.map(entry)}</EntityRows>
       )}
@@ -727,8 +709,8 @@ function AccountsSection({
 }
 
 /**
- * Úvěry: the head carries what is outstanding; a card is the name, the rate, the balance and a bar
- * of how much is repaid ("splaceno 38 % · do 2041"); rows from six.
+ * Úvěry: the head carries what is outstanding; a tile is the name, the rate, the balance and the
+ * next payment (without a schedule how much is repaid, "splaceno 38 % · do 2041"); rows from six.
  */
 function LoansSection({
   finance,
@@ -739,6 +721,7 @@ function LoansSection({
 }) {
   const { t } = useTranslation('mobile');
   const { t: tc } = useTranslation('common');
+  const { t: tl } = useTranslation('loans');
   const fmt = useFormat();
   const moneyText = useMoneyText();
   const approx = useApprox();
@@ -782,35 +765,39 @@ function LoansSection({
         />
       );
     }
-    const card = loanCard({
+    const fact = loanTile({
       principal: row.principal,
       repaidShare: row.repaidShare,
       matured: row.matured,
       payoffDay: row.payoffDay,
       endDate: row.loan.endDate,
+      next: row.trajectory.upcoming[0] ?? null,
     });
     const rate = loanRate(row.loan.interestRate);
-    // The caption says what the bar shows, so the bar itself is left unlabelled
-    let caption: string | null = null;
-    if (card.kind === 'repaid') {
-      const percent = fmt.percent(card.ratio, 0);
-      caption =
-        card.endYear === null
+    let label: string | undefined;
+    let figure: string | null = null;
+    if (fact?.kind === 'next') {
+      label = tl('detail.stats.nextPayment');
+      figure = `${fmt.day(fact.day, shortDayOptions(fact.day))} · ${moneyText(fact.payment, row.currency, WHOLE)}`;
+    } else if (fact?.kind === 'repaid') {
+      const percent = fmt.percent(fact.ratio, 0);
+      figure =
+        fact.endYear === null
           ? t('finance.cards.repaidNoEnd', { percent })
-          : t('finance.cards.repaid', { percent, year: card.endYear });
-    } else if (card.kind === 'matured') {
-      caption = t('loans:table.matured');
+          : t('finance.cards.repaid', { percent, year: fact.endYear });
+    } else if (fact?.kind === 'matured') {
+      figure = tl('table.matured');
     }
     return (
-      <EntityCard
+      <EntityTile
         key={row.loan.id}
         chip={chip}
         title={row.loan.name}
         sub={rate === null ? undefined : fmt.percent(rate / 100, 2)}
         value={value}
         valueSub={approx(row.outstanding, row.currency)}
-        graphic={card.kind === 'repaid' ? <ShareBar ratio={card.ratio} /> : undefined}
-        caption={caption}
+        label={label}
+        figure={figure}
         href={loanPath(row.loan.id)}
         menu={menu}
       />
@@ -825,8 +812,8 @@ function LoansSection({
           amount: moneyText(loans.metrics.totalOutstanding, mainCurrency, WHOLE),
         })}
       />
-      {layout === 'cards' ? (
-        <EntityCards>{rows.map(entry)}</EntityCards>
+      {layout === 'tiles' ? (
+        <EntityTiles>{rows.map(entry)}</EntityTiles>
       ) : (
         <EntityRows>{rows.map(entry)}</EntityRows>
       )}
@@ -835,8 +822,8 @@ function LoansSection({
 }
 
 /**
- * Pojištění: the head carries the yearly premium; a card is the name, the provider, the yearly
- * premium and the next payment (else the anniversary); rows from six.
+ * Pojištění: the head carries the yearly premium; a tile is the name, the provider, the yearly
+ * premium and the next payment with its amount (else the anniversary); rows from six.
  */
 function PoliciesSection({
   finance,
@@ -850,6 +837,7 @@ function PoliciesSection({
   const moneyText = useMoneyText();
   const approx = useApprox();
   const { t: tc } = useTranslation('common');
+  const { t: ti } = useTranslation('insurance');
   const openWith = useOpenWithIntent();
   if (rows.length === 0) return null;
   const { insurance, mainCurrency } = finance;
@@ -862,9 +850,9 @@ function PoliciesSection({
         <Icon strokeWidth={1.75} />
       </RowChip>
     );
-    const card = policyCard(row);
-    const amount = moneyText(card.amount.amount, card.amount.currency, WHOLE);
-    const value = card.perYear ? t('period.year', { amount }) : amount;
+    const tile = policyTile(row);
+    const amount = moneyText(tile.amount.amount, tile.amount.currency, WHOLE);
+    const value = tile.perYear ? t('period.year', { amount }) : amount;
     // The policy's form and its end, opened on the policy (README §13)
     const menu = {
       label: tc('mobile:labelValue', { label: tc('labels.actions'), value: row.policy.policyName }),
@@ -896,22 +884,27 @@ function PoliciesSection({
       );
     }
     const date = (day: number) => fmt.day(day, shortDayOptions(day));
-    let caption: string | null = null;
-    if (card.date?.kind === 'next')
-      caption = t('finance.nextPayment', { date: date(card.date.day) });
-    else if (card.date?.kind === 'anniversary')
-      caption = t('finance.cards.anniversary', { date: date(card.date.day) });
-    else if (card.date?.kind === 'ended') caption = t('insurance:table.ended');
+    let label: string | undefined;
+    let figure: string | null = null;
+    if (tile.date?.kind === 'next') {
+      label = ti('table.nextPayment');
+      figure = `${date(tile.date.day)} · ${moneyText(tile.premium.amount, tile.premium.currency, WHOLE)}`;
+    } else if (tile.date?.kind === 'anniversary') {
+      label = ti('table.anniversary');
+      figure = date(tile.date.day);
+    } else if (tile.date?.kind === 'ended') {
+      figure = ti('table.ended');
+    }
     return (
-      <EntityCard
+      <EntityTile
         key={row.policy.id}
         chip={chip}
         title={row.policy.policyName}
         sub={row.policy.provider}
         value={value}
-        valueSub={approx(card.amount.amount, card.amount.currency)}
-        caption={caption}
-        captionOnly
+        valueSub={approx(tile.amount.amount, tile.amount.currency)}
+        label={label}
+        figure={figure}
         href={policyPath(row.policy.id)}
         menu={menu}
       />
@@ -926,8 +919,8 @@ function PoliciesSection({
           amount: moneyText(insurance.metrics.yearlyTotal, mainCurrency, WHOLE),
         })}
       />
-      {layout === 'cards' ? (
-        <EntityCards>{rows.map(entry)}</EntityCards>
+      {layout === 'tiles' ? (
+        <EntityTiles>{rows.map(entry)}</EntityTiles>
       ) : (
         <EntityRows>{rows.map(entry)}</EntityRows>
       )}
@@ -935,25 +928,37 @@ function PoliciesSection({
   );
 }
 
-/** While the numbers settle: three account cards in outline (Finance has no hero). */
+/** While the numbers settle: four account tiles in outline (Finance has no hero yet). */
 function FinanceSkeleton({ accounts }: { accounts: boolean }) {
-  // Without "Účty a cashflow" there are no account cards to wait for
+  // Without "Účty a cashflow" there are no account tiles to wait for
   if (!accounts) return null;
   return (
-    <div aria-hidden className="mb-3.5 grid grid-cols-1 gap-2.5">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="rounded-r4 border border-line bg-paper px-4 py-3 shadow-e1">
-          <div className="flex min-h-6 items-center gap-3">
+    <div aria-hidden className="mb-3.5 grid grid-cols-2 gap-2.5">
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="flex min-h-[132px] flex-col rounded-r4 border border-line bg-paper px-3 pb-[11px] pt-3 shadow-e1"
+        >
+          <div className="flex items-center gap-2">
             <div className="skeleton size-[34px] flex-none rounded-[10px]" />
-            <div className="min-w-0 flex-1">
-              <div className="skeleton h-3.5 w-2/5" />
-              <div className="skeleton mt-2 h-3 w-3/5" />
-            </div>
-            <div className="skeleton h-4 w-20 flex-none" />
+            <div className="skeleton h-3.5 w-3/5" />
           </div>
-          <div className="skeleton mt-2.5 h-8 w-full" />
+          <div className="skeleton mt-auto h-4 w-4/5" />
+          <div className="skeleton mt-3 h-3 w-1/2" />
         </div>
       ))}
     </div>
+  );
+}
+
+/** A signed amount in the gain or loss colour; the sign carries the direction, never the colour alone. */
+function SignedAmount({ value, currency }: { value: number; currency: string }) {
+  return (
+    <Money
+      value={value}
+      currency={currency}
+      options={{ signed: true, ...WHOLE }}
+      className={value > 0 ? 'text-gain' : value < 0 ? 'text-loss' : undefined}
+    />
   );
 }

@@ -20,7 +20,7 @@ import { usePropertyMenu } from '@/mobile/hooks/use-property-menu';
 import { useWealthProperties } from '@/mobile/hooks/use-wealth';
 import { WHOLE } from '@/mobile/lib/money-rule';
 import { shortDayOptions } from '@/mobile/lib/format-day';
-import { leavesRealEstatePage } from '@/mobile/lib/wealth-cards';
+import { leavesRealEstatePage } from '@/mobile/lib/wealth-tiles';
 import { NavTextButton } from '@/mobile/shell/NavBar';
 import { propertyPath, routes } from '@/mobile/shell/routes';
 import { Screen } from '@/mobile/shell/Screen';

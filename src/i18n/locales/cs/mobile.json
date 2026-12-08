@@ -170,13 +170,10 @@
     "cards": {
       "accountsTotal": "celkem {{amount}}",
       "rate": "{{rate}} p. a.",
-      "flowLabel": "Tento měsíc: příchozí {{income}}, odchozí {{expense}}",
       "repaid": "splaceno {{percent}} · do {{year}}",
-      "repaidNoEnd": "splaceno {{percent}}",
-      "anniversary": "výročí {{date}}"
+      "repaidNoEnd": "splaceno {{percent}}"
     },
     "manual": "ručně",
-    "nextPayment": "příští platba {{date}}",
     "menu": {
       "sort": "Řazení",
       "sortBalance": "Podle zůstatku",
@@ -714,12 +711,7 @@
       "openPosition": "Otevřít pozici",
       "notesEmpty": "Zatím žádné poznámky. Klepněte na Upravit a přidejte poznámky — markdown funguje."
     },
-    "assetsTrendLabel": "Graf vývoje aktiv",
-    "cards": {
-      "maturity": "splatnost {{years}}",
-      "maturityRange": "splatnost {{from}}–{{to}}",
-      "ownShare": "vlastní podíl {{percent}}"
-    }
+    "assetsTrendLabel": "Graf vývoje aktiv"
   },
   "settings": {
     "rows": {
@@ -1186,5 +1178,14 @@
     "noRate": "Bez kurzu nelze vklad posouvat.",
     "saveFailed": "Změnu se nepodařilo uložit.",
     "typeValue": "Napsat vlastní hodnotu"
+  },
+  "tiles": {
+    "nextCoupon": "Příští kupon",
+    "ownShare": "Vlastní podíl",
+    "converted": "Přepočteno",
+    "items_one": "{{count}} položka",
+    "items_few": "{{count}} položky",
+    "items_many": "{{count}} položky",
+    "items_other": "{{count}} položek"
   }
 }

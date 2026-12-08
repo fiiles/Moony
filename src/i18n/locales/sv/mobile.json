@@ -158,13 +158,10 @@
     "cards": {
       "accountsTotal": "totalt {{amount}}",
       "rate": "{{rate}} per år",
-      "flowLabel": "Den här månaden: in {{income}}, ut {{expense}}",
       "repaid": "{{percent}} återbetalt · till {{year}}",
-      "repaidNoEnd": "{{percent}} återbetalt",
-      "anniversary": "förnyas {{date}}"
+      "repaidNoEnd": "{{percent}} återbetalt"
     },
     "manual": "manuellt",
-    "nextPayment": "nästa betalning {{date}}",
     "menu": {
       "sort": "Sortera",
       "sortBalance": "Efter saldo",
@@ -681,12 +678,7 @@
       "openPosition": "Öppna innehavet",
       "notesEmpty": "Inga anteckningar ännu. Tryck på Redigera för att lägga till analysanteckningar — markdown fungerar."
     },
-    "assetsTrendLabel": "Diagram över tillgångar",
-    "cards": {
-      "maturity": "förfall {{years}}",
-      "maturityRange": "förfall {{from}}–{{to}}",
-      "ownShare": "din andel {{percent}}"
-    }
+    "assetsTrendLabel": "Diagram över tillgångar"
   },
   "settings": {
     "rows": {
@@ -1131,5 +1123,12 @@
     "noRate": "Utan växelkurs går insättningen inte att flytta.",
     "saveFailed": "Ändringen kunde inte sparas.",
     "typeValue": "Skriv in eget värde"
+  },
+  "tiles": {
+    "nextCoupon": "Nästa kupong",
+    "ownShare": "Egen andel",
+    "converted": "Omräknat",
+    "items_one": "{{count}} sak",
+    "items_other": "{{count}} saker"
   }
 }

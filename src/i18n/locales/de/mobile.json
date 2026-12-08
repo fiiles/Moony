@@ -158,13 +158,10 @@
     "cards": {
       "accountsTotal": "gesamt {{amount}}",
       "rate": "{{rate}} p. a.",
-      "flowLabel": "Diesen Monat: Eingang {{income}}, Ausgang {{expense}}",
       "repaid": "{{percent}} getilgt · bis {{year}}",
-      "repaidNoEnd": "{{percent}} getilgt",
-      "anniversary": "Verlängerung {{date}}"
+      "repaidNoEnd": "{{percent}} getilgt"
     },
     "manual": "manuell",
-    "nextPayment": "nächste Zahlung {{date}}",
     "menu": {
       "sort": "Sortierung",
       "sortBalance": "Nach Saldo",
@@ -681,12 +678,7 @@
       "openPosition": "Position öffnen",
       "notesEmpty": "Noch keine Notizen. Tippen Sie auf „Bearbeiten“, um Recherchenotizen hinzuzufügen — Markdown funktioniert."
     },
-    "assetsTrendLabel": "Diagramm zum Vermögensverlauf",
-    "cards": {
-      "maturity": "Fälligkeit {{years}}",
-      "maturityRange": "Fälligkeit {{from}}–{{to}}",
-      "ownShare": "Ihr Anteil {{percent}}"
-    }
+    "assetsTrendLabel": "Diagramm zum Vermögensverlauf"
   },
   "settings": {
     "rows": {
@@ -1131,5 +1123,12 @@
     "noRate": "Ohne Wechselkurs lässt sich die Einzahlung nicht verschieben.",
     "saveFailed": "Die Änderung konnte nicht gespeichert werden.",
     "typeValue": "Eigenen Wert eingeben"
+  },
+  "tiles": {
+    "nextCoupon": "Nächster Kupon",
+    "ownShare": "Eigenanteil",
+    "converted": "Umgerechnet",
+    "items_one": "{{count}} Objekt",
+    "items_other": "{{count}} Objekte"
   }
 }

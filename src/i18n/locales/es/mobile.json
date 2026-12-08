@@ -170,13 +170,10 @@
     "cards": {
       "accountsTotal": "total {{amount}}",
       "rate": "{{rate}} anual",
-      "flowLabel": "Este mes: entradas {{income}}, salidas {{expense}}",
       "repaid": "{{percent}} amortizado · hasta {{year}}",
-      "repaidNoEnd": "{{percent}} amortizado",
-      "anniversary": "se renueva {{date}}"
+      "repaidNoEnd": "{{percent}} amortizado"
     },
     "manual": "manual",
-    "nextPayment": "próximo pago {{date}}",
     "menu": {
       "sort": "Ordenar",
       "sortBalance": "Por saldo",
@@ -714,12 +711,7 @@
       "openPosition": "Abrir posición",
       "notesEmpty": "Aún no hay notas. Toca Editar para añadir notas de análisis — markdown funciona."
     },
-    "assetsTrendLabel": "Gráfico de la evolución de los activos",
-    "cards": {
-      "maturity": "vencimiento {{years}}",
-      "maturityRange": "vencimiento {{from}}–{{to}}",
-      "ownShare": "tu parte {{percent}}"
-    }
+    "assetsTrendLabel": "Gráfico de la evolución de los activos"
   },
   "settings": {
     "rows": {
@@ -1178,5 +1170,13 @@
     "noRate": "Sin tipo de cambio no se puede mover la aportación.",
     "saveFailed": "No se pudo guardar el cambio.",
     "typeValue": "Escribir un valor propio"
+  },
+  "tiles": {
+    "nextCoupon": "Próximo cupón",
+    "ownShare": "Participación propia",
+    "converted": "Convertido",
+    "items_one": "{{count}} elemento",
+    "items_many": "{{count}} elementos",
+    "items_other": "{{count}} elementos"
   }
 }

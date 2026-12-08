@@ -52,7 +52,8 @@ import { SectionHead } from '@/mobile/components/SectionHead';
 import { ShareBar } from '@/mobile/components/ShareBar';
 import { Sparkline } from '@/mobile/components/Sparkline';
 import { SubFacts } from '@/mobile/components/SubFacts';
-import { TrendCard } from '@/mobile/components/TrendCard';
+import { Hero } from '@/mobile/components/Hero';
+import { Money } from '@/mobile/components/Money';
 import { useCashTrend } from '@/mobile/hooks/use-cash-trend';
 import { useRefetchShown } from '@/mobile/hooks/use-refetch-shown';
 import { useClassExport } from '@/mobile/hooks/use-class-export';
@@ -118,10 +119,11 @@ const nextDay = (row: FinanceData['insurance']['rows'][number]) =>
   row.nextPayment ?? Number.MAX_SAFE_INTEGER;
 
 /**
- * Finance tab root (spec §8.4, H1): the payments without a category, then the accounts, loans and
- * policies as cards — a name, one number, one graphic and at most one caption, the detail one tap
- * further — and as one-line rows (name and number) from six items in a section. The cash trend
- * ("Vývoj hotovosti") sits right under the accounts. Each section head carries its one number. `+`
+ * Finance tab root (spec §8.4, H1): the cash hero on top (the accounts' total with its trend, in
+ * one card as Majetek's; owner 2026-12-08), the payments without a category, then the accounts,
+ * loans and policies as cards — a name, one number, one graphic and at most one caption, the detail
+ * one tap further — and as one-line rows (name and number) from six items in a section. Each
+ * section head carries its one number. `+`
  * adds an account, a loan or a policy (the desktop's dialogs); `···` sorts the accounts, filters the
  * policies by type and shows the paid-off loans and ended policies. The desktop's list pages have no
  * phone equivalent beyond this (summary stats, trajectory); its payment calendar is "Nejbližší
@@ -430,6 +432,43 @@ export default function Finance() {
           />
           {showAccounts && accounts.length > 0 && (
             <>
+              {/* Vývoj hotovosti as Majetek's hero (owner, 2026-12-08): the accounts' total, its
+                  change over the picked period, the period segment and the chart in one card */}
+              <Hero
+                label={t('dashboard:cards.savings')}
+                value={totalUnknown ? null : totals.balance}
+                formatValue={money0}
+                change={
+                  trendChange
+                    ? {
+                        ratio: trendChange.ratio ?? 0,
+                        text: (
+                          <>
+                            <Money
+                              value={trendChange.delta}
+                              currency={mainCurrency}
+                              options={{ signed: true, ...WHOLE }}
+                            />{' '}
+                            {trendLabel}
+                            {fxTail}
+                          </>
+                        ),
+                      }
+                    : undefined
+                }
+                note={totalUnknown ? undefined : t('overview.stats.noHistory')}
+                // Without a line yet the segment would switch an empty card: it comes with the chart
+                {...(charted
+                  ? {
+                      period,
+                      periods: CHART_PERIODS,
+                      onPeriodChange: setPeriod,
+                      points: trend.points,
+                      zeroBaseline: period === 'All',
+                      chartLabel: t('finance.cashTrendLabel'),
+                    }
+                  : {})}
+              />
               <UncategorizedRow finance={finance} />
               <AccountsSection
                 finance={finance}
@@ -440,30 +479,6 @@ export default function Finance() {
                     : t('finance.cards.accountsTotal', { amount: money0(totals.balance) }) + fxTail
                 }
               />
-              {charted && (
-                <section>
-                  <SectionHead
-                    title={t('finance.sections.cashTrend')}
-                    note={
-                      trendChange
-                        ? `${moneyText(trendChange.delta, mainCurrency, {
-                            signed: true,
-                            decimals: 0,
-                          })} ${trendLabel}${fxTail}`
-                        : undefined
-                    }
-                  />
-                  <TrendCard
-                    label={t('finance.cashTrendLabel')}
-                    period={period}
-                    periods={CHART_PERIODS}
-                    onPeriodChange={setPeriod}
-                    points={trend.points}
-                    zeroBaseline={period === 'All'}
-                    formatValue={money0}
-                  />
-                </section>
-              )}
             </>
           )}
           <LoansSection finance={finance} rows={loanRows} />

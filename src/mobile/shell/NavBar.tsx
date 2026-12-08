@@ -21,7 +21,7 @@ interface NavBarProps {
   collapsed: boolean;
   /** At most one item: a back button or the lock button. */
   leading?: ReactNode;
-  /** At most two 44 pt buttons. */
+  /** At most three 44 pt buttons, in the order `+`, `···`, the Nastavení cog. */
   trailing?: ReactNode;
 }
 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { ALL_AREAS } from '@/utils/tracked-areas';
 import {
   SETTINGS_SECTIONS,
   accountPath,
   budgetsPath,
   cashflowCategoryPath,
   cryptoPath,
+  isHiddenTabRoot,
   isSettingsSection,
   isShellPath,
   loanPath,
@@ -16,6 +18,7 @@ import {
   propertyPath,
   routes,
   settingsPath,
+  shownTabs,
   tabForPath,
   watchPath,
 } from './routes';
@@ -183,5 +186,53 @@ describe('isShellPath', () => {
     expect(isShellPath('')).toBe(false);
     expect(isShellPath(null)).toBe(false);
     expect(isShellPath(42)).toBe(false);
+  });
+});
+
+describe('shownTabs', () => {
+  it('shows all four tabs while every area is tracked', () => {
+    expect(shownTabs(ALL_AREAS)).toEqual(['overview', 'finance', 'cashflow', 'wealth']);
+  });
+
+  it('drops Finance and Cashflow when accounts and liabilities are off', () => {
+    expect(shownTabs({ ...ALL_AREAS, accounts: false, liabilities: false })).toEqual([
+      'overview',
+      'wealth',
+    ]);
+  });
+
+  it('keeps Finance for loans and policies, but Cashflow goes with the accounts', () => {
+    expect(shownTabs({ ...ALL_AREAS, accounts: false })).toEqual([
+      'overview',
+      'finance',
+      'wealth',
+    ]);
+  });
+
+  it('keeps Majetek while the accounts fill its cash card', () => {
+    expect(
+      shownTabs({ accounts: true, investments: false, realEstate: false, liabilities: false })
+    ).toEqual(['overview', 'finance', 'cashflow', 'wealth']);
+  });
+
+  it('drops Majetek when it has no area left', () => {
+    expect(
+      shownTabs({ accounts: false, investments: false, realEstate: false, liabilities: true })
+    ).toEqual(['overview', 'finance']);
+  });
+});
+
+describe('isHiddenTabRoot', () => {
+  const tabs = shownTabs({ ...ALL_AREAS, accounts: false, liabilities: false });
+
+  it('names the root of a tab the bar does not show', () => {
+    expect(isHiddenTabRoot(routes.finance, tabs)).toBe(true);
+    expect(isHiddenTabRoot(routes.cashflow, tabs)).toBe(true);
+  });
+
+  it('leaves shown roots, Přehled and screens pushed under a hidden tab alone', () => {
+    expect(isHiddenTabRoot(routes.wealth, tabs)).toBe(false);
+    expect(isHiddenTabRoot(routes.overview, tabs)).toBe(false);
+    expect(isHiddenTabRoot(loanPath('7f3a'), tabs)).toBe(false);
   });
 });

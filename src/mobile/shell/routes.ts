@@ -1,4 +1,5 @@
 import type { FlowKind } from '@shared/schema';
+import type { TrackedAreas } from '@/utils/tracked-areas';
 
 /**
  * Paths of the phone shell (spec §6): four tab roots, Settings (from the avatar on Přehled, its
@@ -106,6 +107,32 @@ const OVERVIEW_DETAILS: readonly string[] = [routes.agenda, routes.projection];
 export const TABS = ['overview', 'finance', 'cashflow', 'wealth'] as const;
 
 export type TabId = (typeof TABS)[number];
+
+/**
+ * The tabs the tab bar shows for the tracked areas (spec 2026-12-06 D2), in tab bar order: a tab
+ * whose every area is switched off has nothing to show and leaves the bar (owner, 2026-12-08).
+ * Finance holds the accounts, loans and policies; Cashflow is read from the accounts' payments
+ * only, so it goes with them; Majetek holds the investments, the properties and the cash card.
+ * Přehled always stays (at least one area is always on).
+ */
+export function shownTabs(areas: TrackedAreas): TabId[] {
+  const shown: Record<TabId, boolean> = {
+    overview: true,
+    finance: areas.accounts || areas.liabilities,
+    cashflow: areas.accounts,
+    wealth: areas.investments || areas.realEstate || areas.accounts,
+  };
+  return TABS.filter((tab) => shown[tab]);
+}
+
+/**
+ * Whether `path` is the root of a tab the bar does not show: the shell sends it to Přehled (a
+ * back from Nastavení after the last area of that tab was switched off). Screens pushed under a
+ * hidden tab stay reachable by path (a property's mortgage).
+ */
+export function isHiddenTabRoot(path: string, tabs: readonly TabId[]): boolean {
+  return TABS.some((tab) => tab !== 'overview' && path === routes[tab] && !tabs.includes(tab));
+}
 
 /**
  * The path of a category's transactions in the selected period. `key` is a category id or

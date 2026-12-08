@@ -44,7 +44,8 @@ import RealEstate from '@/mobile/pages/RealEstate';
 import Wealth from '@/mobile/pages/Wealth';
 import WatchDetail from '@/mobile/pages/WatchDetail';
 import { EnableBiometricsSheet } from '@/mobile/sheets/EnableBiometricsSheet';
-import { plansPath, routes, tabForPath } from './routes';
+import { areasFromPreferences } from '@/utils/tracked-areas';
+import { isHiddenTabRoot, plansPath, routes, shownTabs, tabForPath } from './routes';
 import { TabBar } from './TabBar';
 
 /** Plans the local notifications (spec §8.9) and draws nothing. */
@@ -135,6 +136,9 @@ export function MobileShell() {
   const { user, appStatus, isDemo } = useAuth();
   const unlocked = appStatus === 'unlocked' && !!user;
   const tab = unlocked ? tabForPath(location) : null;
+  // The tabs of the tracked areas: a tab whose areas are all switched off leaves the bar
+  const menuPreferences = user?.menuPreferences;
+  const tabs = useMemo(() => shownTabs(areasFromPreferences(menuPreferences)), [menuPreferences]);
   // A statement shared into Moony is on its way to the import sheet: the biometric offer waits
   const [sharedPending, setSharedPending] = useState(false);
   const stack = useNavStack();
@@ -207,7 +211,9 @@ export function MobileShell() {
           <Routes />
         </NavEntryContext.Provider>
       </div>
-      {tab && <TabBar active={tab} />}
+      {/* The root of a tab that left the bar (its last area was just switched off) goes to Přehled */}
+      {unlocked && isHiddenTabRoot(location, tabs) && <Redirect to={routes.overview} replace />}
+      {tab && <TabBar active={tab} tabs={tabs} />}
       {/* Once, after the first password unlock: "Odemykat Moony obličejem?" (spec §8.2). A shared
           statement's import comes first; the offer opens once that sheet has closed. */}
       {!isDemo && <EnableBiometricsSheet sharedPending={sharedPending} />}

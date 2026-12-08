@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'wouter';
 import { cn } from '@/lib/utils';
 import { tapTab } from '@/mobile/hooks/use-tab-memory';
-import { routes, TABS, type TabId } from './routes';
+import { routes, type TabId } from './routes';
 
 const TAB_ICONS: Record<TabId, LucideIcon> = {
   overview: LayoutDashboard,
@@ -14,6 +14,8 @@ const TAB_ICONS: Record<TabId, LucideIcon> = {
 
 interface TabBarProps {
   active: TabId;
+  /** The tabs shown, in bar order (`shownTabs`): a tab with every area switched off is left out. */
+  tabs: readonly TabId[];
 }
 
 /**
@@ -24,7 +26,7 @@ interface TabBarProps {
  * back where it was left; a tap on the tab shown goes back to its root, or scrolls the root to
  * its top (`tapTab`, audit C3).
  */
-export function TabBar({ active }: TabBarProps) {
+export function TabBar({ active, tabs }: TabBarProps) {
   const { t } = useTranslation('mobile');
   const { t: tc } = useTranslation('common');
   const [, setLocation] = useLocation();
@@ -32,9 +34,10 @@ export function TabBar({ active }: TabBarProps) {
   return (
     <nav
       aria-label={tc('nav.main')}
-      className="fixed inset-x-0 bottom-0 z-30 grid min-h-[calc(var(--m-tabbar-h)+var(--safe-bottom))] select-none grid-cols-4 border-t border-line bg-paper px-2.5 pb-[var(--safe-bottom)] pt-[7px] [-webkit-touch-callout:none]"
+      className="fixed inset-x-0 bottom-0 z-30 grid min-h-[calc(var(--m-tabbar-h)+var(--safe-bottom))] select-none border-t border-line bg-paper px-2.5 pb-[var(--safe-bottom)] pt-[7px] [-webkit-touch-callout:none]"
+      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const Icon = TAB_ICONS[tab];
         const isActive = tab === active;
         return (

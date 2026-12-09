@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lehčí Cashflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..750&display=swap" rel="stylesheet" />
+<style>
+/* ===== Tokens: a copy of docs/design-system/tokens.css (light + dark) and the phone block of mobile.css ===== */
+:root {
+  color-scheme: light;
+  --canvas: #eeece7; --canvas-glow: #fbfaf7; --paper: #ffffff; --paper-2: #fdfcf9;
+  --well: #f7f6f2; --well-2: #e9e7e1; --well-3: #e3e0d9; --hero-orb: #f0eee8;
+  --line: #e2dfd7; --line-soft: #efede8; --line-strong: #d9d5cd;
+  --ink: #292822; --ink-2: #504d46; --ink-3: #5f5c56; --ink-4: #6e6b64; --ink-5: #8a8882;
+  --ink-inverse: #ffffff; --ink-inverse-2: #d6d3cc;
+  --dark-hi: #3b3932; --dark-lo: #27251f; --dark-grad: linear-gradient(145deg, var(--dark-hi), var(--dark-lo));
+  --gain: #107a60; --gain-soft: #e6f5ee; --loss: #bf4224; --loss-soft: #fcece6;
+  --s1: #212339; --s2: #454a73; --s3: #7176a0; --s4: #a6a9c8; --s2-tint: #8f95e0; --s4-tint: #d2d3e4;
+  --chart-line: #3c3f67; --chart-fill: rgba(60, 63, 103, 0.14); --chart-grid: #efeeea;
+  --focus-border: #57544d; --focus-ring: 0 0 0 3px rgba(39, 38, 32, 0.10);
+  --r-1: 6px; --r-2: 8px; --r-3: 13px; --r-4: 15px;
+  --sh-1: 0 2px 5px rgba(64, 58, 43, 0.05), 0 9px 22px rgba(64, 58, 43, 0.02);
+  --sh-2: 0 4px 10px rgba(68, 60, 43, 0.05), 0 16px 35px rgba(68, 60, 43, 0.03);
+  --sh-seg: 0 1px 3px rgba(34, 34, 34, 0.13);
+  --sh-dark: inset 0 1px rgba(255, 255, 255, 0.13), 0 3px 7px rgba(39, 35, 28, 0.15);
+  --sh-phone: 0 28px 90px rgba(46, 42, 34, .17), 0 2px 7px rgba(46, 42, 34, .07);
+  --font: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --t-fast: 120ms; --t-base: 180ms; --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --safe-top: 47px; --safe-bottom: 34px; --m-nav-h: 44px; --m-tabbar-h: 56px;
+  --m-fs-display: 36px; --m-fs-title-lg: 30px; --m-fs-title: 20px; --m-fs-section: 16px; --m-fs-stat: 17px;
+  --m-fs-row: 15px; --m-fs-lead: 13px; --m-fs-sub: 12px; --m-fs-caption: 11px; --m-fs-note: 10px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #1a1917; --canvas-glow: #22211e; --paper: #292826; --paper-2: #2b2a27;
+  --well: #232220; --well-2: #1e1d1b; --well-3: #181715; --hero-orb: #302f2b;
+  --line: #363531; --line-soft: #302f2c; --line-strong: #45443f;
+  --ink: #eceae4; --ink-2: #cdcbc4; --ink-3: #aba8a0; --ink-4: #918f85; --ink-5: #73716a;
+  --ink-inverse: #1d1c19; --ink-inverse-2: #5f5c54;
+  --dark-hi: #f3f1ec; --dark-lo: #e2e0d9;
+  --gain: #45c6a6; --gain-soft: #203c30; --loss: #ef7f5e; --loss-soft: #4a2d25;
+  --s1: #d8dbf0; --s2: #a2a7ec; --s3: #7b7ea5; --s4: #4f508e; --s2-tint: #5c62c8; --s4-tint: #3b3c58;
+  --chart-line: #b5b9eb; --chart-fill: rgba(181, 185, 235, 0.16); --chart-grid: #302f2c;
+  --focus-border: #a09d94; --focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.12);
+  --sh-1: 0 2px 5px rgba(0, 0, 0, 0.24), 0 9px 22px rgba(0, 0, 0, 0.14);
+  --sh-2: 0 4px 10px rgba(0, 0, 0, 0.26), 0 16px 35px rgba(0, 0, 0, 0.18);
+  --sh-seg: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --sh-dark: inset 0 1px rgba(255, 255, 255, 0.55), 0 3px 7px rgba(0, 0, 0, 0.35);
+  --sh-phone: 0 28px 90px rgba(0, 0, 0, .55), 0 2px 7px rgba(0, 0, 0, .4);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; overflow-x: hidden; color: var(--ink-2); font-family: var(--font); font-size: 14px;
+  background: radial-gradient(900px 600px at 70% 0%, var(--canvas-glow), transparent 70%), var(--canvas);
+  -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01";
+}
+button { color: inherit; font: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ===== Stage: intro + controls on the left, the phone on the right ===== */
+.stage {
+  display: grid; grid-template-columns: minmax(280px, 400px) 392px; gap: clamp(32px, 6vw, 96px);
+  align-items: start; justify-content: center; min-height: 100vh; padding: 40px 24px;
+}
+.intro { position: sticky; top: 32px; min-width: 0; }
+.eyebrow { margin: 0 0 12px; color: var(--ink-4); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+h1 { margin: 0; color: var(--ink); font-size: clamp(28px, 3.4vw, 38px); font-weight: 600; letter-spacing: -.06em; line-height: 1.05; }
+.lead { margin: 12px 0 18px; color: var(--ink-3); font-size: 14px; line-height: 1.5; }
+.lead q { color: var(--ink); font-style: italic; }
+.ctl { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 18px; }
+.ctl__g { display: grid; gap: 6px; }
+.ctl__l { color: var(--ink-4); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.seg { display: inline-flex; gap: 1px; padding: 3px; border-radius: var(--r-2); background: var(--well-2); }
+.seg button { min-height: 30px; padding: 4px 12px; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-3); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--paper); box-shadow: var(--sh-seg); color: var(--ink); }
+.vlist { display: grid; gap: 6px; }
+.v {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 54px;
+  padding: 8px 12px; border: 1px solid transparent; border-radius: var(--r-3); background: color-mix(in oklab, var(--paper) 55%, transparent);
+  text-align: left; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast);
+}
+.v:hover { background: var(--paper); }
+.v:focus-visible, .seg button:focus-visible { outline: 3px solid color-mix(in oklab, var(--s2) 40%, transparent); outline-offset: 2px; }
+.v[aria-pressed="true"] { border-color: var(--line-strong); background: var(--paper); box-shadow: var(--sh-1); }
+.v__k { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 9px; background: var(--well-2); color: var(--ink); font-size: 12px; font-weight: 750; }
+.v[aria-pressed="true"] .v__k { background: var(--dark-grad); box-shadow: var(--sh-dark); color: var(--ink-inverse); }
+.v strong { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 650; }
+.v small { display: block; margin-top: 2px; color: var(--ink-4); font-size: 11.5px; line-height: 1.35; }
+.rec { display: inline-flex; padding: 2px 7px; border-radius: 99px; background: var(--gain-soft); color: var(--gain); font-size: 10px; font-weight: 700; letter-spacing: .02em; }
+.why { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-1); }
+.why h2 { margin: 0 0 4px; color: var(--ink); font-size: 15px; font-weight: 650; letter-spacing: -.02em; }
+.why p { margin: 0 0 10px; color: var(--ink-3); font-size: 13px; line-height: 1.45; }
+.why ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.why li { position: relative; padding-left: 18px; color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }
+.why li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+.why li.p::before { content: "+"; color: var(--gain); }
+.why li.m::before { content: "−"; color: var(--loss); }
+.fine { margin: 14px 2px 0; color: var(--ink-4); font-size: 11.5px; line-height: 1.45; }
+
+/* ===== Phone frame ===== */
+.phone {
+  position: relative; width: 392px; height: 846px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 46px;
+  background: radial-gradient(520px 320px at 100% 0%, var(--canvas-glow), transparent 70%), var(--canvas); box-shadow: var(--sh-phone);
+  color: var(--ink-2); font-size: 15px; line-height: 1.45;
+}
+.status { position: absolute; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: center; height: var(--safe-top); padding: 0 32px 0 38px; color: var(--ink); font-size: 15px; font-weight: 650; pointer-events: none; }
+.status__r { display: flex; gap: 6px; align-items: center; }
+.status__r i { display: block; width: 25px; height: 12px; border: 1.5px solid currentColor; border-radius: 4px; position: relative; opacity: .9; }
+.status__r i::after { content: ""; position: absolute; inset: 1.5px 5px 1.5px 1.5px; border-radius: 1.5px; background: currentColor; }
+.island { position: absolute; top: 11px; left: 50%; z-index: 41; width: 122px; height: 35px; margin-left: -61px; border-radius: 20px; background: #000; }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.nav {
+  flex: none; display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 4px;
+  height: calc(var(--m-nav-h) + var(--safe-top)); padding: var(--safe-top) 6px 0;
+  border-bottom: 1px solid transparent; transition: border-color var(--t-base) var(--ease);
+}
+.nav.is-collapsed { border-bottom-color: var(--line); }
+.nav__title { grid-column: 2; color: var(--ink); font-size: var(--m-fs-title); font-weight: 650; letter-spacing: -.04em; opacity: 0; transition: opacity var(--t-base) var(--ease); }
+.nav.is-collapsed .nav__title { opacity: 1; }
+.nav__end { grid-column: 3; display: flex; justify-content: flex-end; }
+.nav__btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; }
+.nav__btn:active { background: var(--well-2); }
+.body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 16px calc(var(--m-tabbar-h) + var(--safe-bottom) + 24px); scrollbar-width: none; }
+.body::-webkit-scrollbar { display: none; }
+.title-lg { margin: 6px 2px 14px; color: var(--ink); font-size: var(--m-fs-title-lg); font-weight: 600; letter-spacing: -.05em; line-height: 1.1; }
+.tabbar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: calc(var(--m-tabbar-h) + var(--safe-bottom)); padding: 7px 10px var(--safe-bottom); border-top: 1px solid var(--line); background: var(--paper);
+}
+.tab { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink-4); font-size: 10px; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.tab.is-active { color: var(--ink); }
+.home-ind { position: absolute; left: 50%; bottom: 8px; z-index: 31; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); opacity: .85; }
+
+/* ===== Shared phone parts: card, section head, hero, segment, change badge, chip ===== */
+.card { position: relative; margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-4); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+.hero { overflow: hidden; padding: 16px 16px 12px; }
+.hero::after { content: ""; position: absolute; top: -92px; right: -76px; width: 220px; height: 220px; border-radius: 50%; background: var(--hero-orb); pointer-events: none; }
+.hero > * { position: relative; z-index: 1; }
+.hero__l { color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 500; }
+.hero__v { margin: 3px 0 6px; color: var(--ink); font-size: var(--m-fs-display); font-weight: 580; letter-spacing: -.06em; line-height: 1.05; white-space: nowrap; }
+.hero__d { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: var(--m-fs-sub); white-space: nowrap; }
+.hero__chart { display: block; width: 100%; height: 132px; margin-top: 4px; }
+.mseg { display: flex; gap: 1px; min-height: 36px; margin: 12px 0 8px; padding: 3px; border-radius: var(--r-2); background: var(--well-2); }
+.mseg button { flex: 1 0 auto; min-height: 30px; padding: 4px 6px; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-3); font-size: var(--m-fs-caption); font-weight: 600; cursor: pointer; }
+.mseg button.is-active { background: var(--paper); box-shadow: var(--sh-seg); color: var(--ink); }
+.abar { display: flex; gap: 1px; height: 8px; margin-top: 10px; }
+.abar > i { display: block; min-width: 3px; height: 100%; }
+.abar > i:first-child { border-radius: 999px 0 0 999px; }
+.abar > i:last-child { border-radius: 0 999px 999px 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: var(--m-fs-sub); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; }
+.legend i { display: block; width: 10px; height: 10px; border-radius: 3px; }
+.legend b { color: var(--ink); font-weight: 600; }
+.sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 2px 8px; }
+.sec__t { color: var(--ink); font-size: var(--m-fs-section); font-weight: 620; letter-spacing: -.03em; }
+.sec__n { color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 600; white-space: nowrap; }
+.chg { display: inline-flex; flex: none; align-items: center; min-height: 18px; padding: 1px 6px; border-radius: var(--r-1); background: var(--well-2); color: var(--ink-2); font-size: var(--m-fs-caption); font-weight: 600; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chg.gain { background: var(--gain-soft); color: var(--gain); }
+.chg.loss { background: var(--loss-soft); color: var(--loss); }
+.t-gain { color: var(--gain) !important; }
+.t-loss { color: var(--loss) !important; }
+.ic { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in oklab, var(--c) 22%, var(--paper)); color: color-mix(in oklab, var(--c) 62%, var(--ink)); }
+.ic svg.i { width: 18px; height: 18px; }
+.ic--n { background: var(--well-2); color: var(--ink-2); }
+.ic--sm { width: 28px; height: 28px; border-radius: 8px; }
+.ic--sm svg.i { width: 16px; height: 16px; }
+.soon { display: inline-flex; align-items: center; min-height: 18px; padding: 1px 6px; border-radius: var(--r-1); background: var(--dark-grad); box-shadow: var(--sh-dark); color: var(--ink-inverse); font-size: var(--m-fs-caption); font-weight: 650; white-space: nowrap; }
+.tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tap:active { background: var(--well) !important; }
+.spark { display: block; width: 100%; height: 32px; }
+.spark__a { fill: var(--chart-fill); }
+.spark__l { fill: none; stroke: var(--chart-line); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+/* ===== The entity row list (.m-rows / .m-row) ===== */
+.rows { margin-bottom: 14px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-4); background: var(--paper); box-shadow: var(--sh-1); }
+.row { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; background: var(--paper); }
+.row + .row::before { content: ""; position: absolute; top: 0; left: 62px; right: 0; border-top: 1px solid var(--line-soft); }
+.row .ic { width: 36px; height: 36px; }
+.row__main { min-width: 0; }
+.row__line { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.row__line + .row__line { margin-top: 3px; }
+.row__t, .row__s { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row__t { color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+.row__s { color: var(--ink-4); font-size: var(--m-fs-sub); font-weight: 500; line-height: 1.3; }
+.row__v { flex: none; margin-left: auto; color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row__vs { flex: none; margin-left: auto; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row__vs.chg { color: var(--ink-2); }
+.alloc { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 7px; }
+.alloc__bar { flex: 1; min-width: 0; height: 6px; overflow: hidden; border-radius: 3px; background: var(--well-3); }
+.alloc__bar > i { display: block; height: 100%; min-width: 3px; border-radius: 3px; }
+.alloc__p { flex: none; min-width: 36px; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.c-note { margin: -6px 4px 14px; color: var(--ink-4); font-size: var(--m-fs-caption); line-height: 1.4; }
+
+/* ===== 2-up tiles with one key figure (EntityTile) ===== */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { display: flex; flex-direction: column; min-width: 0; min-height: 132px; padding: 12px 12px 11px; border: 1px solid var(--line); border-radius: var(--r-4); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: var(--sh-1); }
+.tile--wide { grid-column: span 2; min-height: 0; }
+.tile__h { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tile__n { min-width: 0; color: var(--ink); font-size: 14px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.tile__v { margin-top: auto; padding-top: 10px; color: var(--ink); font-size: var(--m-fs-stat); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tile__vs { color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tile__k { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line-soft); min-width: 0; }
+.tile__kl { display: block; overflow: hidden; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.tile__kf { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 1px; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tile__kf > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tile--wide .tile__body { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.tile--wide .tile__k { margin-top: 10px; }
+
+/* ===== This prototype: Finance today, step 1 and step 2 (audit 2026-12-09) ===== */
+.nav__start { grid-column: 1; display: flex; align-items: center; min-width: 0; }
+.nav__back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px 0 4px; border: 0; background: none; color: var(--ink); font-size: var(--m-fs-row); font-weight: 500; cursor: pointer; }
+.nav__back svg.i { width: 22px; height: 22px; }
+.title-lg { margin-bottom: 4px; }
+.title-sub { margin: 0 2px 14px; color: var(--ink-3); font-size: var(--m-fs-lead); }
+.title-gap { height: 10px; }
+.axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--ink-5); font-size: var(--m-fs-note); font-weight: 500; }
+.hero__sub { margin-top: 2px; color: var(--ink-3); font-size: var(--m-fs-sub); }
+.hero--lite { padding-bottom: 14px; }
+.hero__tog { position: absolute !important; top: 10px; right: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 600; cursor: pointer; }
+.hero__tog svg.i { width: 16px; height: 16px; transition: transform var(--t-base) var(--ease); }
+.hero--open .hero__tog svg.i { transform: rotate(180deg); }
+.hero__more { display: none; }
+.hero--open .hero__more { display: block; }
+.tile__names { min-width: 0; }
+.tile__s { display: block; overflow: hidden; color: var(--ink-4); font-size: var(--m-fs-caption); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.tile--tap { cursor: pointer; -webkit-tap-highlight-color: transparent; text-align: left; font: inherit; }
+.tile--tap:active { background: var(--well); }
+.tile__chev { flex: none; width: 16px; height: 16px; margin-left: auto; color: var(--ink-5); }
+.row--one { min-height: 52px; }
+.row--tap { cursor: pointer; }
+.row--date { grid-template-columns: 46px minmax(0, 1fr); }
+.dchip { display: grid; place-items: center; align-content: center; width: 46px; height: 40px; border-radius: 10px; background: var(--well); color: var(--ink); font-size: var(--m-fs-sub); font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.dchip small { color: var(--ink-4); font-size: var(--m-fs-note); font-weight: 500; }
+.row--date + .row--date::before { left: 72px; }
+.morerow { position: relative; display: block; width: 100%; min-height: 46px; padding: 0 14px; border: 0; border-top: 1px solid var(--line-soft); background: var(--paper); color: var(--ink-2); font-size: var(--m-fs-lead); font-weight: 600; cursor: pointer; }
+.meter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+.meter div { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper); }
+.meter span { display: block; color: var(--ink-4); font-size: 10.5px; font-weight: 600; }
+.meter b { display: block; margin-top: 2px; color: var(--ink); font-size: 19px; font-weight: 620; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.meter small { display: block; min-height: 14px; color: var(--ink-4); font-size: 10.5px; font-weight: 600; }
+.meter small.better { color: var(--gain); }
+
+/* ===== Cashflow parts (audit 2026-12-09, L9–L12) ===== */
+:root { --cat-1: #c9824a; --cat-2: #5f9e6e; --cat-3: #5b8fc4; --cat-4: #9a6fc0; --cat-5: #d08a3c; --cat-6: #cf6d78; --cat-7: #4fa3a8; --cat-8: #c66a8f; --cat-9: #8d8a55; }
+.utabs { display: grid; grid-template-columns: 1fr 1fr; margin: 4px 0 14px; border-bottom: 1px solid var(--line); }
+.utabs button { min-height: 42px; padding: 0 6px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-4); font-size: var(--m-fs-row); font-weight: 600; cursor: pointer; }
+.utabs button.is-active { border-bottom-color: var(--ink); color: var(--ink); }
+.pbar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 -6px 6px; }
+.pbar button { display: grid; place-items: center; height: 44px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.pbar button:last-child { color: var(--ink-5); }
+.pbar svg.i { width: 20px; height: 20px; }
+.pbar__m { text-align: center; }
+.pbar__m b { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-size: var(--m-fs-row); font-weight: 650; }
+.pbar__m b svg.i { width: 14px; height: 14px; color: var(--ink-3); }
+.pbar__m small { display: block; color: var(--ink-3); font-size: var(--m-fs-caption); font-weight: 500; }
+.note { margin: 0 2px 10px; color: var(--ink-3); font-size: var(--m-fs-caption); line-height: 1.4; }
+.foot { margin: -6px 2px 14px; color: var(--ink-3); font-size: var(--m-fs-caption); line-height: 1.45; }
+.foot span { display: block; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.stat { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper); box-shadow: var(--sh-1); }
+.stat span { display: block; color: var(--ink-3); font-size: var(--m-fs-caption); font-weight: 500; }
+.stat b { display: block; margin-top: 2px; color: var(--ink); font-size: var(--m-fs-stat); font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.bars { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+.bars__plot { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 6px; height: 118px; background: linear-gradient(var(--chart-grid), var(--chart-grid)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--chart-grid), var(--chart-grid)) 0 33.3% / 100% 1px no-repeat, linear-gradient(var(--chart-grid), var(--chart-grid)) 0 66.6% / 100% 1px no-repeat; }
+.bars__g { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 100%; }
+.bars__g i { display: block; width: 5px; border-radius: 2px 2px 0 0; background: var(--ink-5); }
+.bars__g i + i { background: var(--s4); }
+.bars__g.is-now i { background: var(--s1); }
+.bars__g.is-now i + i { background: var(--s3); }
+.bars__y { display: flex; flex-direction: column; justify-content: space-between; height: 118px; padding-bottom: 26px; color: var(--ink-5); font-size: var(--m-fs-note); font-weight: 500; }
+.bars__x { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin-top: 4px; color: var(--ink-5); font-size: var(--m-fs-note); font-weight: 500; text-align: center; }
+.bars__x b { color: var(--ink); font-weight: 650; }
+.blegend { display: flex; gap: 14px; margin-top: 8px; color: var(--ink-2); font-size: var(--m-fs-caption); font-weight: 600; }
+.blegend span { display: inline-flex; align-items: center; gap: 6px; }
+.blegend i { display: block; width: 9px; height: 9px; border-radius: 3px; }
+.plan__h { display: flex; align-items: center; gap: 12px; }
+.plan__h b { flex: 1; color: var(--ink); font-size: var(--m-fs-row); font-weight: 600; }
+.plan__h svg.chev { width: 16px; height: 16px; color: var(--ink-5); }
+.plan__l { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 12px; color: var(--ink-2); font-size: var(--m-fs-lead); }
+.plan__l b { color: var(--ink); font-size: var(--m-fs-row); font-weight: 650; font-variant-numeric: tabular-nums; }
+.plan__c { margin-top: 6px; color: var(--ink-3); font-size: var(--m-fs-caption); }
+.pb { position: relative; display: block; height: 6px; margin-top: 7px; border-radius: 3px; background: var(--well-3); }
+.pb > i { display: block; height: 100%; max-width: 100%; border-radius: 3px; background: var(--s1); }
+.pb.is-over > i { background: var(--loss); }
+.pb--in > i { background: var(--s3); }
+.pb > u { position: absolute; top: -3px; width: 2px; height: 12px; border-radius: 1px; background: var(--ink-3); }
+.sec__a { display: inline-flex; align-items: center; gap: 2px; color: var(--ink-3); font-size: var(--m-fs-sub); font-weight: 600; white-space: nowrap; }
+.sec__a svg.i { width: 14px; height: 14px; }
+.tools { display: flex; gap: 8px; margin-bottom: 10px; }
+.tools .mseg { flex: 1; margin: 0; }
+.tools .mseg button { white-space: nowrap; }
+.tools .mseg b { margin-left: 4px; color: var(--ink-4); font-weight: 600; }
+.sortbtn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-2); background: var(--well-2); color: var(--ink-2); font-size: var(--m-fs-caption); font-weight: 600; cursor: pointer; }
+.sortbtn svg.i { width: 14px; height: 14px; }
+.crow { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 12px; padding: 11px 14px; background: var(--paper); }
+.crow--one { align-items: center; min-height: 52px; padding-top: 8px; padding-bottom: 8px; }
+.crow + .crow::before { content: ""; position: absolute; top: 0; left: 62px; right: 0; border-top: 1px solid var(--line-soft); }
+.crow .ic { width: 36px; height: 36px; border-radius: 50%; }
+.crow__cap { margin-top: 7px; color: var(--ink-2); font-size: var(--m-fs-caption); font-weight: 500; font-variant-numeric: tabular-nums; }
+.crow__cap b { color: var(--ink); font-weight: 650; }
+.crow__cap.is-over { color: var(--loss); font-weight: 600; }
+
+/* ===== Narrow browser: stack the stage ===== */
+@media (max-width: 900px) {
+  .stage { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 24px 16px; gap: 28px; }
+  .intro { position: static; max-width: 560px; width: 100%; }
+}
+@media (max-width: 430px) {
+  .stage { padding: 16px 0 24px; }
+  .intro { padding: 0 16px; }
+  .phone { width: 100vw; max-width: 392px; height: 800px; border-radius: 0; border-left: 0; border-right: 0; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="intro">
+    <p class="eyebrow">Moony · telefon · prototyp 9. 12. 2026</p>
+    <h1>Lehčí Cashflow</h1>
+    <p class="lead">Otázka záložky je <q>kam jdou peníze</q>, ale kategorie dnes začínají až na druhé obrazovce, pod grafem a kartou plánů, a každá nese pět údajů. Nálezy L9–L12 z auditu <code>docs/audits/2026-12-09-mobile-lightness-ux-audit.md</code>: první krok jen ubírá, druhý mění pořadí.</p>
+    <div class="meter" id="meter" aria-live="polite"></div>
+    <div class="ctl">
+      <div class="ctl__g"><span class="ctl__l">Vzhled</span>
+        <div class="seg" id="themeSeg"><button data-theme-set="light" aria-pressed="true">Světlý</button><button data-theme-set="dark" aria-pressed="false">Tmavý</button></div>
+      </div>
+    </div>
+    <p class="ctl__l" style="margin:0 0 6px">Varianta</p>
+    <div class="vlist" id="vlist"></div>
+    <section class="why" id="why" aria-live="polite"></section>
+    <p class="fine">Data jsou smyšlená, v Kč: prosinec 2026, dnes je 9. 12., devět kategorií výdajů, z toho šest s limitem a jedna nad ním. Čísla nahoře jsou změřená na tomto prototypu (délka = výška obsahu ÷ viditelná výška; „první kategorie“ = jak hluboko začíná první řádek výdajů), ne v aplikaci. Šipky ← → přepínají varianty, klávesa T vzhled. V kroku 2 jde klepnout na „Všechny kategorie“.</p>
+  </aside>
+
+  <div class="phone" id="phone">
+    <div class="island" aria-hidden="true"></div>
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="status__r"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/></svg><i></i></span></div>
+    <div class="screen">
+      <header class="nav" id="nav">
+        <span class="nav__start" id="navStart"></span>
+        <span class="nav__title" id="navTitle">Finance</span>
+        <span class="nav__end" id="navEnd"></span>
+      </header>
+      <main class="body" id="body"></main>
+    </div>
+    <nav class="tabbar" id="tabbar"></nav>
+    <div class="home-ind" aria-hidden="true"></div>
+  </div>
+</div>
+
+<script>
+/* ===== Icons (Lucide, 24 × 24, stroke) ===== */
+const P = {
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  cog: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  dash: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  landmark: '<path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>',
+  column: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  briefcase: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  trend: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  bitcoin: '<path d="M11.767 19.089c4.924.868 6.14-6.025 1.216-6.894m-1.216 6.894L5.86 18.047m5.908 1.042-.347 1.97m1.563-8.864c4.924.869 6.14-6.025 1.215-6.893m-1.215 6.893-3.94-.694m5.155-6.2L8.29 4.26m5.908 1.042.348-1.97M7.48 20.364l3.126-17.727"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  gem: '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
+  house: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  piggy: '<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/>',
+  euro: '<path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
+  car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  sofa: '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M4 18v2"/><path d="M20 18v2"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  inArrow: '<path d="M17 7 7 17"/><path d="M17 17H7V7"/>',
+  outArrow: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+};
+const ic = (k, cls = 'i', style = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"${style ? ` style="${style}"` : ''}>${P[k]}</svg>`;
+
+/* ===== Czech formatting: narrow no-break space in thousands, no-break space before the unit ===== */
+const NN = ' ', NB = ' ';
+const num = (n, dec = 0) => { const [i, f] = Math.abs(n).toFixed(dec).split('.'); return (n < 0 ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, NN) + (f ? ',' + f : ''); };
+const kc = (n) => num(n) + NB + 'Kč';
+const skc = (n) => (n > 0 ? '+' : '') + kc(n);
+const eur = (n) => num(n, 2) + NB + '€';
+const pct = (r, dec = 1) => num(r * 100, dec) + NB + '%';
+const spct = (r, dec = 1) => (r > 0 ? '+' : '') + pct(r, dec);
+const mil = (n) => num(n / 1e6, 1) + NB + 'mil.' + NB + 'Kč';
+const d = (s) => s.replace(/ /g, NB);
+const tone = (n) => (n > 0 ? 'gain' : n < 0 ? 'loss' : '');
+const chg = (r, dec = 1) => r === 0 ? '<span class="chg">beze změny</span>' : `<span class="chg ${tone(r)}">${spct(r, dec)}</span>`;
+
+/* ===== Deterministic series for the sparklines and hero charts ===== */
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function walk(seed, n, start, end, vol, step = 0) {
+  const r = rng(seed); const v = [start];
+  for (let i = 1; i < n; i++) v.push(step && r() > step ? v[i - 1] : v[i - 1] * (1 + (r() - 0.5) * vol));
+  const diff = end - v[n - 1]; return v.map((x, i) => x + (diff * i) / (n - 1));
+}
+function paths(vals, w, h, pad = 2, step = false) {
+  const mn = Math.min(...vals), mx = Math.max(...vals), span = mx - mn || 1, n = vals.length;
+  const pts = vals.map((v, i) => [(i / (n - 1)) * w, pad + (1 - (v - mn) / span) * (h - 2 * pad)]);
+  let line = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+  for (let i = 1; i < n; i++) line += step ? ` H${pts[i][0].toFixed(2)} V${pts[i][1].toFixed(2)}` : ` L${pts[i][0].toFixed(2)} ${pts[i][1].toFixed(2)}`;
+  return { line, area: `${line} V${h} H0 Z` };
+}
+const spark = (vals, cls = 'spark', h = 32, step = false) => { const p = paths(vals, 100, h, 2, step); return `<svg class="${cls}" viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="spark__a" d="${p.area}"/><path class="spark__l" d="${p.line}"/></svg>`; };
+const heroChart = (vals, step) => { const p = paths(vals, 100, 60, 4, step); return `<svg class="hero__chart" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20H100M0 40H100" stroke="var(--chart-grid)" stroke-width="1" vector-effect="non-scaling-stroke"/><path class="spark__a" d="${p.area}"/><path class="spark__l" d="${p.line}" style="stroke-width:2"/></svg>`; };
+
+Object.assign(P, {
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  film: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/>',
+  smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
+  clipboard: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+});
+
+/* ===== Invented data: December 2026, nine days of 31 gone; today is 9. 12. ===== */
+const INCOME = 68400, EXPENSE = 21480, ELAPSED = 9 / 31;
+/** Expense categories, largest first: [icon, colour, name, spent, payments, monthly limit or null]. */
+const CATS = [
+  ['house', '--cat-1', 'Bydlení', 9800, 2, null],
+  ['cart', '--cat-2', 'Potraviny', 4320, 6, 9000],
+  ['car', '--cat-3', 'Doprava', 2150, 4, 3000],
+  ['zap', '--cat-4', 'Energie a služby', 1890, 3, null],
+  ['utensils', '--cat-5', 'Stravování', 1640, 5, 1500],
+  ['heart', '--cat-6', 'Zdraví', 720, 2, null],
+  ['bag', '--cat-7', 'Nákupy', 610, 2, 4000],
+  ['film', '--cat-8', 'Zábava', 350, 1, 1500],
+  ['smile', '--cat-9', 'Děti', 0, 0, 2000],
+].map(([icon, c, name, spent, count, limit]) => ({ icon, c, name, spent, count, limit, over: limit !== null && spent > limit }));
+const INCOMES = [['trend', '--cat-2', 'Mzda', 66000, 1], ['landmark', '--cat-7', 'Investiční příjem', 2400, 1]];
+const TRANSFERS = [['piggy', '--cat-2', 'Spoření', 0, 2], ['column', '--cat-3', 'Investice', -5000, 1]];
+/** Twelve months of income and expenses in thousands, the last one running. */
+const MONTHS = [[64, 41], [63, 47], [98, 52], [65, 44], [66, 39], [64, 48], [67, 43], [65, 51], [66, 42], [68, 46], [66, 40], [68.4, 21.5]];
+
+/* ===== Parts ===== */
+const sec = (t, n, action) => `<div class="sec"><span class="sec__t">${t}</span>${action ? `<span class="sec__a">${action}${ic('right')}</span>` : n ? `<span class="sec__n num">${n}</span>` : ''}</div>`;
+const chip = (icon, c) => `<span class="ic" style="--c:var(${c})">${ic(icon)}</span>`;
+const plural = (n, one, few, many) => `${n}${NB}${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
+const tx = (n) => plural(n, 'transakce', 'transakce', 'transakcí');
+
+const TABS = `<div class="utabs"><button class="is-active">Přehled</button><button>Výdajové plány</button></div>`;
+const PERIOD = `<div class="pbar"><button aria-label="Předchozí měsíc">${ic('left')}</button><div class="pbar__m"><b>Prosinec 2026${ic('down')}</b><small>Všechny účty</small></div><button aria-label="Další měsíc">${ic('right')}</button></div>`;
+const HERO = `<section class="card hero hero--lite"><div class="hero__l">Úspora zatím</div><div class="hero__v num t-gain">${skc(INCOME - EXPENSE).replace('+', '+' + NB)}</div><div class="hero__sub num">za 9 dní z 31</div></section>`;
+const STATS = `<div class="stats"><div class="stat"><span>Příjmy zatím</span><b>${kc(INCOME)}</b></div><div class="stat"><span>Výdaje zatím</span><b>${kc(EXPENSE)}</b></div></div>`;
+function barsCard() {
+  const max = 100;
+  const labels = ['', '', 'Bře', '', '', 'Čvn', '', '', 'Zář', '', '', '<b>Pro</b>'];
+  return `<section class="card"><div class="bars"><div><div class="bars__plot">${MONTHS.map(([i, e], k) => `<span class="bars__g${k === 11 ? ' is-now' : ''}"><i style="height:${(i / max) * 100}%"></i><i style="height:${(e / max) * 100}%"></i></span>`).join('')}</div><div class="bars__x num">${labels.map((l) => `<span>${l}</span>`).join('')}</div></div><div class="bars__y num"><span>100${NB}tis.</span><span>66${NB}tis.</span><span>33${NB}tis.</span></div></div><div class="blegend"><span><i style="background:var(--s1)"></i>Příjmy</span><span><i style="background:var(--s3)"></i>Výdaje</span></div></section>`;
+}
+const PLANS_CARD = `<section class="card"><div class="plan__h"><span class="ic ic--n">${ic('clipboard')}</span><b>Výdajové plány 2026</b>${ic('right', 'i chev')}</div><div class="plan__l"><span>Zbývá v aktivních plánech</span><b>${kc(41500)}</b></div><span class="pb"><i style="width:76%"></i></span><div class="plan__c num">Utraceno ${kc(133500)} z ${kc(175000)} na rok 2026</div></section>`;
+const TOOLS = `<div class="tools"><div class="mseg" role="group"><button class="is-active" data-period>Vše<b>${CATS.length}</b></button><button data-period>Nad limitem<b>${CATS.filter((c) => c.over).length}</b></button><button data-period>Bez limitu<b>${CATS.filter((c) => c.limit === null).length}</b></button></div><button class="sortbtn">Částka${ic('down')}</button></div>`;
+
+/** Dnes: name and amount, the share and the count, the bar with today's mark, what is left of the limit. */
+function catRowNow(c) {
+  const limit = c.limit === null ? '' :
+    `<span class="pb${c.over ? ' is-over' : ''}"><i style="width:${Math.min(100, (c.spent / c.limit) * 100)}%"></i><u style="left:${ELAPSED * 100}%"></u></span><div class="crow__cap${c.over ? ' is-over' : ''}">${c.over ? `Nad limitem o ${kc(c.spent - c.limit)} z <b>${kc(c.limit)}</b>` : `Zbývá ${kc(c.limit - c.spent)} z <b>${kc(c.limit)}</b>`}</div>`;
+  return `<div class="crow">${chip(c.icon, c.c)}<div class="row__main"><div class="row__line"><span class="row__t">${c.name}</span><span class="row__v">${kc(c.spent)}</span></div><div class="row__line"><span class="row__s num">${pct(c.spent / EXPENSE, 0)} výdajů · ${tx(c.count)}</span></div>${limit}</div></div>`;
+}
+/** Proposed: name and amount; a category with a limit adds its bar and what is left. */
+function catRowLite(c) {
+  if (c.limit === null) return `<div class="crow crow--one">${chip(c.icon, c.c)}<div class="row__main"><div class="row__line"><span class="row__t">${c.name}</span><span class="row__v">${kc(c.spent)}</span></div></div></div>`;
+  const cap = c.over ? `<span class="row__vs t-loss" style="font-weight:600">o ${kc(c.spent - c.limit)} nad limitem</span>` : `<span class="row__vs">zbývá ${kc(c.limit - c.spent)}</span>`;
+  return `<div class="crow">${chip(c.icon, c.c)}<div class="row__main"><div class="row__line"><span class="row__t">${c.name}</span><span class="row__v">${kc(c.spent)}</span></div><div class="row__line" style="align-items:center"><span class="pb${c.over ? ' is-over' : ''}" style="flex:1;margin-top:0"><i style="width:${Math.min(100, (c.spent / c.limit) * 100)}%"></i></span>${cap}</div></div></div>`;
+}
+const plainRow = ([icon, c, name, amount], signed) => `<div class="crow crow--one">${chip(icon, c)}<div class="row__main"><div class="row__line"><span class="row__t">${name}</span><span class="row__v">${signed ? (amount === 0 ? kc(0) : skc(amount).replace('+', '+' + NB).replace('−', '−' + NB)) : kc(amount)}</span></div></div></div>`;
+const incomeRowNow = ([icon, c, name, amount, count]) => `<div class="crow">${chip(icon, c)}<div class="row__main"><div class="row__line"><span class="row__t">${name}</span><span class="row__v">${kc(amount)}</span></div><div class="row__line"><span class="row__s num">${pct(amount / INCOME, 0)} příjmů · ${tx(count)}</span></div><span class="pb pb--in"><i style="width:${(amount / INCOME) * 100}%"></i></span></div></div>`;
+const transferRowNow = ([icon, c, name, amount, count]) => `<div class="crow">${chip(icon, c)}<div class="row__main"><div class="row__line"><span class="row__t">${name}</span><span class="row__v">${amount === 0 ? kc(0) : skc(amount).replace('−', '−' + NB)}</span></div><div class="row__line"><span class="row__s num">${tx(count)}</span></div></div></div>`;
+const card = (rows) => `<div class="rows">${rows}</div>`;
+const foot = (...lines) => `<div class="foot num">${lines.map((l) => `<span>${l}</span>`).join('')}</div>`;
+
+const incomeLite = () => sec('Příjmy') + card(INCOMES.map((r) => plainRow(r, false)).join(''));
+const transfersLite = () => sec('Investice, spoření a převody') + card(TRANSFERS.map((r) => plainRow(r, true)).join('')) + foot('Nepočítá se do příjmů ani výdajů.');
+/** Step 2 folds the list: the five largest, and every category over its limit whatever its size. */
+const FOLD = 5;
+const folded = () => CATS.filter((c, i) => i < FOLD || c.over);
+
+/* ===== The three variants of the Cashflow root ===== */
+const ROOT = {
+  now: () =>
+    TABS + PERIOD + `<p class="note">Období ještě neskončilo, čísla se doplní s dalším výpisem.</p>` + HERO + STATS + barsCard() + PLANS_CARD +
+    sec('Výdaje podle kategorií', null, 'Spravovat rozpočty') + TOOLS + card(CATS.map(catRowNow).join('')) +
+    foot(`Celkem ${kc(EXPENSE)}`, 'Limity vyhodnocené za prosinec 2026 · značka je dnešek, uplynulo 29 % období') +
+    sec('Příjmy podle kategorií', kc(INCOME)) + card(INCOMES.map(incomeRowNow).join('')) + foot('Nezařazené příchozí platby se počítají jako příjem') +
+    sec('Investice, spoření a převody') + card(TRANSFERS.map(transferRowNow).join('')) +
+    foot('Nepočítá se do příjmů ani výdajů', `Celkový pohyb peněz na účtech ${skc(INCOME - EXPENSE - 5000).replace('+', '+' + NB)}`),
+  /** Krok 1: the same order; the plans card, four of five notes and the second line of a row go. */
+  one: () =>
+    TABS + PERIOD + HERO + STATS + barsCard() +
+    sec('Výdaje podle kategorií', null, 'Rozpočty') + TOOLS + card(CATS.map(catRowLite).join('')) +
+    incomeLite() + transfersLite(),
+  /** Krok 2: the categories come right under the numbers, folded to five; the chart goes last. */
+  two: () => {
+    const shown = state.all ? CATS : folded();
+    return TABS + PERIOD + HERO + STATS +
+      sec('Výdaje', null, 'Rozpočty') +
+      card(shown.map(catRowLite).join('') + (state.all ? '' : `<button class="morerow" data-all>Všechny kategorie (${CATS.length})</button>`)) +
+      incomeLite() + transfersLite() +
+      sec('Posledních 12 měsíců') + barsCard();
+  },
+};
+
+const VARIANTS = [
+  { id: 'now', key: '0', name: 'Dnes', short: 'Kategorie až pod grafem a kartou plánů, pět poznámek.',
+    idea: 'Stav v local main: nahoře období a úspora, pak graf dvanácti měsíců, karta Výdajových plánů a teprve potom kategorie, každá s pěti údaji.',
+    plus: ['Všechno je na jedné stránce.', 'U každé kategorie je vidět podíl i počet plateb.'],
+    minus: ['Na otázku „kam jdou peníze“ odpovídá až druhá obrazovka.', 'Karta plánů opakuje sousední záložku.', 'Pět vysvětlujících poznámek.', 'Výdaje celkem jsou v dlaždici i pod seznamem, příjmy v dlaždici i v hlavičce.'] },
+  { id: 'one', key: '1', name: 'Krok 1 · jen ubrat', rec: true, short: 'Stejné pořadí, bez karty plánů, řádek = název a částka.',
+    idea: 'Nic se nestěhuje. Mizí karta plánů (záložka je hned nahoře), poznámka o neskončeném období (říká to „za 9 dní z 31“) a opakované součty. Kategorie je název a částka; kdo má limit, má pruh a kolik zbývá. Podíl a počet plateb jsou v detailu kategorie.',
+    plus: ['Každý údaj jednou.', 'Kategorie bez limitu je jeden řádek, s limitem dva.', 'Překročený limit je jediné, co je červené, a proto je vidět.', 'Pruh už nemá značku dneška, takže nepotřebuje vysvětlivku.'],
+    minus: ['Kategorie pořád začínají až pod grafem.', 'Na pruhu už není vidět, jestli utrácíte rychleji, než plyne měsíc (značka dneška zůstane v detailu a v Rozpočtech).', 'Poznámka o nezařazených příchozích platbách se ukáže jen tehdy, když nějaké jsou.'] },
+  { id: 'two', key: '2', name: 'Krok 2 · kategorie nahoře', short: 'Kategorie hned pod čísly, pět největších, graf na konci.',
+    idea: 'Pořadí podle otázek: kolik zbylo, kam to šlo, odkud to přišlo, a nakonec jak vypadá rok. Výdaje ukazují pět největších kategorií a každou, která je nad limitem; zbytek je za „Všechny kategorie“. Filtr a řazení se stěhují do „···“.',
+    plus: ['Tři kategorie jsou vidět bez posunu.', 'Délka neroste s počtem kategorií.', 'Kategorie nad limitem je vidět vždy, i když je malá.', 'O čtyři ovladače méně nad seznamem.'],
+    minus: ['Graf dvanácti měsíců je až dole.', 'Malé kategorie jsou o tap dál.', 'Filtr „Bez limitu“ je schovaný v nabídce.', 'Větší zásah do stránky než krok 1.'] },
+];
+
+/* ===== State + wiring ===== */
+const state = { v: 'one', all: false };
+const measured = {};
+const $ = (s) => document.querySelector(s);
+
+/** What the phone's page holds: its length in screens, its texts and those with a digit. */
+function measure() {
+  const body = $('#body'); let texts = 0, numbers = 0;
+  const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) {
+    const el = n.parentElement; const s = n.textContent.trim();
+    if (!s || !el || el.closest('[aria-hidden="true"]')) continue;
+    if (el.getClientRects().length === 0) continue;
+    texts++; if (/\d/.test(s)) numbers++;
+  }
+  return { screens: body.scrollHeight / body.clientHeight, texts, numbers, firstCategory: firstCategoryTop() };
+}
+/** How far down the first expense category starts, in screens. */
+function firstCategoryTop() {
+  const body = $('#body'); const row = body.querySelector('.rows .crow');
+  return row ? (row.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop) / body.clientHeight : 0;
+}
+function renderMeter() {
+  const now = measured.now, cur = measured[state.v]; if (!now || !cur) return;
+  const cell = (label, value, base, fmt) => {
+    const diff = base ? Math.round((value / base - 1) * 100) : 0;
+    const note = state.v === 'now' || diff === 0 ? '' : `${diff > 0 ? '+' : '−'}${Math.abs(diff)}${NB}% proti dnešku`;
+    return `<div><span>${label}</span><b>${fmt(value)}</b><small class="${diff < 0 ? 'better' : ''}">${note}</small></div>`;
+  };
+  $('#meter').innerHTML = cell('Délka (obrazovek)', cur.screens, now.screens, (v) => num(v, 1)) + cell('První kategorie (obr.)', cur.firstCategory, now.firstCategory, (v) => num(v, 2)) + cell('Údajů s číslem', cur.numbers, now.numbers, String);
+}
+function renderVariants() {
+  $('#vlist').innerHTML = VARIANTS.map((v) => `<button class="v" data-v="${v.id}" aria-pressed="${v.id === state.v}"><span class="v__k">${v.key}</span><span><strong>${v.name}${v.rec ? '<span class="rec">začít tady</span>' : ''}</strong><small>${v.short}</small></span></button>`).join('');
+  const v = VARIANTS.find((x) => x.id === state.v);
+  $('#why').innerHTML = `<h2>${v.name}</h2><p>${v.idea}</p><ul>${v.plus.map((p) => `<li class="p">${p}</li>`).join('')}${v.minus.map((m) => `<li class="m">${m}</li>`).join('')}</ul>`;
+}
+function renderPhone(keepScroll) {
+  $('#navTitle').textContent = 'Cashflow';
+  $('#navStart').innerHTML = `<button class="nav__btn" aria-label="Zamknout">${ic('lock')}</button>`;
+  $('#navEnd').innerHTML = [['more', 'Další akce'], ['cog', 'Nastavení']].map(([k, l]) => `<button class="nav__btn" aria-label="${l}">${ic(k)}</button>`).join('');
+  const body = $('#body'); const top = body.scrollTop;
+  body.innerHTML = `<h1 class="title-lg">Cashflow</h1>` + ROOT[state.v]();
+  body.scrollTop = keepScroll ? top : 0; onScroll();
+  $('#tabbar').innerHTML = [['dash', 'Přehled'], ['landmark', 'Finance'], ['column', 'Cashflow'], ['briefcase', 'Majetek']]
+    .map(([i, l]) => `<button class="tab${l === 'Cashflow' ? ' is-active' : ''}">${ic(i)}<span>${l}</span></button>`).join('');
+}
+/** Every root is laid out once so that the meter can compare with today. */
+function measureAll() {
+  const keep = { ...state };
+  for (const v of VARIANTS) { state.v = v.id; state.all = false; renderPhone(false); measured[v.id] = measure(); }
+  Object.assign(state, keep); renderPhone(false); renderMeter();
+}
+function onScroll() { $('#nav').classList.toggle('is-collapsed', $('#body').scrollTop > 34); }
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('#themeSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === t)));
+}
+function setVariant(id) {
+  state.v = id; state.all = false;
+  renderVariants(); renderPhone(false); renderMeter();
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+
+document.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-v]'); if (v) return setVariant(v.dataset.v);
+  const t = e.target.closest('[data-theme-set]'); if (t) return setTheme(t.dataset.themeSet);
+  const p = e.target.closest('[data-period]'); if (p) { p.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b === p)); return; }
+  if (e.target.closest('[data-all]')) { state.all = true; renderPhone(true); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, textarea')) return;
+  const ids = VARIANTS.map((v) => v.id), i = ids.indexOf(state.v);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); setVariant(ids[(i + 1) % ids.length]); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); setVariant(ids[(i - 1 + ids.length) % ids.length]); }
+  if (e.key === 't' || e.key === 'T') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+$('#body').addEventListener('scroll', onScroll, { passive: true });
+
+const hv = location.hash.slice(1);
+if (VARIANTS.some((v) => v.id === hv)) state.v = hv;
+setTheme(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+renderVariants(); measureAll();
+// The lengths depend on the font: measure again once Inter has loaded
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureAll);
+</script>
+</body>
+</html>

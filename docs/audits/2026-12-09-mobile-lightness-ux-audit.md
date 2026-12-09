@@ -211,6 +211,29 @@ Prototyp obou kroků vedle dnešního stavu: `docs/prototypes/2026-12-09-finance
 - Na prototypu 1,5 obrazovky a 29 údajů s číslem, a délka neroste s počtem úvěrů a pojistek.
   Cena: konkrétní úvěr nebo pojistka je 2 tapy od Financí místo jednoho tapu s posunem.
 
+## Návrh pro Cashflow
+
+Prototyp: `docs/prototypes/2026-12-09-cashflow-lightness.html` (dnešek, krok 1, krok 2). Čísla
+jsou změřená na prototypu s devíti kategoriemi výdajů, z toho šest s limitem.
+
+| | Dnes | Krok 1 | Krok 2 |
+|---|---|---|---|
+| Délka (obrazovek) | 2,9 | 2,2 | 1,9 |
+| První kategorie začíná (obrazovek od shora) | 1,08 | 0,85 | 0,52 |
+| Údajů s číslem | 56 | 30 | 22 |
+
+- **Krok 1, jen ubrat:** pořadí zůstává. Pryč karta Výdajových plánů, poznámka o neskončeném
+  období a opakované součty. Kategorie je název a částka; s limitem přibude pruh a „zbývá …",
+  překročený limit je červeně. Pruh nemá značku dneška, takže odpadá její vysvětlivka. Příjmy
+  a převody jsou jednořádkové, zůstává jedna poznámka.
+- **Krok 1 postaven 9. 12.** (větev `feat/cashflow-lightness-step1`). V aplikaci nad ukázkovým
+  profilem (7 kategorií výdajů, 5 s limitem): z 2,4 obrazovky na 1,75, ze 79 textů na 54 a ze
+  48 údajů s číslem na 26. Podíl kategorie na výdajích a značka dneška se přestěhovaly do detailu
+  kategorie (řádek pod hlavní kartou). Limit se z řádku už neupravuje klepnutím na částku; zůstává
+  tažení doprava, dlouhý stisk a „Rozpočty".
+- **Krok 2, kategorie nahoře:** kategorie hned pod čísly, pět největších a každá nad limitem,
+  zbytek za „Všechny kategorie"; filtr a řazení v `···`; graf dvanácti měsíců jako poslední sekce.
+
 ## Navržené pořadí
 
 1. Finance krok 1 (L1–L4).

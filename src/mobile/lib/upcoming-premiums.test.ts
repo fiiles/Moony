@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { InsurancePolicy } from '@shared/schema';
 import { insuranceRow, type InsuranceRow } from '@/utils/insurance';
-import { effectiveType, policyTypes, upcomingPremiums } from './upcoming-premiums';
+import {
+  effectiveType,
+  policyTypes,
+  shownCount,
+  UPCOMING_SHOWN,
+  upcomingPremiums,
+} from './upcoming-premiums';
 
 const DAY = 86_400;
 const day = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) / 1000;
@@ -244,5 +250,37 @@ describe('effectiveType', () => {
   it('is "all" for anything that is not a type (a value left behind by another version)', () => {
     expect(effectiveType(present, '')).toBe('all');
     expect(effectiveType(present, 'Life')).toBe('all');
+  });
+});
+
+describe('shownCount', () => {
+  const d1 = day(2026, 12, 15);
+  const d2 = day(2026, 12, 17);
+  const d3 = day(2026, 12, 30);
+  const d4 = day(2027, 1, 9);
+
+  it('shows three payments before the rest folds', () => {
+    expect(UPCOMING_SHOWN).toBe(3);
+    expect(shownCount([d1, d2, d3, d4])).toBe(3);
+  });
+
+  it('shows every payment when there are no more than the limit', () => {
+    expect(shownCount([])).toBe(0);
+    expect(shownCount([d1, d2])).toBe(2);
+    expect(shownCount([d1, d2, d3])).toBe(3);
+  });
+
+  it('never splits a day: payments due with the last shown one are shown too', () => {
+    expect(shownCount([d1, d2, d3, d3, d4])).toBe(4);
+    expect(shownCount([d1, d1, d1, d1, d1, d2])).toBe(5);
+  });
+
+  it('does not reach for a later day', () => {
+    expect(shownCount([d1, d1, d2, d3, d3])).toBe(3);
+  });
+
+  it('takes the limit as a parameter', () => {
+    expect(shownCount([d1, d2, d3, d4], 1)).toBe(1);
+    expect(shownCount([d1, d1, d2], 1)).toBe(2);
   });
 });

@@ -159,18 +159,6 @@
     "unavailable": "Biometria jest teraz niedostępna. Odblokuj hasłem."
   },
   "finance": {
-    "accounts_one": "{{count}} konto",
-    "accounts_few": "{{count}} konta",
-    "accounts_many": "{{count}} kont",
-    "accounts_other": "{{count}} konta",
-    "loans_one": "{{count}} kredyt",
-    "loans_few": "{{count}} kredyty",
-    "loans_many": "{{count}} kredytów",
-    "loans_other": "{{count}} kredytu",
-    "policies_one": "{{count}} polisa",
-    "policies_few": "{{count}} polisy",
-    "policies_many": "{{count}} polis",
-    "policies_other": "{{count}} polisy",
     "change30": "{{amount}} w 30 dni",
     "noMovements": "brak transakcji w 30 dni",
     "sections": {
@@ -180,10 +168,7 @@
       "cashTrend": "Przebieg gotówki"
     },
     "cards": {
-      "accountsTotal": "razem {{amount}}",
-      "rate": "{{rate}} rocznie",
-      "repaid": "spłacono {{percent}} · do {{year}}",
-      "repaidNoEnd": "spłacono {{percent}}"
+      "rate": "{{rate}} rocznie"
     },
     "manual": "ręcznie",
     "menu": {

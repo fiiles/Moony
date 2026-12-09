@@ -63,13 +63,7 @@ import { useRemembered } from '@/mobile/hooks/use-remembered';
 import { useChartRange } from '@/hooks/use-chart-range';
 import { CHART_RANGE_DEFAULT } from '@/utils/chart-range-memory';
 import { changeSinceDayOptions, lineChange } from '@/mobile/lib/change';
-import {
-  accountTile,
-  loanRate,
-  loanTile,
-  policyTile,
-  sectionLayout,
-} from '@/mobile/lib/finance-tiles';
+import { accountTile, policyAmount, sectionLayout } from '@/mobile/lib/finance-tiles';
 import {
   accountSub,
   financeEmptyKind,
@@ -116,11 +110,13 @@ const nextDay = (row: FinanceData['insurance']['rows'][number]) =>
   row.nextPayment ?? Number.MAX_SAFE_INTEGER;
 
 /**
- * Finance tab root (spec §8.4, H1): the cash hero on top (the accounts' total with its trend, in
- * one card as Majetek's; owner 2026-12-08), the payments without a category, then the accounts,
- * loans and policies as tiles two a row — a name, one number and one labelled key figure, the
- * detail one tap further (owner's pick B, 8. 12.) — and as one-line rows (name and number) from
- * six items in a section. Each section head carries its one number. `+`
+ * Finance tab root (spec §8.4, H1; lightened by the audit of 2026-12-09, step 1): the cash hero on
+ * top (the accounts' total with its trend, in one card as Majetek's; owner 2026-12-08), the
+ * payments without a category, then the accounts as tiles two a row — a name, one number and one
+ * labelled key figure (owner's pick B, 8. 12.; one-line rows from six accounts) — and the loans and
+ * the policies as one-line rows, a name and one number, the detail one tap further. Each fact
+ * stands once: the cash total in the hero only, the next payments in "Nejbližší platby" only. The
+ * heads of Úvěry and Pojištění carry their one number. `+`
  * adds an account, a loan or a policy (the desktop's dialogs); `···` sorts the accounts, filters the
  * policies by type and shows the paid-off loans and ended policies. The desktop's list pages have no
  * phone equivalent beyond this (summary stats, trajectory); its payment calendar is "Nejbližší
@@ -233,14 +229,6 @@ export default function Finance() {
     ]),
   ];
 
-  const subtitle = [
-    showAccounts && accounts.length > 0 && t('finance.accounts', { count: accounts.length }),
-    loanRows.length > 0 && t('finance.loans', { count: loanRows.length }),
-    policyRows.length > 0 && t('finance.policies', { count: policyRows.length }),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
   // The cash trend is drawn once there is one (or a period other than the default was picked, so
   // the segment stays to switch back); its head's change follows the chart
   const charted = trend.points.length > 1 || period !== CHART_RANGE_DEFAULT;
@@ -277,7 +265,6 @@ export default function Finance() {
       title={t('tabs.finance')}
       large
       leading={<LockButton />}
-      subtitle={subtitle}
       trailing={
         <>
           {canAdd && (
@@ -467,15 +454,7 @@ export default function Finance() {
                   : {})}
               />
               <UncategorizedRow finance={finance} />
-              <AccountsSection
-                finance={finance}
-                sort={sort}
-                note={
-                  totalUnknown
-                    ? '—'
-                    : t('finance.cards.accountsTotal', { amount: money0(totals.balance) }) + fxTail
-                }
-              />
+              <AccountsSection finance={finance} sort={sort} />
             </>
           )}
           <LoansSection finance={finance} rows={loanRows} />
@@ -569,17 +548,10 @@ function UncategorizedRow({ finance }: { finance: FinanceData }) {
 /**
  * Účty: a tile per account up to five (chip, name, the bank, the balance and one labelled figure:
  * this month's money in less out, a savings account's rate or its last 30 days, a foreign
- * account's balance in the main currency), one-line rows from six. The head carries the total.
+ * account's balance in the main currency), one-line rows from six. The total is the hero's, so the
+ * head is the title alone.
  */
-function AccountsSection({
-  finance,
-  sort,
-  note,
-}: {
-  finance: FinanceData;
-  sort: AccountSort;
-  note: string;
-}) {
+function AccountsSection({ finance, sort }: { finance: FinanceData; sort: AccountSort }) {
   const { t } = useTranslation('mobile');
   const { t: tb } = useTranslation('bank_accounts');
   const { t: tc } = useTranslation('common');
@@ -698,7 +670,7 @@ function AccountsSection({
 
   return (
     <section>
-      <SectionHead title={t('finance.sections.accounts')} note={note} />
+      <SectionHead title={t('finance.sections.accounts')} />
       {layout === 'tiles' ? (
         <EntityTiles>{sorted.map(entry)}</EntityTiles>
       ) : (
@@ -709,8 +681,9 @@ function AccountsSection({
 }
 
 /**
- * Úvěry: the head carries what is outstanding; a tile is the name, the rate, the balance and the
- * next payment (without a schedule how much is repaid, "splaceno 38 % · do 2041"); rows from six.
+ * Úvěry: the head carries what is outstanding; a row is the loan's name and its balance (a
+ * paid-off loan, shown from `···`, says so beside its name). When the next payment falls due is
+ * in "Nejbližší platby", the rate and the schedule in the loan's detail.
  */
 function LoansSection({
   finance,
@@ -722,87 +695,10 @@ function LoansSection({
   const { t } = useTranslation('mobile');
   const { t: tc } = useTranslation('common');
   const { t: tl } = useTranslation('loans');
-  const fmt = useFormat();
   const moneyText = useMoneyText();
-  const approx = useApprox();
   const openWith = useOpenWithIntent();
   if (rows.length === 0) return null;
   const { loans, mainCurrency } = finance;
-  const layout = sectionLayout(rows.length);
-
-  const entry = (row: FinanceData['loans']['rows'][number]) => {
-    const chip = (
-      <RowChip>
-        <CreditCard strokeWidth={1.75} />
-      </RowChip>
-    );
-    const value = moneyText(row.outstanding, row.currency, WHOLE);
-    // The loan's event dialogs, opened on the loan (README §13)
-    const menu = {
-      label: tc('mobile:labelValue', { label: tc('labels.actions'), value: row.loan.name }),
-      children: (
-        <>
-          <RowMenuItem onSelect={() => openWith(loanPath(row.loan.id), 'balanceCheck')}>
-            <Scale strokeWidth={1.75} aria-hidden />
-            {t('loans:actions.balanceCheck')}
-          </RowMenuItem>
-          <RowMenuItem onSelect={() => openWith(loanPath(row.loan.id), 'rateChange')}>
-            <Repeat strokeWidth={1.75} aria-hidden />
-            {t('loans:actions.rateChange')}
-          </RowMenuItem>
-        </>
-      ),
-    };
-    if (layout === 'rows') {
-      return (
-        <EntityRow
-          key={row.loan.id}
-          chip={chip}
-          title={row.loan.name}
-          value={value}
-          href={loanPath(row.loan.id)}
-          menu={menu}
-        />
-      );
-    }
-    const fact = loanTile({
-      principal: row.principal,
-      repaidShare: row.repaidShare,
-      matured: row.matured,
-      payoffDay: row.payoffDay,
-      endDate: row.loan.endDate,
-      next: row.trajectory.upcoming[0] ?? null,
-    });
-    const rate = loanRate(row.loan.interestRate);
-    let label: string | undefined;
-    let figure: string | null = null;
-    if (fact?.kind === 'next') {
-      label = tl('detail.stats.nextPayment');
-      figure = `${fmt.day(fact.day, shortDayOptions(fact.day))} · ${moneyText(fact.payment, row.currency, WHOLE)}`;
-    } else if (fact?.kind === 'repaid') {
-      const percent = fmt.percent(fact.ratio, 0);
-      figure =
-        fact.endYear === null
-          ? t('finance.cards.repaidNoEnd', { percent })
-          : t('finance.cards.repaid', { percent, year: fact.endYear });
-    } else if (fact?.kind === 'matured') {
-      figure = tl('table.matured');
-    }
-    return (
-      <EntityTile
-        key={row.loan.id}
-        chip={chip}
-        title={row.loan.name}
-        sub={rate === null ? undefined : fmt.percent(rate / 100, 2)}
-        value={value}
-        valueSub={approx(row.outstanding, row.currency)}
-        label={label}
-        figure={figure}
-        href={loanPath(row.loan.id)}
-        menu={menu}
-      />
-    );
-  };
 
   return (
     <section>
@@ -812,18 +708,51 @@ function LoansSection({
           amount: moneyText(loans.metrics.totalOutstanding, mainCurrency, WHOLE),
         })}
       />
-      {layout === 'tiles' ? (
-        <EntityTiles>{rows.map(entry)}</EntityTiles>
-      ) : (
-        <EntityRows>{rows.map(entry)}</EntityRows>
-      )}
+      <EntityRows>
+        {rows.map((row) => (
+          <EntityRow
+            key={row.loan.id}
+            chip={
+              <RowChip>
+                <CreditCard strokeWidth={1.75} />
+              </RowChip>
+            }
+            title={
+              <>
+                {row.loan.name}
+                {row.matured && <RowBadge>{tl('table.matured')}</RowBadge>}
+              </>
+            }
+            value={moneyText(row.outstanding, row.currency, WHOLE)}
+            href={loanPath(row.loan.id)}
+            // The loan's event dialogs, opened on the loan (README §13)
+            menu={{
+              label: tc('mobile:labelValue', { label: tc('labels.actions'), value: row.loan.name }),
+              children: (
+                <>
+                  <RowMenuItem onSelect={() => openWith(loanPath(row.loan.id), 'balanceCheck')}>
+                    <Scale strokeWidth={1.75} aria-hidden />
+                    {t('loans:actions.balanceCheck')}
+                  </RowMenuItem>
+                  <RowMenuItem onSelect={() => openWith(loanPath(row.loan.id), 'rateChange')}>
+                    <Repeat strokeWidth={1.75} aria-hidden />
+                    {t('loans:actions.rateChange')}
+                  </RowMenuItem>
+                </>
+              ),
+            }}
+          />
+        ))}
+      </EntityRows>
     </section>
   );
 }
 
 /**
- * Pojištění: the head carries the yearly premium; a tile is the name, the provider, the yearly
- * premium and the next payment with its amount (else the anniversary); rows from six.
+ * Pojištění: the head carries the yearly premium; a row is the policy's name and its yearly
+ * premium ("… / rok", the one-off premium for a policy paid once; an ended policy, shown from
+ * `···`, says so beside its name). The next payment is in "Nejbližší platby", the insurer and
+ * the anniversary in the policy's detail.
  */
 function PoliciesSection({
   finance,
@@ -833,83 +762,12 @@ function PoliciesSection({
   rows: FinanceData['insurance']['rows'];
 }) {
   const { t } = useTranslation('mobile');
-  const fmt = useFormat();
   const moneyText = useMoneyText();
-  const approx = useApprox();
   const { t: tc } = useTranslation('common');
   const { t: ti } = useTranslation('insurance');
   const openWith = useOpenWithIntent();
   if (rows.length === 0) return null;
   const { insurance, mainCurrency } = finance;
-  const layout = sectionLayout(rows.length);
-
-  const entry = (row: FinanceData['insurance']['rows'][number]) => {
-    const Icon = POLICY_ICONS[row.policy.type] ?? Shield;
-    const chip = (
-      <RowChip>
-        <Icon strokeWidth={1.75} />
-      </RowChip>
-    );
-    const tile = policyTile(row);
-    const amount = moneyText(tile.amount.amount, tile.amount.currency, WHOLE);
-    const value = tile.perYear ? t('period.year', { amount }) : amount;
-    // The policy's form and its end, opened on the policy (README §13)
-    const menu = {
-      label: tc('mobile:labelValue', { label: tc('labels.actions'), value: row.policy.policyName }),
-      children: (
-        <>
-          <RowMenuItem onSelect={() => openWith(policyPath(row.policy.id), 'edit')}>
-            <Pencil strokeWidth={1.75} aria-hidden />
-            {t('insurance:actions.editPolicy')}
-          </RowMenuItem>
-          {!row.ended && (
-            <RowMenuItem onSelect={() => openWith(policyPath(row.policy.id), 'end')}>
-              <Lock strokeWidth={1.75} aria-hidden />
-              {t('insurance:actions.end')}
-            </RowMenuItem>
-          )}
-        </>
-      ),
-    };
-    if (layout === 'rows') {
-      return (
-        <EntityRow
-          key={row.policy.id}
-          chip={chip}
-          title={row.policy.policyName}
-          value={value}
-          href={policyPath(row.policy.id)}
-          menu={menu}
-        />
-      );
-    }
-    const date = (day: number) => fmt.day(day, shortDayOptions(day));
-    let label: string | undefined;
-    let figure: string | null = null;
-    if (tile.date?.kind === 'next') {
-      label = ti('table.nextPayment');
-      figure = `${date(tile.date.day)} · ${moneyText(tile.premium.amount, tile.premium.currency, WHOLE)}`;
-    } else if (tile.date?.kind === 'anniversary') {
-      label = ti('table.anniversary');
-      figure = date(tile.date.day);
-    } else if (tile.date?.kind === 'ended') {
-      figure = ti('table.ended');
-    }
-    return (
-      <EntityTile
-        key={row.policy.id}
-        chip={chip}
-        title={row.policy.policyName}
-        sub={row.policy.provider}
-        value={value}
-        valueSub={approx(tile.amount.amount, tile.amount.currency)}
-        label={label}
-        figure={figure}
-        href={policyPath(row.policy.id)}
-        menu={menu}
-      />
-    );
-  };
 
   return (
     <section>
@@ -919,11 +777,52 @@ function PoliciesSection({
           amount: moneyText(insurance.metrics.yearlyTotal, mainCurrency, WHOLE),
         })}
       />
-      {layout === 'tiles' ? (
-        <EntityTiles>{rows.map(entry)}</EntityTiles>
-      ) : (
-        <EntityRows>{rows.map(entry)}</EntityRows>
-      )}
+      <EntityRows>
+        {rows.map((row) => {
+          const Icon = POLICY_ICONS[row.policy.type] ?? Shield;
+          const number = policyAmount(row);
+          const amount = moneyText(number.amount.amount, number.amount.currency, WHOLE);
+          return (
+            <EntityRow
+              key={row.policy.id}
+              chip={
+                <RowChip>
+                  <Icon strokeWidth={1.75} />
+                </RowChip>
+              }
+              title={
+                <>
+                  {row.policy.policyName}
+                  {row.ended && <RowBadge>{ti('table.ended')}</RowBadge>}
+                </>
+              }
+              value={number.perYear ? t('period.year', { amount }) : amount}
+              href={policyPath(row.policy.id)}
+              // The policy's form and its end, opened on the policy (README §13)
+              menu={{
+                label: tc('mobile:labelValue', {
+                  label: tc('labels.actions'),
+                  value: row.policy.policyName,
+                }),
+                children: (
+                  <>
+                    <RowMenuItem onSelect={() => openWith(policyPath(row.policy.id), 'edit')}>
+                      <Pencil strokeWidth={1.75} aria-hidden />
+                      {t('insurance:actions.editPolicy')}
+                    </RowMenuItem>
+                    {!row.ended && (
+                      <RowMenuItem onSelect={() => openWith(policyPath(row.policy.id), 'end')}>
+                        <Lock strokeWidth={1.75} aria-hidden />
+                        {t('insurance:actions.end')}
+                      </RowMenuItem>
+                    )}
+                  </>
+                ),
+              }}
+            />
+          );
+        })}
+      </EntityRows>
     </section>
   );
 }

@@ -141,12 +141,6 @@
     "unavailable": "Biometrics are not available right now. Unlock with your password."
   },
   "finance": {
-    "accounts_one": "{{count}} account",
-    "accounts_other": "{{count}} accounts",
-    "loans_one": "{{count}} loan",
-    "loans_other": "{{count}} loans",
-    "policies_one": "{{count}} policy",
-    "policies_other": "{{count}} policies",
     "change30": "{{amount}} over 30 days",
     "noMovements": "no transactions in 30 days",
     "sections": {
@@ -156,10 +150,7 @@
       "cashTrend": "Cash trend"
     },
     "cards": {
-      "accountsTotal": "total {{amount}}",
-      "rate": "{{rate}} p.a.",
-      "repaid": "{{percent}} repaid · until {{year}}",
-      "repaidNoEnd": "{{percent}} repaid"
+      "rate": "{{rate}} p.a."
     },
     "manual": "by hand",
     "menu": {

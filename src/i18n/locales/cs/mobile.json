@@ -150,15 +150,6 @@
     "unavailable": "Biometrie teď není k dispozici, odemkněte heslem."
   },
   "finance": {
-    "accounts_one": "{{count}} účet",
-    "accounts_few": "{{count}} účty",
-    "accounts_other": "{{count}} účtů",
-    "loans_one": "{{count}} úvěr",
-    "loans_few": "{{count}} úvěry",
-    "loans_other": "{{count}} úvěrů",
-    "policies_one": "{{count}} pojistka",
-    "policies_few": "{{count}} pojistky",
-    "policies_other": "{{count}} pojistek",
     "change30": "{{amount}} za 30 dní",
     "noMovements": "bez transakcí za 30 dní",
     "sections": {
@@ -168,10 +159,7 @@
       "cashTrend": "Vývoj hotovosti"
     },
     "cards": {
-      "accountsTotal": "celkem {{amount}}",
-      "rate": "{{rate}} p. a.",
-      "repaid": "splaceno {{percent}} · do {{year}}",
-      "repaidNoEnd": "splaceno {{percent}}"
+      "rate": "{{rate}} p. a."
     },
     "manual": "ručně",
     "menu": {

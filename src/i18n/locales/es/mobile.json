@@ -150,15 +150,6 @@
     "unavailable": "La biometría no está disponible ahora. Desbloquea con tu contraseña."
   },
   "finance": {
-    "accounts_one": "{{count}} cuenta",
-    "accounts_many": "{{count}} cuentas",
-    "accounts_other": "{{count}} cuentas",
-    "loans_one": "{{count}} préstamo",
-    "loans_many": "{{count}} préstamos",
-    "loans_other": "{{count}} préstamos",
-    "policies_one": "{{count}} póliza",
-    "policies_many": "{{count}} pólizas",
-    "policies_other": "{{count}} pólizas",
     "change30": "{{amount}} en 30 días",
     "noMovements": "sin movimientos en 30 días",
     "sections": {
@@ -168,10 +159,7 @@
       "cashTrend": "Evolución del efectivo"
     },
     "cards": {
-      "accountsTotal": "total {{amount}}",
-      "rate": "{{rate}} anual",
-      "repaid": "{{percent}} amortizado · hasta {{year}}",
-      "repaidNoEnd": "{{percent}} amortizado"
+      "rate": "{{rate}} anual"
     },
     "manual": "manual",
     "menu": {

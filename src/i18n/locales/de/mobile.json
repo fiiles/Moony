@@ -141,12 +141,6 @@
     "unavailable": "Die Biometrie ist gerade nicht verfügbar. Entsperren Sie mit Ihrem Passwort."
   },
   "finance": {
-    "accounts_one": "{{count}} Konto",
-    "accounts_other": "{{count}} Konten",
-    "loans_one": "{{count}} Kredit",
-    "loans_other": "{{count}} Kredite",
-    "policies_one": "{{count}} Police",
-    "policies_other": "{{count}} Policen",
     "change30": "{{amount}} in den letzten 30 Tagen",
     "noMovements": "keine Transaktionen in 30 Tagen",
     "sections": {
@@ -156,10 +150,7 @@
       "cashTrend": "Bargeldverlauf"
     },
     "cards": {
-      "accountsTotal": "gesamt {{amount}}",
-      "rate": "{{rate}} p. a.",
-      "repaid": "{{percent}} getilgt · bis {{year}}",
-      "repaidNoEnd": "{{percent}} getilgt"
+      "rate": "{{rate}} p. a."
     },
     "manual": "manuell",
     "menu": {

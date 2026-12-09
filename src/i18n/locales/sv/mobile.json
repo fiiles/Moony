@@ -141,12 +141,6 @@
     "unavailable": "Biometri är inte tillgänglig just nu. Lås upp med lösenordet."
   },
   "finance": {
-    "accounts_one": "{{count}} konto",
-    "accounts_other": "{{count}} konton",
-    "loans_one": "{{count}} lån",
-    "loans_other": "{{count}} lån",
-    "policies_one": "{{count}} försäkring",
-    "policies_other": "{{count}} försäkringar",
     "change30": "{{amount}} på 30 dagar",
     "noMovements": "inga transaktioner på 30 dagar",
     "sections": {
@@ -156,10 +150,7 @@
       "cashTrend": "Kontantutveckling"
     },
     "cards": {
-      "accountsTotal": "totalt {{amount}}",
-      "rate": "{{rate}} per år",
-      "repaid": "{{percent}} återbetalt · till {{year}}",
-      "repaidNoEnd": "{{percent}} återbetalt"
+      "rate": "{{rate}} per år"
     },
     "manual": "manuellt",
     "menu": {

@@ -11,6 +11,7 @@ import { MoreRow } from '@/mobile/components/wealth/MoreRow';
 import { useApprox } from '@/mobile/hooks/use-approx';
 import { useMoneyText } from '@/mobile/hooks/use-money-text';
 import {
+  shownCount,
   UPCOMING_DAYS,
   upcomingLoanPayments,
   upcomingPremiums,
@@ -18,9 +19,6 @@ import {
 import { loanPath, policyPath } from '@/mobile/shell/routes';
 
 const NO_LOANS: readonly LoanRow[] = [];
-
-/** Payments shown before the rest folds behind "Zobrazit všech N". */
-const SHOWN = 5;
 
 interface UpcomingPremiumsProps {
   /** The policies the list reads: the Finance tab's rows after the type filter. */
@@ -38,8 +36,10 @@ interface UpcomingPremiumsProps {
  * the amount in the policy's or the loan's own currency (never summed), with "≈" its worth in the
  * main currency under it when that is another one (README §13, "Money and currencies"). The
  * distance is in the sub-line, not in the chip: "in 2 Monaten" does not fit 54 pt, a weekday
- * always does; a long insurer is the part of the sub-line that gives way. Five rows, then "Zobrazit
- * všech N" unfolds the rest in place; a tap opens the policy. Nothing is rendered without a payment
+ * always does; a long insurer is the part of the sub-line that gives way. Three rows and the rest of
+ * the third one's day (`shownCount`), then "Zobrazit všech N" unfolds the rest in place; a tap opens
+ * the policy or the loan. It is the one place of the Finance tab that says when and how much is
+ * paid next (audit 2026-12-09: each fact once on a screen). Nothing is rendered without a payment
  * ahead (every policy ended, or only one-time premiums).
  */
 export function UpcomingPremiums({ rows, loans = NO_LOANS, today }: UpcomingPremiumsProps) {
@@ -77,7 +77,9 @@ export function UpcomingPremiums({ rows, loans = NO_LOANS, today }: UpcomingPrem
   );
   if (payments.length === 0) return null;
 
-  const shown = expanded ? payments : payments.slice(0, SHOWN);
+  const shown = expanded
+    ? payments
+    : payments.slice(0, shownCount(payments.map((payment) => payment.day)));
   return (
     <section>
       <SectionHead

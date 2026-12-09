@@ -1,10 +1,12 @@
 import type { AccountType } from '@shared/schema';
-import { clamp01 } from '@/mobile/lib/clamp01';
 
-/** From this many items a Finance section lists them as one-line rows (spec H1, open point 3). */
+/** From this many accounts Účty lists them as one-line rows (spec H1, open point 3). */
 export const ROWS_FROM = 6;
 
-/** Tiles for a short section, one-line rows (name and number) from `ROWS_FROM` on. */
+/**
+ * Účty: tiles while there are few accounts, one-line rows (name and number) from `ROWS_FROM` on.
+ * Úvěry and Pojištění are always rows (audit 2026-12-09, step 1).
+ */
 export function sectionLayout(count: number): 'tiles' | 'rows' {
   return count >= ROWS_FROM ? 'rows' : 'tiles';
 }
@@ -66,79 +68,19 @@ export function accountTile(input: AccountTileInput): AccountTile {
   return { rate, foreign, fact: null };
 }
 
-export interface LoanTileInput {
-  principal: number;
-  /** `LoanRow.repaidShare`: 1 − outstanding ÷ principal; may fall outside 0–1 (overpaid, above principal). */
-  repaidShare: number;
-  matured: boolean;
-  payoffDay: number | null;
-  endDate: number | null;
-  /** The next scheduled payment (`trajectory.upcoming[0]`), if the plan has one. */
-  next: { dueDay: number; payment: number } | null;
-}
-
-export type LoanTileFact =
-  | { kind: 'next'; day: number; payment: number }
-  | { kind: 'repaid'; ratio: number; endYear: number | null }
-  | { kind: 'matured' }
-  | null;
-
-/**
- * A loan's tile figure: the next payment and its amount; without a schedule how much is repaid
- * ("splaceno 31 % · do 2044", payoff else the contract's end); a matured loan says so.
- */
-export function loanTile(input: LoanTileInput): LoanTileFact {
-  if (input.matured) return { kind: 'matured' };
-  if (input.next && input.next.payment > 0) {
-    return { kind: 'next', day: input.next.dueDay, payment: input.next.payment };
-  }
-  if (input.principal <= 0) return null;
-  const end = input.payoffDay ?? input.endDate;
-  return {
-    kind: 'repaid',
-    ratio: clamp01(input.repaidShare),
-    endYear: end === null ? null : new Date(end * 1000).getUTCFullYear(),
-  };
-}
-
-/** A loan's contract rate in percent for the card's sub-line; `null` when it is not a number (nothing is said). */
-export function loanRate(interestRate: string | null | undefined): number | null {
-  if (interestRate == null || interestRate.trim() === '') return null;
-  const rate = Number(interestRate);
-  return Number.isFinite(rate) ? rate : null;
-}
-
-export interface PolicyTileInput {
-  ended: boolean;
+export interface PolicyAmountInput {
   premiumNative: { amount: number; currency: string };
   yearlyNative: { amount: number; currency: string };
-  nextPayment: number | null;
-  anniversary: number | null;
 }
 
-export interface PolicyTile {
+export interface PolicyAmount {
   /** The yearly premium, or the one-off premium of a policy paid once. */
   amount: { amount: number; currency: string };
   perYear: boolean;
-  /** One payment of the premium, named with the next payment. */
-  premium: { amount: number; currency: string };
-  /** The one date the tile names: the next payment, else the anniversary; an ended policy says so. */
-  date: { kind: 'next' | 'anniversary'; day: number } | { kind: 'ended' } | null;
 }
 
-/** A policy's tile: the yearly premium as its number, the next payment (or the anniversary) as its figure. */
-export function policyTile(input: PolicyTileInput): PolicyTile {
+/** The one number of a policy's row: its yearly premium ("… / rok"), else its one-off premium. */
+export function policyAmount(input: PolicyAmountInput): PolicyAmount {
   const perYear = input.yearlyNative.amount > 0;
-  return {
-    amount: perYear ? input.yearlyNative : input.premiumNative,
-    perYear,
-    premium: input.premiumNative,
-    date: input.ended
-      ? { kind: 'ended' }
-      : input.nextPayment !== null
-        ? { kind: 'next', day: input.nextPayment }
-        : input.anniversary !== null
-          ? { kind: 'anniversary', day: input.anniversary }
-          : null,
-  };
+  return { amount: perYear ? input.yearlyNative : input.premiumNative, perYear };
 }

@@ -132,9 +132,6 @@
     "unavailable": "現在、生体認証は使用できません。パスワードでロックを解除してください。"
   },
   "finance": {
-    "accounts_other": "{{count}}口座",
-    "loans_other": "{{count}}件のローン",
-    "policies_other": "{{count}}件の保険",
     "change30": "30日間で{{amount}}",
     "noMovements": "30日間の取引なし",
     "sections": {
@@ -144,10 +141,7 @@
       "cashTrend": "現金の推移"
     },
     "cards": {
-      "accountsTotal": "合計 {{amount}}",
-      "rate": "年率{{rate}}",
-      "repaid": "{{percent}}返済済み · {{year}}年まで",
-      "repaidNoEnd": "{{percent}}返済済み"
+      "rate": "年率{{rate}}"
     },
     "manual": "手入力",
     "menu": {

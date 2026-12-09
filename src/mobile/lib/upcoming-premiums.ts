@@ -12,6 +12,20 @@ const DAY = 86_400;
 /** How far ahead "Nejbližší platby" looks (spec §8.8's planning ruling). */
 export const UPCOMING_DAYS = 90;
 
+/** Payments "Nejbližší platby" shows before the rest folds behind "Zobrazit všech N" (audit 2026-12-09). */
+export const UPCOMING_SHOWN = 3;
+
+/**
+ * How many of the payments (their due days, nearest first) the folded list shows: the first
+ * `limit`, and with them every further payment due on the last shown day, so a day is never split
+ * (two loans paid on the 30th stay together).
+ */
+export function shownCount(days: readonly number[], limit = UPCOMING_SHOWN): number {
+  let count = Math.min(limit, days.length);
+  while (count > 0 && count < days.length && days[count] === days[count - 1]) count++;
+  return count;
+}
+
 /** One premium falling due, in the currency of its policy. */
 export interface UpcomingPremium {
   policyId: string;

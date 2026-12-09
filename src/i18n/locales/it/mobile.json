@@ -150,15 +150,6 @@
     "unavailable": "I dati biometrici non sono disponibili al momento. Sblocca con la password."
   },
   "finance": {
-    "accounts_one": "{{count}} conto",
-    "accounts_many": "{{count}} conti",
-    "accounts_other": "{{count}} conti",
-    "loans_one": "{{count}} prestito",
-    "loans_many": "{{count}} prestiti",
-    "loans_other": "{{count}} prestiti",
-    "policies_one": "{{count}} polizza",
-    "policies_many": "{{count}} polizze",
-    "policies_other": "{{count}} polizze",
     "change30": "{{amount}} in 30 giorni",
     "noMovements": "nessun movimento in 30 giorni",
     "sections": {
@@ -168,10 +159,7 @@
       "cashTrend": "Andamento della liquidità"
     },
     "cards": {
-      "accountsTotal": "totale {{amount}}",
-      "rate": "{{rate}} annuo",
-      "repaid": "{{percent}} rimborsato · fino al {{year}}",
-      "repaidNoEnd": "{{percent}} rimborsato"
+      "rate": "{{rate}} annuo"
     },
     "manual": "manuale",
     "menu": {

@@ -15,6 +15,8 @@ import { getCompleteBankHistory } from '@/lib/bank-history';
 import { useCurrency } from '@/lib/currency';
 import { cashflowApi } from '@/lib/tauri-api';
 import { translateApiError } from '@/lib/translate-api-error';
+import { periodPace } from '@/utils/budget-pace';
+import { useFormat } from '@/lib/use-format';
 import { applyBulkChanges, restoreBulkChanges } from '@/utils/report-drilldown';
 import { Button } from '@/components/ui/button';
 import { ScaledReportError } from '@/mobile/components/Scaled';
@@ -40,6 +42,7 @@ import { expenseRowMoney, limitStatus } from '@/mobile/lib/budget-rows';
 import { CashflowHero } from '@/mobile/components/cashflow/CashflowHero';
 import { CategoryTrend } from '@/mobile/components/cashflow/CategoryTrend';
 import { ProgressBar } from '@/mobile/components/cashflow/ProgressBar';
+import { SectionFoot } from '@/mobile/components/cashflow/SectionFoot';
 import { SectionHead } from '@/mobile/components/SectionHead';
 import { useSummaryMoney } from '@/mobile/hooks/use-summary-money';
 import { accountScope, categoryTitle } from '@/mobile/lib/cashflow-rows';
@@ -114,6 +117,7 @@ function CategoryDrilldown({ flowKind, categoryKey, search }: CategoryDrilldownP
   const categoryName = useCategoryName();
   const state = useMemo(() => parseCashflowSearch(search), [search]);
   const back = useBack(routes.cashflow + cashflowSearch(state));
+  const fmt = useFormat();
   const { range, periodLabel } = usePeriodLabel(state);
   const { accounts } = useBankAccounts();
   const scope = accountScope(state.accountIds, accounts);
@@ -255,6 +259,10 @@ function CategoryDrilldown({ flowKind, categoryKey, search }: CategoryDrilldownP
             limit: nativeMoney(status.limit, status.currency),
           });
 
+  const limitBar = rowLimit !== null && status !== null && status.kind !== 'unavailable';
+  // How far a running period has got: the tick on the limit's bar
+  const pace = periodPace(range.start, range.end);
+
   // The small trend: the category's months up to the period's last one
   const months = useMemo(() => trendMonths(range.end, TREND_MONTHS), [range.end]);
   const trendQuery = useQuery({
@@ -334,13 +342,33 @@ function CategoryDrilldown({ flowKind, categoryKey, search }: CategoryDrilldownP
             )
           }
           bar={
-            rowLimit && status && status.kind !== 'unavailable' ? (
+            limitBar ? (
               <ProgressBar
-                value={(rowLimit.percentage ?? 0) / 100}
-                tone={status.kind === 'over' ? 'over' : 'limit'}
+                value={(rowLimit?.percentage ?? 0) / 100}
+                tone={status?.kind === 'over' ? 'over' : 'limit'}
+                mark={pace.isCurrent ? pace.elapsed : undefined}
               />
             ) : undefined
           }
+        />
+      )}
+      {/* What the tab's row no longer says (audit 2026-12-09): the category's share of the
+          period's expenses, and what the tick on the bar is while the period runs */}
+      {expenseRow && total !== undefined && (
+        <SectionFoot
+          lines={[
+            [
+              expenseRow.count > 0 &&
+                tr('actuals.expenses.shareOfExpenses', {
+                  percent: fmt.percent(expenseRow.share, 0),
+                }),
+              limitBar &&
+                pace.isCurrent &&
+                tr('actuals.expenses.pace', { percent: fmt.percent(pace.elapsed, 0) }),
+            ]
+              .filter(Boolean)
+              .join(' · ') || null,
+          ]}
         />
       )}
       {trend && trend.some((value) => value !== 0) && (

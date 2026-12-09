@@ -36,8 +36,6 @@
   },
   "cashflow": {
     "reportTab": "概览",
-    "shareOfExpenses": "占支出的 {{share}}",
-    "shareOfIncome": "占收入的 {{share}}",
     "empty": {
       "title": "还没有交易",
       "description": "现金流根据您账户中的付款计算。请添加账户并导入对账单。",
@@ -64,6 +62,11 @@
       "remaining": "剩余 {{amount}} / {{limit}}",
       "over": "超出 {{amount}} · 限额 {{limit}}",
       "exhausted": "已用完 · 限额 {{limit}}"
+    },
+    "limitShort": {
+      "remaining": "剩余 {{amount}}",
+      "over": "超出 {{amount}}",
+      "exhausted": "已用完"
     },
     "trend": {
       "title_other": "过去 {{count}} 个月",
@@ -914,11 +917,6 @@
     }
   },
   "plans": {
-    "card": {
-      "title": "支出计划 {{year}}",
-      "over_other": "{{count}} 项超出计划",
-      "near_other": "{{count}} 项接近计划"
-    },
     "spent": "{{year}} 年计划 {{planned}},已花 {{spent}}",
     "row": {
       "spent": "计划 {{planned}},已花 {{spent}}",

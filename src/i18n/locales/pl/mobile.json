@@ -36,8 +36,6 @@
   },
   "cashflow": {
     "reportTab": "Przegląd",
-    "shareOfExpenses": "{{share}} wydatków",
-    "shareOfIncome": "{{share}} przychodów",
     "empty": {
       "title": "Jeszcze brak transakcji",
       "description": "Przepływy są liczone z płatności na twoich kontach. Dodaj konto i zaimportuj wyciąg.",
@@ -70,6 +68,11 @@
       "remaining": "Zostało {{amount}} z {{limit}}",
       "over": "Przekroczono o {{amount}} · limit {{limit}}",
       "exhausted": "Wyczerpany · limit {{limit}}"
+    },
+    "limitShort": {
+      "remaining": "zostało {{amount}}",
+      "over": "{{amount}} ponad limit",
+      "exhausted": "wyczerpany"
     },
     "trend": {
       "title_one": "Ostatni {{count}} miesiąc",
@@ -1034,17 +1037,6 @@
     }
   },
   "plans": {
-    "card": {
-      "title": "Plany wydatków {{year}}",
-      "over_one": "{{count}} powyżej planu",
-      "over_few": "{{count}} powyżej planu",
-      "over_many": "{{count}} powyżej planu",
-      "over_other": "{{count}} powyżej planu",
-      "near_one": "{{count}} blisko planu",
-      "near_few": "{{count}} blisko planu",
-      "near_many": "{{count}} blisko planu",
-      "near_other": "{{count}} blisko planu"
-    },
     "spent": "Wydano {{spent}} z {{planned}} na {{year}}",
     "row": {
       "spent": "Wydano {{spent}} z {{planned}}",

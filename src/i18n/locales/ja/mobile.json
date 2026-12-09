@@ -36,8 +36,6 @@
   },
   "cashflow": {
     "reportTab": "概要",
-    "shareOfExpenses": "支出の{{share}}",
-    "shareOfIncome": "収入の{{share}}",
     "empty": {
       "title": "取引はまだありません",
       "description": "キャッシュフローは口座の入出金から計算されます。口座を追加して明細を取り込んでください。",
@@ -64,6 +62,11 @@
       "remaining": "残り {{amount}} / {{limit}}",
       "over": "{{amount}} 超過 · 上限 {{limit}}",
       "exhausted": "上限に到達 · 上限 {{limit}}"
+    },
+    "limitShort": {
+      "remaining": "残り {{amount}}",
+      "over": "{{amount}} 超過",
+      "exhausted": "上限に到達"
     },
     "trend": {
       "title_other": "過去{{count}}か月",
@@ -914,11 +917,6 @@
     }
   },
   "plans": {
-    "card": {
-      "title": "支出プラン {{year}}",
-      "over_other": "予算超過 {{count}}件",
-      "near_other": "予算間近 {{count}}件"
-    },
     "spent": "{{year}}年 {{planned}}のうち{{spent}}を使用",
     "row": {
       "spent": "{{planned}}のうち{{spent}}を使用",

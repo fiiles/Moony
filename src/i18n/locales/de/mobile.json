@@ -36,8 +36,6 @@
   },
   "cashflow": {
     "reportTab": "Übersicht",
-    "shareOfExpenses": "{{share}} der Ausgaben",
-    "shareOfIncome": "{{share}} der Einnahmen",
     "empty": {
       "title": "Noch keine Transaktionen",
       "description": "Der Cashflow wird aus den Zahlungen auf Ihren Konten berechnet. Fügen Sie ein Konto hinzu und importieren Sie einen Auszug.",
@@ -66,6 +64,11 @@
       "remaining": "Noch {{amount}} von {{limit}}",
       "over": "{{amount}} überschritten · Limit {{limit}}",
       "exhausted": "Ausgeschöpft · Limit {{limit}}"
+    },
+    "limitShort": {
+      "remaining": "noch {{amount}}",
+      "over": "{{amount}} über dem Limit",
+      "exhausted": "ausgeschöpft"
     },
     "trend": {
       "title_one": "Letzter {{count}} Monat",
@@ -954,13 +957,6 @@
     }
   },
   "plans": {
-    "card": {
-      "title": "Ausgabenpläne {{year}}",
-      "over_one": "{{count}} über Plan",
-      "over_other": "{{count}} über Plan",
-      "near_one": "{{count}} nahe am Plan",
-      "near_other": "{{count}} nahe am Plan"
-    },
     "spent": "Ausgegeben {{spent}} von {{planned}} für {{year}}",
     "row": {
       "spent": "Ausgegeben {{spent}} von {{planned}}",

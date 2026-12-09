@@ -36,8 +36,6 @@
   },
   "cashflow": {
     "reportTab": "Resumen",
-    "shareOfExpenses": "{{share}} de los gastos",
-    "shareOfIncome": "{{share}} de los ingresos",
     "empty": {
       "title": "Aún no hay movimientos",
       "description": "El flujo de caja se calcula a partir de los pagos de tus cuentas. Añade una cuenta e importa un extracto.",
@@ -68,6 +66,11 @@
       "remaining": "Quedan {{amount}} de {{limit}}",
       "over": "Excedido en {{amount}} · límite {{limit}}",
       "exhausted": "Agotado · límite {{limit}}"
+    },
+    "limitShort": {
+      "remaining": "quedan {{amount}}",
+      "over": "{{amount}} por encima del límite",
+      "exhausted": "agotado"
     },
     "trend": {
       "title_one": "Último {{count}} mes",
@@ -994,15 +997,6 @@
     }
   },
   "plans": {
-    "card": {
-      "title": "Planes de gasto {{year}}",
-      "over_one": "{{count}} por encima del plan",
-      "over_many": "{{count}} por encima del plan",
-      "over_other": "{{count}} por encima del plan",
-      "near_one": "{{count}} cerca del plan",
-      "near_many": "{{count}} cerca del plan",
-      "near_other": "{{count}} cerca del plan"
-    },
     "spent": "Gastado {{spent}} de {{planned}} en {{year}}",
     "row": {
       "spent": "Gastado {{spent}} de {{planned}}",

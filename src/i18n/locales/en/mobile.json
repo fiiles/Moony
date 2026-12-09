@@ -36,8 +36,6 @@
   },
   "cashflow": {
     "reportTab": "Overview",
-    "shareOfExpenses": "{{share}} of expenses",
-    "shareOfIncome": "{{share}} of income",
     "empty": {
       "title": "No transactions yet",
       "description": "Cashflow is calculated from the payments on your accounts. Add an account and import a statement.",
@@ -66,6 +64,11 @@
       "remaining": "{{amount}} left of {{limit}}",
       "over": "Over by {{amount}} · limit {{limit}}",
       "exhausted": "Used up · limit {{limit}}"
+    },
+    "limitShort": {
+      "remaining": "{{amount}} left",
+      "over": "{{amount}} over the limit",
+      "exhausted": "used up"
     },
     "trend": {
       "title_one": "Last {{count}} month",
@@ -954,13 +957,6 @@
     }
   },
   "plans": {
-    "card": {
-      "title": "Spending plans {{year}}",
-      "over_one": "{{count}} over plan",
-      "over_other": "{{count}} over plan",
-      "near_one": "{{count}} near plan",
-      "near_other": "{{count}} near plan"
-    },
     "spent": "Spent {{spent}} of {{planned}} for {{year}}",
     "row": {
       "spent": "Spent {{spent}} of {{planned}}",

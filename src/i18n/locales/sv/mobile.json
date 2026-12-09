@@ -36,8 +36,6 @@
   },
   "cashflow": {
     "reportTab": "Översikt",
-    "shareOfExpenses": "{{share}} av utgifterna",
-    "shareOfIncome": "{{share}} av inkomsterna",
     "empty": {
       "title": "Inga transaktioner än",
       "description": "Kassaflödet beräknas från betalningarna på dina konton. Lägg till ett konto och importera ett kontoutdrag.",
@@ -66,6 +64,11 @@
       "remaining": "{{amount}} kvar av {{limit}}",
       "over": "Överskridet med {{amount}} · gräns {{limit}}",
       "exhausted": "Förbrukat · gräns {{limit}}"
+    },
+    "limitShort": {
+      "remaining": "{{amount}} kvar",
+      "over": "{{amount}} över gränsen",
+      "exhausted": "förbrukat"
     },
     "trend": {
       "title_one": "Senaste {{count}} månaden",
@@ -954,13 +957,6 @@
     }
   },
   "plans": {
-    "card": {
-      "title": "Utgiftsplaner {{year}}",
-      "over_one": "{{count}} över planen",
-      "over_other": "{{count}} över planen",
-      "near_one": "{{count}} nära planen",
-      "near_other": "{{count}} nära planen"
-    },
     "spent": "Spenderat {{spent}} av {{planned}} för {{year}}",
     "row": {
       "spent": "Spenderat {{spent}} av {{planned}}",

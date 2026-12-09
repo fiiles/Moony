@@ -71,7 +71,7 @@ describe('plansCardSummary', () => {
     expect(plansCardSummary(overview([]))).toBeNull();
   });
 
-  it('takes the totals and counts active plans by status', () => {
+  it('takes the totals of the year, the remainder from the active plans only', () => {
     const result = plansCardSummary(
       overview([
         summary('over', '1500'),
@@ -86,8 +86,6 @@ describe('plansCardSummary', () => {
       planned: 5000,
       spent: 2000,
       left: 3000,
-      over: 1,
-      near: 1,
     });
   });
 
@@ -95,7 +93,7 @@ describe('plansCardSummary', () => {
     const result = plansCardSummary(
       overview([summary('x', null)], { planned: null, spent: null, remainingActive: null })
     );
-    expect(result).toMatchObject({ planned: null, spent: null, left: null, over: 0, near: 0 });
+    expect(result).toMatchObject({ planned: null, spent: null, left: null });
   });
 });
 

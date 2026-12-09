@@ -25,10 +25,10 @@ import {
 export const SEARCH_FROM = 8;
 
 /**
- * The Cashflow card: the year's totals in the report currency and how many active plans are over
- * or near their amount. `planned` and `spent` cover the whole year (closed plans too) while
- * `left` is active plans only (spec M17), so the screens label them as separate facts. A total
- * that could not be converted stays null. Null when the year has no plans (no card).
+ * The hero of the plans view: the year's totals in the report currency. `planned` and `spent`
+ * cover the whole year (closed plans too) while `left` is active plans only (spec M17), so the
+ * screen labels them as separate facts. A total that could not be converted stays null. Null
+ * when the year has no plans.
  */
 export interface PlansCardSummary {
   year: number;
@@ -36,8 +36,6 @@ export interface PlansCardSummary {
   planned: number | null;
   spent: number | null;
   left: number | null;
-  over: number;
-  near: number;
 }
 
 const numberOrNull = (value: string | null): number | null => {
@@ -48,15 +46,12 @@ const numberOrNull = (value: string | null): number | null => {
 
 export function plansCardSummary(overview: SpendingPlansOverview): PlansCardSummary | null {
   if (overview.plans.length === 0) return null;
-  const active = overview.plans.map(planRow).filter((row) => !row.closed);
   return {
     year: overview.year,
     currency: overview.currency,
     planned: numberOrNull(overview.totals.planned),
     spent: numberOrNull(overview.totals.spent),
     left: numberOrNull(overview.totals.remainingActive),
-    over: active.filter((row) => row.status === 'over').length,
-    near: active.filter((row) => row.status === 'near').length,
   };
 }
 

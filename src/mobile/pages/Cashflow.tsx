@@ -9,9 +9,7 @@ import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { useSettingsMutations } from '@/hooks/use-settings-mutations';
 import { areasFromPreferences, preferencesWithAreas } from '@/utils/tracked-areas';
 import { useCategories, useCategoryName } from '@/hooks/use-categories';
-import { useSpendingPlansOverview } from '@/hooks/use-spending-plans';
 import { budgetingApi } from '@/lib/tauri-api';
-import { periodPace } from '@/utils/budget-pace';
 import { cashflowStatKeys, runningPeriod, shownSavingsRate } from '@/utils/cashflow-running';
 import { isPartialLimit, storedLimitGoal, type ExpenseRow } from '@/utils/cashflow-budget-rows';
 import { yearFromSearch } from '@/utils/spending-plans';
@@ -25,7 +23,6 @@ import { CashflowMenu } from '@/mobile/components/cashflow/CashflowMenu';
 import { CategoryRow } from '@/mobile/components/cashflow/CategoryRow';
 import { ExpensesSection } from '@/mobile/components/cashflow/ExpensesSection';
 import { SectionFoot } from '@/mobile/components/cashflow/SectionFoot';
-import { PlansCard } from '@/mobile/components/plans/PlansCard';
 import { PlansView } from '@/mobile/components/plans/PlansView';
 import { UnderlineTabs } from '@/mobile/components/UnderlineTabs';
 import { PeriodBar } from '@/mobile/components/cashflow/PeriodBar';
@@ -46,7 +43,6 @@ import {
   openingState,
   periodChosen,
   selectMonth,
-  type CashflowState,
 } from '@/mobile/lib/cashflow-period';
 import {
   accountScope,
@@ -54,15 +50,15 @@ import {
   bodyKind,
   categoryRows,
   categoryTitle,
+  hasUncategorized,
   type CategoryRowModel,
 } from '@/mobile/lib/cashflow-rows';
 import { rowLimitAction } from '@/mobile/lib/budget-rows';
 import type { LimitMode } from '@/mobile/lib/budget-limit';
 import { cashflowViewSearch, viewFromSearch, type CashflowView } from '@/mobile/lib/cashflow-view';
-import { plansCardSummary } from '@/mobile/lib/plan-rows';
 import { CASHFLOW_EXPORT_FILE, csvMonth, cashflowCsv } from '@/mobile/lib/cashflow-export';
 import { afterHistorySettles } from '@/mobile/lib/history-settle';
-import { budgetsPath, cashflowCategoryPath, plansPath, routes } from '@/mobile/shell/routes';
+import { budgetsPath, cashflowCategoryPath, routes } from '@/mobile/shell/routes';
 import { LockButton } from '@/mobile/shell/LockButton';
 import { Screen } from '@/mobile/shell/Screen';
 import { SettingsButton } from '@/mobile/shell/SettingsButton';
@@ -80,7 +76,9 @@ const amount = (value: string | null): number => Number(value) || 0;
  * Cashflow tab root (spec §8.7, prototype frame 09; the desktop Cashflow is the reference, spec
  * `2026-11-07-mobile-cashflow-parity-design.md`): the period bar, then the report of the selected
  * month, quarter or year — the savings hero, income and expenses, the twelve-month bars (a tap on
- * a month opens it), the expense categories with their limits, income and transfers. The period
+ * a month opens it), the expense categories with their limits, income and transfers. Each fact
+ * stands once (audit 2026-12-09, step 1): the totals are the two tiles, the spending plans are the
+ * other view of the tab, and a category row is its name and its amount. The period
  * and the account scope live in the route's query string (`useCashflowState`), so the pages pushed
  * on this tab return to them.
  */
@@ -189,14 +187,6 @@ function CashflowReportView({ switcher }: { switcher: ReactNode }) {
   const limits = useBudgetLimitSheet(false);
   const { actuals } = report;
   const search = cashflowSearch(current);
-  // The plans card is about the current calendar year, whatever period the report shows (M3)
-  const planYear = new Date().getFullYear();
-  const { data: plansOverview } = useSpendingPlansOverview(planYear);
-  const plans = useMemo(
-    () => (plansOverview?.year === planYear ? plansCardSummary(plansOverview) : null),
-    [plansOverview, planYear]
-  );
-
   const accountCount = accounts.length;
   // The scope as the filter states it (B5): all accounts, or how many are chosen — never the
   // number of accounts that happen to have payments in the period
@@ -305,10 +295,8 @@ function CashflowReportView({ switcher }: { switcher: ReactNode }) {
           <ReportBody
             actuals={actuals}
             report={report}
-            timeframe={current.timeframe}
             onSelectMonth={(month) => setState({ ...current, ...selectMonth(month) })}
             search={search}
-            plansCard={plans && <PlansCard summary={plans} href={plansPath(plans.year)} />}
             goals={limits.history}
             limitsReady={limits.historyQuery.data !== undefined}
             onLimit={limits.openLimit}
@@ -333,11 +321,8 @@ function CashflowReportView({ switcher }: { switcher: ReactNode }) {
 interface ReportBodyProps {
   actuals: CashflowActuals;
   report: CashflowReport;
-  timeframe: CashflowState['timeframe'];
   onSelectMonth: (month: number) => void;
   search: string;
-  /** The spending plans card (the current year), when it has plans; after the bars. */
-  plansCard: ReactNode;
   /** Every stored budget with its versions (the limit sheet edits one; the notes read them). */
   goals: readonly BudgetGoal[];
   /** The stored budgets have loaded, so a limit action knows whether to add or edit. */
@@ -354,21 +339,18 @@ interface ReportBodyProps {
 function ReportBody({
   actuals,
   report,
-  timeframe,
   onSelectMonth,
   search,
-  plansCard,
   goals,
   limitsReady,
   onLimit,
 }: ReportBodyProps) {
   const { t } = useTranslation('mobile');
   const { t: tr } = useTranslation('reports');
-  const { t: tb } = useTranslation('budgeting');
   const fmt = useFormat();
   const { categories } = useCategories();
   const categoryName = useCategoryName();
-  const { range, expenses, periodLabel } = report;
+  const { range, expenses } = report;
   const { money, signedMoney, nativeMoney } = useSummaryMoney(actuals.reportCurrency);
   // A net refund reads "− 100 Kč" with the minus sign of the signed amounts
   const lineMoney = (value: number) => (value < 0 ? signedMoney(value) : money(value));
@@ -406,14 +388,6 @@ function ReportBody({
     average !== null && actuals.averageCompletedMonths.length >= 2
       ? t('period.avgMonth', { amount: money(amount(average)) })
       : undefined;
-  const pace = periodPace(actuals.periodStart, actuals.periodEnd);
-  const evaluated = tb('settings.evaluationNote', {
-    period: timeframe === 'monthly' ? fmt.monthInSentence(range.startDate) : periodLabel,
-  });
-  const evaluationNote = pace.isCurrent
-    ? `${evaluated} · ${tr('actuals.expenses.pace', { percent: fmt.percent(pace.elapsed, 0) })}`
-    : evaluated;
-
   const barsCard = (
     <div className={CARD}>
       <CashflowBars
@@ -431,7 +405,6 @@ function ReportBody({
     return (
       <>
         {bars.some((bar) => bar.income !== 0 || bar.expenses !== 0) && barsCard}
-        {plansCard}
         <ScaledEmptyState
           bare
           icon={<Landmark />}
@@ -443,7 +416,7 @@ function ReportBody({
     );
   }
 
-  const rows = (list: CategoryRowModel[], format: (value: number) => string, withBar: boolean) =>
+  const rows = (list: CategoryRowModel[], format: (value: number) => string) =>
     list.length === 0 ? (
       <li className="list-none px-3.5 py-4 text-m-sub text-ink-4">
         {tr('actuals.breakdown.empty')}
@@ -454,14 +427,12 @@ function ReportBody({
         return (
           <CategoryRow
             key={row.key}
-            row={row}
             title={categoryTitle(row.key, row.flowKind, category, row.name, titleLabels)}
             category={category}
             value={format(row.amount)}
             href={
               report.isPlaceholder ? undefined : cashflowCategoryPath(row.flowKind, row.key, search)
             }
-            withBar={withBar}
           />
         );
       })
@@ -470,9 +441,7 @@ function ReportBody({
   return (
     <>
       <ScaledReportNote quality={actuals.quality} />
-      {running && (
-        <p className="mx-0.5 mb-3 mt-0 text-m-caption text-ink-4">{tr('actuals.running.note')}</p>
-      )}
+      {/* A running period says so in the hero's label and note ("Úspora zatím", "za 9 dní z 31") */}
       <CashflowHero
         label={tr(statKeys.savings)}
         value={net}
@@ -501,10 +470,8 @@ function ReportBody({
         ]}
       />
       {barsCard}
-      {plansCard}
       <ExpensesSection
         rows={expenses}
-        total={totalExpenses}
         title={expenseTitle}
         category={(row) => categoryById.get(row.key) ?? null}
         href={(row) =>
@@ -526,28 +493,21 @@ function ReportBody({
         reportCurrency={actuals.reportCurrency}
         money={lineMoney}
         native={nativeMoney}
-        evaluationNote={evaluationNote}
-        pace={pace.isCurrent ? pace.elapsed : undefined}
         manageHref={budgetsPath(search)}
         busy={report.isPlaceholder}
         onLimit={onLimit}
       />
       <section>
-        <SectionHead title={tr('actuals.income.title')} note={money(totalIncome)} />
-        <EntityRows>{rows(incomeRows, lineMoney, true)}</EntityRows>
-        <SectionFoot lines={[t('cashflow.incomeNote')]} />
+        {/* The total is the "Příjmy" tile above */}
+        <SectionHead title={tr('actuals.income.title')} />
+        <EntityRows>{rows(incomeRows, lineMoney)}</EntityRows>
+        {/* Said only while there is such a payment: the row "Bez kategorie" is what it explains */}
+        {hasUncategorized(incomeRows) && <SectionFoot lines={[t('cashflow.incomeNote')]} />}
       </section>
       <section>
         <SectionHead title={tr('actuals.transfers.title')} />
-        <EntityRows>{rows(transferRows, signedMoney, false)}</EntityRows>
-        <SectionFoot
-          lines={[
-            tr('actuals.transfers.sub'),
-            tr('actuals.transfers.movement', {
-              amount: signedMoney(amount(actuals.bankCashMovement)),
-            }),
-          ]}
-        />
+        <EntityRows>{rows(transferRows, signedMoney)}</EntityRows>
+        <SectionFoot lines={[tr('actuals.transfers.sub')]} />
       </section>
     </>
   );

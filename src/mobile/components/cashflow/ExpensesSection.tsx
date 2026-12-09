@@ -21,8 +21,6 @@ import { SectionFoot } from './SectionFoot';
 
 interface ExpensesSectionProps {
   rows: readonly ExpenseRow[];
-  /** The period's expenses in the report currency (the stat above). */
-  total: number;
   title: (row: ExpenseRow) => string;
   category: (row: ExpenseRow) => TransactionCategory | null;
   /** The row's transactions, or `undefined` when it has none. */
@@ -31,15 +29,11 @@ interface ExpensesSectionProps {
   partial: (row: ExpenseRow) => boolean;
   /** The currency of the report (of `total` and of every row's amount). */
   reportCurrency: string;
-  /** A whole report amount (the footer's totals). */
+  /** A whole report amount (the footer of a filtered list). */
   money: (amount: number) => string;
   /** A whole amount in the given currency (the rows). */
   native: (amount: number, currency: string, opts?: { signed?: boolean }) => string;
-  /** "Limity vyhodnocené za říjen 2026 · značka je dnešek, uplynulo 23 % období". */
-  evaluationNote: string;
-  /** How far a running period has got, 0–1. */
-  pace?: number;
-  /** Spravovat rozpočty, with the tab's period. */
+  /** Rozpočty (Spravovat rozpočty), with the tab's period. */
   manageHref: string;
   busy: boolean;
   onLimit: (mode: LimitMode) => void;
@@ -47,15 +41,15 @@ interface ExpensesSectionProps {
 
 /**
  * "Výdaje podle kategorií" of the phone Cashflow — the desktop's `ExpensesByCategoryCard` on the
- * phone: the head with "Spravovat limity" (Spravovat rozpočty, where "Výdaje bez limitu" sets new
- * limits), the filter (Vše / Nad limitem / Bez limitu, counted over all rows; hidden while no row
- * has a limit) with the sort pill beside it or wrapped under it, the rows ("Bez limitu" offers
- * "Nastavit limit" on each), and the footer — the total and the evaluation note, or with a filter
- * on the filtered total and how many categories it shows. Filter and sort only change this list.
+ * phone: the head with "Rozpočty" (Spravovat rozpočty, where "Výdaje bez limitu" sets new limits),
+ * the filter (Vše / Nad limitem / Bez limitu, counted over all rows; hidden while no row has a
+ * limit) with the sort pill beside it or wrapped under it, and the rows ("Bez limitu" offers
+ * "Nastavit limit" on each). The unfiltered list has no footer: its total is the "Výdaje" tile
+ * above (audit 2026-12-09: each fact once). With a filter on, the footer says the filtered total
+ * and how many categories it shows. Filter and sort only change this list.
  */
 export function ExpensesSection({
   rows,
-  total,
   title,
   category,
   href,
@@ -64,8 +58,6 @@ export function ExpensesSection({
   reportCurrency,
   money,
   native,
-  evaluationNote,
-  pace,
   manageHref,
   busy,
   onLimit,
@@ -95,7 +87,7 @@ export function ExpensesSection({
     <section>
       <SectionHead
         title={tr('actuals.expenses.title')}
-        action={{ label: tr('budgeting:manage.title'), href: manageHref }}
+        action={{ label: tb('title'), href: manageHref }}
       />
       {rows.length > 0 && (
         // The pill wraps under the filter when both do not fit (360 pt, German, large text)
@@ -141,7 +133,6 @@ export function ExpensesSection({
               native={native}
               href={href(row)}
               partial={partial(row)}
-              pace={pace}
               action={action(row)}
               offerSetLimit={activeFilter === 'none'}
               busy={busy}
@@ -150,16 +141,14 @@ export function ExpensesSection({
           ))
         )}
       </EntityRows>
-      <SectionFoot
-        lines={
-          activeFilter === 'all'
-            ? [tr('actuals.breakdown.total', { amount: money(total) }), evaluationNote]
-            : [
-                tr('actuals.expenses.filteredTotal', { amount: money(shownTotal) }),
-                tr('actuals.expenses.filteredCount', { count: shown.length }),
-              ]
-        }
-      />
+      {activeFilter !== 'all' && (
+        <SectionFoot
+          lines={[
+            tr('actuals.expenses.filteredTotal', { amount: money(shownTotal) }),
+            tr('actuals.expenses.filteredCount', { count: shown.length }),
+          ]}
+        />
+      )}
     </section>
   );
 }

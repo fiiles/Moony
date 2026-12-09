@@ -6,7 +6,6 @@ import type {
   FlowKind,
 } from '@shared/schema';
 import type { NamedCategory } from '@/utils/category-name';
-import { absoluteMovementShares } from '@/utils/money-flows';
 
 export interface CategoryRowModel {
   /** Category id, or `uncategorized`. */
@@ -16,10 +15,6 @@ export interface CategoryRowModel {
   flowKind: FlowKind;
   /** In the report currency; sign as the group has it. */
   amount: number;
-  /** Booked rows behind the group. */
-  count: number;
-  /** Share of the movement of the listed groups, 0–1. */
-  share: number;
 }
 
 /** The `key` of the group of payments that have no category. */
@@ -53,22 +48,28 @@ export function categoryTitle(
 
 /**
  * The rows of the income or the transfer breakdown, in the order of the groups (the backend sorts
- * them largest first). A group with no transactions and no amount is left out; the shares are over
- * what is left. The expense rows are the desktop's (`expenseRows` of `@/utils/cashflow-budget-rows`).
+ * them largest first): a name and an amount each (audit 2026-12-09, step 1; how many payments a
+ * group holds is said on its own page). A group with no transactions and no amount is left out.
+ * The expense rows are the desktop's (`expenseRows` of `@/utils/cashflow-budget-rows`).
  */
 export function categoryRows(groups: readonly CashflowGroup[]): CategoryRowModel[] {
-  const kept = groups
+  return groups
     .map((group) => ({ group, amount: Number(group.amount) || 0 }))
-    .filter(({ group, amount }) => group.count > 0 || amount !== 0);
-  const shares = absoluteMovementShares(kept.map(({ amount }) => amount));
-  return kept.map(({ group, amount }, index) => ({
-    key: group.key,
-    name: group.name,
-    flowKind: group.flowKind,
-    amount,
-    count: group.count,
-    share: shares[index],
-  }));
+    .filter(({ group, amount }) => group.count > 0 || amount !== 0)
+    .map(({ group, amount }) => ({
+      key: group.key,
+      name: group.name,
+      flowKind: group.flowKind,
+      amount,
+    }));
+}
+
+/**
+ * Whether the rows hold the group of payments without a category: the income list says under it
+ * that such payments count as income only while there are any.
+ */
+export function hasUncategorized(rows: readonly CategoryRowModel[]): boolean {
+  return rows.some((row) => row.key === UNCATEGORIZED);
 }
 
 /** One month of the chart: both bars, dimmed when the month is outside the selected period. */

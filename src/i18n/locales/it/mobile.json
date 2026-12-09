@@ -36,8 +36,6 @@
   },
   "cashflow": {
     "reportTab": "Panoramica",
-    "shareOfExpenses": "{{share}} delle uscite",
-    "shareOfIncome": "{{share}} delle entrate",
     "empty": {
       "title": "Ancora nessun movimento",
       "description": "Il flusso di cassa viene calcolato dai pagamenti sui tuoi conti. Aggiungi un conto e importa un estratto conto.",
@@ -68,6 +66,11 @@
       "remaining": "Restano {{amount}} di {{limit}}",
       "over": "Superato di {{amount}} · limite {{limit}}",
       "exhausted": "Esaurito · limite {{limit}}"
+    },
+    "limitShort": {
+      "remaining": "restano {{amount}}",
+      "over": "{{amount}} oltre il limite",
+      "exhausted": "esaurito"
     },
     "trend": {
       "title_one": "Ultimo {{count}} mese",
@@ -994,15 +997,6 @@
     }
   },
   "plans": {
-    "card": {
-      "title": "Piani di spesa {{year}}",
-      "over_one": "{{count}} oltre il piano",
-      "over_many": "{{count}} oltre il piano",
-      "over_other": "{{count}} oltre il piano",
-      "near_one": "{{count}} vicino al piano",
-      "near_many": "{{count}} vicino al piano",
-      "near_other": "{{count}} vicino al piano"
-    },
     "spent": "Speso {{spent}} di {{planned}} per il {{year}}",
     "row": {
       "spent": "Speso {{spent}} di {{planned}}",

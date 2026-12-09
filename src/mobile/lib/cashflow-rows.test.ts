@@ -7,6 +7,7 @@ import {
   bodyKind,
   categoryRows,
   categoryTitle,
+  hasUncategorized,
   UNCATEGORIZED,
 } from './cashflow-rows';
 
@@ -21,24 +22,20 @@ describe('categoryRows', () => {
     group({ key: 'cat_zero', amount: '0', count: 0 }),
   ];
 
-  it('drops empty groups and shares the rest by absolute movement', () => {
+  it('drops empty groups', () => {
     const rows = categoryRows(groups);
     expect(rows.map((row) => row.key)).toEqual(['cat_housing', 'cat_energy']);
-    expect(rows[0].share).toBeCloseTo(12500 / 14400);
-    expect(rows[1].share).toBeCloseTo(1900 / 14400);
   });
 
-  it('keeps the order, the name, the kind, the amount and the count of each group', () => {
+  it('keeps the order, the name, the kind and the amount of each group', () => {
     const [first] = categoryRows([
       group({ key: 'cat_x', name: 'Bydlení', flowKind: 'transfer', amount: '-250.5', count: 7 }),
     ]);
-    expect(first).toMatchObject({
+    expect(first).toEqual({
       key: 'cat_x',
       name: 'Bydlení',
       flowKind: 'transfer',
       amount: -250.5,
-      count: 7,
-      share: 1,
     });
   });
 
@@ -49,10 +46,28 @@ describe('categoryRows', () => {
   it('keeps a group with an amount but no counted rows', () => {
     expect(categoryRows([group({ key: 'cat_fx', amount: '40', count: 0 })])).toHaveLength(1);
   });
+});
 
-  it('gives no shares to a list that moves nothing', () => {
-    const rows = categoryRows([group({ key: 'cat_net', amount: '0', count: 2 })]);
-    expect(rows[0].share).toBe(0);
+describe('hasUncategorized', () => {
+  it('is true when the rows hold the group of payments without a category', () => {
+    const rows = categoryRows([
+      group({ key: 'cat_salary', flowKind: 'income', amount: '4100', count: 1 }),
+      group({ key: UNCATEGORIZED, flowKind: 'income', amount: '95', count: 1 }),
+    ]);
+    expect(hasUncategorized(rows)).toBe(true);
+  });
+
+  it('is false when every row has a category, and for no rows at all', () => {
+    const rows = categoryRows([
+      group({ key: 'cat_salary', flowKind: 'income', amount: '4100', count: 1 }),
+    ]);
+    expect(hasUncategorized(rows)).toBe(false);
+    expect(hasUncategorized([])).toBe(false);
+  });
+
+  it('does not count an uncategorized group the report left out as empty', () => {
+    const rows = categoryRows([group({ key: UNCATEGORIZED, flowKind: 'income' })]);
+    expect(hasUncategorized(rows)).toBe(false);
   });
 });
 

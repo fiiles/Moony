@@ -218,6 +218,7 @@ impl Default for FakeState {
                 mode: ServerMode::SelfHosted,
                 blobs: true,
                 kit: true,
+                usage: false,
             }),
             registration_closed: false,
             blob_quota: blobs::DEFAULT_BLOB_QUOTA,
@@ -759,6 +760,7 @@ impl Relay for FakeRelay {
                 paid_until: (stored.paid_until != 0).then_some(stored.paid_until),
                 active: stored.paid_until > now(),
                 vaults: stored.vaults.len() as u32,
+                usage: None,
             })
         })();
         async move { result }
@@ -861,6 +863,7 @@ impl Relay for FakeRelay {
                     since: kit.since,
                     last_read: kit.last_read,
                 }),
+                usage: None,
             })
         })();
         async move { result }

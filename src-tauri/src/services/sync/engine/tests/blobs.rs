@@ -1367,6 +1367,7 @@ mod key_change {
             bytes: 0,
             rotation,
             kit: None,
+            usage: None,
         };
         let report = |rotation| RoundReport {
             pull: Some(Default::default()),

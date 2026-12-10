@@ -1492,6 +1492,7 @@ async fn a_server_without_the_kit_refuses_setup() {
         mode: crate::services::sync::relay::ServerMode::SelfHosted,
         blobs: true,
         kit: false,
+        usage: false,
     }));
 
     let refused = finish(&relay, &device, dir.path()).await;
@@ -1514,6 +1515,7 @@ async fn a_server_of_protocol_2_is_refused_at_setup() {
         mode: crate::services::sync::relay::ServerMode::SelfHosted,
         blobs: true,
         kit: true,
+        usage: false,
     }));
 
     let refused = connect_own_server(&relay, &device, &code_for(&person)).await;

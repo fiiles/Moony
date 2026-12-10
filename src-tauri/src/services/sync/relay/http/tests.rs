@@ -544,6 +544,7 @@ async fn account_calls_send_and_read_the_documented_shapes() {
             paid_until: Some(1_800_000_000),
             active: true,
             vaults: 1,
+            usage: None,
         }
     );
     let request = server.join().expect("server");
@@ -576,6 +577,7 @@ async fn vault_info_and_delete_use_the_bearer_token() {
             bytes: 4096,
             rotation: 0,
             kit: None,
+            usage: None,
         }
     );
     let request = server.join().expect("server");
@@ -806,6 +808,7 @@ async fn server_info_reads_the_documented_answer() {
             mode: ServerMode::SelfHosted,
             blobs: false,
             kit: false,
+            usage: false,
         }
     );
     let request = server.join().expect("server");
@@ -856,6 +859,7 @@ async fn server_info_refuses_what_is_not_a_moony_server() {
             mode: ServerMode::Cloud,
             blobs: false,
             kit: false,
+            usage: false,
         })
     );
     assert_eq!(

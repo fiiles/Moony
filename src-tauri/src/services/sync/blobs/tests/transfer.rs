@@ -238,6 +238,7 @@ fn server_with_blobs(blobs: bool) -> ServerInfo {
         mode: ServerMode::SelfHosted,
         blobs,
         kit: true,
+        usage: false,
     }
 }
 
@@ -513,6 +514,7 @@ async fn a_server_without_blobs_transfers_nothing() {
         mode: ServerMode::SelfHosted,
         blobs: false,
         kit: true,
+        usage: false,
     }));
     let policy = BlobPolicy::default();
 
@@ -548,6 +550,7 @@ async fn a_server_without_blobs_transfers_nothing() {
         mode: ServerMode::SelfHosted,
         blobs: true,
         kit: true,
+        usage: false,
     }));
     policy.try_again();
     let up = uploads(&vault, &vault.a, &policy).await;

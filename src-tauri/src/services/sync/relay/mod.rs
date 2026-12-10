@@ -31,12 +31,35 @@ impl CheckoutPlan {
     }
 }
 
+/// `GET /v1/accounts/me` → `usage` (sync server 1.1 §2.1, feature `usage`): what the person's
+/// profiles store on the server, summed over them. `used_bytes` = `attachment_bytes` +
+/// `data_bytes` (the stored changes plus the newest snapshot of each profile); `quota_bytes` is the
+/// person's own limit, `None` while the server keeps its limit per profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AccountUsage {
+    pub used_bytes: u64,
+    pub attachment_bytes: u64,
+    pub data_bytes: u64,
+    pub quota_bytes: Option<u64>,
+}
+
+/// `GET /v1/vaults/:id` → `attachmentBytes`, `attachmentQuotaBytes` (feature `usage`): this
+/// profile's documents and photos on the server and the server's limit per profile (`None` for a
+/// person with a limit of their own).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VaultUsage {
+    pub attachment_bytes: u64,
+    pub attachment_quota_bytes: Option<u64>,
+}
+
 /// `GET /v1/accounts/me`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccountStatus {
     pub paid_until: Option<i64>,
     pub active: bool,
     pub vaults: u32,
+    /// `None` from a server without the `usage` feature, or with a `usage` outside the contract.
+    pub usage: Option<AccountUsage>,
 }
 
 /// `GET /v1/vaults/:id`. `rotation` is the relay's token rotation counter (0 = never rotated).
@@ -50,6 +73,8 @@ pub struct VaultInfo {
     pub bytes: u64,
     pub rotation: u32,
     pub kit: Option<KitInfo>,
+    /// `None` from a server without the `usage` feature, or with fields outside the contract.
+    pub usage: Option<VaultUsage>,
 }
 
 /// The `kit` of the vault info: when the current Kit token was set (unix seconds on the server's
@@ -184,7 +209,8 @@ pub enum ServerMode {
 
 /// `GET /v1/server`. `version` is 1–32 characters of `[0-9A-Za-z.+-]`. `blobs`: the server's
 /// `features` list names `"blobs"` (the blob routes exist); `kit`: it names `"kit"` (the Recovery
-/// Kit routes and the `kit` of a rotation exist). A server without the list has no features, and
+/// Kit routes and the `kit` of a rotation exist); `usage`: it names `"usage"` (the account and the
+/// vault report what they store, sync server 1.1). A server without the list has no features, and
 /// features this app does not know are ignored.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ServerInfo {
@@ -193,6 +219,7 @@ pub struct ServerInfo {
     pub mode: ServerMode,
     pub blobs: bool,
     pub kit: bool,
+    pub usage: bool,
 }
 
 /// One blob of a listing (`GET /v1/vaults/:id/blobs`): its ID, its stored (sealed) size and when

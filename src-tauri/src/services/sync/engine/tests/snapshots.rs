@@ -33,6 +33,7 @@ fn info(head: u64, snapshot_seq: Option<u64>) -> VaultInfo {
         bytes: 0,
         rotation: 0,
         kit: None,
+        usage: None,
     }
 }
 

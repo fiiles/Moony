@@ -17,11 +17,11 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::{
-    check_blob_page, check_rekey_page, is_blob_size, AccountStatus, BlobBody, BlobPage, BlobSink,
-    CheckoutPlan, Delivery, KitInfo, KitRead, KitRotation, Mailbox, OutgoingOp, PullPage, PulledOp,
-    PushReceipt, Rekey, RekeyPage, Relay, RelayError, RelayResult, RemoteBlob, Rotated, ServerInfo,
-    ServerMode, SinkFlow, SnapshotBlob, VaultInfo, MAX_BLOB_PAGE, MAX_KIT_ENVELOPE,
-    MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_SLOT_BYTES,
+    check_blob_page, check_rekey_page, is_blob_size, AccountStatus, AccountUsage, BlobBody,
+    BlobPage, BlobSink, CheckoutPlan, Delivery, KitInfo, KitRead, KitRotation, Mailbox, OutgoingOp,
+    PullPage, PulledOp, PushReceipt, Rekey, RekeyPage, Relay, RelayError, RelayResult, RemoteBlob,
+    Rotated, ServerInfo, ServerMode, SinkFlow, SnapshotBlob, VaultInfo, VaultUsage, MAX_BLOB_PAGE,
+    MAX_KIT_ENVELOPE, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_SLOT_BYTES,
 };
 use crate::error::{AppError, Result};
 use crate::services::http::{no_redirect_client, no_redirect_download_client};
@@ -526,6 +526,10 @@ struct AccountStatusWire {
     active: bool,
     #[serde(rename = "vaults")]
     vaults: u32,
+    /// Read loosely (`read_account_usage`): a server without the feature sends none, and a broken
+    /// one never makes the account status unreadable.
+    #[serde(rename = "usage", default)]
+    usage: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -548,6 +552,8 @@ struct ServerInfoWire {
 const BLOBS_FEATURE: &str = "blobs";
 /// The feature a server lists when it has the Recovery Kit routes.
 const KIT_FEATURE: &str = "kit";
+/// The feature a server lists when the account and the vault report what they store.
+const USAGE_FEATURE: &str = "usage";
 
 /// What `GET /v1/server` answers as `name`.
 const SERVER_NAME: &str = "moony-sync";
@@ -558,6 +564,44 @@ fn is_server_version(text: &str) -> bool {
         && text
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'-'))
+}
+
+/// A size or limit of the usage fields: a non-negative integer, or `null` / absent for "no limit".
+/// `Err(())` for anything else.
+fn optional_size(value: Option<&serde_json::Value>) -> std::result::Result<Option<u64>, ()> {
+    match value {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(value) => value.as_u64().map(Some).ok_or(()),
+    }
+}
+
+/// The account's `usage`: three non-negative integers whose sum holds (`usedBytes` =
+/// `attachmentBytes` + `dataBytes`) and a `quotaBytes` that is one or `null`. Anything else is
+/// `None`: the card then shows this device's part only.
+fn read_account_usage(value: Option<&serde_json::Value>) -> Option<AccountUsage> {
+    let usage = value?.as_object()?;
+    let size = |name: &str| usage.get(name).and_then(serde_json::Value::as_u64);
+    let used_bytes = size("usedBytes")?;
+    let attachment_bytes = size("attachmentBytes")?;
+    let data_bytes = size("dataBytes")?;
+    let quota_bytes = optional_size(usage.get("quotaBytes")).ok()?;
+    (attachment_bytes.checked_add(data_bytes) == Some(used_bytes)).then_some(AccountUsage {
+        used_bytes,
+        attachment_bytes,
+        data_bytes,
+        quota_bytes,
+    })
+}
+
+/// The vault's `attachmentBytes` (required) and `attachmentQuotaBytes` (a size or none).
+fn read_vault_usage(
+    bytes: Option<&serde_json::Value>,
+    quota: Option<&serde_json::Value>,
+) -> Option<VaultUsage> {
+    Some(VaultUsage {
+        attachment_bytes: bytes?.as_u64()?,
+        attachment_quota_bytes: optional_size(quota).ok()?,
+    })
 }
 
 #[derive(Serialize)]
@@ -595,6 +639,12 @@ struct VaultInfoWire {
     /// A server from before the Kit sends no field: no Kit.
     #[serde(rename = "kit", default)]
     kit: Option<KitInfoWire>,
+    /// Sync server 1.1; read loosely (`read_vault_usage`). JSON `null` and a missing field are
+    /// both `None` here.
+    #[serde(rename = "attachmentBytes", default)]
+    attachment_bytes: Option<serde_json::Value>,
+    #[serde(rename = "attachmentQuotaBytes", default)]
+    attachment_quota_bytes: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -767,28 +817,27 @@ impl Relay for HttpRelay {
             "cloud" => ServerMode::Cloud,
             _ => ServerMode::Other,
         };
+        let has_feature = |name: &str| {
+            answer
+                .features
+                .as_ref()
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(|features| {
+                    features
+                        .iter()
+                        .any(|feature| feature.as_str() == Some(name))
+                })
+        };
+        let blobs = has_feature(BLOBS_FEATURE);
+        let kit = has_feature(KIT_FEATURE);
+        let usage = has_feature(USAGE_FEATURE);
         Ok(ServerInfo {
             version: answer.version,
             protocol: answer.protocol,
             mode,
-            blobs: answer
-                .features
-                .as_ref()
-                .and_then(serde_json::Value::as_array)
-                .is_some_and(|features| {
-                    features
-                        .iter()
-                        .any(|feature| feature.as_str() == Some(BLOBS_FEATURE))
-                }),
-            kit: answer
-                .features
-                .as_ref()
-                .and_then(serde_json::Value::as_array)
-                .is_some_and(|features| {
-                    features
-                        .iter()
-                        .any(|feature| feature.as_str() == Some(KIT_FEATURE))
-                }),
+            blobs,
+            kit,
+            usage,
         })
     }
 
@@ -810,6 +859,7 @@ impl Relay for HttpRelay {
             paid_until: answer.paid_until,
             active: answer.active,
             vaults: answer.vaults,
+            usage: read_account_usage(answer.usage.as_ref()),
         })
     }
 
@@ -864,6 +914,10 @@ impl Relay for HttpRelay {
                 since: kit.since,
                 last_read: kit.last_read,
             }),
+            usage: read_vault_usage(
+                answer.attachment_bytes.as_ref(),
+                answer.attachment_quota_bytes.as_ref(),
+            ),
         })
     }
 
@@ -1234,3 +1288,5 @@ mod mailbox_tests;
 mod scheme_tests;
 #[cfg(all(test, debug_assertions))]
 mod tests;
+#[cfg(all(test, debug_assertions))]
+mod usage_tests;

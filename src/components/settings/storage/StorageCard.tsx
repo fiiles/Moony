@@ -73,7 +73,7 @@ function StorageRow({
  * server's limit is used. Information only: the rows open the read-only "Co zabírá místo" and
  * "Zálohy uložené v Moony".
  */
-export function StorageCard() {
+export function StorageCard({ backupsDisabled = false }: { backupsDisabled?: boolean }) {
   const { t } = useTranslation('settings');
   const fmt = useFormat();
   const size = (bytes: number) => formatBytes(bytes, fmt.locale);
@@ -204,6 +204,7 @@ export function StorageCard() {
         open={backupsOpen}
         onClose={() => setBackupsOpen(false)}
         backups={overview.backups}
+        disabled={backupsDisabled}
       />
     </>
   );

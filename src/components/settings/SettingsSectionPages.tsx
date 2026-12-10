@@ -49,8 +49,7 @@ export function SecuritySection() {
 export function DataSettingsSection() {
   return (
     <>
-      <DataSection />
-      <StorageCard />
+      <DataSection>{(blocked) => <StorageCard backupsDisabled={blocked} />}</DataSection>
       <LeftoverSyncCard />
     </>
   );

@@ -563,7 +563,6 @@
     "downloadEverything": "Stáhnout vše do tohoto telefonu",
     "downloadEverythingStarted": "Stahuji, dokud je Moony otevřené",
     "problem": {
-      "noRoom": "Dokumenty a fotky čekají: na synchronizačním serveru došlo místo. Požádejte jeho správce o víc místa.",
       "serverNeedsUpdate": "Dokumenty a fotky potřebují novější synchronizační server. Vše ostatní se synchronizuje."
     }
   },

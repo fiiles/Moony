@@ -534,7 +534,6 @@
     "downloadEverything": "Alles auf dieses Telefon herunterladen",
     "downloadEverythingStarted": "Der Download läuft, solange Moony geöffnet ist",
     "problem": {
-      "noRoom": "Dokumente und Fotos warten: Auf dem Synchronisierungsserver ist kein Platz mehr. Bitten Sie den Betreiber um mehr Speicherplatz.",
       "serverNeedsUpdate": "Dokumente und Fotos brauchen einen neueren Synchronisierungsserver. Alles andere wird synchronisiert."
     }
   },

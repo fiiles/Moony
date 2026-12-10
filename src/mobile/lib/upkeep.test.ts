@@ -495,8 +495,16 @@ describe('buildUpkeepRows', () => {
       );
       expect(rows.map((r) => r.id)).toEqual(['sync_stalled', 'sync_attachments']);
       const row = rows[1];
-      expect(row.title.key).toBe('deviceSync:attachments.problem.noRoom');
+      expect(row.title.key).toBe('deviceSync:attachments.waitingForRoom');
       expect(row.milestone).toBeUndefined();
+    });
+
+    it('counts what waits for room and never says to ask anyone', () => {
+      const rows = buildUpkeepRows(input({ attachmentsProblem: 'noRoom', attachmentsWaiting: 3 }));
+      expect(rows[0].title).toEqual({
+        key: 'deviceSync:attachments.waitingForRoom',
+        params: { count: 3 },
+      });
     });
 
     it('names the problem it is about', () => {

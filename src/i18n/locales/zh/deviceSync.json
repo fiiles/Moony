@@ -518,7 +518,6 @@
     "downloadEverything": "全部下载到这部手机",
     "downloadEverythingStarted": "Moony 打开期间会持续下载",
     "problem": {
-      "noRoom": "文档和照片正在等待：同步服务器已没有空间。请联系服务器管理员增加空间。",
       "serverNeedsUpdate": "文档和照片需要更新版本的同步服务器。其他内容都会正常同步。"
     }
   },

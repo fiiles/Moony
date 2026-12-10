@@ -534,7 +534,6 @@
     "downloadEverything": "Download everything to this phone",
     "downloadEverythingStarted": "Downloading while Moony is open",
     "problem": {
-      "noRoom": "Documents and photos are waiting: the sync server has no room left. Ask whoever runs it for more space.",
       "serverNeedsUpdate": "Documents and photos need a newer sync server. Everything else syncs."
     }
   },

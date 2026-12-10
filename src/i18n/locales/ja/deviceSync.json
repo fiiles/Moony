@@ -518,7 +518,6 @@
     "downloadEverything": "すべてをこのスマートフォンにダウンロード",
     "downloadEverythingStarted": "Moonyを開いている間ダウンロードします",
     "problem": {
-      "noRoom": "書類と写真は待機中です：同期サーバーに空きがありません。サーバーの管理者に容量を増やすよう依頼してください。",
       "serverNeedsUpdate": "書類と写真には、より新しい同期サーバーが必要です。それ以外はすべて同期されます。"
     }
   },

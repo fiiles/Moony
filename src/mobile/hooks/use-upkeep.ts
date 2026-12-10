@@ -65,6 +65,7 @@ export function useUpkeep(): Upkeep {
         uncategorizedAccountIds: withPayments,
         canBackup: exportsOnThisDevice(import.meta.env.TAURI_ENV_PLATFORM ?? ''),
         attachmentsProblem: syncOn && syncStatus ? shownProblem(syncStatus.attachments) : null,
+        attachmentsWaiting: syncStatus?.attachments.waitingUpload ?? 0,
         syncOn,
         offerSync,
         tracksMoney: tracksMoney(user?.menuPreferences),

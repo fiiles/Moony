@@ -8,6 +8,7 @@ import type {
 } from '@shared/schema';
 import {
   NEAR_PERCENT,
+  activeSyncStatus,
   STORAGE_NOTICE_IDS,
   filterTakers,
   freeKey,
@@ -205,6 +206,15 @@ describe('storageNoticeKey', () => {
     expect(storageNoticeKey(status('idle', { waitingUpload: 3 }))).toBe('waiting');
     expect(storageNoticeKey(status('syncing'))).toBe('clear');
     expect(storageNoticeKey(status('idle', { problem: 'noRoom' }))).toBe('clear');
+  });
+
+  it('keeps the status only while sync is on and the feature is available', () => {
+    const on = status('idle') as SyncStatus;
+    expect(activeSyncStatus(true, on)).toBe(on);
+    expect(activeSyncStatus(false, on)).toBeUndefined();
+    expect(activeSyncStatus(true, undefined)).toBeUndefined();
+    expect(activeSyncStatus(true, status('off') as SyncStatus)).toBeUndefined();
+    expect(activeSyncStatus(true, status('settingUp') as SyncStatus)).toBeUndefined();
   });
 
   it('gives the two notices fixed ids the plugin takes', () => {

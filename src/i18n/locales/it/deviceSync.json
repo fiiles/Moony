@@ -550,7 +550,6 @@
     "downloadEverything": "Scarica tutto su questo telefono",
     "downloadEverythingStarted": "Download in corso finché Moony è aperto",
     "problem": {
-      "noRoom": "Documenti e foto sono in attesa: sul server di sincronizzazione non c'è più spazio. Chiedi più spazio a chi lo gestisce.",
       "serverNeedsUpdate": "Documenti e foto richiedono un server di sincronizzazione più recente. Tutto il resto si sincronizza."
     }
   },

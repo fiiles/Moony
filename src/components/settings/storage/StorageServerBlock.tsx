@@ -2,11 +2,10 @@ import { useTranslation } from 'react-i18next';
 import type { SyncServerUsage, SyncStatus } from '@shared/schema';
 import { Progress } from '@/components/ui/progress';
 import { StorageServerActions } from '@/components/settings/storage/StorageSeams';
-import { useFormat } from '@/lib/use-format';
+import { useServerFigureText } from '@/hooks/use-server-figure-text';
 import { cn } from '@/lib/utils';
-import { formatBytes } from '@/utils/format-bytes';
 import { hostOf } from '@/utils/sync-setup';
-import { serverFigure, serverLevel, serverNoteKey, usagePercent } from '@/utils/storage-overview';
+import { serverLevel, serverNoteKey, usagePercent } from '@/utils/storage-overview';
 
 /**
  * The sync server's part of the card (spec §1, §2): the server's name, what counts against its
@@ -21,10 +20,8 @@ export function StorageServerBlock({
   status: SyncStatus;
 }) {
   const { t } = useTranslation('settings');
-  const fmt = useFormat();
-  const size = (bytes: number) => formatBytes(bytes, fmt.locale);
+  const figureText = useServerFigureText();
   const level = serverLevel(usage, status.attachments);
-  const figure = serverFigure(usage, level);
   const note = serverNoteKey(usage);
   const limit = usage.limitBytes;
   return (
@@ -38,11 +35,7 @@ export function StorageServerBlock({
         <span
           className={cn('num text-table font-600', level === 'full' ? 'text-loss' : 'text-ink-2')}
         >
-          {t(figure.key, {
-            used: size(usage.usedBytes),
-            limit: limit === null ? '' : size(limit),
-            percent: figure.percent === null ? '' : fmt.percent(figure.percent / 100, 0),
-          })}
+          {figureText(usage, level)}
         </span>
       </div>
       {limit !== null && (

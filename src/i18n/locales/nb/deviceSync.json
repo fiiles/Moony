@@ -534,7 +534,6 @@
     "downloadEverything": "Last ned alt til denne telefonen",
     "downloadEverythingStarted": "Laster ned mens Moony er åpen",
     "problem": {
-      "noRoom": "Dokumenter og bilder venter: synkroniseringsserveren har ikke mer plass. Be den som drifter den om mer plass.",
       "serverNeedsUpdate": "Dokumenter og bilder trenger en nyere synkroniseringsserver. Alt annet synkroniseres."
     }
   },

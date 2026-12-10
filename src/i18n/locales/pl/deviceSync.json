@@ -566,7 +566,6 @@
     "downloadEverything": "Pobierz wszystko na ten telefon",
     "downloadEverythingStarted": "Pobieranie trwa, dopóki Moony jest otwarte",
     "problem": {
-      "noRoom": "Dokumenty i zdjęcia czekają: na serwerze synchronizacji zabrakło miejsca. Poproś jego administratora o więcej miejsca.",
       "serverNeedsUpdate": "Dokumenty i zdjęcia wymagają nowszego serwera synchronizacji. Wszystko inne jest synchronizowane."
     }
   },

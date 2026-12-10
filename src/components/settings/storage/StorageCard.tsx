@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils';
 import { formatBytes } from '@/utils/format-bytes';
 import {
   SEGMENT_CLASS,
+  activeSyncStatus,
   serverLevel,
-  storageNoticeKey,
   storageSegments,
   type StorageSegmentKey,
   type TakerFilter,
@@ -81,8 +81,7 @@ export function StorageCard({ backupsDisabled = false }: { backupsDisabled?: boo
   const overview = overviewQuery.data;
   const featureOn = useDeviceSyncFeature();
   const { data: status } = useDeviceSyncStatus();
-  const noticeKey = storageNoticeKey(featureOn ? status : undefined);
-  const syncStatus = noticeKey !== null && noticeKey !== 'off' ? status : undefined;
+  const syncStatus = activeSyncStatus(featureOn, status);
   const { data: usage } = useSyncServerUsage(syncStatus);
   const [what, setWhat] = useState<TakerFilter | null>(null);
   const [backupsOpen, setBackupsOpen] = useState(false);

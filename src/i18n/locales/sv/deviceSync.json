@@ -534,7 +534,6 @@
     "downloadEverything": "Ladda ned allt till den här telefonen",
     "downloadEverythingStarted": "Laddar ned medan Moony är öppet",
     "problem": {
-      "noRoom": "Dokument och foton väntar: synkroniseringsservern har fått slut på utrymme. Be den som driver den om mer utrymme.",
       "serverNeedsUpdate": "Dokument och foton kräver en nyare synkroniseringsserver. Allt annat synkroniseras."
     }
   },

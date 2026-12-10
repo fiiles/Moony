@@ -40,6 +40,18 @@ export function serverLevel(
   return 'ok';
 }
 
+/**
+ * The sync status while the storage card has a server part to show (feature on, sync set up),
+ * else `undefined`.
+ */
+export function activeSyncStatus(
+  featureOn: boolean,
+  status: SyncStatus | undefined
+): SyncStatus | undefined {
+  const key = storageNoticeKey(featureOn ? status : undefined);
+  return key !== null && key !== 'off' ? status : undefined;
+}
+
 export type ServerFigureKey =
   'storage.server.noLimit' | 'storage.server.full' | 'storage.server.used';
 

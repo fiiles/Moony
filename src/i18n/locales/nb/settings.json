@@ -220,6 +220,77 @@
     "notInBackup_one": "{{count}} dokument eller bilde er ikke på denne datamaskinen ennå, så en sikkerhetskopi laget nå utelater det.",
     "notInBackup_other": "{{count}} dokumenter og bilder er ikke på denne datamaskinen ennå, så en sikkerhetskopi laget nå utelater dem."
   },
+  "storage": {
+    "title": "Lagring",
+    "description": "Hvor mye plass dataene, vedleggene og sikkerhetskopiene dine tar.",
+    "onThisComputer": "på denne datamaskinen",
+    "onThisPhone": "på denne telefonen",
+    "meterLabel": "Plass på denne enheten etter type",
+    "kind": {
+      "photos": "Bilder av eiendommer",
+      "realEstateDocuments": "Eiendomsdokumenter",
+      "insuranceDocuments": "Forsikringsdokumenter"
+    },
+    "database": "Database",
+    "databaseHint": "Kontoer, transaksjoner, historikk og innstillinger. Kryptert.",
+    "photos_one": "{{count}} bilde",
+    "photos_other": "{{count}} bilder",
+    "groups_one": "{{count}} gruppe",
+    "groups_other": "{{count}} grupper",
+    "documents_one": "{{count}} dokument",
+    "documents_other": "{{count}} dokumenter",
+    "none": "Ingen",
+    "backups": "Sikkerhetskopier lagret i Moony",
+    "backupCount_one": "{{count}} sikkerhetskopi",
+    "backupCount_other": "{{count}} sikkerhetskopier",
+    "backupsNone": "Ingen. Moony lager dem selv før noe erstattes.",
+    "outsideNote": "Sikkerhetskopier lagret med «Ta sikkerhetskopi nå» ligger utenfor Moony og telles ikke med her.",
+    "whatTakesSpace": "Hva som tar plass",
+    "server": {
+      "title": "Synkroniseringsserver · {{host}}",
+      "used": "{{used}} av {{limit}} · {{percent}}",
+      "full": "{{used}} av {{limit}} · full",
+      "noLimit": "{{used}} på serveren",
+      "meterLabel": "Bruk av synkroniseringsserverens grense",
+      "personNote": "Grensen omfatter dokumentene og bildene dine og den krypterte kopien av dataene dine. Sikkerhetskopier blir på enhetene dine.",
+      "profileNote": "Serverens grense gjelder dokumentene og bildene i denne profilen. Sikkerhetskopier blir på enhetene dine."
+    },
+    "near": {
+      "title": "Lagringen på synkroniseringsserveren er {{percent}} full",
+      "body": "{{left}} igjen. Når den er brukt opp, venter nye dokumenter og bilder på enheten der du la dem til. Alt annet synkroniseres videre."
+    },
+    "full": {
+      "title": "Lagringen på synkroniseringsserveren er full",
+      "body_one": "{{count}} nytt dokument eller bilde ({{size}}) venter på denne enheten og er ikke på de andre enhetene dine ennå. Alt annet synkroniseres videre.",
+      "body_other": "{{count}} nye dokumenter og bilder ({{size}}) venter på denne enheten og er ikke på de andre enhetene dine ennå. Alt annet synkroniseres videre.",
+      "freeProfile": "Frigjør minst {{size}}, eller be den som drifter synkroniseringsserveren om mer plass.",
+      "freePerson": "Frigjør minst {{size}}.",
+      "whenBack": "Plassen på serveren kommer tilbake ved den daglige oppryddingen som en av enhetene dine kjører, vanligvis innen 24 timer. Dokumenter og bilder lastet opp de siste 7 dagene frigjør plassen sin 7 dager etter opplastingen."
+    },
+    "what": {
+      "description": "Dokumenter og bilder på denne enheten, de største først. Slett dem der de hører hjemme, som vanlig.",
+      "all": "Alle",
+      "photos": "Bilder",
+      "batch": "Bilder fra {{date}}",
+      "open": "Åpne",
+      "empty": "Ingen dokumenter eller bilder på denne enheten."
+    },
+    "backupsDialog": {
+      "description": "Kopier Moony laget selv før noe ble erstattet. De ligger i datamappen og går aldri til synkroniseringsserveren.",
+      "update": "Før en oppdatering",
+      "updateHint": "Bare databasen. Moony beholder den nyeste kopien i tilfelle en oppdatering mislykkes.",
+      "restore": "Før gjenoppretting fra en sikkerhetskopi",
+      "restoreHint": "Dataene dine slik de var før du gjenopprettet en sikkerhetskopi.",
+      "total": "{{size}} totalt",
+      "empty": "Ingen sikkerhetskopier lagret i Moony."
+    },
+    "notice": {
+      "filledBody_one": "{{count}} dokument eller bilde venter på denne enheten. Alt annet synkroniseres videre.",
+      "filledBody_other": "{{count}} dokumenter og bilder venter på denne enheten. Alt annet synkroniseres videre.",
+      "clearedTitle": "Dokumenter og bilder synkroniseres igjen",
+      "clearedBody": "Ingenting venter lenger på plass på synkroniseringsserveren."
+    }
+  },
   "autoLock": {
     "title": "Automatisk låsing",
     "description": "Lås Moony etter en periode uten aktivitet, slik at en uvaktet datamaskin ikke etterlater økonomien din åpen. Denne innstillingen gjelder bare denne enheten.",

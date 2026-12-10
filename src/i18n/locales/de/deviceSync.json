@@ -12,7 +12,8 @@
     "unreachableLong_other": "Seit {{count}} Tagen nicht synchronisiert",
     "syncingLong": "Die Synchronisierung dauert länger als üblich",
     "firstUpload": "Erste Kopie wird hochgeladen",
-    "removing": "Entfernen eines Geräts wird abgeschlossen…"
+    "removing": "Entfernen eines Geräts wird abgeschlossen…",
+    "noRoom": "Anhänge warten auf Platz"
   },
   "age": {
     "justNow": "gerade eben",
@@ -523,6 +524,9 @@
     "waiting_one": "{{count}} Dokument oder Foto wartet auf das Hochladen · {{size}}",
     "waiting_other": "{{count}} Dokumente und Fotos warten auf das Hochladen · {{size}}",
     "uploading": "Dokumente und Fotos werden hochgeladen",
+    "waitingForRoom_one": "{{count}} Dokument oder Foto wartet auf Platz auf dem Synchronisierungsserver.",
+    "waitingForRoom_other": "{{count}} Dokumente und Fotos warten auf Platz auf dem Synchronisierungsserver.",
+    "roomDetails": "Details unter {{place}}",
     "onOtherDevices_one": "{{count}} Dokument oder Foto ist auf Ihren anderen Geräten",
     "onOtherDevices_other": "{{count}} Dokumente und Fotos sind auf Ihren anderen Geräten",
     "failedUpload_one": "{{count}} Dokument oder Foto konnte nicht hochgeladen werden und ist nur auf diesem Gerät.",

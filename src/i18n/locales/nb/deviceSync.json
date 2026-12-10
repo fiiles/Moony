@@ -12,7 +12,8 @@
     "unreachableLong_other": "Ikke synkronisert på {{count}} dager",
     "syncingLong": "Synkroniseringen tar lengre tid enn vanlig",
     "firstUpload": "Laster opp første kopi",
-    "removing": "Fullfører fjerning av en enhet…"
+    "removing": "Fullfører fjerning av en enhet…",
+    "noRoom": "Vedlegg venter på plass"
   },
   "age": {
     "justNow": "akkurat nå",
@@ -523,6 +524,9 @@
     "waiting_one": "{{count}} dokument eller bilde venter på å lastes opp · {{size}}",
     "waiting_other": "{{count}} dokumenter og bilder venter på å lastes opp · {{size}}",
     "uploading": "Laster opp dokumenter og bilder",
+    "waitingForRoom_one": "{{count}} dokument eller bilde venter på plass på synkroniseringsserveren.",
+    "waitingForRoom_other": "{{count}} dokumenter og bilder venter på plass på synkroniseringsserveren.",
+    "roomDetails": "Detaljer under {{place}}",
     "onOtherDevices_one": "{{count}} dokument eller bilde er på de andre enhetene dine",
     "onOtherDevices_other": "{{count}} dokumenter og bilder er på de andre enhetene dine",
     "failedUpload_one": "{{count}} dokument eller bilde kunne ikke lastes opp og finnes bare på denne enheten.",

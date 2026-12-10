@@ -223,6 +223,83 @@
     "notInBackup_many": "{{count}} documenti e foto non sono ancora su questo computer, quindi un backup fatto ora non li includerà.",
     "notInBackup_other": "{{count}} documenti e foto non sono ancora su questo computer, quindi un backup fatto ora non li includerà."
   },
+  "storage": {
+    "title": "Spazio di archiviazione",
+    "description": "Quanto spazio occupano i tuoi dati, gli allegati e i backup.",
+    "onThisComputer": "su questo computer",
+    "onThisPhone": "su questo telefono",
+    "meterLabel": "Spazio su questo dispositivo per tipo",
+    "kind": {
+      "photos": "Foto degli immobili",
+      "realEstateDocuments": "Documenti degli immobili",
+      "insuranceDocuments": "Documenti assicurativi"
+    },
+    "database": "Database",
+    "databaseHint": "Conti, transazioni, storico e impostazioni. Cifrato.",
+    "photos_one": "{{count}} foto",
+    "photos_many": "{{count}} foto",
+    "photos_other": "{{count}} foto",
+    "groups_one": "{{count}} gruppo",
+    "groups_many": "{{count}} gruppi",
+    "groups_other": "{{count}} gruppi",
+    "documents_one": "{{count}} documento",
+    "documents_many": "{{count}} documenti",
+    "documents_other": "{{count}} documenti",
+    "none": "Nessuno",
+    "backups": "Backup conservati in Moony",
+    "backupCount_one": "{{count}} backup",
+    "backupCount_many": "{{count}} backup",
+    "backupCount_other": "{{count}} backup",
+    "backupsNone": "Nessuno. Moony li crea da sé prima di sostituire qualcosa.",
+    "outsideNote": "I backup salvati con «Fai il backup ora» sono fuori da Moony e qui non vengono contati.",
+    "whatTakesSpace": "Cosa occupa spazio",
+    "server": {
+      "title": "Server di sincronizzazione · {{host}}",
+      "used": "{{used}} di {{limit}} · {{percent}}",
+      "full": "{{used}} di {{limit}} · pieno",
+      "noLimit": "{{used}} sul server",
+      "meterLabel": "Uso del limite del server di sincronizzazione",
+      "personNote": "Nel limite rientrano i tuoi documenti e foto e la copia cifrata dei tuoi dati. I backup restano sui tuoi dispositivi.",
+      "profileNote": "Il limite del server vale per i documenti e le foto di questo profilo. I backup restano sui tuoi dispositivi."
+    },
+    "near": {
+      "title": "Lo spazio del server di sincronizzazione è pieno al {{percent}}",
+      "body": "Restano {{left}}. Quando finisce, i nuovi documenti e foto attendono sul dispositivo in cui li hai aggiunti. Tutto il resto continua a sincronizzarsi."
+    },
+    "full": {
+      "title": "Lo spazio del server di sincronizzazione è pieno",
+      "body_one": "{{count}} nuovo documento o foto ({{size}}) attende su questo dispositivo e non è ancora sugli altri tuoi dispositivi. Tutto il resto continua a sincronizzarsi.",
+      "body_many": "{{count}} nuovi documenti e foto ({{size}}) attendono su questo dispositivo e non sono ancora sugli altri tuoi dispositivi. Tutto il resto continua a sincronizzarsi.",
+      "body_other": "{{count}} nuovi documenti e foto ({{size}}) attendono su questo dispositivo e non sono ancora sugli altri tuoi dispositivi. Tutto il resto continua a sincronizzarsi.",
+      "freeProfile": "Libera almeno {{size}} oppure chiedi più spazio a chi gestisce il server di sincronizzazione.",
+      "freePerson": "Libera almeno {{size}}.",
+      "whenBack": "Lo spazio sul server torna disponibile con la pulizia giornaliera eseguita da uno dei tuoi dispositivi, di solito entro 24 ore. I documenti e le foto caricati negli ultimi 7 giorni liberano spazio 7 giorni dopo il caricamento."
+    },
+    "what": {
+      "description": "Documenti e foto su questo dispositivo, dai più grandi. Puoi eliminarli dove si trovano, come sempre.",
+      "all": "Tutto",
+      "photos": "Foto",
+      "batch": "Foto del {{date}}",
+      "open": "Apri",
+      "empty": "Nessun documento o foto su questo dispositivo."
+    },
+    "backupsDialog": {
+      "description": "Copie che Moony ha creato da sé prima di sostituire qualcosa. Restano nella cartella dei dati e non vanno mai sul server di sincronizzazione.",
+      "update": "Prima di un aggiornamento",
+      "updateHint": "Solo il database. Moony conserva la copia più recente nel caso un aggiornamento non riesca.",
+      "restore": "Prima di un ripristino da backup",
+      "restoreHint": "I tuoi dati com'erano prima del ripristino di un backup.",
+      "total": "{{size}} in totale",
+      "empty": "Nessun backup conservato in Moony."
+    },
+    "notice": {
+      "filledBody_one": "{{count}} documento o foto attende su questo dispositivo. Tutto il resto continua a sincronizzarsi.",
+      "filledBody_many": "{{count}} documenti e foto attendono su questo dispositivo. Tutto il resto continua a sincronizzarsi.",
+      "filledBody_other": "{{count}} documenti e foto attendono su questo dispositivo. Tutto il resto continua a sincronizzarsi.",
+      "clearedTitle": "Documenti e foto si sincronizzano di nuovo",
+      "clearedBody": "Nulla attende più spazio sul server di sincronizzazione."
+    }
+  },
   "autoLock": {
     "title": "Blocco automatico",
     "description": "Blocca Moony dopo un periodo di inattività, così un computer incustodito non lascia aperte le tue finanze. Questa impostazione vale solo per questo dispositivo.",

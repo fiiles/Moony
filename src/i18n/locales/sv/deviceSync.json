@@ -12,7 +12,8 @@
     "unreachableLong_other": "Inte synkroniserad på {{count}} dagar",
     "syncingLong": "Synkroniseringen tar längre tid än vanligt",
     "firstUpload": "Laddar upp första kopian",
-    "removing": "Slutför borttagning av en enhet…"
+    "removing": "Slutför borttagning av en enhet…",
+    "noRoom": "Bilagor väntar på utrymme"
   },
   "age": {
     "justNow": "just nu",
@@ -523,6 +524,9 @@
     "waiting_one": "{{count}} dokument eller foto väntar på uppladdning · {{size}}",
     "waiting_other": "{{count}} dokument och foton väntar på uppladdning · {{size}}",
     "uploading": "Laddar upp dokument och foton",
+    "waitingForRoom_one": "{{count}} dokument eller foto väntar på utrymme på synkroniseringsservern.",
+    "waitingForRoom_other": "{{count}} dokument och foton väntar på utrymme på synkroniseringsservern.",
+    "roomDetails": "Detaljer under {{place}}",
     "onOtherDevices_one": "{{count}} dokument eller foto finns på dina andra enheter",
     "onOtherDevices_other": "{{count}} dokument och foton finns på dina andra enheter",
     "failedUpload_one": "{{count}} dokument eller foto kunde inte laddas upp och finns bara på den här enheten.",

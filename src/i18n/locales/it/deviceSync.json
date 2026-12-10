@@ -13,7 +13,8 @@
     "unreachableLong_other": "Non sincronizzato da {{count}} giorni",
     "syncingLong": "La sincronizzazione richiede più del solito",
     "firstUpload": "Caricamento della prima copia",
-    "removing": "Completamento della rimozione di un dispositivo…"
+    "removing": "Completamento della rimozione di un dispositivo…",
+    "noRoom": "Allegati in attesa di spazio"
   },
   "age": {
     "justNow": "adesso",
@@ -536,6 +537,10 @@
     "waiting_many": "{{count}} documenti e foto in attesa di caricamento · {{size}}",
     "waiting_other": "{{count}} documenti e foto in attesa di caricamento · {{size}}",
     "uploading": "Caricamento di documenti e foto",
+    "waitingForRoom_one": "{{count}} documento o foto attende spazio sul server di sincronizzazione.",
+    "waitingForRoom_many": "{{count}} documenti e foto attendono spazio sul server di sincronizzazione.",
+    "waitingForRoom_other": "{{count}} documenti e foto attendono spazio sul server di sincronizzazione.",
+    "roomDetails": "Dettagli in {{place}}",
     "onOtherDevices_one": "{{count}} documento o foto è sui tuoi altri dispositivi",
     "onOtherDevices_many": "{{count}} documenti e foto sono sui tuoi altri dispositivi",
     "onOtherDevices_other": "{{count}} documenti e foto sono sui tuoi altri dispositivi",

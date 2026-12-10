@@ -11,7 +11,8 @@
     "unreachableLong_other": "{{count}}日間同期されていません",
     "syncingLong": "同期にいつもより時間がかかっています",
     "firstUpload": "最初のコピーをアップロード中",
-    "removing": "デバイスの削除を完了しています…"
+    "removing": "デバイスの削除を完了しています…",
+    "noRoom": "添付ファイルが空き容量待ち"
   },
   "age": {
     "justNow": "たった今",
@@ -510,6 +511,8 @@
   "attachments": {
     "waiting_other": "{{count}}件の書類と写真がアップロード待ち · {{size}}",
     "uploading": "書類と写真をアップロード中",
+    "waitingForRoom_other": "書類と写真{{count}}件が同期サーバーの空き容量を待っています。",
+    "roomDetails": "詳細：{{place}}",
     "onOtherDevices_other": "{{count}}件の書類と写真が他のデバイスにあります",
     "failedUpload_other": "{{count}}件の書類または写真をアップロードできず、このデバイスにだけあります。",
     "downloadEverything": "すべてをこのスマートフォンにダウンロード",

@@ -14,7 +14,8 @@
     "unreachableLong_other": "Brak synchronizacji od {{count}} dnia",
     "syncingLong": "Synchronizacja trwa dłużej niż zwykle",
     "firstUpload": "Wysyłanie pierwszej kopii",
-    "removing": "Kończenie usuwania urządzenia…"
+    "removing": "Kończenie usuwania urządzenia…",
+    "noRoom": "Załączniki czekają na miejsce"
   },
   "age": {
     "justNow": "przed chwilą",
@@ -549,6 +550,11 @@
     "waiting_many": "{{count}} dokumentów i zdjęć czeka na przesłanie · {{size}}",
     "waiting_other": "{{count}} dokumentów i zdjęć czeka na przesłanie · {{size}}",
     "uploading": "Przesyłanie dokumentów i zdjęć",
+    "waitingForRoom_one": "{{count}} dokument lub zdjęcie czeka na miejsce na serwerze synchronizacji.",
+    "waitingForRoom_few": "{{count}} dokumenty i zdjęcia czekają na miejsce na serwerze synchronizacji.",
+    "waitingForRoom_many": "{{count}} dokumentów i zdjęć czeka na miejsce na serwerze synchronizacji.",
+    "waitingForRoom_other": "{{count}} dokumentów i zdjęć czeka na miejsce na serwerze synchronizacji.",
+    "roomDetails": "Szczegóły: {{place}}",
     "onOtherDevices_one": "{{count}} dokument lub zdjęcie jest na Twoich innych urządzeniach",
     "onOtherDevices_few": "{{count}} dokumenty i zdjęcia są na Twoich innych urządzeniach",
     "onOtherDevices_many": "{{count}} dokumentów i zdjęć jest na Twoich innych urządzeniach",

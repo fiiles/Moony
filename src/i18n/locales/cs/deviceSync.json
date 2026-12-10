@@ -14,7 +14,8 @@
     "unreachableLong_other": "Nesynchronizováno {{count}} dní",
     "syncingLong": "Synchronizace trvá déle než obvykle",
     "firstUpload": "Nahrávám první kopii",
-    "removing": "Dokončuji odebrání zařízení…"
+    "removing": "Dokončuji odebrání zařízení…",
+    "noRoom": "Přílohy čekají na místo"
   },
   "age": {
     "justNow": "právě teď",
@@ -548,6 +549,10 @@
     "waiting_few": "{{count}} dokumenty a fotky čekají na nahrání · {{size}}",
     "waiting_other": "{{count}} dokumentů a fotek čeká na nahrání · {{size}}",
     "uploading": "Nahrávám dokumenty a fotky",
+    "waitingForRoom_one": "{{count}} dokument nebo fotka čeká na místo na synchronizačním serveru.",
+    "waitingForRoom_few": "{{count}} dokumenty a fotky čekají na místo na synchronizačním serveru.",
+    "waitingForRoom_other": "{{count}} dokumentů a fotek čeká na místo na synchronizačním serveru.",
+    "roomDetails": "Podrobnosti: {{place}}",
     "onOtherDevices_one": "{{count}} dokument nebo fotka je na vašich dalších zařízeních",
     "onOtherDevices_few": "{{count}} dokumenty a fotky jsou na vašich dalších zařízeních",
     "onOtherDevices_other": "{{count}} dokumentů a fotek je na vašich dalších zařízeních",

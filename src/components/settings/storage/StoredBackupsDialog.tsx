@@ -46,9 +46,17 @@ export function StoredBackupsDialog({
           <DialogDescription>{t('storage.backupsDialog.description')}</DialogDescription>
         </DialogHeader>
         <div className="min-h-[120px] flex-1 overflow-y-auto" data-testid="stored-backups">
-          <SyncBackupsList disabled={disabled} />
+          {backups.length === 0 && (
+            <p className="px-1 py-10 text-center text-table text-ink-3">
+              {t('storage.backupsDialog.empty')}
+            </p>
+          )}
+          {/* The list pads itself (px-5); the dialog already pads, so its own side padding is taken back */}
+          <div className="-mx-5">
+            <SyncBackupsList disabled={disabled} />
+          </div>
           {others.length > 0 && (
-            <ul className="m-0 grid list-none p-0 px-5">
+            <ul className="m-0 grid list-none p-0">
               {others.map((backup) => (
                 <li
                   key={`${backup.kind}:${backup.createdAt}`}

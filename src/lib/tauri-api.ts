@@ -195,6 +195,10 @@ import type {
   ReplaceOutcomeView,
   SyncBackupEntry,
   HeldGapView,
+  SpaceTaker,
+  StorageOverview,
+  SyncServerUsage,
+  SyncStorageNotice,
 } from '../../shared/schema';
 
 // Backend error keys (`validation.*`, `auth.*`) and the generic `errors.*` messages live in common.json.
@@ -528,6 +532,12 @@ export const deviceSyncApi = {
 
   /** The backups joins, repairs and re-syncs made, newest first. */
   listBackups: () => tauriInvoke<SyncBackupEntry[]>('sync_list_backups'),
+
+  /** The sync server's part of the storage card; `null` with sync off or an older server. */
+  serverUsage: () => tauriInvoke<SyncServerUsage | null>('sync_server_usage'),
+
+  /** The storage notice to show now, once per episode on this device; usually `null`. */
+  storageNotice: () => tauriInvoke<SyncStorageNotice | null>('sync_storage_notice'),
 
   /** Deletes a listed sync backup for good (confirm first). */
   deleteBackup: (path: string) => tauriInvoke<void>('sync_delete_backup', { path }),
@@ -1451,6 +1461,17 @@ export const dataApi = {
   restoreBackup: (path: string) => tauriInvoke<void>('restore_backup', { path }),
   exportAllData: (destPath: string) => tauriInvoke<ExportSummary>('export_all_data', { destPath }),
   verifyDatabase: () => tauriInvoke<IntegrityReport>('verify_database'),
+};
+
+// ============================================================================
+// Storage overview (docs/specs/2026-12-10-storage-overview-design.md)
+// ============================================================================
+
+export const storageApi = {
+  /** What the open profile takes on this device, by kind. */
+  overview: () => tauriInvoke<StorageOverview>('get_storage_overview'),
+  /** "Co zabírá místo": what this device holds, largest first. */
+  spaceTakers: () => tauriInvoke<SpaceTaker[]>('get_space_takers'),
 };
 
 // ============================================================================

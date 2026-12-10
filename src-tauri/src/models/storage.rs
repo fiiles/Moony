@@ -27,7 +27,7 @@ pub enum StoredBackupKind {
     /// Before a migration (`moony.db.bak-*`, `attachments.db.bak-*`).
     #[serde(rename = "update")]
     Update,
-    /// The data a restore moved aside (`pre-restore-*/`).
+    /// The data a restore moved aside (the `pre-restore` folders).
     #[serde(rename = "restore")]
     Restore,
 }

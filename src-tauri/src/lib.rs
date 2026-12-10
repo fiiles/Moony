@@ -301,6 +301,9 @@ async fn run_app() {
             commands::backup::verify_database,
             commands::backup::get_data_location,
             commands::backup::open_data_folder,
+            // Storage overview (services::storage_overview)
+            commands::storage::get_storage_overview,
+            commands::storage::get_space_takers,
             // Exports through the phone's Files picker (staged in Documents, removed afterwards)
             #[cfg(mobile)]
             commands::backup::stage_backup_export,
@@ -361,6 +364,8 @@ async fn run_app() {
             commands::sync::sync_feature_enabled,
             commands::sync::sync_profile_state,
             commands::sync::get_sync_status,
+            commands::sync::sync_server_usage,
+            commands::sync::sync_storage_notice,
             commands::sync::sync_create_account,
             commands::sync::sync_check_server,
             commands::sync::sync_allow_local_network,

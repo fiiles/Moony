@@ -80,6 +80,18 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::models::ReplaceOutcomeView>();
     types.register::<crate::models::SyncBackupEntry>();
 
+    // Storage overview (docs/specs/2026-12-10-storage-overview-design.md)
+    types.register::<crate::models::SyncLimitScope>();
+    types.register::<crate::models::SyncServerUsage>();
+    types.register::<crate::models::SyncStorageNoticeKind>();
+    types.register::<crate::models::SyncStorageNotice>();
+    types.register::<crate::models::StorageKindTotal>();
+    types.register::<crate::models::StoredBackupKind>();
+    types.register::<crate::models::StoredBackup>();
+    types.register::<crate::models::StorageOverview>();
+    types.register::<crate::models::SpaceTakerKind>();
+    types.register::<crate::models::SpaceTaker>();
+
     // Device sync: held changes and skipping them (audit M3)
     types.register::<crate::models::HeldGapKind>();
     types.register::<crate::models::HeldGapView>();

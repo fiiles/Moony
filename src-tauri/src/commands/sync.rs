@@ -29,7 +29,7 @@ use crate::db::Database;
 use crate::error::{AppError, Result};
 use crate::models::sync::{
     CheckoutTarget, RecoveryKit, ReplaceConsentView, ReplaceOutcomeView, SyncAccount, SyncPlan,
-    SyncProfileState, SyncServerCheck, SyncStatus,
+    SyncProfileState, SyncServerCheck, SyncServerUsage, SyncStatus, SyncStorageNotice,
 };
 use crate::services::auth;
 use crate::services::profile_dir;
@@ -42,7 +42,7 @@ use crate::services::sync::error::{SyncError, SyncResult, ACCOUNT_BLOCKED};
 use crate::services::sync::merge::DATA_CHANGED_EVENT;
 use crate::services::sync::rekey::kit::KitStorage;
 use crate::services::sync::relay::http::{default_base_url, is_default_relay, HttpRelay};
-use crate::services::sync::{feature, join, keys, server, setup, state};
+use crate::services::sync::{feature, join, keys, server, setup, state, storage_notice, usage};
 
 use super::sync_backups::{consent_of, outcome_view};
 
@@ -812,6 +812,46 @@ fn profile_state(conn: &rusqlite::Connection) -> Result<SyncProfileState> {
 pub async fn get_sync_status(app: AppHandle, db: State<'_, Database>) -> Result<SyncStatus> {
     require_feature()?;
     current_status(&app, &db)
+}
+
+/// The sync server's part of the storage card (`usage::fetch_server_usage`): `None` while sync is
+/// off, and from a server without the `usage` feature. The credentials are read in one hold and
+/// released before the server is asked.
+#[tauri::command]
+pub async fn sync_server_usage(db: State<'_, Database>) -> Result<Option<SyncServerUsage>> {
+    require_feature()?;
+    let session = db.current_session()?;
+    let creds = session.with_conn(|conn| {
+        if !state::load(conn)?.is_some_and(|sync| sync.enabled) {
+            return Ok(None);
+        }
+        keys::credentials(conn)
+    })?;
+    let Some(creds) = creds else {
+        return Ok(None);
+    };
+    let relay = HttpRelay::new(&creds.relay_url)?;
+    usage::fetch_server_usage(&relay, &creds.account, &creds.auth())
+        .await
+        .map_err(app_error)
+}
+
+/// Whether documents and photos just started or stopped waiting for room on the sync server,
+/// once per episode on this device (`storage_notice::storage_edge`); the shells show the system
+/// notification.
+#[tauri::command]
+pub async fn sync_storage_notice(
+    app: AppHandle,
+    db: State<'_, Database>,
+) -> Result<Option<SyncStorageNotice>> {
+    require_feature()?;
+    let status = current_status(&app, &db)?;
+    let now = chrono::Utc::now().timestamp();
+    let kind = db.with_conn(|conn| storage_notice::storage_edge(conn, &status, now))?;
+    Ok(kind.map(|kind| SyncStorageNotice {
+        kind,
+        waiting: status.attachments.waiting_upload,
+    }))
 }
 
 /// Creates the sync account at `relay_url` (`None` or empty: the default relay), or returns the

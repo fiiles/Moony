@@ -564,6 +564,30 @@ export interface SyncBackupEntry {
 }
 
 /**
+ * What `SyncServerUsage.usedBytes` is measured against (storage spec §2): the person's own limit
+ * (`person`: everything the person stores on the sync server) or the server's limit per profile
+ * (`profileAttachments`: this profile's documents and photos).
+ */
+export type SyncLimitScope = 'person' | 'profileAttachments';
+
+/** The sync server's part of the storage card; `limitBytes` null: the server reports no limit. */
+export interface SyncServerUsage {
+  usedBytes: number;
+  limitBytes: number | null;
+  limitScope: SyncLimitScope;
+}
+
+/** `filled`: documents and photos started waiting for room; `cleared`: nothing waits any more. */
+export type SyncStorageNoticeKind = 'filled' | 'cleared';
+
+/** One system notification to show now, once per episode and device. */
+export interface SyncStorageNotice {
+  kind: SyncStorageNoticeKind;
+  /** Documents and photos waiting to upload on this device. */
+  waiting: number;
+}
+
+/**
  * What a held change waits for: an earlier change that never arrived (`missing`), something it
  * refers to (`parent`), or its date, more than ten years ahead (`ahead`, audit M6).
  */
@@ -3130,6 +3154,58 @@ export interface DataLocation {
   dataDir: string;
   dbPath: string;
   totalBytes: number;
+}
+
+/** One kind of attachment on this device (storage spec §1). */
+export interface StorageKindTotal {
+  bytes: number;
+  /** Photos, or documents, held here. */
+  items: number;
+  /** Photo groups with a photo held here; 0 for documents. */
+  groups: number;
+}
+
+/** Why Moony made a backup by itself: before sync replaced data, before an update, a restore's copy. */
+export type StoredBackupKind = 'sync' | 'update' | 'restore';
+
+export interface StoredBackup {
+  kind: StoredBackupKind;
+  /** Unix seconds. */
+  createdAt: number;
+  bytes: number;
+  /** A sync backup holding something found nowhere else. */
+  kept: boolean;
+}
+
+/** What the open profile takes on this device; `totalBytes` is the sum of the other figures. */
+export interface StorageOverview {
+  totalBytes: number;
+  databaseBytes: number;
+  photos: StorageKindTotal;
+  realEstateDocuments: StorageKindTotal;
+  insuranceDocuments: StorageKindTotal;
+  backupBytes: number;
+  /** Newest first. */
+  backups: StoredBackup[];
+}
+
+export type SpaceTakerKind = 'photos' | 'realEstateDocument' | 'insuranceDocument';
+
+/** One row of "Co zabírá místo": content this device holds, with the place it belongs to. */
+export interface SpaceTaker {
+  /** The photo group's id or the document's. */
+  id: string;
+  kind: SpaceTakerKind;
+  /** The document's name or the photo group's description. */
+  name: string | null;
+  /** The photo group's day (UTC midnight) or when the document was added (unix seconds). */
+  date: number;
+  bytes: number;
+  /** Photos of the group held here; 0 for a document. */
+  photos: number;
+  /** The property's or the policy's id. */
+  ownerId: string;
+  ownerName: string;
 }
 
 export interface ExportSummary {

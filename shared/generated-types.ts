@@ -2645,6 +2645,45 @@ export type SourceCount = {
  */
 source: string; count: number }
 
+/**
+ * One row of "Co zabírá místo" (`get_space_takers`): content this device holds, with the place it
+ * belongs to.
+ */
+export type SpaceTaker = { 
+/**
+ * The photo group's id, or the document's.
+ */
+id: string; kind: SpaceTakerKind; 
+/**
+ * The document's name, or the photo group's description (`None` when it has none).
+ */
+name: string | null; 
+/**
+ * The photo group's date (UTC midnight) or when the document was added (unix seconds).
+ */
+date: number; bytes: number; 
+/**
+ * Photos of the group held here; 0 for a document.
+ */
+photos: number; 
+/**
+ * The property's or the policy's id.
+ */
+ownerId: string; 
+/**
+ * The property's name or the policy's name; empty when the owner row is missing.
+ */
+ownerName: string }
+
+/**
+ * What a "Co zabírá místo" row is.
+ */
+export type SpaceTakerKind = 
+/**
+ * A group of a property's photos (one `real_estate_photo_batches` row).
+ */
+"photos" | "realEstateDocument" | "insuranceDocument"
+
 export type SpendingPlan = { id: string; name: string; year: number; 
 /**
  * Planned amount in `currency` (TEXT money).
@@ -3904,6 +3943,63 @@ suggested: TypeValueAction }
 export type StocksAnalysis = { currency: string; fxQuality: ConversionQuality; items: StockInvestmentWithTags[] }
 
 /**
+ * One kind of attachment on this device.
+ */
+export type StorageKindTotal = { 
+/**
+ * The bytes this device holds.
+ */
+bytes: number; 
+/**
+ * Photos, or documents, held here.
+ */
+items: number; 
+/**
+ * Photo groups with a photo held here; 0 for documents.
+ */
+groups: number }
+
+/**
+ * What this profile takes on this device (`get_storage_overview`). `totalBytes` is the sum of the
+ * other figures.
+ */
+export type StorageOverview = { totalBytes: number; databaseBytes: number; photos: StorageKindTotal; realEstateDocuments: StorageKindTotal; insuranceDocuments: StorageKindTotal; backupBytes: number; 
+/**
+ * Newest first.
+ */
+backups: StoredBackup[] }
+
+/**
+ * A backup Moony made by itself, in the data folder.
+ */
+export type StoredBackup = { kind: StoredBackupKind; 
+/**
+ * When it was made (unix seconds).
+ */
+createdAt: number; bytes: number; 
+/**
+ * A sync backup holding something found nowhere else.
+ */
+kept: boolean }
+
+/**
+ * Why Moony made a backup by itself.
+ */
+export type StoredBackupKind = 
+/**
+ * Before a join, repair or re-sync replaced the data (`sync-repair-*.zip`).
+ */
+"sync" | 
+/**
+ * Before a migration (`moony.db.bak-*`, `attachments.db.bak-*`).
+ */
+"update" | 
+/**
+ * The data a restore moved aside (the `pre-restore` folders).
+ */
+"restore"
+
+/**
  * Where a suggested category comes from (the pill's sub-label on the phone).
  */
 export type SuggestionSource = 
@@ -4155,6 +4251,13 @@ export type SyncKitInfo = { createdAt: number; createdBy: string | null; storage
 export type SyncKitStorage = "paper" | "copied" | "file" | "cloud"
 
 /**
+ * What `SyncServerUsage::used_bytes` is measured against (storage spec §2): the person's own limit
+ * (`person`: everything the person stores on the server, every profile, attachments and data), or
+ * the server's limit per profile (`profileAttachments`: this profile's documents and photos).
+ */
+export type SyncLimitScope = "person" | "profileAttachments"
+
+/**
  * A device that appeared on the list outside a join (`newDevices`): `by` added it (`viaKit`: it
  * joined with the recovery kit and `by` is empty), `at` is when this device noticed (unix
  * seconds), `lateVouch` that it is left out of the next key change until kept.
@@ -4338,6 +4441,12 @@ export type SyncRemovedNotice = { by: string; at: number; unsent: number; left: 
 export type SyncServerCheck = { address: string; host: string; version: string; insecure: boolean }
 
 /**
+ * The sync server's part of the storage card (`sync_server_usage`): what counts against the limit,
+ * and the limit (`None`: the server reports no limit, the card shows the bytes without a bar).
+ */
+export type SyncServerUsage = { usedBytes: number; limitBytes: number | null; limitScope: SyncLimitScope }
+
+/**
  * The `sync-status-changed` payload. `Default` is sync off with nothing to say.
  */
 export type SyncStatus = { phase: SyncPhase; problem: SyncProblem | null; 
@@ -4476,6 +4585,25 @@ syncingSince: number | null;
  * The first snapshot of the data has not been uploaded (or restored) yet.
  */
 firstUpload: boolean }
+
+/**
+ * One system notification to show now (`sync_storage_notice`): the edge, and how many documents
+ * and photos wait to upload on this device at that moment.
+ */
+export type SyncStorageNotice = { kind: SyncStorageNoticeKind; waiting: number }
+
+/**
+ * Which edge of a storage episode `sync_storage_notice` reports (storage spec §3).
+ */
+export type SyncStorageNoticeKind = 
+/**
+ * Documents and photos started waiting for room on the sync server.
+ */
+"filled" | 
+/**
+ * Nothing waits to upload any more.
+ */
+"cleared"
 
 /**
  * The device whose signed confirmation of a key change this device still waits for

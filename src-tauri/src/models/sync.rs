@@ -1031,3 +1031,24 @@ pub struct SyncServerUsage {
     #[serde(rename = "limitScope")]
     pub limit_scope: SyncLimitScope,
 }
+
+/// Which edge of a storage episode `sync_storage_notice` reports (storage spec §3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncStorageNoticeKind {
+    /// Documents and photos started waiting for room on the sync server.
+    #[serde(rename = "filled")]
+    Filled,
+    /// Nothing waits to upload any more.
+    #[serde(rename = "cleared")]
+    Cleared,
+}
+
+/// One system notification to show now (`sync_storage_notice`): the edge, and how many documents
+/// and photos wait to upload on this device at that moment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncStorageNotice {
+    #[serde(rename = "kind")]
+    pub kind: SyncStorageNoticeKind,
+    #[serde(rename = "waiting")]
+    pub waiting: u32,
+}

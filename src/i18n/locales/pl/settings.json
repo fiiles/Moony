@@ -166,7 +166,6 @@
     "description": "Gdzie leżą twoje dane i jak zachować ich kopię.",
     "syncOffer": "Twoje dane są na razie tylko na tym komputerze. Synchronizacja trzyma kopię także na twoich pozostałych urządzeniach; na razie potrzebuje własnego serwera synchronizacji, a Moony Cloud jest w drodze.",
     "location": "Folder danych",
-    "size": "{{size}} na dysku",
     "openFolder": "Otwórz folder",
     "backupNow": "Zrób kopię teraz",
     "backupSaved": "Kopia zapasowa zapisana",
@@ -260,6 +259,8 @@
     "backupsNone": "Brak. Moony tworzy je sama, zanim coś zastąpi.",
     "outsideNote": "Kopie zapisane przyciskiem „Zrób kopię teraz” leżą poza Moony i nie są tu liczone.",
     "whatTakesSpace": "Co zajmuje miejsce",
+    "loadError": "Nie udało się wczytać danych o miejscu na dane.",
+    "retry": "Spróbuj ponownie",
     "server": {
       "title": "Serwer synchronizacji · {{host}}",
       "used": "{{used}} z {{limit}} · {{percent}}",

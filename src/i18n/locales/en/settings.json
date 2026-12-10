@@ -164,7 +164,6 @@
     "description": "Where your data lives and how to keep a copy of it.",
     "syncOffer": "Your data is only on this computer for now. Sync keeps a copy on your other devices too; for now it needs your own sync server, and Moony Cloud is on its way.",
     "location": "Data folder",
-    "size": "{{size}} on disk",
     "openFolder": "Open folder",
     "backupNow": "Back up now",
     "backupSaved": "Backup saved",
@@ -246,6 +245,8 @@
     "backupsNone": "None. Moony makes them itself before it replaces something.",
     "outsideNote": "Backups saved with “Back up now” are kept outside Moony and are not counted here.",
     "whatTakesSpace": "What takes space",
+    "loadError": "The storage figures could not be loaded.",
+    "retry": "Try again",
     "server": {
       "title": "Sync server · {{host}}",
       "used": "{{used}} of {{limit}} · {{percent}}",

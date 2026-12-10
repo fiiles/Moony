@@ -163,7 +163,6 @@
     "description": "您的数据存放在哪里，以及如何保留一份副本。",
     "syncOffer": "您的数据目前只在这台电脑上。同步会在您的其他设备上也保留一份副本；目前需要您自己的同步服务器，Moony Cloud 即将推出。",
     "location": "数据文件夹",
-    "size": "占用磁盘 {{size}}",
     "openFolder": "打开文件夹",
     "backupNow": "立即备份",
     "backupSaved": "备份已保存",
@@ -239,6 +238,8 @@
     "backupsNone": "无。Moony 会在替换内容前自动创建。",
     "outsideNote": "通过“立即备份”保存的备份位于 Moony 之外，不计入此处。",
     "whatTakesSpace": "占用空间的内容",
+    "loadError": "无法加载存储信息。",
+    "retry": "重试",
     "server": {
       "title": "同步服务器 · {{host}}",
       "used": "{{used}} / {{limit}} · {{percent}}",

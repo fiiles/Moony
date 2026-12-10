@@ -164,7 +164,6 @@
     "description": "Hvor dataene dine ligger og hvordan du tar en kopi av dem.",
     "syncOffer": "Dataene dine ligger foreløpig bare på denne datamaskinen. Synkronisering holder en kopi også på de andre enhetene dine; foreløpig trenger den din egen synkroniseringsserver, og Moony Cloud er på vei.",
     "location": "Datamappe",
-    "size": "{{size}} på disk",
     "openFolder": "Åpne mappe",
     "backupNow": "Ta sikkerhetskopi nå",
     "backupSaved": "Sikkerhetskopien er lagret",
@@ -246,6 +245,8 @@
     "backupsNone": "Ingen. Moony lager dem selv før noe erstattes.",
     "outsideNote": "Sikkerhetskopier lagret med «Ta sikkerhetskopi nå» ligger utenfor Moony og telles ikke med her.",
     "whatTakesSpace": "Hva som tar plass",
+    "loadError": "Lagringstallene kunne ikke lastes.",
+    "retry": "Prøv igjen",
     "server": {
       "title": "Synkroniseringsserver · {{host}}",
       "used": "{{used}} av {{limit}} · {{percent}}",

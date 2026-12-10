@@ -164,7 +164,6 @@
     "description": "Wo Ihre Daten liegen und wie Sie eine Kopie davon aufbewahren.",
     "syncOffer": "Ihre Daten liegen vorerst nur auf diesem Computer. Die Synchronisierung hält eine Kopie auch auf Ihren anderen Geräten; dafür brauchen Sie vorerst einen eigenen Synchronisierungsserver, Moony Cloud ist in Vorbereitung.",
     "location": "Datenordner",
-    "size": "{{size}} auf dem Datenträger",
     "openFolder": "Ordner öffnen",
     "backupNow": "Jetzt sichern",
     "backupSaved": "Sicherung gespeichert",
@@ -246,6 +245,8 @@
     "backupsNone": "Keine. Moony legt sie selbst an, bevor es etwas ersetzt.",
     "outsideNote": "Sicherungen über „Jetzt sichern“ liegen außerhalb von Moony und werden hier nicht mitgezählt.",
     "whatTakesSpace": "Was Platz belegt",
+    "loadError": "Die Speicherangaben konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
     "server": {
       "title": "Synchronisierungsserver · {{host}}",
       "used": "{{used}} von {{limit}} · {{percent}}",

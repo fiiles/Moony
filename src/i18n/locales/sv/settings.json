@@ -164,7 +164,6 @@
     "description": "Var dina data finns och hur du behåller en kopia av dem.",
     "syncOffer": "Dina data finns än så länge bara på den här datorn. Synkronisering håller en kopia även på dina andra enheter; just nu kräver den din egen synkroniseringsserver, och Moony Cloud är på väg.",
     "location": "Datamapp",
-    "size": "{{size}} på disken",
     "openFolder": "Öppna mappen",
     "backupNow": "Säkerhetskopiera nu",
     "backupSaved": "Säkerhetskopian har sparats",
@@ -246,6 +245,8 @@
     "backupsNone": "Inga. Moony gör dem själv innan något ersätts.",
     "outsideNote": "Säkerhetskopior sparade med ”Säkerhetskopiera nu” ligger utanför Moony och räknas inte här.",
     "whatTakesSpace": "Vad som tar plats",
+    "loadError": "Lagringsuppgifterna kunde inte läsas in.",
+    "retry": "Försök igen",
     "server": {
       "title": "Synkroniseringsserver · {{host}}",
       "used": "{{used}} av {{limit}} · {{percent}}",

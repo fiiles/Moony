@@ -163,7 +163,6 @@
     "description": "データの保存場所と、そのコピーの作成方法。",
     "syncOffer": "データは今のところ、このコンピューターにだけあります。同期はほかのデバイスにもコピーを保ちます。現在は自分の同期サーバーが必要で、Moony Cloud は準備中です。",
     "location": "データフォルダ",
-    "size": "ディスク使用量 {{size}}",
     "openFolder": "フォルダを開く",
     "backupNow": "今すぐバックアップ",
     "backupSaved": "バックアップを保存しました",
@@ -239,6 +238,8 @@
     "backupsNone": "なし。Moonyは何かを置き換える前に自動で作成します。",
     "outsideNote": "「今すぐバックアップ」で保存したバックアップはMoonyの外にあり、ここには含まれません。",
     "whatTakesSpace": "容量を使っているもの",
+    "loadError": "ストレージ情報を読み込めませんでした。",
+    "retry": "もう一度試す",
     "server": {
       "title": "同期サーバー · {{host}}",
       "used": "{{used}} / {{limit}} · {{percent}}",

@@ -165,7 +165,6 @@
     "description": "Dónde están tus datos y cómo guardar una copia.",
     "syncOffer": "Por ahora tus datos solo están en este ordenador. La sincronización mantiene una copia también en tus otros dispositivos; de momento necesita un servidor de sincronización propio, y Moony Cloud está en camino.",
     "location": "Carpeta de datos",
-    "size": "{{size}} en disco",
     "openFolder": "Abrir carpeta",
     "backupNow": "Copiar ahora",
     "backupSaved": "Copia de seguridad guardada",
@@ -253,6 +252,8 @@
     "backupsNone": "Ninguna. Moony las hace sola antes de sustituir algo.",
     "outsideNote": "Las copias guardadas con «Copiar ahora» están fuera de Moony y no se cuentan aquí.",
     "whatTakesSpace": "Qué ocupa espacio",
+    "loadError": "No se pudo cargar la información de almacenamiento.",
+    "retry": "Reintentar",
     "server": {
       "title": "Servidor de sincronización · {{host}}",
       "used": "{{used}} de {{limit}} · {{percent}}",

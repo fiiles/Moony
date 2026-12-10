@@ -165,7 +165,6 @@
     "description": "Kde jsou vaše data uložená a jak si uchovat jejich kopii.",
     "syncOffer": "Data jsou zatím jen v tomto počítači. Synchronizace drží kopii i na vašich dalších zařízeních; zatím k ní potřebujete vlastní synchronizační server, Moony Cloud připravujeme.",
     "location": "Složka s daty",
-    "size": "{{size}} na disku",
     "openFolder": "Otevřít složku",
     "backupNow": "Zálohovat nyní",
     "backupSaved": "Záloha uložena",
@@ -254,6 +253,8 @@
     "backupsNone": "Žádné. Moony je dělá sama, než něco nahradí.",
     "outsideNote": "Zálohy uložené tlačítkem „Zálohovat nyní“ leží mimo Moony a do součtu se nepočítají.",
     "whatTakesSpace": "Co zabírá místo",
+    "loadError": "Údaje o úložišti se nepodařilo načíst.",
+    "retry": "Zkusit znovu",
     "server": {
       "title": "Synchronizační server · {{host}}",
       "used": "{{used}} z {{limit}} · {{percent}}",

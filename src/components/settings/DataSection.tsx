@@ -11,8 +11,6 @@ import { RestoreBackup } from '@/components/common/RestoreBackup';
 import { SyncBackupsList } from '@/components/settings/SyncBackupsList';
 import { dataApi } from '@/lib/tauri-api';
 import { translateApiError } from '@/lib/translate-api-error';
-import { useFormat } from '@/lib/use-format';
-import { formatBytes } from '@/utils/format-bytes';
 import { todayIsoUtc } from '@/utils/period';
 import { cn } from '@/lib/utils';
 import { useSaveBackup } from '@/hooks/use-save-backup';
@@ -24,8 +22,8 @@ import type { IntegrityReport } from '@shared/schema';
 type Busy = 'restore' | 'export' | 'verify' | null;
 
 /**
- * Settings → "Data a zálohy" (prototype `settings.html` rows): where the data
- * lives, backup / restore, full JSON export and an integrity check. With sync built in, sync is the
+ * Settings → "Data a zálohy": where the data lives, backup / restore, full JSON export and an
+ * integrity check; the sizes are on the Úložiště card (`storage/StorageCard.tsx`). With sync built in, sync is the
  * first way to look after the data and the backup the second (owner, 2026-11-17): while sync is off
  * a row offers "Nastavit synchronizaci" above the backup, which says it is the alternative; while
  * sync is on, the backup is an extra ("Zálohovat nyní" no longer the primary button).
@@ -34,7 +32,6 @@ export function DataSection() {
   const { t } = useTranslation('settings');
   const { t: tc } = useTranslation('common');
   const { t: tSync } = useTranslation('deviceSync');
-  const fmt = useFormat();
 
   // Sync on: the line says when sync protects the data (spec §7.3); documents and photos not yet
   // downloaded here are not in a backup made here (attachments §5.7). Nothing is read with the flag
@@ -124,11 +121,6 @@ export function DataSection() {
             >
               {location?.dataDir ?? '…'}
             </code>
-            {location && (
-              <span className="mt-0.5 block">
-                {t('data.size', { size: formatBytes(location.totalBytes, fmt.locale) })}
-              </span>
-            )}
           </>
         }
       >

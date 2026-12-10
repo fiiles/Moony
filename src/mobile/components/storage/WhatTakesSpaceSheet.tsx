@@ -49,6 +49,7 @@ export function WhatTakesSpaceSheet({
           {takers.map((taker) => (
             <EntityRow
               key={`${taker.kind}:${taker.id}`}
+              wrap
               title={text.name(taker)}
               sub={text.place(taker)}
               value={formatBytes(taker.bytes, fmt.locale)}

@@ -27,6 +27,8 @@ const ATTACHMENT_LIST_KEYS = [
   ['insurance-documents'],
   ['real-estate-documents'],
   ['real-estate-photo-batches'],
+  ['storage-overview'],
+  ['space-takers'],
 ] as const;
 
 /** A rejected `listen` leaves nothing to unlisten; it must not go unhandled. */

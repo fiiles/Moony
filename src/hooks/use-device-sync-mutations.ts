@@ -140,7 +140,10 @@ export function useDeviceSyncMutations() {
   const deleteBackup = useMutation({
     mutationFn: deviceSyncApi.deleteBackup,
     gcTime: 0,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['device-sync-backups'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['device-sync-backups'] });
+      void queryClient.invalidateQueries({ queryKey: ['storage-overview'] });
+    },
   });
   // Skipping a held change moves where this device is in the synced history; the round it asks
   // for brings the changes after it, and their refresh comes with `sync-data-changed`.

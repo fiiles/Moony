@@ -52,7 +52,8 @@ makes no outbound connections.
    `403 managed_by_operator` as today). When on, `DELETE /v1/accounts/me` with
    `Authorization: Bearer <current token>` of the person's profile deletes the person
    (`401 unauthorized` without a valid token; `409 other_profiles_exist` when the person has more
-   than one profile). The account number alone is never enough to delete.
+   than one profile). The account number alone is never enough to delete. While the setting is on,
+   the server lists the feature `self-delete`.
 
 5. **Operator interface** for scripts and companion services. Off unless `OPERATOR_TOKEN` (32 or
    more characters) is set; `Authorization: Bearer`, compared in constant time, never logged;

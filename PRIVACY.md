@@ -115,6 +115,12 @@ and the phone app does not show it.
   typed for you, how many items you store and how big each is, when they arrived, and when your
   devices last talked to it. It sees your IP address on every request. The server's own
   documentation lists everything it stores (`DESIGN.md`, "What the server knows").
+- **Space on the server:** with a sync server that reports it, Settings → Data and backups shows
+  how many bytes your profiles store there and the server's limit. The app asks the server only
+  what it already knows; nothing new is sent for it.
+- **Notifications:** when documents and photos start waiting for room on the sync server, and when
+  nothing waits any more, Moony shows one system notification on that device. It says how many
+  items wait, never their names.
 - **Plain `http`:** an own server may be reached without TLS. Your data stays encrypted, but anyone
   on the same network can capture the access token and with it delete or block the synced data on
   the server; the app warns before it accepts such an address.

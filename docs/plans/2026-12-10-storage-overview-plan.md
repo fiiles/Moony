@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust (Tauri 2, rusqlite/SQLCipher with the attached `files` schema, tokio, reqwest via `services/sync/relay/http.rs`), `tauri-plugin-notification` 2 (vendored), React 19 + TypeScript (React Query, react-i18next, wouter), Vitest.
 
-**Spec:** `docs/specs/2026-12-10-storage-overview-design.md` (§1 what the card shows, §2 where the numbers come from, §3 near and at the limit, §4 phone, §5 out of scope). Server wire shapes: `docs/specs/2026-12-10-sync-server-1-1-design.md` §2.1. Visual references (static HTML, read the markup and the comments): `docs/specs/2026-12-10-storage-overview-prototype.html` (the full desktop card, "Co zabírá místo", "Zálohy uložené v Moony", notifications; its "Kvóta překročena" states that pause the whole sync are superseded by spec §3), `docs/specs/2026-12-10-moony-cloud-desktop-prototype.html` (state 8, variant "čekají jen přílohy": `storageAlert`, `statusRow`, `topStatus` show the wording of the full state; ignore everything else in that file), `docs/specs/2026-12-10-moony-cloud-mobile-prototype.html` (screens 5–7: the phone card, the full state, the notifications).
+**Spec:** `docs/specs/2026-12-10-storage-overview-design.md` (§1 what the card shows, §2 where the numbers come from, §3 near and at the limit, §4 phone, §5 out of scope). Server wire shapes: `docs/specs/2026-12-10-sync-server-1-1-design.md` §2.1. The visual references were static HTML prototypes kept outside the repository (the full desktop card with its two dialogs and notifications, the full state of the sync screens, the phone's card and notifications); their "quota exceeded" states that pause the whole sync are superseded by spec §3.
 
 **Working tree:** other sessions switch branches in the shared checkout. Implement in a sibling worktree (`superpowers:using-git-worktrees`); every path below is relative to that worktree's root. Never push.
 
@@ -4181,7 +4181,7 @@ function StorageRow({
 
 /**
  * Settings → Data a zálohy → "Úložiště" (spec `docs/specs/2026-12-10-storage-overview-design.md`
- * §1–§3, prototype `docs/specs/2026-12-10-storage-overview-prototype.html`): what this profile
+ * §1–§3): what this profile
  * takes on this computer by kind, and with sync on how much of the sync server's limit is used.
  * Information only: the rows open the read-only "Co zabírá místo" and "Zálohy uložené v Moony".
  */
@@ -4682,8 +4682,7 @@ import {
 const CARD = 'mb-3.5 divide-y divide-line-soft rounded-r4 border border-line bg-paper px-3 shadow-e1';
 
 /**
- * Nastavení → Záloha a přenos → Úložiště (spec §4, prototype
- * `docs/specs/2026-12-10-moony-cloud-mobile-prototype.html` screens 5–7): the notice, what this
+ * Nastavení → Záloha a přenos → Úložiště (spec §4): the notice, what this
  * phone holds by kind, and with sync on the sync server's part. The only action is the list of
  * what takes space.
  */

@@ -1,11 +1,11 @@
 # Storage overview — design
 
-Date: 2026-12-10. Status: **approved for planning** (owner, 2026-12-10). Nothing is built.
+Date: 2026-12-10. Status: **approved for planning** (owner, 2026-12-10). Built; see "As built" at the end.
 
 A card in Settings shows how much space the profile takes on the device and, with sync on, how
-much of the sync server's limit is used. Prototype: `2026-12-10-storage-overview-prototype.html`
-(desktop card, the two dialogs, notifications). Its "quota exceeded" states describe the whole
-sync pausing; the owner replaced that the same day with §3 below.
+much of the sync server's limit is used. The visual reference was a prototype kept outside the
+repository (desktop card, the two dialogs, notifications). Its "quota exceeded" states describe the
+whole sync pausing; the owner replaced that the same day with §3 below.
 
 Decisions the owner made are marked **(owner)**.
 
@@ -62,3 +62,32 @@ and nothing else.
 ## 5. Out of scope
 
 Deleting from the storage dialogs, changing how backups are made, anything on the sync server.
+
+## As built
+
+What differs from the design above, and why. The decisions are the plan's rulings.
+
+- **Free disk space is not shown.** It cannot be read portably without a new crate or per-OS
+  calls; one number did not justify either.
+- **"Co zabírá místo" lists what this device holds.** The sizes are those of the blobs this device
+  stores, not of everything the server has for the profile.
+- **Other backups are listed read-only.** Copies made before an update and the folders a restore
+  moved aside are listed and counted with Moony's own backups, without "save elsewhere" or
+  "delete": deleting them would be new behaviour outside this piece of work.
+- **The top bar says that attachments wait for room, without a count.** The count is on the sync
+  screen's line and in the card.
+- **The server's numbers are asked when the card is shown**, not on every sync round (a minute old
+  is fresh, every five minutes while shown). The sync round never reads them. A server that does
+  not report usage shows the device part only.
+- **"Full" is the engine's word.** The red notice, the sync line, the top bar and the notifications
+  follow documents and photos waiting for room, not the numbers, so an older server that refuses
+  uploads is covered too. The state stays "synchronised".
+- **When space comes back**, the copy follows ADR 0030: the daily pass of a caught-up device frees
+  it, and only once a deleted blob is 7 days old on the server's clock.
+- **Notices are sent only while notifications are allowed.** Without permission the app does not
+  spend the once-per-episode mark, so allowing notifications later still tells a running episode.
+  The mark is a Local `app_config` key per profile (ADR 0039).
+- **The desktop gained the notification plugin** the phone already had. A notification showing on
+  macOS is the expectation; it has not been verified live on Windows and Linux.
+- **No notification switch** and no actions beside "Co zabírá místo": the card keeps a named place
+  for them that renders nothing.

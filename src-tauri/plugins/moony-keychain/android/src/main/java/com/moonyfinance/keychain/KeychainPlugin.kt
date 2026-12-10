@@ -1,6 +1,7 @@
 // moony-keychain, Android half. Built and run on the emulator since 2026-11-17 (privacy screen,
-// status bar, backup state, the content:// copies); the biometric store and retrieve are not yet
-// exercised with an enrolled fingerprint (docs/plans/2026-11-17-android-app.md).
+// status bar, backup state, the content:// copies); the biometric store and retrieve were run
+// with enrolled fingerprints on 2026-12-10, in a debug and a release build
+// (docs/plans/2026-11-17-android-app.md). Not yet on a real device.
 //
 // One secret per key: an AndroidKeyStore AES-256-GCM key per entry that needs strong biometry
 // for every use and dies when the biometric enrolment changes, and the ciphertext (IV first) in

@@ -227,9 +227,15 @@ the app unlocked), the prompt at engine start unmarked, and a passing Keystore e
 all three are fixed as described above, and a seal now replaces a key entry the Keystore cannot
 load.
 
-**Still not verified:** biometric unlock with an enrolled fingerprint (the emulator's enrolment
-starts with a consent screen that is the owner's to accept); a second device joining an Android
-phone; a statement shared from another app (checked in November, unchanged since); Android
+**Biometric unlock** was run the same day, once the owner had agreed to the emulator's enrolment
+consent (device PIN 1111, two emulated fingerprints): the offer after the first password unlock,
+switching on through the system prompt, unlocking from a lock and from a cold start (the prompt
+comes by itself there), an unknown finger (the prompt stays), a cancelled prompt (the lock page
+with "Použít heslo"), and a fingerprint added in the system settings (no prompt, "Biometrie se
+změnila…", biometric unlock off, the offer again after the password). The release APK unlocks
+with the fingerprint too. Nothing needed changing.
+
+**Still not verified:** a second device joining an Android phone; a statement shared from another app (checked in November, unchanged since); Android
 versions before 17 and a real device; a 32-bit ARM build.
 
 **A build for a tester.** `npm run android:build -- --apk --target aarch64` makes a release APK;

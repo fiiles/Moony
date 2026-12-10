@@ -35,6 +35,8 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2.5"
 tauri-plugin-fs = "2"
+# Local notifications: the phone's reminders, and on every platform the sync server's storage notices
+tauri-plugin-notification = "2"
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -127,10 +129,9 @@ moony-keychain = { path = "plugins/moony-keychain" }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
-# Mobile only: haptic feedback and local notifications (Phase 4 agenda reminders)
+# Mobile only: haptic feedback and the QR scanner
 [target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
 tauri-plugin-haptics = "2"
-tauri-plugin-notification = "2"
 tauri-plugin-barcode-scanner = "=2.5.3"  # Sync pairing: scanning the pairing and Recovery Kit QR codes
 
 # Android: SQLCipher needs a crypto provider. Apple platforms use CommonCrypto; Android has no

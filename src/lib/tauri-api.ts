@@ -376,7 +376,7 @@ export const keychainApi = {
  * page's `Notification` shim, which returns before the plugin has the notification: a refusal (a
  * time that has passed) never comes back, and a check of what is pending right after can run
  * before the plugin stored the last ones (on Android `show` arrived seconds later after unlock).
- * Only the phones schedule (`use-notification-schedule.ts`).
+ * Only the phones schedule (`use-notification-schedule.ts`); both shells show the storage notices at once (`use-storage-notices.ts`).
  */
 export const notificationsApi = {
   schedule: (options: NotificationOptions) =>

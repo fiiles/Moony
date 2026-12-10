@@ -9,6 +9,7 @@ import { invoke, type InvokeArgs, type InvokeOptions } from '@tauri-apps/api/cor
 import type { Options as NotificationOptions } from '@tauri-apps/plugin-notification';
 import i18n from '@/i18n';
 import { toApiError } from '@/lib/api-error';
+import { duringOwnSystemScreen } from '@/utils/own-system-screen';
 import type { ResolvedTheme } from '@/utils/theme';
 import type {
   AssetLogo,
@@ -199,6 +200,16 @@ import type {
 // Backend error keys (`validation.*`, `auth.*`) and the generic `errors.*` messages live in common.json.
 const translateCommon = (key: string, options?: Record<string, unknown>): string =>
   i18n.t(key, { ...options, ns: 'common' }) as string;
+
+/**
+ * A command during which Rust may put up Android's local network prompt (the phone's first
+ * contact with a sync server at home, `commands::sync::ensure_local_network`). The prompt hides
+ * the page there, and the background lock must not take that for the person leaving
+ * (`utils/own-system-screen.ts`). Nothing changes on iOS or the desktop.
+ */
+function mayAskLocalNetwork<T>(run: () => Promise<T>): Promise<T> {
+  return duringOwnSystemScreen(run);
+}
 
 // Generic invoke wrapper with error handling. Every failure is thrown as an `ApiError` whose
 // `message` is already localized (see `src/lib/api-error.ts`); the raw backend text stays in
@@ -404,10 +415,13 @@ export const deviceSyncApi = {
     tauriInvoke<SyncAccount>('sync_create_account', { relayUrl: relayUrl ?? null }),
 
   /** `input`: a server address or a connection code; the code is never logged. */
-  checkServer: (input: string) => tauriInvoke<SyncServerCheck>('sync_check_server', { input }),
+  checkServer: (input: string) =>
+    mayAskLocalNetwork(() => tauriInvoke<SyncServerCheck>('sync_check_server', { input })),
 
   connectOwnServer: (connectionCode: string) =>
-    tauriInvoke<SyncAccount>('sync_connect_own_server', { connectionCode }),
+    mayAskLocalNetwork(() =>
+      tauriInvoke<SyncAccount>('sync_connect_own_server', { connectionCode })
+    ),
 
   getAccount: () => tauriInvoke<SyncAccount>('sync_get_account'),
 
@@ -492,7 +506,9 @@ export const deviceSyncApi = {
    * The server must prove it is the same one; the engine restarts on the new address.
    */
   changeServerAddress: (password: string, address: string) =>
-    tauriInvoke<SyncStatus>('sync_change_server_address', { password, address }),
+    mayAskLocalNetwork(() =>
+      tauriInvoke<SyncStatus>('sync_change_server_address', { password, address })
+    ),
 
   /** What a join, repair or re-sync would put at stake now; a confirmation loads it when it opens. */
   replaceImpact: () => tauriInvoke<ReplaceImpactView>('sync_replace_impact'),
@@ -538,11 +554,13 @@ export const deviceSyncApi = {
 
   /** Answers a scanned pairing code once the device password is checked. */
   pairingScan: (code: string, opts: { password: string; deviceName?: string }) =>
-    tauriInvoke<PairingView>('sync_pairing_scan', {
-      code,
-      deviceName: opts.deviceName ?? null,
-      password: opts.password,
-    }),
+    mayAskLocalNetwork(() =>
+      tauriInvoke<PairingView>('sync_pairing_scan', {
+        code,
+        deviceName: opts.deviceName ?? null,
+        password: opts.password,
+      })
+    ),
 
   /** One step of waiting; poll every 2 s while the view waits. */
   pairingPoll: () => tauriInvoke<PairingView>('sync_pairing_poll'),
@@ -574,13 +592,15 @@ export const deviceSyncApi = {
     },
     consent: ReplaceConsentView
   ) =>
-    tauriInvoke<ReplaceOutcomeView>('sync_join_with_recovery_kit', {
-      code: args.code,
-      relayUrl: args.relayUrl ?? null,
-      deviceName: args.deviceName,
-      password: args.password,
-      consent,
-    }),
+    mayAskLocalNetwork(() =>
+      tauriInvoke<ReplaceOutcomeView>('sync_join_with_recovery_kit', {
+        code: args.code,
+        relayUrl: args.relayUrl ?? null,
+        deviceName: args.deviceName,
+        password: args.password,
+        consent,
+      })
+    ),
 
   listDevices: () => tauriInvoke<SyncDevice[]>('sync_list_devices'),
 

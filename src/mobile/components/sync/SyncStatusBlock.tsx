@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { Link } from 'wouter';
 import { AlertTriangle, Clock, Download, RefreshCw } from 'lucide-react';
 import type { HeldGapView, SyncStatus } from '@shared/schema';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,8 @@ import {
 } from '@/utils/device-sync-problem';
 import { secondsToDate } from '@/utils/sync-status';
 import { hostOf } from '@/utils/sync-setup';
-import { offerDownloadEverything, onOtherDevices } from '@/utils/sync-attachments';
+import { offerDownloadEverything, onOtherDevices, shownProblem } from '@/utils/sync-attachments';
+import { settingsPath } from '@/mobile/shell/routes';
 import {
   isRecentlyOutOfReach,
   serverOutOfReach,
@@ -74,6 +76,7 @@ export function SyncStatusBlock({
 }: SyncStatusBlockProps) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
+  const { t: tm } = useTranslation('mobile');
   const { dateTime, date } = useFormat();
   const { syncNow, downloadEverything } = useDeviceSyncMutations();
   const attachments = useAttachmentsStatusText(status.attachments);
@@ -184,6 +187,14 @@ export function SyncStatusBlock({
       )}
       {attachments.problem && (
         <p className="m-0 mb-3 px-1 text-m-sub font-semibold text-loss">{attachments.problem}</p>
+      )}
+      {shownProblem(status.attachments) === 'noRoom' && (
+        <Link
+          href={settingsPath('backup')}
+          className="m-0 mb-3 block px-1 text-m-sub text-ink-3 underline underline-offset-2"
+        >
+          {t('attachments.roomDetails', { place: tm('settings.rows.backup') })}
+        </Link>
       )}
       {/* Phones fetch files on demand: what the other devices hold, and the way to fetch it all */}
       {elsewhere > 0 && (

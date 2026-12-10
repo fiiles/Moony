@@ -177,17 +177,16 @@ describe('uploads keep a device unsynchronised', () => {
     }
   });
 
-  it('leaves the label alone for an attachments problem and for failed or fetchable rows', () => {
-    const rows: Partial<SyncAttachments>[] = [
-      { ...waiting, problem: 'noRoom' },
-      { ...waiting, problem: 'serverNeedsUpdate' },
-      { problem: 'noRoom' },
-      { failed: 2, notHere: 4, notOnServer: 1, notOnDevice: 7 },
+  it('reads synchronised while the waiting uploads wait for room, and leaves the label alone otherwise', () => {
+    const rows: [Partial<SyncAttachments>, SyncStateKind][] = [
+      [{ ...waiting, problem: 'noRoom' }, 'synced'],
+      [{ ...waiting, problem: 'serverNeedsUpdate' }, 'uploading'],
+      [{ problem: 'noRoom' }, 'synced'],
+      [{ failed: 2, notHere: 4, notOnServer: 1, notOnDevice: 7 }, 'synced'],
     ];
-    for (const attachments of rows) {
+    for (const [attachments, kind] of rows) {
       const view = syncState(status('idle', null, now, null, attachments), now);
-      const uploading = (attachments.waitingUpload ?? 0) > 0;
-      expect(view?.kind, JSON.stringify(attachments)).toBe(uploading ? 'uploading' : 'synced');
+      expect(view?.kind, JSON.stringify(attachments)).toBe(kind);
     }
   });
 

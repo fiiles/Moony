@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { Link } from 'wouter';
 import type { SyncStatus } from '@shared/schema';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { useAttachmentsStatusText } from '@/hooks/use-attachments-status-text';
 import { useFormat } from '@/lib/use-format';
 import { translateApiError } from '@/lib/translate-api-error';
+import { shownProblem } from '@/utils/sync-attachments';
 import { secondsToDate } from '@/utils/sync-status';
 import { hostOf } from '@/utils/sync-setup';
 import { isRecentlyOutOfReach, serverOutOfReach, syncState } from '@/utils/sync-state';
@@ -29,6 +31,7 @@ export function SyncStatusCard({
 }) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
+  const { t: tSettings } = useTranslation('settings');
   const { dateTime, date } = useFormat();
   const { syncNow } = useDeviceSyncMutations();
   const [serverOpen, setServerOpen] = useState(false);
@@ -106,6 +109,15 @@ export function SyncStatusCard({
                     <span className="block font-650 text-loss" data-testid="attachments-problem">
                       {attachments.problem}
                     </span>
+                  )}
+                  {shownProblem(status.attachments) === 'noRoom' && (
+                    <Link
+                      href="/settings/data"
+                      className="block text-ink-3 underline underline-offset-2 hover:text-ink"
+                      data-testid="attachments-room-details"
+                    >
+                      {t('attachments.roomDetails', { place: tSettings('sections.data') })}
+                    </Link>
                   )}
                 </>
               }

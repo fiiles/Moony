@@ -1,6 +1,6 @@
 import type { SyncProblem, SyncStatus } from '@shared/schema';
 import { daysBetween } from '@/utils/milestones';
-import { uploadsKeepUnsynced } from '@/utils/sync-attachments';
+import { shownProblem, uploadsKeepUnsynced } from '@/utils/sync-attachments';
 
 /** Whole UTC days without a success after which the person is asked to look (Rust: `SYNC_STALE_DAYS`). */
 export const SYNC_STALE_DAYS = 7;
@@ -115,8 +115,9 @@ function syncingKind(status: SyncStatus, now: number): SyncStateKind {
  * `now` in unix seconds. `null` while sync is off or being set up (no indicator). Precedence: the
  * server out of reach (stale from the first failed round, `unreachableLong` after 7 days; a retry
  * round keeps it, so the label never flickers back to "syncing"), then a round running, then a
- * problem phase, then uploading (idle while documents and photos wait), then synchronised. An
- * attachments problem never changes the label (`shownProblem` adds its own line elsewhere).
+ * problem phase, then uploading (idle while documents and photos wait), then synchronised. While
+ * every waiting upload waits for room on the sync server the label stays "synchronised" (storage
+ * spec §3): the line under it and the top bar say what waits.
  */
 export function syncState(status: SyncStatus | undefined, now: number): SyncStateView | null {
   if (!status || status.phase === 'off' || status.phase === 'settingUp') return null;
@@ -135,7 +136,12 @@ export function syncState(status: SyncStatus | undefined, now: number): SyncStat
   }
   switch (status.phase) {
     case 'idle':
-      return view(uploadsKeepUnsynced(status) ? 'uploading' : 'synced', status);
+      return view(
+        uploadsKeepUnsynced(status) && shownProblem(status.attachments) !== 'noRoom'
+          ? 'uploading'
+          : 'synced',
+        status
+      );
     // Held (stale) here, while the Rust reminder is not raised for `waiting` without a problem:
     // a held change with no named problem gives the person nothing to do.
     case 'waiting':

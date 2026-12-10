@@ -21,7 +21,7 @@ export type ServerLevel = 'ok' | 'near' | 'full';
 /** Whole percent of the limit used, floored (100 % only when it is reached), within 0–100. */
 export function usagePercent(usedBytes: number, limitBytes: number): number {
   if (limitBytes <= 0) return 100;
-  return Math.min(100, Math.max(0, Math.floor((usedBytes / limitBytes) * 100)));
+  return Math.min(100, Math.max(0, Math.floor((usedBytes * 100) / limitBytes)));
 }
 
 /**

@@ -19,4 +19,11 @@ describe('phoneTakerPath', () => {
     expect(phoneTakerPath(taker('realEstateDocument', 're-1'))).toBe('/wealth/real-estate/re-1');
     expect(phoneTakerPath(taker('insuranceDocument', 'pol-1'))).toBe('/finance/policies/pol-1');
   });
+
+  it('keeps a hostile id inside one path segment', () => {
+    expect(phoneTakerPath(taker('photos', 're/1?#'))).toBe('/wealth/real-estate/re%2F1%3F%23');
+    expect(phoneTakerPath(taker('insuranceDocument', 're/1?#'))).toBe(
+      '/finance/policies/re%2F1%3F%23'
+    );
+  });
 });

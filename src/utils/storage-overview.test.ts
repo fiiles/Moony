@@ -71,6 +71,8 @@ describe('usagePercent', () => {
     expect(usagePercent(301, 300)).toBe(100);
     expect(usagePercent(0, 300)).toBe(0);
     expect(usagePercent(1, 0)).toBe(100);
+    expect(usagePercent(29, 100)).toBe(29);
+    expect(usagePercent(7999, 10000)).toBe(79);
   });
 });
 
@@ -91,6 +93,8 @@ describe('serverLevel', () => {
     expect(serverLevel(usage({ usedBytes: 800 }), attachments())).toBe('near');
     expect(serverLevel(usage({ limitBytes: null, usedBytes: 10_000 }), attachments())).toBe('ok');
     expect(serverLevel(undefined, attachments())).toBe('ok');
+    expect(serverLevel(usage({ usedBytes: 7999, limitBytes: 10000 }), attachments())).toBe('ok');
+    expect(serverLevel(usage({ usedBytes: 0, limitBytes: 0 }), attachments())).toBe('near');
     expect(serverLevel(usage({ usedBytes: 900 }), undefined)).toBe('near');
   });
 });
@@ -177,6 +181,9 @@ describe('what takes space', () => {
     );
     expect(takerPath(taker({ kind: 'realEstateDocument', ownerId: 're-1' }))).toBe(
       '/real-estate/re-1?tab=documents'
+    );
+    expect(takerPath(taker({ kind: 'photos', ownerId: 're/1?#' }))).toBe(
+      '/real-estate/re%2F1%3F%23?tab=gallery'
     );
     expect(takerPath(taker({ kind: 'insuranceDocument', ownerId: 'pol-1' }))).toBe(
       '/insurance/pol-1'

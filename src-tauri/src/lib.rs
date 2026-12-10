@@ -363,6 +363,7 @@ async fn run_app() {
             commands::sync::get_sync_status,
             commands::sync::sync_create_account,
             commands::sync::sync_check_server,
+            commands::sync::sync_allow_local_network,
             commands::sync::sync_connect_own_server,
             commands::sync::sync_get_account,
             commands::sync::sync_start_checkout,

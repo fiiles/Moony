@@ -3,6 +3,7 @@ import { Redirect, Route, Router, Switch, useLocation, useSearch } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncEvents } from '@/hooks/use-device-sync-events';
+import { deviceSyncApi } from '@/lib/tauri-api';
 import { ProtectedRoute } from '@/lib/protected-route';
 import { ReceivedFileHost } from '@/mobile/components/import/ReceivedFileHost';
 import { NotificationTargetHost } from '@/mobile/components/NotificationTargetHost';
@@ -57,6 +58,11 @@ function NotificationScheduler() {
 /** Keeps the sync status live and refreshes after remote changes (spec §11), and draws nothing. */
 function SyncEvents() {
   useDeviceSyncEvents();
+  // Android 17: a profile that syncs with a server at home needs local network access; asked
+  // once per unlock, and only while it is missing. A refusal leaves sync "out of reach".
+  useEffect(() => {
+    deviceSyncApi.allowLocalNetwork().catch(() => undefined);
+  }, []);
   return null;
 }
 

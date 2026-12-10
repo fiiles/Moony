@@ -3,6 +3,7 @@ import {
   createOwnSystemScreens,
   OWN_SCREEN_ARM_MS,
   OWN_SCREEN_CHAIN_MS,
+  OWN_SCREEN_MAX_MS,
 } from './own-system-screen';
 
 const T0 = 1_000_000;
@@ -15,7 +16,7 @@ describe('own system screens (Android)', () => {
   });
 
   it('a hide while a picker with a promise is open is the app’s own', async () => {
-    const screens = createOwnSystemScreens(true);
+    const screens = createOwnSystemScreens(true, () => T0);
     let close: (value: string) => void = () => undefined;
     const picked = screens.during(() => new Promise<string>((resolve) => (close = resolve)));
     screens.hidden(T0);
@@ -25,6 +26,16 @@ describe('own system screens (Android)', () => {
     await expect(picked).resolves.toBe('file');
     // Closed: the next hide is the person leaving (after the chain window)
     screens.hidden(T0 + 30_000 + OWN_SCREEN_CHAIN_MS + 1);
+    expect(screens.hiddenByOwn()).toBe(false);
+  });
+
+  it('a call that never settles stops counting as an open screen', () => {
+    const screens = createOwnSystemScreens(true, () => T0);
+    void screens.during(() => new Promise<void>(() => undefined));
+    screens.hidden(T0 + OWN_SCREEN_MAX_MS);
+    expect(screens.hiddenByOwn()).toBe(true);
+    screens.visible(T0 + OWN_SCREEN_MAX_MS + 1);
+    screens.hidden(T0 + OWN_SCREEN_MAX_MS + OWN_SCREEN_CHAIN_MS + 2);
     expect(screens.hiddenByOwn()).toBe(false);
   });
 

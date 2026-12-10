@@ -580,7 +580,7 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
                 }
                 val blob = try {
                     val cipher = Cipher.getInstance(TRANSFORMATION)
-                    cipher.init(Cipher.ENCRYPT_MODE, loadKey(BINDING_KEY_ALIAS) ?: createBindingKey())
+                    cipher.init(Cipher.ENCRYPT_MODE, bindingKeyForSeal())
                     val iv = cipher.iv
                     if (iv.size != GCM_IV_BYTES) {
                         throw IOException("Unexpected GCM IV length ${iv.size}")
@@ -616,12 +616,14 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
             }
             val key = try {
                 loadKey(BINDING_KEY_ALIAS)
-            } catch (e: UnrecoverableKeyException) {
-                // The Keystore holds the alias and cannot give the key back: it will not open here again
-                resolveBindingFailure(invoke, STAGE_RESTORE, true, e)
-                return@guarded
             } catch (e: Exception) {
-                resolveBindingFailure(invoke, STAGE_RESTORE, false, e)
+                // The Keystore wraps a busy backend and a system error in the same
+                // UnrecoverableKeyException as a key it can never give back, so only a key it
+                // names as permanently invalidated reads as gone. A blob from another phone never
+                // comes here: it finds no key, or a key that does not open it.
+                val gone = e is UnrecoverableKeyException &&
+                    e.cause is KeyPermanentlyInvalidatedException
+                resolveBindingFailure(invoke, STAGE_RESTORE, gone, e)
                 return@guarded
             }
             if (key == null) {
@@ -673,6 +675,21 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
             put("error", name)
         }
         invoke.resolve(JSObject().apply { put("failure", failure) })
+    }
+
+    /**
+     * The key a seal uses: the one this phone has, or a new one. An entry the Keystore cannot
+     * load is replaced: every seal writes a new blob, so nothing sealed before is still needed.
+     */
+    private fun bindingKeyForSeal(): SecretKey {
+        val existing = try {
+            loadKey(BINDING_KEY_ALIAS)
+        } catch (e: Exception) {
+            Log.w(TAG, "The binding key could not be loaded and is replaced: ${e.javaClass.simpleName}")
+            keyStore().deleteEntry(BINDING_KEY_ALIAS)
+            null
+        }
+        return existing ?: createBindingKey()
     }
 
     private fun createBindingKey(): SecretKey {

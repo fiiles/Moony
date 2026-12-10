@@ -193,7 +193,13 @@ dark mode and Czech.
   declares it, and the phone asks before it first talks to a server on the local network
   (`commands::sync::ensure_local_network`, plugin `ensureLocalNetwork`); a refusal is
   `validation.syncLocalNetworkDenied` in ten languages. The cleartext policy does not touch the
-  Rust client.
+  Rust client. The question is its own small command, `sync_allow_local_network`, which the
+  phone's API wrappers call right before the command that first contacts a server and once after
+  every unlock of a profile that syncs (a restored profile, a permission taken back: without it
+  the engine only times out and "Synchronizovat" stays busy). Only that call is marked as the
+  app's own system screen. It is not asked for an address the person has only half typed
+  (`192.168.1` parses as `192.168.0.1`), and a typed Recovery Kit code is never read as an
+  address.
 - **Device binding and the private clipboard** existed on the iPhone only. Android now seals the
   binding with an Android Keystore key and copies the Recovery Kit code as a sensitive clip that
   is cleared after 60 s (ADR 0026, amended). Checked: `sync-binding.bin` (61 bytes) after setup; a
@@ -205,13 +211,21 @@ dark mode and Czech.
   the first QR scan ended when the camera prompt appeared. `utils/own-system-screen.ts` now knows
   when the app opened such a screen itself: that stay locks after five minutes at the earliest,
   the scan goes on after the prompt, and the Recovery Kit stays up behind its save picker. A real
-  walk away (Home) still locks at once.
+  walk away (Home) still locks at once. A call wrapped as a screen counts for ten minutes at
+  most, so one that never settles cannot keep the app unlocked.
 - `exportsOnThisDevice` and the notification tap listener matched `android` exactly; a 32-bit ARM
   build reports `androideabi`.
 
 Sync end to end against a local moony-sync 1.0.0 (plain http on the emulator's host address):
 the connection code, the plain-http warning, the Recovery Kit, the device name, the first
 snapshot, two documents uploaded, the status "up to date"; the QR scanner opens over the camera.
+
+A whole-branch review (opus, read-only) then found the first marking of the local network
+prompt too wide (the whole sync command counted as a system screen, so Home during a join left
+the app unlocked), the prompt at engine start unmarked, and a passing Keystore error
+(`UnrecoverableKeyException` without a permanently invalidated key) read as "not this device";
+all three are fixed as described above, and a seal now replaces a key entry the Keystore cannot
+load.
 
 **Still not verified:** biometric unlock with an enrolled fingerprint (the emulator's enrolment
 starts with a consent screen that is the owner's to accept); a second device joining an Android

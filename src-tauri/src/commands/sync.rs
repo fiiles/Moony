@@ -224,18 +224,6 @@ fn spawn_engine(app: &AppHandle, db: &Database) {
             return;
         }
     };
-    // A phone that already syncs with a server at home but may not reach the local network (a
-    // restored profile, a permission taken back): ask, beside the engine. Rounds fail as on a
-    // dead network until the person allows it.
-    #[cfg(target_os = "android")]
-    {
-        let (app, address) = (app.clone(), relay_url.clone());
-        tauri::async_runtime::spawn(async move {
-            if let Err(e) = ensure_local_network(&app, &address).await {
-                log::warn!("[SYNC] The sync server is on the local network: {e}");
-            }
-        });
-    }
     let data_dir = match app.path().app_data_dir() {
         Ok(dir) => dir,
         Err(e) => {
@@ -341,16 +329,16 @@ const LOCAL_NETWORK_DENIED: &str = "validation.syncLocalNetworkDenied";
 /// about the address is logged.
 #[cfg(target_os = "android")]
 pub(super) async fn ensure_local_network(app: &AppHandle, address: &str) -> Result<()> {
-    use crate::services::sync::local_network::{host_and_port, is_local_network_ip};
-    use std::net::{IpAddr, ToSocketAddrs};
+    use crate::services::sync::local_network::{host_and_port, host_locality, is_local_network_ip};
+    use std::net::ToSocketAddrs;
 
     let Some((host, port)) = host_and_port(address) else {
         return Ok(());
     };
-    let local = match host.parse::<IpAddr>() {
-        Ok(ip) => is_local_network_ip(ip),
-        Err(_) if host.ends_with(".local") => true,
-        Err(_) => tauri::async_runtime::spawn_blocking(move || {
+    let local = match host_locality(&host) {
+        Some(local) => local,
+        // A name: where it points decides
+        None => tauri::async_runtime::spawn_blocking(move || {
             (host.as_str(), port)
                 .to_socket_addrs()
                 .is_ok_and(|mut found| found.any(|addr| is_local_network_ip(addr.ip())))
@@ -662,7 +650,7 @@ pub(super) fn copy_allowed(window: Option<&KitWindow>, owner: &KitOwner, now: In
 }
 
 /// What a native copy's answer means: a change token to clear later, `None` when this platform
-/// has no native copy (Linux, Android: the UI copies itself and clears it), and
+/// has no native copy (Linux: the UI copies itself and clears it), and
 /// `validation.syncCopyFailed` for any other failure, so a failed native copy never falls back
 /// to a plain clipboard write (audit M11).
 fn copy_outcome(result: std::result::Result<u64, KeychainError>) -> Result<Option<u64>> {
@@ -844,13 +832,78 @@ pub async fn sync_create_account(
         .map_err(app_error)
 }
 
-/// Asks the server at an address, or in a connection code, what it is (`server::check_own_server`).
-/// The input is never logged.
+/// The server address inside what the person gave: a pairing code, a Recovery Kit's QR, or an
+/// address or connection code typed in full (`local_network::host_typed_in_full`). `None` for
+/// anything else: the command that follows says what is wrong with it.
+fn local_network_target(input: &str) -> Option<String> {
+    use crate::services::sync::local_network::host_typed_in_full;
+    use crate::services::sync::pairing::parse_pairing_code;
+    use crate::services::sync::recovery::read_kit_input;
+
+    let text = input.trim();
+    if text.starts_with("moony-pair:") {
+        return parse_pairing_code(text).ok()?.relay_url;
+    }
+    if text.starts_with("moony-recover:") {
+        return read_kit_input(text, None, &default_base_url())
+            .ok()
+            .map(|kit| kit.relay_url);
+    }
+    let address = server_address_from_input(text).ok()?;
+    let from_code = crate::services::sync::connection_code::is_connection_code(text);
+    (from_code || host_typed_in_full(text, &address)).then_some(address)
+}
+
+/// Android: asks for local network access, when the sync server in `input` is on the local
+/// network and the phone may not reach it yet (`ensure_local_network`); a no-op everywhere else
+/// and for a server on the internet. `input` is what the command that follows takes (an address,
+/// a connection code, a pairing code or a Recovery Kit's QR), or nothing for the server the open
+/// profile syncs with: the phone asks that once after every unlock (a restored profile, a
+/// permission taken back), and a round follows at once. The phone calls it right before that command, so the
+/// page knows the system's prompt is its own (`utils/own-system-screen.ts`); the commands that
+/// first contact a server ask again themselves, which costs nothing once it is allowed. The
+/// input is never logged.
 #[tauri::command]
-pub async fn sync_check_server(app: AppHandle, input: String) -> Result<SyncServerCheck> {
+pub async fn sync_allow_local_network(
+    app: AppHandle,
+    db: State<'_, Database>,
+    input: Option<String>,
+) -> Result<()> {
+    require_feature_outside_demo()?;
+    let Some(input) = input else {
+        // After an unlock: only a profile that syncs has a server to reach
+        let synced = db.current_session().ok().and_then(|session| {
+            session
+                .with_conn(|conn| {
+                    if !state::load(conn)?.is_some_and(|sync| sync.enabled) {
+                        return Ok(None);
+                    }
+                    Ok(keys::account(conn)?.map(|(relay_url, _)| relay_url))
+                })
+                .ok()
+                .flatten()
+        });
+        let Some(address) = synced else {
+            return Ok(());
+        };
+        ensure_local_network(&app, &address).await?;
+        // The rounds so far could only time out: one now, past their back-off
+        wake_engine(&app);
+        return Ok(());
+    };
+    match local_network_target(&input) {
+        Some(address) => ensure_local_network(&app, &address).await,
+        None => Ok(()),
+    }
+}
+
+/// Asks the server at an address, or in a connection code, what it is (`server::check_own_server`).
+/// The input is never logged. Android's local network question is not asked in here: the check
+/// runs while the person types, and the phone asks through `sync_allow_local_network` first.
+#[tauri::command]
+pub async fn sync_check_server(input: String) -> Result<SyncServerCheck> {
     require_feature_outside_demo()?;
     let address = server_address_from_input(&input)?;
-    ensure_local_network(&app, &address).await?;
     let relay = HttpRelay::new(&address)?;
     server::check_own_server(&relay, &address)
         .await

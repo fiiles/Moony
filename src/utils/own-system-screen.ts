@@ -22,6 +22,12 @@ export const OWN_SCREEN_ARM_MS = 5_000;
  * camera opens right after its permission prompt closes.
  */
 export const OWN_SCREEN_CHAIN_MS = 3_000;
+/**
+ * How long a screen opened with `during` counts as open. A picker is closed long before; a call
+ * that never settles (a permission request the system dropped) must not make every later hide the
+ * app's own for the rest of the process.
+ */
+export const OWN_SCREEN_MAX_MS = 10 * 60_000;
 
 export interface OwnSystemScreens {
   /** Runs `run`, which opens a system screen and settles when it closes. */
@@ -36,20 +42,28 @@ export interface OwnSystemScreens {
   hiddenByOwn(): boolean;
 }
 
-/** The tracker; `android` false makes every answer "no" (iOS, the desktop, a browser). */
-export function createOwnSystemScreens(android: boolean): OwnSystemScreens {
-  let open = 0;
+/**
+ * The tracker; `android` false makes every answer "no" (iOS, the desktop, a browser). `clock`
+ * stamps when a `during` call began.
+ */
+export function createOwnSystemScreens(
+  android: boolean,
+  clock: () => number = Date.now
+): OwnSystemScreens {
+  // When each screen opened with `during` and not yet closed began
+  const open = new Set<{ since: number }>();
   let armedUntil = 0;
   let isHidden = false;
   let own = false;
 
   return {
     async during(run) {
-      open += 1;
+      const screen = { since: clock() };
+      open.add(screen);
       try {
         return await run();
       } finally {
-        open -= 1;
+        open.delete(screen);
       }
     },
     expect(now) {
@@ -59,7 +73,8 @@ export function createOwnSystemScreens(android: boolean): OwnSystemScreens {
       // A second "hidden" without a return says nothing new: the first answer stands
       if (isHidden) return;
       isHidden = true;
-      own = android && (open > 0 || now <= armedUntil);
+      const anyOpen = [...open].some((screen) => now - screen.since <= OWN_SCREEN_MAX_MS);
+      own = android && (anyOpen || now <= armedUntil);
       armedUntil = 0;
     },
     visible(now) {

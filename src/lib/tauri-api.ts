@@ -201,16 +201,6 @@ import type {
 const translateCommon = (key: string, options?: Record<string, unknown>): string =>
   i18n.t(key, { ...options, ns: 'common' }) as string;
 
-/**
- * A command during which Rust may put up Android's local network prompt (the phone's first
- * contact with a sync server at home, `commands::sync::ensure_local_network`). The prompt hides
- * the page there, and the background lock must not take that for the person leaving
- * (`utils/own-system-screen.ts`). Nothing changes on iOS or the desktop.
- */
-function mayAskLocalNetwork<T>(run: () => Promise<T>): Promise<T> {
-  return duringOwnSystemScreen(run);
-}
-
 // Generic invoke wrapper with error handling. Every failure is thrown as an `ApiError` whose
 // `message` is already localized (see `src/lib/api-error.ts`); the raw backend text stays in
 // `error.raw` and in the console.
@@ -225,6 +215,20 @@ async function tauriInvoke<T>(
     console.error(`Tauri command ${command} failed:`, error);
     throw toApiError(error, translateCommon);
   }
+}
+
+/**
+ * Android 17: asks for local network access when the sync server in `input` (what the command
+ * that follows takes; `null` for the server this profile syncs with) is on the local network and
+ * the phone may not reach it yet (`sync_allow_local_network`). The system's prompt hides the page
+ * there, so only this short call is marked as the app's own screen (`utils/own-system-screen.ts`),
+ * never the sync command itself. A refusal rejects with `validation.syncLocalNetworkDenied`.
+ * Nothing is called on iOS (which asks by itself) or on the desktop.
+ */
+async function allowLocalNetwork(input: string | null): Promise<void> {
+  const platform: string = import.meta.env.TAURI_ENV_PLATFORM ?? '';
+  if (!platform.startsWith('android')) return;
+  await duringOwnSystemScreen(() => tauriInvoke<void>('sync_allow_local_network', { input }));
 }
 
 // ============================================================================
@@ -415,13 +419,15 @@ export const deviceSyncApi = {
     tauriInvoke<SyncAccount>('sync_create_account', { relayUrl: relayUrl ?? null }),
 
   /** `input`: a server address or a connection code; the code is never logged. */
-  checkServer: (input: string) =>
-    mayAskLocalNetwork(() => tauriInvoke<SyncServerCheck>('sync_check_server', { input })),
+  checkServer: async (input: string) => {
+    await allowLocalNetwork(input);
+    return tauriInvoke<SyncServerCheck>('sync_check_server', { input });
+  },
 
-  connectOwnServer: (connectionCode: string) =>
-    mayAskLocalNetwork(() =>
-      tauriInvoke<SyncAccount>('sync_connect_own_server', { connectionCode })
-    ),
+  connectOwnServer: async (connectionCode: string) => {
+    await allowLocalNetwork(connectionCode);
+    return tauriInvoke<SyncAccount>('sync_connect_own_server', { connectionCode });
+  },
 
   getAccount: () => tauriInvoke<SyncAccount>('sync_get_account'),
 
@@ -480,6 +486,13 @@ export const deviceSyncApi = {
   syncNow: () => tauriInvoke<void>('sync_now'),
 
   /**
+   * Android 17, once after an unlock: asks for local network access when this profile syncs with
+   * a server on the local network and the phone may not reach it (a restored profile, a
+   * permission taken back); a round follows. Nothing elsewhere. A refusal rejects.
+   */
+  allowLocalNetwork: () => allowLocalNetwork(null),
+
+  /**
    * Turns sync off on this device. With sync on the device password is required; cancelling a
    * setup that has not finished needs none.
    */
@@ -505,10 +518,10 @@ export const deviceSyncApi = {
    * connection code is read too; its account is ignored), once the device password is checked.
    * The server must prove it is the same one; the engine restarts on the new address.
    */
-  changeServerAddress: (password: string, address: string) =>
-    mayAskLocalNetwork(() =>
-      tauriInvoke<SyncStatus>('sync_change_server_address', { password, address })
-    ),
+  changeServerAddress: async (password: string, address: string) => {
+    await allowLocalNetwork(address);
+    return tauriInvoke<SyncStatus>('sync_change_server_address', { password, address });
+  },
 
   /** What a join, repair or re-sync would put at stake now; a confirmation loads it when it opens. */
   replaceImpact: () => tauriInvoke<ReplaceImpactView>('sync_replace_impact'),
@@ -553,14 +566,15 @@ export const deviceSyncApi = {
     }),
 
   /** Answers a scanned pairing code once the device password is checked. */
-  pairingScan: (code: string, opts: { password: string; deviceName?: string }) =>
-    mayAskLocalNetwork(() =>
-      tauriInvoke<PairingView>('sync_pairing_scan', {
-        code,
-        deviceName: opts.deviceName ?? null,
-        password: opts.password,
-      })
-    ),
+  pairingScan: async (code: string, opts: { password: string; deviceName?: string }) => {
+    // Only a pairing code names a server; any other text is not looked at as an address
+    if (code.trim().startsWith('moony-pair:')) await allowLocalNetwork(code);
+    return tauriInvoke<PairingView>('sync_pairing_scan', {
+      code,
+      deviceName: opts.deviceName ?? null,
+      password: opts.password,
+    });
+  },
 
   /** One step of waiting; poll every 2 s while the view waits. */
   pairingPoll: () => tauriInvoke<PairingView>('sync_pairing_poll'),
@@ -583,7 +597,7 @@ export const deviceSyncApi = {
    * Joins with a Sync Recovery Kit (its QR text, or the typed 19-group code, which holds the
    * account) within `consent`; the outcome.
    */
-  joinWithRecoveryKit: (
+  joinWithRecoveryKit: async (
     args: {
       code: string;
       relayUrl?: string;
@@ -591,16 +605,21 @@ export const deviceSyncApi = {
       password: string;
     },
     consent: ReplaceConsentView
-  ) =>
-    mayAskLocalNetwork(() =>
-      tauriInvoke<ReplaceOutcomeView>('sync_join_with_recovery_kit', {
-        code: args.code,
-        relayUrl: args.relayUrl ?? null,
-        deviceName: args.deviceName,
-        password: args.password,
-        consent,
-      })
-    ),
+  ) => {
+    // The server is in the Kit's QR text or typed beside the code. A typed code is a secret and
+    // names no server: it is never passed on as an address
+    const server = args.code.trim().startsWith('moony-recover:')
+      ? args.code
+      : (args.relayUrl ?? '').trim();
+    if (server !== '') await allowLocalNetwork(server);
+    return tauriInvoke<ReplaceOutcomeView>('sync_join_with_recovery_kit', {
+      code: args.code,
+      relayUrl: args.relayUrl ?? null,
+      deviceName: args.deviceName,
+      password: args.password,
+      consent,
+    });
+  },
 
   listDevices: () => tauriInvoke<SyncDevice[]>('sync_list_devices'),
 

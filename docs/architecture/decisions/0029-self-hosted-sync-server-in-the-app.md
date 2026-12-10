@@ -181,8 +181,9 @@ person does. They are `#[cfg(test)]`, ignored, and run against a server with
     client, plain `http` to a LAN address works in a debug and a release build. What does stop it
     is Android 17's local network protection: an app that targets API 37 reaches a LAN address
     only with the `ACCESS_LOCAL_NETWORK` runtime permission, and a connection without it just
-    times out. The phone now asks before it first talks to a server on the local network,
-    `commands::sync::ensure_local_network`; a refusal is `validation.syncLocalNetworkDenied`.)
+    times out. The phone now asks before it first talks to a server on the local network and
+    once after an unlock of a profile that syncs with one (`sync_allow_local_network`,
+    `commands::sync::ensure_local_network`); a refusal is `validation.syncLocalNetworkDenied`.)
   - The server's `docker build` was never run (no Docker on the build machine), and the home
     server has not been switched to it.
   - The end-to-end suites passed against the Node server on 2026-11-14 (19 tests, one run with

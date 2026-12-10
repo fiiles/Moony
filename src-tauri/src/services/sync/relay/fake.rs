@@ -12,10 +12,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use uuid::Uuid;
 
 use super::{
-    AccountStatus, BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, KitInfo, KitRead,
-    KitRotation, OutgoingOp, PullPage, PulledOp, PushReceipt, Rekey, RekeyPage, Relay, RelayError,
-    RelayResult, Rotated, ServerInfo, ServerMode, SnapshotBlob, VaultInfo, MAX_KIT_ENVELOPE,
-    MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_REKEY_PAGE_BYTES,
+    AccountStatus, AccountUsage, BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, KitInfo,
+    KitRead, KitRotation, OutgoingOp, PullPage, PulledOp, PushReceipt, Rekey, RekeyPage, Relay,
+    RelayError, RelayResult, Rotated, ServerInfo, ServerMode, SnapshotBlob, VaultInfo, VaultUsage,
+    MAX_KIT_ENVELOPE, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_REKEY_PAGE_BYTES,
 };
 use crate::services::sync::keys::VaultAuth;
 
@@ -169,6 +169,8 @@ struct FakeState {
     registration_closed: bool,
     /// The per-vault blob quota in bytes (`set_blob_quota`).
     blob_quota: u64,
+    /// Limits of a person's own (sync server 1.1 `quotaBytes`), by account (`set_person_quota`).
+    person_quotas: HashMap<String, u64>,
     /// A full disk: blob and snapshot uploads answer `InsufficientStorage` (`set_no_room`).
     no_room: bool,
     /// What a blob listing reports as the server's clock (`set_server_now`); `None` = `now()`.
@@ -222,6 +224,7 @@ impl Default for FakeState {
             }),
             registration_closed: false,
             blob_quota: blobs::DEFAULT_BLOB_QUOTA,
+            person_quotas: HashMap::new(),
             no_room: false,
             server_now: None,
             clock_offset: 0,
@@ -326,6 +329,20 @@ impl FakeRelay {
     /// blobs.
     pub fn set_server_info(&self, info: Option<ServerInfo>) {
         self.lock().server_info = info;
+    }
+
+    /// A limit of the person's own (sync server 1.1 `quotaBytes`), reported in `usage` only: the
+    /// upload check stays the per-vault quota (`set_blob_quota`). `None` removes it.
+    pub fn set_person_quota(&self, account: &str, bytes: Option<u64>) {
+        let mut state = self.lock();
+        match bytes {
+            Some(bytes) => {
+                state.person_quotas.insert(account.to_string(), bytes);
+            }
+            None => {
+                state.person_quotas.remove(account);
+            }
+        }
     }
 
     /// A person the server's operator added: an account that is active until year 9999.
@@ -649,6 +666,41 @@ impl FakeRelay {
 }
 
 impl FakeState {
+    /// The server lists the `usage` feature.
+    fn reports_usage(&self) -> bool {
+        self.server_info.as_ref().is_some_and(|info| info.usage)
+    }
+
+    /// The bytes a vault's blobs take.
+    fn blob_bytes(vault: &Vault) -> u64 {
+        vault
+            .blobs
+            .values()
+            .map(|blob| blob.bytes.len() as u64)
+            .sum()
+    }
+
+    /// What the person's vaults store, as `GET /v1/accounts/me` reports it.
+    fn account_usage(&self, account: &str) -> AccountUsage {
+        let (attachment_bytes, data_bytes) = self
+            .vaults
+            .values()
+            .filter(|vault| vault.account == account)
+            .fold((0u64, 0u64), |(attachments, data), vault| {
+                let snapshot = vault.snapshot.as_ref().map_or(0, |s| s.bytes.len() as u64);
+                (
+                    attachments + Self::blob_bytes(vault),
+                    data + vault.bytes + snapshot,
+                )
+            });
+        AccountUsage {
+            used_bytes: attachment_bytes + data_bytes,
+            attachment_bytes,
+            data_bytes,
+            quota_bytes: self.person_quotas.get(account).copied(),
+        }
+    }
+
     /// Records the call and takes the failure queued for it, if any.
     fn enter(&mut self, route: Route) -> RelayResult<()> {
         self.calls.push(route);
@@ -756,11 +808,12 @@ impl Relay for FakeRelay {
                 .accounts
                 .get(account)
                 .ok_or(RelayError::AccountNotFound)?;
+            let usage = state.reports_usage().then(|| state.account_usage(account));
             Ok(AccountStatus {
                 paid_until: (stored.paid_until != 0).then_some(stored.paid_until),
                 active: stored.paid_until > now(),
                 vaults: stored.vaults.len() as u32,
-                usage: None,
+                usage,
             })
         })();
         async move { result }
@@ -863,7 +916,11 @@ impl Relay for FakeRelay {
                     since: kit.since,
                     last_read: kit.last_read,
                 }),
-                usage: None,
+                usage: state.reports_usage().then(|| VaultUsage {
+                    attachment_bytes: FakeState::blob_bytes(stored),
+                    attachment_quota_bytes: (!state.person_quotas.contains_key(&stored.account))
+                        .then_some(state.blob_quota),
+                }),
             })
         })();
         async move { result }

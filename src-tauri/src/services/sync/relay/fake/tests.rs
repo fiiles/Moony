@@ -1479,3 +1479,63 @@ async fn a_lost_rotation_answer_keeps_the_rotation() {
         Err(RelayError::TokenReadOnly)
     );
 }
+
+fn usage_server() -> ServerInfo {
+    ServerInfo {
+        version: "1.1.0".into(),
+        protocol: 3,
+        mode: ServerMode::SelfHosted,
+        blobs: true,
+        kit: true,
+        usage: true,
+    }
+}
+
+#[tokio::test]
+async fn usage_is_reported_only_by_a_server_with_the_feature() {
+    let (relay, account) = relay_with_vault().await;
+    assert_eq!(
+        relay.account_status(&account).await.expect("status").usage,
+        None
+    );
+    assert_eq!(relay.vault_info(&auth()).await.expect("info").usage, None);
+
+    relay.set_server_info(Some(usage_server()));
+    put(&relay, &auth(), blob_id(1), &sealed(7, 100))
+        .await
+        .expect("blob");
+    let usage = relay
+        .account_status(&account)
+        .await
+        .expect("status")
+        .usage
+        .expect("usage");
+    assert_eq!(usage.attachment_bytes, 100);
+    assert_eq!(usage.used_bytes, usage.attachment_bytes + usage.data_bytes);
+    assert_eq!(usage.quota_bytes, None);
+    assert_eq!(
+        relay.vault_info(&auth()).await.expect("info").usage,
+        Some(VaultUsage {
+            attachment_bytes: 100,
+            attachment_quota_bytes: Some(10 * 1024 * 1024 * 1024),
+        })
+    );
+}
+
+#[tokio::test]
+async fn usage_of_a_person_with_a_limit_of_their_own_has_no_limit_per_profile() {
+    let (relay, account) = relay_with_vault().await;
+    relay.set_server_info(Some(usage_server()));
+    relay.set_person_quota(&account, Some(314_572_800));
+    let usage = relay.account_status(&account).await.expect("status").usage;
+    assert_eq!(usage.and_then(|u| u.quota_bytes), Some(314_572_800));
+    let vault = relay.vault_info(&auth()).await.expect("info").usage;
+    assert_eq!(vault.map(|v| v.attachment_quota_bytes), Some(None));
+
+    relay.set_person_quota(&account, None);
+    let vault = relay.vault_info(&auth()).await.expect("info").usage;
+    assert_eq!(
+        vault.and_then(|v| v.attachment_quota_bytes),
+        Some(10 * 1024 * 1024 * 1024)
+    );
+}

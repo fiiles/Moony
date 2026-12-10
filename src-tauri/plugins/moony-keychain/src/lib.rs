@@ -19,9 +19,11 @@
 //! Device sync's binding (`bind_seal` / `bind_open`) and private clipboard (`copy_secret_text` /
 //! `clear_clipboard_if_unchanged`) are Rust-only too: they are not in `build.rs`'s command list,
 //! so no permission can grant the webview `bindOpen`. On the iPhone the binding is a Secure Enclave
-//! key, as on macOS, and the clipboard is `.localOnly` with a 60 s expiry; on Android, and without
-//! a Secure Enclave, they answer [`KeychainError::Unsupported`]. (The Xcode 27 simulator does
-//! report a Secure Enclave, and the binding round-trips there.)
+//! key, as on macOS, and the clipboard is `.localOnly` with a 60 s expiry; without a Secure
+//! Enclave they answer [`KeychainError::Unsupported`]. (The Xcode 27 simulator does report a
+//! Secure Enclave, and the binding round-trips there.) On Android the binding is an Android
+//! Keystore key that never leaves the phone, and the code is copied as a sensitive clip that is
+//! cleared after 60 s, or when the app is next in front if it was in the background then.
 //!
 //! On the desktop the crate compiles and registers on every platform. The desktop backend wraps
 //! the secret with a key that only the platform's biometry can use and keeps the wrapped blob in a

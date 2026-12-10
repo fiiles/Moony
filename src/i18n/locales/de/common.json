@@ -383,6 +383,7 @@
     "syncPairingCodeMismatchFinal": "Der Code wurde dreimal falsch eingegeben. Beginnen Sie die Kopplung auf beiden Geräten von vorn.",
     "syncPairingInterfered": "Jemand anderes hat auf diese Kopplung geantwortet. Es wurde nichts gesendet. Beginnen Sie auf beiden Geräten von vorn.",
     "syncServerNotFound": "Unter dieser Adresse antwortet kein Moony-Synchronisierungsserver.",
+    "syncLocalNetworkDenied": "Moony darf nicht auf Geräte in Ihrem lokalen Netzwerk zugreifen und kann sich deshalb nicht mit diesem Synchronisierungsserver verbinden. Erlauben Sie Moony in den Einstellungen des Telefons „Geräte in der Nähe“ und versuchen Sie es erneut.",
     "syncServerNeedsUpdate": "Dieser Synchronisierungsserver benötigt ein Update, bevor Moony ihn verwenden kann.",
     "syncServerNotOwn": "Diese Adresse ist kein eigener Synchronisierungsserver. Verwenden Sie den Verbindungscode von der Person, die Ihren Synchronisierungsserver betreibt.",
     "syncServerAddressOtherServer": "Der Synchronisierungsserver unter dieser Adresse hat die synchronisierten Daten dieses Geräts nicht. Die Adresse wurde deshalb nicht geändert.",

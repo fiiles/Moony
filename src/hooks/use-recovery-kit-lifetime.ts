@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { hiddenByOwnSystemScreen } from '@/utils/own-system-screen';
 import { kitExpired, KIT_VIEW_MS } from '@/utils/recovery-kit-lifetime';
 
 /**
@@ -17,7 +18,9 @@ export function useRecoveryKitLifetime(onExpired: () => void, protectScreen: boo
     let done = false;
     const check = () => {
       if (done) return;
-      if (kitExpired(shownAt, Date.now(), document.visibilityState === 'hidden')) {
+      // Android hides the page behind the save picker of "Uložit jako soubor…": the kit stays
+      const hidden = document.visibilityState === 'hidden' && !hiddenByOwnSystemScreen();
+      if (kitExpired(shownAt, Date.now(), hidden)) {
         done = true;
         expired.current();
       }

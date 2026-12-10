@@ -208,8 +208,9 @@ these differences.
   14 days"), never an amount; it can appear on the lock screen. The other reminders (data upkeep,
   backup) are generic. Each kind can be switched off in Settings → Notifications.
 - **Permissions:** the camera (photographing documents and properties, scanning sync pairing codes
-  and the Recovery Kit's QR code), Face ID, notifications and, on iOS, the local network (only when
-  sync reaches a server on your home network). Moony does not ask for access to your photo
+  and the Recovery Kit's QR code), Face ID or the fingerprint, notifications and the local network
+  (only when sync reaches a server on your home network; on Android 17 and later the permission
+  is called "Nearby devices"). Moony does not ask for access to your photo
   library; picking a photo goes through the system picker, which hands over only the photo you
   choose.
 - **When the app goes to the background** its screen is covered (a blur on iOS, a plain cover on

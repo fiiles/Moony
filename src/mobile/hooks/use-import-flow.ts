@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { open as openFileDialog } from '@tauri-apps/plugin-dialog';
+import { duringOwnSystemScreen } from '@/utils/own-system-screen';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type {
@@ -437,7 +438,9 @@ export function useImportFlow(request: ImportRequest, open: boolean) {
     const stillWanted = () =>
       pickedFileStillWanted({ open: openRef.current, askedAt, now: reads.current });
     try {
-      const selected = await openFileDialog({ multiple: false, directory: false });
+      const selected = await duringOwnSystemScreen(() =>
+        openFileDialog({ multiple: false, directory: false })
+      );
       if (!selected) return;
       const picked = await pickedFilePath(selected);
       // The sheet went away while the picker was up (a lock, Android back): the file was copied

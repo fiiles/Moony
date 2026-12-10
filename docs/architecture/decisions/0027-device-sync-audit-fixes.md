@@ -259,8 +259,9 @@ turn-off and deletion). The Kit leaves the screen after 5 minutes, when the app 
 desktop only on minimise or hide, not on blur, so a password manager can be used) and when setup
 moves past it. While it shows, the desktop window is protected from screen capture. The code is
 copied natively only: any failure but "unsupported" answers `validation.syncCopyFailed`, with no
-ordinary-clipboard fallback; where there is no native copy (Linux, Android) the webview copies and
-clears the clipboard after 60 s if it is unchanged. Saving runs in Rust: Rust opens the save
+ordinary-clipboard fallback; where there is no native copy (Linux, and Android until 2026-12-10,
+which copies natively since) the webview copies and clears the clipboard after 60 s if it is
+unchanged. Saving runs in Rust: Rust opens the save
 dialog, checks the contents hold this Kit's code (at most 256 KiB; a page with a script, an inline
 handler or a `javascript:` URL is refused), refuses the data folder, stages under a random
 `.<name>.<uuid>.tmp` created exclusively with mode 0600 (Unix; on Windows the file takes the

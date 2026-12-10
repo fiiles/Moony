@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { clearGreetingName } from '@/hooks/use-auth';
 import { useQuery } from '@tanstack/react-query';
 import { open } from '@tauri-apps/plugin-dialog';
+import { duringOwnSystemScreen } from '@/utils/own-system-screen';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { biometricApi, dataApi } from '@/lib/tauri-api';
@@ -55,11 +56,13 @@ export function useRestoreBackup(): {
 
   const pickRestore = useCallback(async (): Promise<BackupInspection | null> => {
     try {
-      const selected = await open({
-        multiple: false,
-        directory: false,
-        filters: BACKUP_FILE_FILTER,
-      });
+      const selected = await duringOwnSystemScreen(() =>
+        open({
+          multiple: false,
+          directory: false,
+          filters: BACKUP_FILE_FILTER,
+        })
+      );
       if (!selected) return null;
       setRestoring(true);
       return await dataApi.inspectBackup(await pickedFilePath(selected));

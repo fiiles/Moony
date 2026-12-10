@@ -27,9 +27,18 @@ pub struct Status {
     pub biometry_type: BiometryType,
 }
 
-/// Device sync's binding and private clipboard over the iOS bridge: the payloads, the replies and
-/// the classification of a failed binding (review PF11). Host-compiled, so the table is tested on
-/// every platform; only the iPhone build calls it (`mobile.rs`).
+/// Device sync's binding and private clipboard over the phones' bridges: the payloads, the replies
+/// and the classification of a failed binding (review PF11). Host-compiled, so the tables are
+/// tested on every platform; only the phone builds call it (`mobile.rs`), each its own half.
+///
+/// Android (`KeychainPlugin.kt`) seals with an Android Keystore key and takes the same payloads.
+/// There Kotlin says whether a failure means "not this device" (the meaning sits in the exception
+/// types: no key on this phone, a blob of another format, a box the key does not open), and
+/// [`classify_android_binding`] only maps the answer: `Invalidated` for those, `Failed` for a
+/// failed seal and for anything the Keystore could not do at the moment. An unknown failure is
+/// `Failed` there, not `Invalidated` as on the iPhone: the Keystore's passing errors have no table
+/// to read, a copy on another phone always lands in the three known cases, and three failed
+/// starts in a row re-join anyway (`binding::FAILED_STARTS_BEFORE_REJOIN`).
 ///
 /// The Swift side (`ios/Sources/MoonyBinding.swift`) never decides that a blob belongs to another
 /// phone. It answers the stage that failed with the error's domain and code (and the codes of the
@@ -43,8 +52,8 @@ pub struct Status {
 /// device", a re-join): as on macOS, a needless re-join is cheap and a missed copy is not (phase 2
 /// Task 14 ruling, Task 13 fix round 1).
 pub(crate) mod bridge {
-    // Only the iPhone build calls these; every platform compiles and tests them.
-    #![cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    // Only the phone builds call these, each its own half; every platform compiles and tests them.
+    #![allow(dead_code)]
 
     use base64::{engine::general_purpose::STANDARD, Engine as _};
     use serde::{Deserialize, Serialize};
@@ -86,7 +95,8 @@ pub(crate) mod bridge {
         pub text: &'a str,
     }
 
-    /// `copySecretText`'s answer: the pasteboard's change count after the copy.
+    /// `copySecretText`'s answer: the pasteboard's change count after the copy (iOS), or the token
+    /// the clip was marked with (Android).
     #[derive(Deserialize)]
     pub struct CopySecretTextReply {
         pub token: u64,
@@ -156,7 +166,7 @@ pub(crate) mod bridge {
     }
 
     impl BindStage {
-        fn name(self) -> &'static str {
+        pub(crate) fn name(self) -> &'static str {
             match self {
                 Self::Seal => "seal",
                 Self::Parse => "parse",
@@ -232,6 +242,80 @@ pub(crate) mod bridge {
         }
         if let Some(failure) = &reply.failure {
             return Err(classify_ios_binding(failure));
+        }
+        let Some(value) = reply.value.map(Zeroizing::new) else {
+            return Err(KeychainError::Failed(
+                "This phone's secure storage returned no answer".to_string(),
+            ));
+        };
+        STANDARD.decode(value.as_bytes()).map_err(|_| {
+            KeychainError::Failed("This phone's secure storage returned no base64".to_string())
+        })
+    }
+
+    /// Android's `bindSeal` and `bindOpen` answer: the blob or the 32-byte value as base64, or the
+    /// failure to map.
+    #[derive(Deserialize)]
+    pub struct AndroidBindReply {
+        #[serde(default)]
+        pub value: Option<String>,
+        #[serde(default)]
+        pub failure: Option<AndroidFailure>,
+    }
+
+    /// Where the Android binding failed, whether Kotlin read it as "not this device", and the
+    /// exception's class name (`none` when Kotlin found the failure itself).
+    #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+    pub struct AndroidFailure {
+        pub stage: BindStage,
+        #[serde(rename = "notThisDevice", default)]
+        pub not_this_device: bool,
+        #[serde(default)]
+        pub error: String,
+    }
+
+    /// Maps a failed Android seal or open (see the module): `Invalidated` when Kotlin says the
+    /// blob is not this phone's, except for a seal, which says nothing about another device;
+    /// `Failed` otherwise, naming the stage and the exception's class only.
+    pub fn classify_android_binding(failure: &AndroidFailure) -> KeychainError {
+        if failure.not_this_device && failure.stage != BindStage::Seal {
+            return KeychainError::Invalidated;
+        }
+        KeychainError::Failed(format!(
+            "This phone's secure storage cannot be used right now ({}: {})",
+            failure.stage.name(),
+            failure.error
+        ))
+    }
+
+    /// Android's `bindOpen` answer: the 32-byte value, wiped when dropped.
+    pub fn android_bind_reply_secret(reply: AndroidBindReply) -> Result<Zeroizing<[u8; 32]>> {
+        let bytes = Zeroizing::new(android_reply_bytes(reply)?);
+        let mut secret = Zeroizing::new([0u8; 32]);
+        if bytes.len() != secret.len() {
+            return Err(KeychainError::Failed(format!(
+                "This phone's secure storage returned {} bytes instead of 32",
+                bytes.len()
+            )));
+        }
+        secret.copy_from_slice(&bytes);
+        Ok(secret)
+    }
+
+    /// Android's `bindSeal` answer: the blob.
+    pub fn android_bind_reply_blob(reply: AndroidBindReply) -> Result<Vec<u8>> {
+        let blob = android_reply_bytes(reply)?;
+        if blob.is_empty() {
+            return Err(KeychainError::Failed(
+                "This phone's secure storage returned an empty blob".to_string(),
+            ));
+        }
+        Ok(blob)
+    }
+
+    fn android_reply_bytes(reply: AndroidBindReply) -> Result<Vec<u8>> {
+        if let Some(failure) = &reply.failure {
+            return Err(classify_android_binding(failure));
         }
         let Some(value) = reply.value.map(Zeroizing::new) else {
             return Err(KeychainError::Failed(
@@ -567,5 +651,118 @@ mod tests {
             panic!("a failure");
         };
         assert!(!message.contains("Face ID") && !message.contains("Touch ID"));
+    }
+
+    // --- Device sync's binding over the Android bridge ---
+
+    fn android_reply(json: &str) -> AndroidBindReply {
+        serde_json::from_str(json).expect("reply json")
+    }
+
+    fn android_failure(stage: BindStage, not_this_device: bool) -> AndroidFailure {
+        AndroidFailure {
+            stage,
+            not_this_device,
+            error: "AEADBadTagException".to_string(),
+        }
+    }
+
+    #[test]
+    fn an_android_blob_of_another_phone_is_not_this_device() {
+        // The three cases Kotlin names: another format, no key here, a box the key does not open.
+        for stage in [BindStage::Parse, BindStage::Restore, BindStage::Open] {
+            assert_eq!(
+                classify_android_binding(&android_failure(stage, true)),
+                KeychainError::Invalidated,
+                "{stage:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_android_failure_of_the_moment_is_failed_and_names_no_value() {
+        for stage in [BindStage::Restore, BindStage::Open] {
+            let KeychainError::Failed(message) =
+                classify_android_binding(&android_failure(stage, false))
+            else {
+                panic!("{stage:?} should be a failure of the moment");
+            };
+            assert!(message.contains("AEADBadTagException"), "{message}");
+            assert!(message.contains(stage.name()), "{message}");
+        }
+    }
+
+    #[test]
+    fn a_failed_android_seal_never_asks_for_a_rejoin() {
+        // A seal says nothing about another device, whatever the native side claims.
+        for not_this_device in [false, true] {
+            assert!(matches!(
+                classify_android_binding(&android_failure(BindStage::Seal, not_this_device)),
+                KeychainError::Failed(_)
+            ));
+        }
+    }
+
+    #[test]
+    fn android_replies_parse_as_kotlin_sends_them() {
+        let secret: [u8; 32] = std::array::from_fn(|i| i as u8);
+        let encoded = encode_secret(&secret);
+        let opened = android_bind_reply_secret(android_reply(&format!(
+            r#"{{"value":"{}"}}"#,
+            encoded.as_str()
+        )))
+        .expect("secret");
+        assert_eq!(*opened, secret);
+        assert_eq!(
+            android_bind_reply_blob(android_reply(r#"{"value":"QQAB/w=="}"#)),
+            Ok(vec![0x41, 0, 1, 0xff])
+        );
+
+        // Kotlin's failure objects: found by Kotlin itself (no exception), and from an exception.
+        assert_eq!(
+            android_bind_reply_secret(android_reply(
+                r#"{"failure":{"stage":"restore","notThisDevice":true,"error":"none"}}"#
+            ))
+            .map(|_| ()),
+            Err(KeychainError::Invalidated)
+        );
+        assert!(matches!(
+            android_bind_reply_secret(android_reply(
+                r#"{"failure":{"stage":"open","notThisDevice":false,"error":"ProviderException"}}"#
+            )),
+            Err(KeychainError::Failed(_))
+        ));
+        assert!(matches!(
+            android_bind_reply_blob(android_reply(
+                r#"{"failure":{"stage":"seal","notThisDevice":false,"error":"KeyStoreException"}}"#
+            )),
+            Err(KeychainError::Failed(_))
+        ));
+        // A failure wins over a value that came along.
+        assert_eq!(
+            android_bind_reply_blob(android_reply(
+                r#"{"value":"QQAB/w==","failure":{"stage":"parse","notThisDevice":true}}"#
+            )),
+            Err(KeychainError::Invalidated)
+        );
+
+        // Wrong lengths, no base64 and no answer are failures, never a binding.
+        for wrong in [
+            encode_blob(&[7; 31]),
+            encode_blob(&[7; 33]),
+            "not base64!".to_string(),
+        ] {
+            let answer =
+                android_bind_reply_secret(android_reply(&format!(r#"{{"value":"{wrong}"}}"#)));
+            assert!(matches!(answer, Err(KeychainError::Failed(_))), "{wrong:?}");
+        }
+        assert!(matches!(
+            android_bind_reply_blob(android_reply(r#"{"value":""}"#)),
+            Err(KeychainError::Failed(_))
+        ));
+        assert!(matches!(
+            android_bind_reply_secret(android_reply("{}")),
+            Err(KeychainError::Failed(_))
+        ));
     }
 }

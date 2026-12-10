@@ -383,6 +383,7 @@
     "syncPairingCodeMismatchFinal": "The code was typed wrong three times. Start pairing again on both devices.",
     "syncPairingInterfered": "Someone else answered this pairing. Nothing was sent. Start again on both devices.",
     "syncServerNotFound": "No Moony sync server answers at this address.",
+    "syncLocalNetworkDenied": "Moony isn't allowed to reach devices on your local network, so it can't connect to this sync server. Allow “Nearby devices” for Moony in the phone's settings and try again.",
     "syncServerNeedsUpdate": "This sync server needs an update before Moony can use it.",
     "syncServerNotOwn": "This address is not an own sync server. Use the connection code from whoever runs your sync server.",
     "syncServerAddressOtherServer": "The sync server at this address does not have this device's synced data, so the address was not changed.",

@@ -91,7 +91,7 @@ describe('restoreBackupPlan', () => {
 
 describe('exportsOnThisDevice', () => {
   it('is true on the phones: iOS exports the staged file, Android copies it into the picked document', () => {
-    for (const phone of ['ios', 'android']) {
+    for (const phone of ['ios', 'android', 'androideabi']) {
       expect(exportsOnThisDevice(phone), phone).toBe(true);
     }
     for (const other of ['darwin', 'macos', 'windows', 'linux', '']) {

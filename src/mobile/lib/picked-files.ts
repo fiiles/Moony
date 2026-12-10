@@ -1,6 +1,7 @@
 import { save, type SaveDialogOptions } from '@tauri-apps/plugin-dialog';
 import { dataApi, receivedFilesApi } from '@/lib/tauri-api';
 import { dialogPathToFsPath } from '@/mobile/lib/export-file';
+import { duringOwnSystemScreen } from '@/utils/own-system-screen';
 
 /**
  * Files in and out of the phone through the system pickers, the part that differs between iOS and
@@ -27,7 +28,7 @@ export async function saveStagedExport(
   staged: string,
   options: SaveDialogOptions
 ): Promise<boolean> {
-  const target = await save(options);
+  const target = await duringOwnSystemScreen(() => save(options));
   if (target === null) return false;
   if (isAndroid()) await dataApi.writeStagedExport(staged, target);
   return true;

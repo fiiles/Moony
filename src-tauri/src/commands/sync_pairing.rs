@@ -31,9 +31,9 @@ use tauri::{AppHandle, State};
 use zeroize::Zeroizing;
 
 use super::sync::{
-    app_error, app_error_for, data_dir, guarded_change, kit_owner, mapped_for_server,
-    notify_profile_replaced, now, require_feature, require_feature_outside_demo, sync_on,
-    verify_password, AppEngine, KeychainBinding, KitOwner,
+    app_error, app_error_for, data_dir, ensure_local_network, guarded_change, kit_owner,
+    mapped_for_server, notify_profile_replaced, now, require_feature, require_feature_outside_demo,
+    sync_on, verify_password, AppEngine, KeychainBinding, KitOwner,
 };
 use super::sync_backups::{consent_of, outcome_view};
 use crate::db::Database;
@@ -549,6 +549,9 @@ pub async fn sync_pairing_scan(
     begin(password, verify, async {
         let now = now();
         let scanned = PairingSession::scan(role, &code, now)?;
+        ensure_local_network(&app, scanned.relay_url())
+            .await
+            .map_err(SyncError::Local)?;
         let relay = HttpRelay::new(scanned.relay_url())?;
         let owner_now = || kit_owner(&app, &db).ok();
         scan_under_lock(
@@ -747,6 +750,7 @@ pub async fn sync_join_with_recovery_kit(
     begin(password, verify, std::future::ready(Ok(()))).await?;
     let input = read_kit_input(&code, relay_url.as_deref(), &default_base_url())?;
     drop(code);
+    ensure_local_network(&app, &input.relay_url).await?;
     let relay = HttpRelay::new(&input.relay_url)?;
     let relay_url = input.relay_url.clone();
     let session = db.current_session()?;

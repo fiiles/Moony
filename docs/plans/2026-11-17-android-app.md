@@ -170,3 +170,57 @@ Run on the emulator with the demo profile, after main had moved on (sync phase 5
   opened in a release build. A signed arm64 AAB built and verified (`jarsigner`) at the path the
   workflow uploads.
 
+## Third pass (2026-12-10): everything the iPhone got since, and a build for a tester
+
+The owner asked for the Android app to do exactly what the iPhone app does, to hand it to a
+tester. Branch `feat/android-parity`. Walked on the emulator (arm64, Android 17, API 37) with a
+fresh install and with the November profile under the new build.
+
+**Worked as built** (no change needed): the upgrade of a 1.3.0 profile; the first run (choice
+screen, the sample profile with its pill, sheet and locked Settings pages, system back on each;
+the five-step wizard with the keyboard, the recovery key and the backup through the save picker);
+all four tabs and every asset class page; adding a policy and a stock (ticker search, the native
+date picker); a statement import through the picker; documents (a PDF, a PDF with an opening
+password, a photo from the camera, "Save to device"); notifications (the prompt, a test
+notification, the monthly plan); the JSON export and the restore picker up to its confirmation;
+dark mode and Czech.
+
+**Found and fixed:**
+
+- **Local network.** Android 17 lets an app that targets API 37 reach a LAN address only with
+  the `ACCESS_LOCAL_NETWORK` runtime permission ("Nearby devices"); without it the Rust client's
+  connection just timed out and setup said "no sync server answers at this address". The manifest
+  declares it, and the phone asks before it first talks to a server on the local network
+  (`commands::sync::ensure_local_network`, plugin `ensureLocalNetwork`); a refusal is
+  `validation.syncLocalNetworkDenied` in ten languages. The cleartext policy does not touch the
+  Rust client.
+- **Device binding and the private clipboard** existed on the iPhone only. Android now seals the
+  binding with an Android Keystore key and copies the Recovery Kit code as a sensitive clip that
+  is cleared after 60 s (ADR 0026, amended). Checked: `sync-binding.bin` (61 bytes) after setup; a
+  restart opens it; a damaged file reads "not this device" and the profile re-joins by itself;
+  the system's clipboard preview shows dots; a paste works at 30 s and gives nothing at 67 s.
+- **The app's own system screens.** On Android a picker, the camera and a permission prompt are
+  other activities, and the webview reports the page hidden while one shows. With the lock on
+  "Ihned" the app locked behind every picker (the backup was written, the flow was lost), and
+  the first QR scan ended when the camera prompt appeared. `utils/own-system-screen.ts` now knows
+  when the app opened such a screen itself: that stay locks after five minutes at the earliest,
+  the scan goes on after the prompt, and the Recovery Kit stays up behind its save picker. A real
+  walk away (Home) still locks at once.
+- `exportsOnThisDevice` and the notification tap listener matched `android` exactly; a 32-bit ARM
+  build reports `androideabi`.
+
+Sync end to end against a local moony-sync 1.0.0 (plain http on the emulator's host address):
+the connection code, the plain-http warning, the Recovery Kit, the device name, the first
+snapshot, two documents uploaded, the status "up to date"; the QR scanner opens over the camera.
+
+**Still not verified:** biometric unlock with an enrolled fingerprint (the emulator's enrolment
+starts with a consent screen that is the owner's to accept); a second device joining an Android
+phone; a statement shared from another app (checked in November, unchanged since); Android
+versions before 17 and a real device; a 32-bit ARM build.
+
+**A build for a tester.** `npm run android:build -- --apk --target aarch64` makes a release APK;
+with no upload key set up it is unsigned, so the tester build is signed with this Mac's debug key
+(`apksigner sign --ks ~/.android/debug.keystore`). Android installs it from a file after the
+person allows the installing app to do so. A later Play build is signed with another key and
+will not install over it: the tester saves a Moony backup, removes the app and restores.
+

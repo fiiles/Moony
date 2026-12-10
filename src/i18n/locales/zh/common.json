@@ -383,6 +383,7 @@
     "syncPairingCodeMismatchFinal": "代码已输错三次。请在两台设备上重新开始配对。",
     "syncPairingInterfered": "有其他人响应了此次配对。未发送任何内容。请在两台设备上重新开始。",
     "syncServerNotFound": "此地址上没有 Moony 同步服务器响应。",
+    "syncLocalNetworkDenied": "Moony 未获准访问本地网络中的设备，因此无法连接此同步服务器。请在手机设置中允许 Moony 使用“附近的设备”，然后重试。",
     "syncServerNeedsUpdate": "Moony 要使用此同步服务器，需要先更新它。",
     "syncServerNotOwn": "此地址不是您自己的同步服务器。请使用运营您的同步服务器的人提供的连接码。",
     "syncServerAddressOtherServer": "此地址的同步服务器上没有此设备的同步数据，因此地址未更改。",

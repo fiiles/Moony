@@ -4,11 +4,12 @@
 //!
 //! - `restore_backup` cannot edit `sync_state` (the restored database opens only with the archive's
 //!   key), so it leaves [`REJOIN_MARKER`] next to the profile and the next unlock sees it.
-//! - Where the platform can seal a value to this machine (a Secure Enclave key on macOS, DPAPI with
-//!   machine scope on Windows), [`BINDING_FILE`] holds `SHA-256(BINDING_LABEL ‖ device_id)` sealed
-//!   that way. A profile moved to another machine cannot open it, and a profile whose device ID
-//!   changed underneath it does not match it. Linux has no binding; a copy on the same machine is
-//!   left to the relay's own-log check (§9.3).
+//! - Where the platform can seal a value to this machine (a Secure Enclave key on macOS and the
+//!   iPhone, DPAPI with machine scope on Windows, an Android Keystore key on Android),
+//!   [`BINDING_FILE`] holds `SHA-256(BINDING_LABEL ‖ device_id)` sealed that way. A profile moved
+//!   to another machine cannot open it, and a profile whose device ID changed underneath it does
+//!   not match it. Linux has no binding; a copy on the same machine is left to the relay's own-log
+//!   check (§9.3).
 //!
 //! Neither file is part of a backup or replaced by a restore (`backup::managed_names`); Delete
 //! Account removes both (`auth::remove_account_files`), and so does [`forget_binding`].

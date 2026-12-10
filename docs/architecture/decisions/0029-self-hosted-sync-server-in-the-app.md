@@ -177,6 +177,12 @@ person does. They are `#[cfg(test)]`, ignored, and run against a server with
     largest Dynamic Type on the server step.
   - Android's cleartext traffic policy, once an Android project exists (`src-tauri/gen` holds only
     `apple` and `schemas`); whether it affects the Rust HTTP client at all is not known.
+    (Checked 2026-12-10 on the Android 17 emulator: the cleartext policy does not touch the Rust
+    client, plain `http` to a LAN address works in a debug and a release build. What does stop it
+    is Android 17's local network protection: an app that targets API 37 reaches a LAN address
+    only with the `ACCESS_LOCAL_NETWORK` runtime permission, and a connection without it just
+    times out. The phone now asks before it first talks to a server on the local network,
+    `commands::sync::ensure_local_network`; a refusal is `validation.syncLocalNetworkDenied`.)
   - The server's `docker build` was never run (no Docker on the build machine), and the home
     server has not been switched to it.
   - The end-to-end suites passed against the Node server on 2026-11-14 (19 tests, one run with

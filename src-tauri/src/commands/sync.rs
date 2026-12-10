@@ -94,7 +94,8 @@ pub struct SyncEngineState(pub Mutex<Option<EngineHandle>>);
 
 /// The binding native: the keychain plugin seals to this machine (a Secure Enclave key on macOS
 /// and on the iPhone, the Xcode 27 simulator included, which has one; DPAPI in machine scope on
-/// Windows) and answers `Unsupported` on Linux, Android and without a Secure Enclave.
+/// Windows; an Android Keystore key on Android) and answers `Unsupported` on Linux and without a
+/// Secure Enclave.
 pub(super) struct KeychainBinding {
     pub(super) app: AppHandle,
 }
@@ -223,6 +224,18 @@ fn spawn_engine(app: &AppHandle, db: &Database) {
             return;
         }
     };
+    // A phone that already syncs with a server at home but may not reach the local network (a
+    // restored profile, a permission taken back): ask, beside the engine. Rounds fail as on a
+    // dead network until the person allows it.
+    #[cfg(target_os = "android")]
+    {
+        let (app, address) = (app.clone(), relay_url.clone());
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = ensure_local_network(&app, &address).await {
+                log::warn!("[SYNC] The sync server is on the local network: {e}");
+            }
+        });
+    }
     let data_dir = match app.path().app_data_dir() {
         Ok(dir) => dir,
         Err(e) => {
@@ -313,6 +326,65 @@ fn require_dev_tools() -> Result<()> {
     } else {
         Err(AppError::Validation(DEV_ONLY.into()))
     }
+}
+
+/// The phone was not allowed to reach the local network, where this sync server is.
+#[cfg(target_os = "android")]
+const LOCAL_NETWORK_DENIED: &str = "validation.syncLocalNetworkDenied";
+
+/// Android: before the phone talks to the sync server at `address`, makes sure it may reach the
+/// local network when the server is there (an address of a private range, a `.local` name, or a
+/// name that resolves to one): Android 17 asks the person once, as iOS does by itself at the
+/// first connection; a refusal is `validation.syncLocalNetworkDenied`, since the connection
+/// would only time out. A server on the public internet, an address that does not parse and a
+/// name that does not resolve ask nothing (the call that follows answers for those). Nothing
+/// about the address is logged.
+#[cfg(target_os = "android")]
+pub(super) async fn ensure_local_network(app: &AppHandle, address: &str) -> Result<()> {
+    use crate::services::sync::local_network::{host_and_port, is_local_network_ip};
+    use std::net::{IpAddr, ToSocketAddrs};
+
+    let Some((host, port)) = host_and_port(address) else {
+        return Ok(());
+    };
+    let local = match host.parse::<IpAddr>() {
+        Ok(ip) => is_local_network_ip(ip),
+        Err(_) if host.ends_with(".local") => true,
+        Err(_) => tauri::async_runtime::spawn_blocking(move || {
+            (host.as_str(), port)
+                .to_socket_addrs()
+                .is_ok_and(|mut found| found.any(|addr| is_local_network_ip(addr.ip())))
+        })
+        .await
+        .unwrap_or(false),
+    };
+    if !local {
+        return Ok(());
+    }
+    let keychain = app.clone();
+    let answer =
+        tauri::async_runtime::spawn_blocking(move || keychain.keychain().ensure_local_network())
+            .await;
+    match answer {
+        Ok(Ok(true)) => Ok(()),
+        Ok(Ok(false)) => Err(AppError::Validation(LOCAL_NETWORK_DENIED.into())),
+        // The question could not be asked: go on, and the connection itself tells
+        Ok(Err(e)) => {
+            log::warn!("[SYNC] Local network access could not be checked: {e}");
+            Ok(())
+        }
+        Err(e) => {
+            log::warn!("[SYNC] Local network access could not be checked: {e}");
+            Ok(())
+        }
+    }
+}
+
+/// Only Android asks for local network access in the app; iOS asks by itself, and the desktop
+/// has no such permission.
+#[cfg(not(target_os = "android"))]
+pub(super) async fn ensure_local_network(_app: &AppHandle, _address: &str) -> Result<()> {
+    Ok(())
 }
 
 pub(super) fn app_error(error: SyncError) -> AppError {
@@ -775,9 +847,10 @@ pub async fn sync_create_account(
 /// Asks the server at an address, or in a connection code, what it is (`server::check_own_server`).
 /// The input is never logged.
 #[tauri::command]
-pub async fn sync_check_server(input: String) -> Result<SyncServerCheck> {
+pub async fn sync_check_server(app: AppHandle, input: String) -> Result<SyncServerCheck> {
     require_feature_outside_demo()?;
     let address = server_address_from_input(&input)?;
+    ensure_local_network(&app, &address).await?;
     let relay = HttpRelay::new(&address)?;
     server::check_own_server(&relay, &address)
         .await
@@ -788,11 +861,13 @@ pub async fn sync_check_server(input: String) -> Result<SyncServerCheck> {
 /// account is the one the code names; nothing is created or paid.
 #[tauri::command]
 pub async fn sync_connect_own_server(
+    app: AppHandle,
     db: State<'_, Database>,
     connection_code: String,
 ) -> Result<SyncAccount> {
     require_feature_outside_demo()?;
     let code = parse_connection_code(&connection_code)?;
+    ensure_local_network(&app, &code.server_url).await?;
     let session = db.current_session()?;
     let relay = HttpRelay::new(&code.server_url)?;
     setup::connect_own_server(&relay, &session, &code)
@@ -1187,6 +1262,7 @@ pub async fn sync_change_server_address(
     password_given(&password)?;
     verify_password(&app, password).await?;
     let address = server_address_from_input(&address)?;
+    ensure_local_network(&app, &address).await?;
     forget_kit_window();
     super::sync_pairing::forget_pairing();
     let session = db.current_session()?;

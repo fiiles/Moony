@@ -6,6 +6,7 @@ import {
   requestPermissions,
   scan,
 } from '@tauri-apps/plugin-barcode-scanner';
+import { duringOwnSystemScreen } from '@/utils/own-system-screen';
 import { isScanCancelled } from './sync-scan';
 
 /**
@@ -38,7 +39,7 @@ export async function scanQrCode(): Promise<ScanOutcome> {
   let permission = await checkPermissions();
   // Not asked yet ('prompt', and Android's 'prompt-with-rationale'): the system asks now
   if (permission !== 'granted' && permission !== 'denied') {
-    permission = await requestPermissions();
+    permission = await duringOwnSystemScreen(() => requestPermissions());
   }
   if (permission !== 'granted') return { kind: 'denied' };
   // Cancelled, unmounted or sent to the background during the prompt: no camera without its overlay

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Device sync with the person's own server at home (an address on the local network).
+         Android 17 lets an app that targets it reach such addresses only with this runtime
+         permission; without it the connection just times out. Asked for right before the app
+         first talks to such a server (moony-keychain `ensureLocalNetwork`), never for a server on
+         the public internet. Older Android versions ignore the line. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- "Vyfotit" (documents, property photos): wry's file chooser starts the camera app with
          ACTION_IMAGE_CAPTURE only when resolveActivity finds one, and from Android 11 an app sees

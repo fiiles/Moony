@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { useAuth } from '@/hooks/use-auth';
 import { keychainApi } from '@/lib/tauri-api';
 import { deviceStorage } from '@/utils/device-storage';
+import { hiddenByOwnSystemScreen } from '@/utils/own-system-screen';
 import {
   clearHiddenAt,
   nextBootLock,
@@ -36,7 +37,9 @@ function sessionStore(): Storage | null {
  *   `lockMutation` as "Zamknout aplikaci".
  * - While unlocked, going to the background stamps the time (in memory and in `sessionStorage`),
  *   and coming back locks the app when `shouldLockOnResume` says the stay was long enough (the
- *   setting `moony-background-lock-minutes`, default 1 minute).
+ *   setting `moony-background-lock-minutes`, default 1 minute). On Android the page is also
+ *   hidden behind the app's own pickers, camera and permission prompts; such a stay locks after
+ *   five minutes at the earliest (`utils/own-system-screen.ts`).
  * - The cover: an opaque screen over everything, put up synchronously when the app goes to the
  *   background and kept on the way back until the lock decision (until the lock lands when one is
  *   due), and while the lock at start is owed. The native blur lifts before the asynchronous lock
@@ -104,7 +107,10 @@ export function useBackgroundLock(): { covered: boolean } {
       const since = hiddenAt.current ?? readHiddenAt(session);
       hiddenAt.current = null;
       clearHiddenAt(session);
-      if (shouldLockOnResume(since, Date.now(), readBackgroundLockMinutes(deviceStorage()))) {
+      // Back from a picker, the camera or a permission prompt the app opened itself (Android):
+      // not a walk away, so the short settings do not lock behind it
+      const minutes = readBackgroundLockMinutes(deviceStorage());
+      if (shouldLockOnResume(since, Date.now(), minutes, hiddenByOwnSystemScreen())) {
         // The cover stays until the lock lands and the lock page replaces it.
         lock(undefined, { onError: () => setAway(false) });
         return;

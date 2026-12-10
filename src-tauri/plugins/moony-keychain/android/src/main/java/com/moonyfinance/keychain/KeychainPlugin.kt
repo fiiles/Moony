@@ -12,21 +12,34 @@
 // person can still take screenshots.
 //
 // And the status bar style: dark or light icons to match the app's theme (`setStatusBarStyle`).
+//
+// And device sync's binding and private clipboard, the Android half of what the iPhone does with
+// its Secure Enclave and `.localOnly` pasteboard (`bindSeal` / `bindOpen`, `copySecretText` /
+// `clearClipboardIfUnchanged`; see "Device sync" below). Rust-only: none of the four is in the
+// plugin's permission list, so the webview cannot call them.
+//
+// And the question for local network access before the phone talks to a sync server at home
+// (`ensureLocalNetwork`, Android 17 and later).
 
 package com.moonyfinance.keychain
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.os.PersistableBundle
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import android.util.Base64
 import android.util.Log
 import android.util.TypedValue
 import android.view.View
@@ -40,7 +53,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import app.tauri.annotation.Command
+import app.tauri.PermissionState
 import app.tauri.annotation.InvokeArg
+import app.tauri.annotation.Permission
+import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
@@ -53,6 +69,9 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.KeyStore
+import java.security.SecureRandom
+import java.security.UnrecoverableKeyException
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -69,6 +88,31 @@ private const val GCM_IV_BYTES = 12
 private const val INCOMING_DIR = "moony-incoming"
 // The longest file name a copy gets, in UTF-8 bytes.
 private const val MAX_NAME_BYTES = 200
+
+// Device sync's binding: one AES-256-GCM key in the Android Keystore that never leaves this
+// phone and needs no prompt, and the blob it seals: the format byte, the IV, the box (32 bytes
+// and the tag).
+private const val BINDING_KEY_ALIAS = "com.moonyfinance.mobile.sync-binding"
+private const val BINDING_FORMAT: Byte = 0x41
+private const val BINDING_SECRET_BYTES = 32
+private const val BINDING_BLOB_BYTES = 1 + GCM_IV_BYTES + BINDING_SECRET_BYTES + GCM_TAG_BITS / 8
+// The stages a binding can fail at, as the iPhone names them (`BindStage` in the Rust models).
+private const val STAGE_SEAL = "seal"
+private const val STAGE_PARSE = "parse"
+private const val STAGE_RESTORE = "restore"
+private const val STAGE_OPEN = "open"
+// The recovery code's clip: hidden from the system's clipboard preview and from keyboards that
+// honour the flag (`ClipDescription.EXTRA_IS_SENSITIVE`, Android 13; the name is the constant's
+// value, so older versions just carry an extra they ignore), and marked with the token of its copy.
+private const val CLIP_SENSITIVE_EXTRA = "android.content.extra.IS_SENSITIVE"
+private const val CLIP_TOKEN_EXTRA = "com.moonyfinance.mobile.clip-token"
+
+// Android 17 (API 37) lets an app that targets it reach addresses on the local network only
+// with this runtime permission (`Manifest.permission.ACCESS_LOCAL_NETWORK`, named here by its
+// value because the plugin compiles against an older SDK). Declared in the app's manifest.
+private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+private const val LOCAL_NETWORK_ALIAS = "localNetwork"
+private const val LOCAL_NETWORK_API = 37
 
 // Rejection codes. The Rust side parses them with `KeychainError::from_rejection`.
 private const val CODE_INVALIDATED = "invalidated"
@@ -124,15 +168,54 @@ class CopyToUriArgs {
     lateinit var uri: String
 }
 
-@TauriPlugin
+@InvokeArg
+class BindSealArgs {
+    // The binding's 32-byte value, base64.
+    lateinit var secret: String
+}
+
+@InvokeArg
+class BindOpenArgs {
+    // A blob `bindSeal` answered, base64.
+    lateinit var blob: String
+}
+
+@InvokeArg
+class CopySecretTextArgs {
+    lateinit var text: String
+}
+
+@InvokeArg
+class ClearClipboardArgs {
+    // The token `copySecretText` answered.
+    var token: Long = 0
+}
+
+@TauriPlugin(
+    permissions = [
+        Permission(strings = [LOCAL_NETWORK_PERMISSION], alias = LOCAL_NETWORK_ALIAS)
+    ]
+)
 class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
     // UI thread only.
     private var privacyScreenEnabled = true
     private var privacyOverlay: View? = null
 
+    // The token of a recovery code whose clear could not be checked from the background; the
+    // clear is tried again when the window has focus (`clearOwedClip`).
+    @Volatile
+    private var owedClipClear: Long? = null
+
     override fun load(webView: WebView) {
         super.load(webView)
-        activity.runOnUiThread { applyRecentsScreenshotPolicy() }
+        activity.runOnUiThread {
+            applyRecentsScreenshotPolicy()
+            // Android 10+ shows the clipboard only to the app in focus: a clear owed from the
+            // background is settled when the person comes back.
+            activity.window?.decorView?.viewTreeObserver?.addOnWindowFocusChangeListener { focused ->
+                if (focused) clearOwedClip()
+            }
+        }
         // Before any copy of this process starts: what an earlier one left half-written
         Thread {
             File(activity.cacheDir, INCOMING_DIR).listFiles()?.forEach { it.delete() }
@@ -462,6 +545,283 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve()
         }
     }
+
+    // ---- Device sync: the binding and the private clipboard ----
+    //
+    // The binding seals 32 bytes to this phone: an AES-256-GCM key made in the Android Keystore
+    // (hardware-backed where the phone has a TEE or StrongBox; never exportable), used without a
+    // prompt, as on the iPhone. A profile folder that reaches another phone finds no such key there,
+    // or another one, and its blob does not open: `notThisDevice`, a re-join. One key for every
+    // seal: the Keystore removes it when the app is uninstalled or its data is cleared, which is
+    // when the sealed blob goes too.
+    //
+    // Both answer a reply, never a rejection, for a failure of the Keystore (as the Swift side
+    // does): `value` (base64), or `failure` with the stage, whether it means "not this device",
+    // and the exception's class. Kotlin decides `notThisDevice` because the meaning sits in the
+    // exception types: a blob that is not ours, a key that is gone or was replaced, a box the key
+    // does not open. Anything else (the Keystore daemon busy, a provider error) says nothing about
+    // the key and is a failure of the moment; Rust re-joins after three such starts in a row.
+    // Nothing here logs the value, the blob or a path.
+
+    @Command
+    fun bindSeal(invoke: Invoke) {
+        guarded(invoke) {
+            val args = invoke.parseArgs(BindSealArgs::class.java)
+            val secret = try {
+                Base64.decode(args.secret, Base64.DEFAULT)
+            } catch (e: IllegalArgumentException) {
+                reject(invoke, CODE_FAILED, "Invalid arguments: the binding is not base64")
+                return@guarded
+            }
+            try {
+                if (secret.size != BINDING_SECRET_BYTES) {
+                    reject(invoke, CODE_FAILED, "Invalid arguments: the binding is not 32 bytes")
+                    return@guarded
+                }
+                val blob = try {
+                    val cipher = Cipher.getInstance(TRANSFORMATION)
+                    cipher.init(Cipher.ENCRYPT_MODE, loadKey(BINDING_KEY_ALIAS) ?: createBindingKey())
+                    val iv = cipher.iv
+                    if (iv.size != GCM_IV_BYTES) {
+                        throw IOException("Unexpected GCM IV length ${iv.size}")
+                    }
+                    byteArrayOf(BINDING_FORMAT) + iv + cipher.doFinal(secret)
+                } catch (e: Exception) {
+                    resolveBindingFailure(invoke, STAGE_SEAL, false, e)
+                    return@guarded
+                }
+                invoke.resolve(
+                    JSObject().apply { put("value", Base64.encodeToString(blob, Base64.NO_WRAP)) }
+                )
+            } finally {
+                secret.fill(0)
+            }
+        }
+    }
+
+    @Command
+    fun bindOpen(invoke: Invoke) {
+        guarded(invoke) {
+            val args = invoke.parseArgs(BindOpenArgs::class.java)
+            val blob = try {
+                Base64.decode(args.blob, Base64.DEFAULT)
+            } catch (e: IllegalArgumentException) {
+                reject(invoke, CODE_FAILED, "Invalid arguments: the blob is not base64")
+                return@guarded
+            }
+            // Another platform's blob (a folder moved here from a computer) or a damaged one
+            if (blob.size != BINDING_BLOB_BYTES || blob[0] != BINDING_FORMAT) {
+                resolveBindingFailure(invoke, STAGE_PARSE, true, null)
+                return@guarded
+            }
+            val key = try {
+                loadKey(BINDING_KEY_ALIAS)
+            } catch (e: UnrecoverableKeyException) {
+                // The Keystore holds the alias and cannot give the key back: it will not open here again
+                resolveBindingFailure(invoke, STAGE_RESTORE, true, e)
+                return@guarded
+            } catch (e: Exception) {
+                resolveBindingFailure(invoke, STAGE_RESTORE, false, e)
+                return@guarded
+            }
+            if (key == null) {
+                // No binding key on this phone: the blob was sealed elsewhere, or the app's data
+                // was cleared since
+                resolveBindingFailure(invoke, STAGE_RESTORE, true, null)
+                return@guarded
+            }
+            val secret = try {
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(
+                    Cipher.DECRYPT_MODE,
+                    key,
+                    GCMParameterSpec(GCM_TAG_BITS, blob, 1, GCM_IV_BYTES)
+                )
+                cipher.doFinal(blob, 1 + GCM_IV_BYTES, blob.size - 1 - GCM_IV_BYTES)
+            } catch (e: AEADBadTagException) {
+                // Sealed by another key: another phone's blob
+                resolveBindingFailure(invoke, STAGE_OPEN, true, e)
+                return@guarded
+            } catch (e: KeyPermanentlyInvalidatedException) {
+                resolveBindingFailure(invoke, STAGE_OPEN, true, e)
+                return@guarded
+            } catch (e: Exception) {
+                resolveBindingFailure(invoke, STAGE_OPEN, false, e)
+                return@guarded
+            }
+            try {
+                invoke.resolve(
+                    JSObject().apply { put("value", Base64.encodeToString(secret, Base64.NO_WRAP)) }
+                )
+            } finally {
+                secret.fill(0)
+            }
+        }
+    }
+
+    private fun resolveBindingFailure(
+        invoke: Invoke,
+        stage: String,
+        notThisDevice: Boolean,
+        error: Exception?
+    ) {
+        val name = error?.javaClass?.simpleName ?: "none"
+        Log.w(TAG, "${invoke.command} failed at $stage (notThisDevice=$notThisDevice): $name")
+        val failure = JSObject().apply {
+            put("stage", stage)
+            put("notThisDevice", notThisDevice)
+            put("error", name)
+        }
+        invoke.resolve(JSObject().apply { put("failure", failure) })
+    }
+
+    private fun createBindingKey(): SecretKey {
+        val spec = KeyGenParameterSpec.Builder(
+            BINDING_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .build()
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
+        generator.init(spec)
+        return generator.generateKey()
+    }
+
+    /**
+     * Puts the recovery code on the clipboard as a sensitive clip (no preview of its text in the
+     * system's "copied" overlay on Android 13+) marked with a new token, and answers the token
+     * `clearClipboardIfUnchanged` takes. The text is never logged.
+     */
+    @Command
+    fun copySecretText(invoke: Invoke) {
+        guarded(invoke) {
+            val args = invoke.parseArgs(CopySecretTextArgs::class.java)
+            // 52 bits: a whole number every JSON reader keeps exact, and never 0
+            val token = (SecureRandom().nextLong() ushr 12) or 1L
+            val clip = ClipData.newPlainText(appLabel(), args.text)
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean(CLIP_SENSITIVE_EXTRA, true)
+                putLong(CLIP_TOKEN_EXTRA, token)
+            }
+            owedClipClear = null
+            clipboard().setPrimaryClip(clip)
+            invoke.resolve(JSObject().apply { put("token", token) })
+        }
+    }
+
+    /**
+     * Empties the clipboard if it still holds the clip `copySecretText` made under `token`;
+     * answers whether it did. Android 10+ shows the clipboard only to the app in focus, so from
+     * the background the clip cannot be checked: the clear is then owed and done when the window
+     * has focus again, if the clip is still ours (the answer is `cleared: false`). Never clears
+     * a clip it cannot see: that could be something the person copied elsewhere since.
+     */
+    @Command
+    fun clearClipboardIfUnchanged(invoke: Invoke) {
+        guarded(invoke) {
+            val args = invoke.parseArgs(ClearClipboardArgs::class.java)
+            val cleared = when (clipState(args.token)) {
+                ClipState.OURS -> {
+                    owedClipClear = null
+                    emptyClipboard()
+                    true
+                }
+                ClipState.HIDDEN -> {
+                    owedClipClear = args.token
+                    false
+                }
+                ClipState.OTHER -> {
+                    owedClipClear = null
+                    false
+                }
+            }
+            invoke.resolve(JSObject().apply { put("cleared", cleared) })
+        }
+    }
+
+    private enum class ClipState { OURS, OTHER, HIDDEN }
+
+    private fun clipboard(): ClipboardManager =
+        activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+
+    /** Whether the clipboard holds the clip copied under `token`, something else, or cannot be seen. */
+    private fun clipState(token: Long): ClipState {
+        val description = try {
+            clipboard().primaryClipDescription
+        } catch (e: Exception) {
+            null
+        }
+        if (description == null) {
+            // Nothing on the clipboard, or nothing this app may see right now
+            return if (activity.hasWindowFocus()) ClipState.OTHER else ClipState.HIDDEN
+        }
+        val marked = description.extras?.getLong(CLIP_TOKEN_EXTRA, 0L) ?: 0L
+        return if (marked == token) ClipState.OURS else ClipState.OTHER
+    }
+
+    private fun emptyClipboard() {
+        val clipboard = clipboard()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            clipboard.clearPrimaryClip()
+        } else {
+            clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+        }
+    }
+
+    /** The window has focus again: settle a clear owed from the background. UI thread. */
+    private fun clearOwedClip() {
+        val token = owedClipClear ?: return
+        try {
+            when (clipState(token)) {
+                ClipState.OURS -> {
+                    owedClipClear = null
+                    emptyClipboard()
+                    Log.i(TAG, "Cleared the copied recovery code from the clipboard")
+                }
+                ClipState.OTHER -> owedClipClear = null
+                ClipState.HIDDEN -> Unit
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "The clipboard could not be cleared: ${e.javaClass.simpleName}")
+        }
+    }
+
+    // ---- Local network access (a sync server at home) ----
+
+    /**
+     * Makes sure the app may reach the local network, asking the person when it may not yet:
+     * answers `granted`. Before Android 17, and for a build that targets an older SDK, the
+     * INTERNET permission covers the local network and nothing is asked. The system shows its
+     * prompt at most twice; after that a refusal is answered at once, and the person allows
+     * "Nearby devices" for Moony in the phone's Settings. Rust-only, called before the phone first
+     * talks to a sync server whose address is on the local network.
+     */
+    @Command
+    fun ensureLocalNetwork(invoke: Invoke) {
+        guarded(invoke) {
+            if (!localNetworkNeedsPermission() ||
+                ContextCompat.checkSelfPermission(activity, LOCAL_NETWORK_PERMISSION) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                invoke.resolve(JSObject().apply { put("granted", true) })
+                return@guarded
+            }
+            requestPermissionForAlias(LOCAL_NETWORK_ALIAS, invoke, "localNetworkAnswered")
+        }
+    }
+
+    @PermissionCallback
+    fun localNetworkAnswered(invoke: Invoke) {
+        val granted = getPermissionState(LOCAL_NETWORK_ALIAS) == PermissionState.GRANTED
+        if (!granted) Log.i(TAG, "Local network access was not allowed")
+        invoke.resolve(JSObject().apply { put("granted", granted) })
+    }
+
+    private fun localNetworkNeedsPermission(): Boolean =
+        Build.VERSION.SDK_INT >= LOCAL_NETWORK_API &&
+            activity.applicationInfo.targetSdkVersion >= LOCAL_NETWORK_API
 
     // ---- Privacy screen ----
 

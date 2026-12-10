@@ -24,19 +24,32 @@ export const HIDDEN_AT_KEY = 'moony-hidden-at';
 const MS_PER_MINUTE = 60_000;
 
 /**
+ * The shortest stay on one of the app's own system screens that locks (Android, where the page
+ * is hidden behind its pickers, the camera and permission prompts: `utils/own-system-screen.ts`).
+ * Picking a file or taking a photo takes longer than "Ihned" or a minute allows, and a lock there
+ * loses what the person was doing; a phone left lying in a picker still locks.
+ */
+export const OWN_SYSTEM_SCREEN_LOCK_MINUTES = 5;
+
+/**
  * Whether coming back to the foreground locks the app. `hiddenAt` is when it went to the
  * background, `null` when it did not (no lock). `0` minutes locks on every return; otherwise the
  * time away must have reached the threshold (inclusive). A clock that went backwards never
- * reaches it.
+ * reaches it. `ownSystemScreen`: the page was hidden by a system screen the app opened itself,
+ * which locks after `OWN_SYSTEM_SCREEN_LOCK_MINUTES` at the earliest.
  */
 export function shouldLockOnResume(
   hiddenAt: number | null,
   now: number,
-  afterMinutes: BackgroundLockMinutes
+  afterMinutes: BackgroundLockMinutes,
+  ownSystemScreen = false
 ): boolean {
   if (hiddenAt === null) return false;
-  if (afterMinutes === 0) return true;
-  return now - hiddenAt >= afterMinutes * MS_PER_MINUTE;
+  const minutes = ownSystemScreen
+    ? Math.max(afterMinutes, OWN_SYSTEM_SCREEN_LOCK_MINUTES)
+    : afterMinutes;
+  if (minutes === 0) return true;
+  return now - hiddenAt >= minutes * MS_PER_MINUTE;
 }
 
 /** `useAuth().appStatus`. */

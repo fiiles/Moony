@@ -9,7 +9,7 @@ import { routes } from '@/mobile/shell/routes';
 /** Only the phone builds have the notification plugin's tap events. */
 const hearsTaps = () => {
   const platform: string = import.meta.env.TAURI_ENV_PLATFORM ?? '';
-  return platform === 'ios' || platform === 'android';
+  return platform === 'ios' || platform.startsWith('android');
 };
 
 /**

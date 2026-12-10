@@ -383,6 +383,7 @@
     "syncPairingCodeMismatchFinal": "Kód byl třikrát zadán špatně. Začněte párování znovu na obou zařízeních.",
     "syncPairingInterfered": "Na toto párování odpověděl někdo jiný. Nic nebylo odesláno. Začněte znovu na obou zařízeních.",
     "syncServerNotFound": "Na této adrese neodpovídá žádný synchronizační server Moony.",
+    "syncLocalNetworkDenied": "Moony nemá povolený přístup k zařízením v místní síti, takže se k tomuto synchronizačnímu serveru nepřipojí. V nastavení telefonu povolte pro Moony „Zařízení v okolí“ a zkuste to znovu.",
     "syncServerNeedsUpdate": "Tento synchronizační server potřebuje aktualizaci, než ho bude Moony moci používat.",
     "syncServerNotOwn": "Tato adresa není vlastní synchronizační server. Použijte připojovací kód od toho, kdo váš synchronizační server provozuje.",
     "syncServerAddressOtherServer": "Synchronizační server na této adrese nemá synchronizovaná data tohoto zařízení, proto se adresa nezměnila.",

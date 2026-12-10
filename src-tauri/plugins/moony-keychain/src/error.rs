@@ -21,7 +21,7 @@ pub enum KeychainError {
     Failed(String),
     /// No biometric store on this platform (Linux), a phone-only call (the privacy screen,
     /// backup exclusion) made on the desktop, or a call this device cannot answer (device sync's
-    /// binding without a Secure Enclave, on Android, or a native that rejects with `unsupported`).
+    /// binding without a Secure Enclave, or a native that rejects with `unsupported`).
     #[error("the keychain is not supported on this platform")]
     Unsupported,
 }

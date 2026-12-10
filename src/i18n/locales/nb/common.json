@@ -383,6 +383,7 @@
     "syncPairingCodeMismatchFinal": "Koden ble skrevet feil tre ganger. Start paringen på nytt på begge enhetene.",
     "syncPairingInterfered": "Noen andre svarte på denne paringen. Ingenting ble sendt. Start på nytt på begge enhetene.",
     "syncServerNotFound": "Ingen Moony-synkroniseringsserver svarer på denne adressen.",
+    "syncLocalNetworkDenied": "Moony har ikke tilgang til enheter på det lokale nettverket og kan derfor ikke koble til denne synkroniseringsserveren. Tillat «Enheter i nærheten» for Moony i telefonens innstillinger, og prøv igjen.",
     "syncServerNeedsUpdate": "Denne synkroniseringsserveren må oppdateres før Moony kan bruke den.",
     "syncServerNotOwn": "Denne adressen er ikke en egen synkroniseringsserver. Bruk tilkoblingskoden fra den som drifter synkroniseringsserveren din.",
     "syncServerAddressOtherServer": "Synkroniseringsserveren på denne adressen har ikke de synkroniserte dataene til denne enheten, så adressen ble ikke endret.",

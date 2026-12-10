@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useHoldBack } from '@/mobile/hooks/use-hold-back';
+import { hiddenByOwnSystemScreen } from '@/utils/own-system-screen';
 import { cancelQrScan } from '@/mobile/lib/qr-scanner';
 
 interface ScanOverlayProps {
@@ -38,7 +39,8 @@ export function ScanOverlay({ hint, onEnterCode }: ScanOverlayProps) {
   useEffect(() => {
     dialogRef.current?.focus();
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') void cancelQrScan();
+      // Android hides the page behind the camera's permission prompt: the scan goes on after it
+      if (document.visibilityState === 'hidden' && !hiddenByOwnSystemScreen()) void cancelQrScan();
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {

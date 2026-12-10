@@ -8,7 +8,6 @@ use tauri::{
 
 use zeroize::Zeroizing;
 
-#[cfg(target_os = "ios")]
 use crate::models::bridge;
 use crate::{KeychainError, Result, Status};
 
@@ -92,6 +91,12 @@ struct CopyFromUriResponse {
 struct CopyToUriPayload<'a> {
     path: &'a str,
     uri: &'a str,
+}
+
+#[cfg(target_os = "android")]
+#[derive(Deserialize)]
+struct LocalNetworkResponse {
+    granted: bool,
 }
 
 #[cfg(target_os = "android")]
@@ -195,98 +200,96 @@ impl<R: Runtime> Keychain<R> {
             .map_err(Into::into)
     }
 
+    /// Android only. Makes sure the app may reach addresses on the local network, asking the
+    /// person when it may not yet (Android 17's `ACCESS_LOCAL_NETWORK`; older versions need
+    /// nothing and answer `true`). `Ok(false)`: the person refused, and a connection to a server
+    /// at home would only time out. Blocks while the system's prompt is up. Rust-only.
+    #[cfg(target_os = "android")]
+    pub fn ensure_local_network(&self) -> Result<bool> {
+        self.0
+            .run_mobile_plugin::<LocalNetworkResponse>("ensureLocalNetwork", ())
+            .map(|response| response.granted)
+            .map_err(Into::into)
+    }
+
     /// Whether biometry-protected storage is usable now, and which biometry the device has.
     pub fn status(&self) -> Result<Status> {
         self.0.run_mobile_plugin("status", ()).map_err(Into::into)
     }
 
-    /// Seals device sync's 32-byte binding to this phone and answers the blob. iOS: a new Secure
-    /// Enclave key (no prompt, usable only while the phone is unlocked), its handle inside the
-    /// blob, as on macOS (`MoonyBinding.swift`); `Unsupported` without a Secure Enclave (the
-    /// Xcode 27 simulator has one: `SecureEnclave.isAvailable` is true there and the seal works).
-    /// Android: `Unsupported`, so the binding stays off, as on Linux.
+    /// Seals device sync's 32-byte binding to this phone and answers the blob. No prompt. iOS: a
+    /// new Secure Enclave key, usable only while the phone is unlocked, its handle inside the blob,
+    /// as on macOS (`MoonyBinding.swift`); `Unsupported` without a Secure Enclave (the Xcode 27
+    /// simulator has one: `SecureEnclave.isAvailable` is true there and the seal works). Android:
+    /// an Android Keystore AES-GCM key that never leaves the phone (`KeychainPlugin.kt`).
     pub fn bind_seal(&self, secret: &[u8; 32]) -> Result<Vec<u8>> {
+        let secret = bridge::encode_secret(secret);
+        let payload = bridge::BindSealPayload { secret: &secret };
         #[cfg(target_os = "ios")]
         {
-            let secret = bridge::encode_secret(secret);
-            let reply: bridge::BindReply = self
-                .0
-                .run_mobile_plugin("bindSeal", bridge::BindSealPayload { secret: &secret })?;
+            let reply: bridge::BindReply = self.0.run_mobile_plugin("bindSeal", payload)?;
             bridge::bind_reply_blob(reply)
         }
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(target_os = "android")]
         {
-            let _ = secret;
-            Err(KeychainError::Unsupported)
+            let reply: bridge::AndroidBindReply = self.0.run_mobile_plugin("bindSeal", payload)?;
+            bridge::android_bind_reply_blob(reply)
         }
     }
 
     /// Opens a blob [`Keychain::bind_seal`] made on this phone. `Invalidated`: it was sealed on
-    /// another phone or is no binding (Rust classifies the native failure,
-    /// [`bridge::classify_ios_binding`]); `Failed`: a refusal of the moment (the phone is locked).
-    /// Android: `Unsupported`.
+    /// another phone or is no binding; `Failed`: a refusal of the moment (the phone is locked,
+    /// the Keystore is busy). Rust classifies the iPhone's native failure
+    /// ([`bridge::classify_ios_binding`]); on Android Kotlin names the "not this device" cases and
+    /// [`bridge::classify_android_binding`] maps them.
     pub fn bind_open(&self, blob: &[u8]) -> Result<Zeroizing<[u8; 32]>> {
+        let blob = bridge::encode_blob(blob);
+        let payload = bridge::BindOpenPayload { blob: &blob };
         #[cfg(target_os = "ios")]
         {
-            let blob = bridge::encode_blob(blob);
-            let reply: bridge::BindReply = self
-                .0
-                .run_mobile_plugin("bindOpen", bridge::BindOpenPayload { blob: &blob })?;
+            let reply: bridge::BindReply = self.0.run_mobile_plugin("bindOpen", payload)?;
             bridge::bind_reply_secret(reply)
         }
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(target_os = "android")]
         {
-            let _ = blob;
-            Err(KeychainError::Unsupported)
+            let reply: bridge::AndroidBindReply = self.0.run_mobile_plugin("bindOpen", payload)?;
+            bridge::android_bind_reply_secret(reply)
         }
     }
 
-    /// Copies `text` (the recovery code) to the pasteboard for this phone only (`.localOnly`: no
-    /// Universal Clipboard) with a 60 s expiry, and answers the pasteboard's change count as the
-    /// token [`Keychain::clear_clipboard_if_unchanged`] takes. The text crosses the bridge as JSON
-    /// and lives in a Swift `String`, neither wiped: the residual of copying a secret at all.
-    /// Android: `Unsupported`; the UI copies itself and asks the person to clear the clipboard.
+    /// Copies `text` (the recovery code) to the clipboard privately and answers the token
+    /// [`Keychain::clear_clipboard_if_unchanged`] takes. iOS: for this phone only (`.localOnly`:
+    /// no Universal Clipboard) with a 60 s expiry; the token is the pasteboard's change count.
+    /// Android: a sensitive clip (its text stays out of the system's clipboard preview), marked
+    /// with a random token. The text crosses the bridge as JSON and lives in a Swift or Kotlin
+    /// `String`, neither wiped: the residual of copying a secret at all.
     pub fn copy_secret_text(&self, text: &str) -> Result<u64> {
-        #[cfg(target_os = "ios")]
-        {
-            self.0
-                .run_mobile_plugin::<bridge::CopySecretTextReply>(
-                    "copySecretText",
-                    bridge::CopySecretTextPayload { text },
-                )
-                .map(|reply| reply.token)
-                .map_err(Into::into)
-        }
-        #[cfg(not(target_os = "ios"))]
-        {
-            let _ = text;
-            Err(KeychainError::Unsupported)
-        }
+        self.0
+            .run_mobile_plugin::<bridge::CopySecretTextReply>(
+                "copySecretText",
+                bridge::CopySecretTextPayload { text },
+            )
+            .map(|reply| reply.token)
+            .map_err(Into::into)
     }
 
-    /// Empties the pasteboard if its change count is still `token`, that is, if nothing was copied
-    /// since [`Keychain::copy_secret_text`]; answers whether it did. At lock or in the background
-    /// iOS may limit pasteboard access or `changeCount` freshness, so this clear can miss; the 60 s
-    /// `.expirationDate` set at the copy is the backstop. Android: `Unsupported`.
+    /// Empties the clipboard if nothing was copied since [`Keychain::copy_secret_text`] answered
+    /// `token`; answers whether it did. At lock or in the background iOS may limit pasteboard
+    /// access or `changeCount` freshness, so this clear can miss; the 60 s `.expirationDate` set
+    /// at the copy is the backstop. Android shows the clipboard only to the app in focus: from
+    /// the background the answer is `false` and the native side clears when the app is back in
+    /// front, if the clip is still the code.
     pub fn clear_clipboard_if_unchanged(&self, token: u64) -> Result<bool> {
-        #[cfg(target_os = "ios")]
-        {
-            // A token no change count can equal (Swift's `Int`): the pasteboard is not ours to clear.
-            if i64::try_from(token).is_err() {
-                return Ok(false);
-            }
-            self.0
-                .run_mobile_plugin::<bridge::ClearClipboardReply>(
-                    "clearClipboardIfUnchanged",
-                    bridge::ClearClipboardPayload { token },
-                )
-                .map(|reply| reply.cleared)
-                .map_err(Into::into)
+        // A token no native can hold (Swift's `Int`, Kotlin's `Long`): not ours to clear.
+        if i64::try_from(token).is_err() {
+            return Ok(false);
         }
-        #[cfg(not(target_os = "ios"))]
-        {
-            let _ = token;
-            Err(KeychainError::Unsupported)
-        }
+        self.0
+            .run_mobile_plugin::<bridge::ClearClipboardReply>(
+                "clearClipboardIfUnchanged",
+                bridge::ClearClipboardPayload { token },
+            )
+            .map(|reply| reply.cleared)
+            .map_err(Into::into)
     }
 }

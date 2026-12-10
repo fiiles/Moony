@@ -3,6 +3,7 @@ import { Camera, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PAIR_BUTTON } from '@/mobile/components/ButtonPair';
 import type { DocumentSource } from '@/mobile/lib/documents';
+import { expectOwnSystemScreen } from '@/utils/own-system-screen';
 
 interface CaptureButtonsProps {
   /** "Vyfotit". */
@@ -47,6 +48,13 @@ export function CaptureButtons({
   const cameraInput = useRef<HTMLInputElement>(null);
   const pickInput = useRef<HTMLInputElement>(null);
 
+  // The camera or the picker is another screen over the app on Android: say so before it opens,
+  // so the background lock does not take it for the person leaving
+  const open = (input: HTMLInputElement | null) => {
+    expectOwnSystemScreen();
+    input?.click();
+  };
+
   const changed = (source: DocumentSource) => (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
     // A copy of the list first: emptying the input empties its FileList too
@@ -62,7 +70,7 @@ export function CaptureButtons({
         variant="secondary"
         className={PAIR_BUTTON}
         disabled={disabled}
-        onClick={() => cameraInput.current?.click()}
+        onClick={() => open(cameraInput.current)}
       >
         <Camera strokeWidth={1.75} aria-hidden />
         {cameraLabel}
@@ -72,7 +80,7 @@ export function CaptureButtons({
         variant="secondary"
         className={PAIR_BUTTON}
         disabled={disabled}
-        onClick={() => pickInput.current?.click()}
+        onClick={() => open(pickInput.current)}
       >
         <Upload strokeWidth={1.75} aria-hidden />
         {pickLabel}

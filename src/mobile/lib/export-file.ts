@@ -47,7 +47,8 @@ export type ExportOutcome = 'saved' | 'cancelled';
  * Elsewhere (the phone UI in a desktop dev shell) nothing is staged.
  */
 export function exportsOnThisDevice(platform: string): boolean {
-  return platform === 'ios' || platform === 'android';
+  // `androideabi` on 32-bit ARM Android
+  return platform === 'ios' || platform.startsWith('android');
 }
 
 /** The backup archive's file name, `moony-backup-2026-10-17.zip` (the Rust command accepts only this form). */

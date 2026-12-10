@@ -178,7 +178,14 @@ fresh there), and the expiry is the backstop. `NSCameraUsageDescription` now nam
 codes and the Recovery Kit's QR, and `NSLocalNetworkUsageDescription` covers a sync server on the home network, in all ten
 languages. The barcode scanner runs `windowed: true` under the app's own overlay with five named
 permissions. Android answers `Unsupported` for the binding and the clipboard (the UI copies and
-asks the person to clear it).
+asks the person to clear it). (Since 2026-12-10 Android has both: the binding is sealed with an
+Android Keystore AES-256-GCM key that never leaves the phone, used without a prompt, blob format
+`0x41`; Kotlin names the "not this device" cases, which are a blob of another format, no key on
+this phone and a box the key does not open, and any other Keystore failure is `Failed`, which
+re-joins after three starts in a row. The recovery code is copied as a sensitive clip marked with
+a random token; the clear after 60 s, at lock and at exit empties the clipboard only while that
+clip is still on it, and a clear the app cannot check from the background, where Android hides
+the clipboard, is done when the app is next in front.)
 
 **Phone setup (Q1).** The phone never opens a checkout (spec §16a Q4). It calls `startCheckout` only
 to learn whether the server is self-hosted: a self-hosted server shows the `ALLOWED_ACCOUNTS`
@@ -203,7 +210,8 @@ behind, to be replaced by a relay flag before release.
     is not zeroized;
   - old device rows stay until removal; removal and key rotation are phase 5 (built, ADR 0032), and since then a rotated
     vault can be joined with a Kit;
-  - Android is not built: its binding and clipboard answer `Unsupported`;
+  - Android is not built: its binding and clipboard answer `Unsupported` (built since 2026-12-10,
+    see the iOS paragraph above);
   - `cargo audit` reports RUSTSEC-2026-0459 (libsqlite3-sys), which predates this phase; check it at
     the release pre-flight.
 - Owner checks owed on an iPhone (a debug build made with `MOONY_DEV_SYNC=1`): the Secure Enclave

@@ -66,6 +66,20 @@ describe('shouldLockOnResume', () => {
     expect(shouldLockOnResume(1_000_000, 1_000_000 + 20_000, 1)).toBe(false);
   });
 
+  it('a stay on the app’s own system screen (Android) locks after five minutes at the earliest', () => {
+    const hiddenAt = 1_000_000;
+    // "Ihned" and one minute would lose the picked file, the photo or the export
+    for (const minutes of [0, 1] as const) {
+      expect(shouldLockOnResume(hiddenAt, hiddenAt + 1_000, minutes, true)).toBe(false);
+      expect(shouldLockOnResume(hiddenAt, hiddenAt + 5 * MINUTE - 1, minutes, true)).toBe(false);
+      expect(shouldLockOnResume(hiddenAt, hiddenAt + 5 * MINUTE, minutes, true)).toBe(true);
+    }
+    // A longer setting stays as it is
+    expect(shouldLockOnResume(hiddenAt, hiddenAt + 15 * MINUTE - 1, 15, true)).toBe(false);
+    expect(shouldLockOnResume(hiddenAt, hiddenAt + 15 * MINUTE, 15, true)).toBe(true);
+    expect(shouldLockOnResume(null, hiddenAt, 0, true)).toBe(false);
+  });
+
   it('does not lock when the clock went backwards, except for "Ihned"', () => {
     expect(shouldLockOnResume(2_000_000, 1_000_000, 1)).toBe(false);
     expect(shouldLockOnResume(2_000_000, 1_000_000, 0)).toBe(true);

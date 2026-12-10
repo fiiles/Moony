@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification';
+import { duringOwnSystemScreen } from '@/utils/own-system-screen';
 
 /** What the system says about notifications; `unknown` where the plugin does not answer. */
 export type NotificationPermissionState = 'granted' | 'denied' | 'default' | 'unknown';
@@ -41,7 +42,7 @@ export function useNotificationPermission(): {
     try {
       queryClient.setQueryData<PermissionAnswer>(
         ['notification-permission'],
-        await requestPermission()
+        await duringOwnSystemScreen(() => requestPermission())
       );
     } catch (error) {
       console.warn('[notifications] the permission request failed', error);

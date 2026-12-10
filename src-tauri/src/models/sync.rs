@@ -1008,3 +1008,26 @@ pub struct HeldGapView {
     #[serde(rename = "datedAt")]
     pub dated_at: Option<i64>,
 }
+
+/// What `SyncServerUsage::used_bytes` is measured against (storage spec §2): the person's own limit
+/// (`person`: everything the person stores on the server, every profile, attachments and data), or
+/// the server's limit per profile (`profileAttachments`: this profile's documents and photos).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncLimitScope {
+    #[serde(rename = "person")]
+    Person,
+    #[serde(rename = "profileAttachments")]
+    ProfileAttachments,
+}
+
+/// The sync server's part of the storage card (`sync_server_usage`): what counts against the limit,
+/// and the limit (`None`: the server reports no limit, the card shows the bytes without a bar).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncServerUsage {
+    #[serde(rename = "usedBytes")]
+    pub used_bytes: u64,
+    #[serde(rename = "limitBytes")]
+    pub limit_bytes: Option<u64>,
+    #[serde(rename = "limitScope")]
+    pub limit_scope: SyncLimitScope,
+}

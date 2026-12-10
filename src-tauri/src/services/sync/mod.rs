@@ -55,6 +55,7 @@ pub mod server;
 pub mod setup;
 pub mod snapshot;
 pub mod state;
+pub mod usage;
 pub mod view;
 
 #[cfg(test)]

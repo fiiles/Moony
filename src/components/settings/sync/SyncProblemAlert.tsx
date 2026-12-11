@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { AlertTriangle } from 'lucide-react';
 import type { HeldGapView, SyncStatus } from '@shared/schema';
+import { useAccessText } from '@/hooks/use-access-text';
 import { useHeldGaps } from '@/hooks/use-device-sync';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { useFormat } from '@/lib/use-format';
@@ -25,7 +26,6 @@ import { secondsToDate } from '@/utils/sync-status';
 import { isRecentlyOutOfReach, syncProblemState } from '@/utils/sync-state';
 import { Alert, AlertActions, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { SyncRenewDialog } from '@/components/settings/sync/SyncRenewDialog';
 import {
   RepairDeviceDialog,
   ResyncDeviceDialog,
@@ -34,7 +34,7 @@ import { RejoinDialog } from '@/components/settings/sync/RejoinDialog';
 import { TurnOffSyncDialog } from '@/components/settings/sync/TurnOffSyncDialog';
 import { SkipMissingChangeDialog } from '@/components/settings/sync/SkipMissingChangeDialog';
 
-type Open = 'renew' | 'repair' | 'resync' | 'turnOff' | 'rejoin' | null;
+type Open = 'repair' | 'resync' | 'turnOff' | 'rejoin' | null;
 
 /**
  * The problem that paused or stopped sync, next to its cause, with the action that answers it. The
@@ -59,7 +59,6 @@ export function SyncProblemAlert({
   return (
     <>
       <ProblemBox status={status} offerResync={offerResync} onOpen={setOpen} onSkip={setSkipping} />
-      {open === 'renew' && <SyncRenewDialog onClose={close} />}
       {open === 'repair' && (
         <RepairDeviceDialog onClose={close} onDrainIncomplete={() => setOfferResync(true)} />
       )}
@@ -86,9 +85,12 @@ function ProblemBox({
   const { t: tc } = useTranslation('common');
   const { date, locale } = useFormat();
   const { syncNow } = useDeviceSyncMutations();
+  const accessText = useAccessText();
   const heldGaps = useHeldGaps(status.problem === 'gap' || status.problem === 'clockAhead');
   const problem = status.problem;
   if (!problem) return null;
+  // Moony cloud's ended access is HostedAccessNotice's, with what part 1 can do
+  if (problem === 'lapsed' && !status.ownServer) return null;
   const problemState = syncProblemState(status);
   // A key change another device made, not yet confirmed: the ordinary "Synchronizuji…", no alert
   if (problem === 'keyRotated' && !problemState) return null;
@@ -149,7 +151,12 @@ function ProblemBox({
       body = t('alert.lapsed.selfHosted');
       break;
     case 'turnOffOrRetry':
-      body = t('alert.vaultGone.text');
+      if (status.ownServer) {
+        body = t('alert.vaultGone.text');
+      } else {
+        // Moony cloud deleted its copy (90 days after access ended, or the account was deleted)
+        ({ title, body } = accessText.notice({ kind: 'deleted' }));
+      }
       actions = (
         <>
           <Button type="button" size="sm" onClick={() => onOpen('turnOff')}>

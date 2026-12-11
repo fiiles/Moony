@@ -13,6 +13,8 @@ import { hostOf } from '@/utils/sync-setup';
 import { isRecentlyOutOfReach, serverOutOfReach, syncState } from '@/utils/sync-state';
 import { SettingsCard, SettingsRow } from '@/components/settings/SettingsCard';
 import { ChangeServerDialog } from '@/components/settings/sync/ChangeServerDialog';
+import { HostedAccessNotice } from '@/components/settings/sync/HostedAccessNotice';
+import { HostedAccessRow } from '@/components/settings/sync/HostedAccessRow';
 import { KitRow } from '@/components/settings/sync/KitRow';
 import { NoticeList } from '@/components/settings/sync/NoticeList';
 import { SyncProblemAlert } from '@/components/settings/sync/SyncProblemAlert';
@@ -65,7 +67,6 @@ export function SyncStatusCard({
   // A round that takes too long reads "taking longer than usual": the button then tries again
   const slow = indicator?.kind === 'syncingLong';
   const running = !slow && (syncNow.isPending || status.phase === 'syncing');
-  const paidUntil = secondsToDate(status.paidUntil);
   // A note, never a problem: this device's clock stands more than a day ahead (audit M6)
   const clockAheadUntil = secondsToDate(status.clockAheadUntil);
   const lastSynced =
@@ -80,6 +81,7 @@ export function SyncStatusCard({
       <SettingsCard title={t('title')} description={t('description')}>
         <div className="grid gap-3">
           <SyncProblemAlert status={status} onRejoin={onRejoin} />
+          {!status.ownServer && <HostedAccessNotice status={status} />}
           <NoticeList status={status} />
           {clockAheadUntil && (
             <Alert>
@@ -131,12 +133,7 @@ export function SyncStatusCard({
                     : t('status.syncNow')}
               </Button>
             </SettingsRow>
-            {!status.ownServer && paidUntil && (
-              <SettingsRow
-                label={t('status.subscription')}
-                hint={t('status.paidUntil', { date: date(paidUntil, { dateStyle: 'long' }) })}
-              />
-            )}
+            {!status.ownServer && <HostedAccessRow />}
             {status.serverAddress && (
               <SettingsRow
                 label={t('server.label')}

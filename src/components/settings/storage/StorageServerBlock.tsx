@@ -46,7 +46,7 @@ export function StorageServerBlock({
         />
       )}
       {note && <p className="mb-0 mt-2 text-micro font-500 text-ink-3">{t(note)}</p>}
-      <StorageServerActions usage={usage} />
+      <StorageServerActions usage={usage} status={status} />
     </div>
   );
 }

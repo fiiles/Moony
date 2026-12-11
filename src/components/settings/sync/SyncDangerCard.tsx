@@ -12,18 +12,24 @@ import { Button } from '@/components/ui/button';
 type Open = 'turnOff' | 'delete' | null;
 
 /**
- * Settings → Sync, sync on: turn it off here, delete what the sync server keeps. "Synchronizovat toto
- * zařízení znovu" is a repair, not a way out: it sits under the problem it answers (`SyncProblemAlert`).
+ * Settings → Sync, sync on: turn it off here (a Moony cloud account stays), delete what the sync
+ * server keeps (on Moony cloud: the account with it). Moving to an own server is the server row's
+ * "Změnit" (today's change of address). "Synchronizovat toto zařízení znovu" is a repair, not a way
+ * out: it sits under the problem it answers (`SyncProblemAlert`).
  */
 export function SyncDangerCard() {
   const { t } = useTranslation('deviceSync');
-  const { deleteSyncedData } = useDeviceSyncMutations();
+  const { deleteSyncedData, deleteHostedAccount } = useDeviceSyncMutations();
   const { data: status } = useDeviceSyncStatus();
+  /** A Moony cloud profile: turning off keeps the account, deleting deletes the account (design §1 D). */
+  const hosted = status !== undefined && !status.ownServer;
   const deleteAfterwards = t(
     status?.ownServer ? 'delete.afterwardsOwnServer' : 'delete.afterwards'
   );
   const resetDelete = deleteSyncedData.reset;
   useEffect(() => resetDelete, [resetDelete]);
+  const resetHostedDelete = deleteHostedAccount.reset;
+  useEffect(() => resetHostedDelete, [resetHostedDelete]);
   const [open, setOpen] = useState<Open>(null);
   // Deleting what the server keeps needs the server; turning sync off here does not
   const server = useServerGate();
@@ -32,16 +38,19 @@ export function SyncDangerCard() {
   return (
     <>
       <SettingsCard danger title={t('danger.title')} description={t('danger.description')}>
-        <SettingsRow label={t('turnOff.button')} hint={t('turnOff.hint')}>
+        <SettingsRow
+          label={t('turnOff.button')}
+          hint={hosted ? t('turnOff.hintHosted') : t('turnOff.hint')}
+        >
           <Button type="button" variant="outline" onClick={() => setOpen('turnOff')}>
             {t('turnOff.button')}
           </Button>
         </SettingsRow>
         <SettingsRow
-          label={t('delete.button')}
+          label={hosted ? t('hostedDelete.button') : t('delete.button')}
           hint={
             <>
-              {t('delete.hint')}
+              {hosted ? t('hostedDelete.hint') : t('delete.hint')}
               {server.blocked && (
                 <span id={server.noteId} className="block" data-testid="server-needed">
                   {t('status.needsServer')}
@@ -56,25 +65,39 @@ export function SyncDangerCard() {
             onClick={() => setOpen('delete')}
             {...server.props}
           >
-            {t('delete.button')}
+            {hosted ? t('hostedDelete.button') : t('delete.button')}
           </Button>
         </SettingsRow>
       </SettingsCard>
       {open === 'turnOff' && <TurnOffSyncDialog onClose={close} />}
-      {open === 'delete' && (
-        <SyncPasswordDialog
-          needsServer
-          title={t('delete.title')}
-          description={`${t('delete.description')} ${deleteAfterwards}`}
-          confirmLabel={t('delete.confirm')}
-          destructive
-          onSubmit={async (password) => {
-            await deleteSyncedData.mutateAsync(password);
-            toast(t('delete.success'));
-          }}
-          onClose={close}
-        />
-      )}
+      {open === 'delete' &&
+        (hosted ? (
+          <SyncPasswordDialog
+            needsServer
+            title={t('hostedDelete.title')}
+            description={t('hostedDelete.description')}
+            confirmLabel={t('hostedDelete.confirm')}
+            destructive
+            onSubmit={async (password) => {
+              await deleteHostedAccount.mutateAsync(password);
+              toast(t('hostedDelete.success'));
+            }}
+            onClose={close}
+          />
+        ) : (
+          <SyncPasswordDialog
+            needsServer
+            title={t('delete.title')}
+            description={`${t('delete.description')} ${deleteAfterwards}`}
+            confirmLabel={t('delete.confirm')}
+            destructive
+            onSubmit={async (password) => {
+              await deleteSyncedData.mutateAsync(password);
+              toast(t('delete.success'));
+            }}
+            onClose={close}
+          />
+        ))}
     </>
   );
 }

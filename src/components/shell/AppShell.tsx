@@ -3,6 +3,7 @@ import { AppSidebar } from '@/components/shell/AppSidebar';
 import { TopBar } from '@/components/shell/TopBar';
 import { ShellProvider } from '@/components/shell/ShellProvider';
 import { useDeviceSyncEvents } from '@/hooks/use-device-sync-events';
+import { useAccessNotices } from '@/hooks/use-access-notices';
 import { useStorageNotices } from '@/hooks/use-storage-notices';
 import { RemovedNoticeDialog } from '@/components/settings/sync/RemovedNotice';
 import { SyncBusyModal } from '@/components/settings/sync/SyncBusyModal';
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useDeviceSyncEvents();
   // The sync server's storage notices; the desktop's own notification settings decide
   useStorageNotices({ allowed: true, ready: true });
+  useAccessNotices({ allowed: true, ready: true });
   // The demo profile never syncs (ADR 0037): no sync dialogs that could offer to join
   const { isDemo } = useAuth();
   return (

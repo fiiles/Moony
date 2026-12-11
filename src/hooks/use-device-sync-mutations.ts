@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deviceSyncApi, portfolioApi } from '@/lib/tauri-api';
 import { refreshAfterRemoteChanges } from '@/lib/device-sync-refresh';
+import { HOSTED_ACCESS_KEY } from '@/hooks/use-hosted-access';
+import { SERVER_USAGE_KEY } from '@/hooks/use-storage';
 import type {
   KitCheck,
   RecoveryKit,
@@ -50,6 +52,25 @@ export function useDeviceSyncMutations() {
   const connectOwnServer = useMutation({
     mutationFn: (connectionCode: string) => deviceSyncApi.connectOwnServer(connectionCode),
     onSuccess: refreshSyncState,
+    gcTime: 0,
+  });
+  const refreshHostedAccess = () => queryClient.invalidateQueries({ queryKey: HOSTED_ACCESS_KEY });
+  const refreshServerUsage = () => queryClient.invalidateQueries({ queryKey: SERVER_USAGE_KEY });
+  // gcTime 0: a voucher code is in the variables; setup also `reset()`s it when it closes.
+  const hostedSetup = useMutation({
+    mutationFn: (voucher?: string) => deviceSyncApi.hostedSetup(voucher),
+    onSuccess: async () => {
+      await Promise.all([refreshSyncState(), refreshHostedAccess(), refreshServerUsage()]);
+    },
+    gcTime: 0,
+  });
+  // Not finance data (rule 7 does not apply): redeeming re-reads the access, the sync status and
+  // the server usage (a larger plan changes the storage card's limit).
+  const redeemVoucher = useMutation({
+    mutationFn: (code: string) => deviceSyncApi.redeemVoucher(code),
+    onSuccess: async () => {
+      await Promise.all([refreshSyncState(), refreshHostedAccess(), refreshServerUsage()]);
+    },
     gcTime: 0,
   });
   const startCheckout = useMutation({
@@ -103,6 +124,15 @@ export function useDeviceSyncMutations() {
     mutationFn: deviceSyncApi.deleteSyncedData,
     gcTime: 0,
     onSuccess: refreshLocalData,
+  });
+  // Sync goes off here and the account is gone: the rule-7 refresh, as deleting the synced data does
+  const deleteHostedAccount = useMutation({
+    mutationFn: (password: string) => deviceSyncApi.deleteHostedAccount(password),
+    gcTime: 0,
+    onSuccess: async () => {
+      await refreshLocalData();
+      await Promise.all([refreshHostedAccess(), refreshServerUsage()]);
+    },
   });
   const repairDevice = useMutation({
     mutationKey: REPLACE_DEVICE_MUTATION_KEY,
@@ -238,6 +268,9 @@ export function useDeviceSyncMutations() {
     kitJoinDecided,
     createAccount,
     connectOwnServer,
+    hostedSetup,
+    redeemVoucher,
+    deleteHostedAccount,
     startCheckout,
     prepareRecoveryKit,
     prepareKitWithPassword,

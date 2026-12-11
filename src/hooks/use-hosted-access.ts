@@ -1,0 +1,60 @@
+import { useQuery } from '@tanstack/react-query';
+import type { SyncHostedAccess, SyncStatus } from '@shared/schema';
+import { deviceSyncApi } from '@/lib/tauri-api';
+import { useAuth } from '@/hooks/use-auth';
+import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
+
+export const HOSTED_ACCESS_KEY = ['sync-hosted-access'] as const;
+export const HOSTED_OFFERED_KEY = ['sync-hosted-offered'] as const;
+
+/**
+ * Whether Moony cloud's sign-up (the setup card and every voucher field) is offered in this build
+ * (`feature::hosted_offered`); `false` while loading or when asking fails, so nothing unusable shows.
+ */
+export function useHostedOffered(): boolean {
+  const featureOn = useDeviceSyncFeature();
+  const { data } = useQuery({
+    queryKey: HOSTED_OFFERED_KEY,
+    queryFn: () => deviceSyncApi.hostedOffered(),
+    enabled: featureOn,
+    staleTime: Infinity,
+  });
+  return data === true;
+}
+
+/**
+ * The Moony cloud account this profile knows (`sync_hosted_access`), asked while `enabled`: the
+ * sync screens of a Moony cloud profile and the setup (the kept account). Never in the demo. A
+ * minute old is fresh; every five minutes while shown (ADR 0039's rhythm).
+ */
+export function useHostedAccess(enabled: boolean) {
+  const featureOn = useDeviceSyncFeature();
+  const { profileOpen, isDemo } = useAuth();
+  return useQuery({
+    queryKey: HOSTED_ACCESS_KEY,
+    queryFn: () => deviceSyncApi.hostedAccess(),
+    enabled: featureOn && profileOpen && !isDemo && enabled,
+    refetchOnMount: 'always',
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+  });
+}
+
+/**
+ * The Moony cloud account kept from before (sync was turned off, the account stays): the one place
+ * that derives it, for the desktop setup dialog and the phone setup sheet. Asked only while sync is
+ * off. `otherServer`: the person chose "another server" in the setup, which hides the kept account.
+ *
+ * - `kept`: the access to show (never `connected`), or `null` when there is none to offer;
+ * - `loading`: the answer is not in yet (sync off and the first read pending), so a screen that
+ *   must not flash the wrong choice can wait.
+ */
+export function useKeptHostedAccount(
+  status: Pick<SyncStatus, 'phase'> | undefined,
+  otherServer = false
+): { kept: SyncHostedAccess | null; loading: boolean } {
+  const off = status?.phase === 'off';
+  const { data, isPending } = useHostedAccess(off);
+  const kept = off && !otherServer && data && !data.connected ? data : null;
+  return { kept, loading: off && isPending };
+}

@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature, useDeviceSyncStatus } from '@/hooks/use-device-sync';
-import { deviceSyncApi, notificationsApi } from '@/lib/tauri-api';
+import { deviceSyncApi } from '@/lib/tauri-api';
+import { showSyncNotification } from '@/lib/sync-notification';
 import {
   STORAGE_NOTICE_IDS,
   storageNoticeKey,
@@ -38,21 +39,18 @@ export function useStorageNotices({
   useEffect(() => {
     if (!featureOn || isDemo || !ready || !allowed || key === null || key === asked.current) return;
     asked.current = key;
-    const platform: string = import.meta.env.TAURI_ENV_PLATFORM ?? '';
     void deviceSyncApi
       .storageNotice()
       .then((notice) => {
         if (!notice) return;
         const filled = notice.kind === 'filled';
-        return notificationsApi.schedule({
+        return showSyncNotification({
           id: STORAGE_NOTICE_IDS[notice.kind],
           title: t(filled ? 'storage.full.title' : 'storage.notice.clearedTitle'),
           body: filled
             ? t('storage.notice.filledBody', { count: notice.waiting })
             : t('storage.notice.clearedBody'),
-          // Android's status bar icon, as the phone's reminders use it
-          ...(platform.startsWith('android') ? { icon: 'ic_stat_moony' } : {}),
-          ...(path ? { extra: { path } } : {}),
+          path,
         });
       })
       .catch((error: unknown) => console.warn('[storage] the storage notice failed', error));

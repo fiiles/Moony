@@ -3,6 +3,7 @@ import { Redirect, Route, Router, Switch, useLocation, useSearch } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncEvents } from '@/hooks/use-device-sync-events';
+import { useAccessNotices } from '@/hooks/use-access-notices';
 import { useStorageNotices } from '@/hooks/use-storage-notices';
 import { useNotificationPermission } from '@/mobile/hooks/use-notification-permission';
 import { deviceSyncApi } from '@/lib/tauri-api';
@@ -57,13 +58,18 @@ function NotificationScheduler() {
   return null;
 }
 
-/** The sync server's storage notices, with the system's permission (storage spec §3); draws nothing. */
+/** The sync server's storage notices and Moony cloud's access notices, with the system's permission; draws nothing. */
 function StorageNotices() {
   const { state, isPending } = useNotificationPermission();
   useStorageNotices({
     allowed: state === 'granted',
     ready: !isPending,
     path: settingsPath('backup'),
+  });
+  useAccessNotices({
+    allowed: state === 'granted',
+    ready: !isPending,
+    path: settingsPath('sync'),
   });
   return null;
 }

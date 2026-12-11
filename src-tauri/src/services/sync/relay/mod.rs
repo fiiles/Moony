@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use super::envelope::blob::{sealed_len, MAX_BLOB_SEALED};
 use super::keys::VaultAuth;
+use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState};
 
 #[cfg(test)]
 pub mod fake;
@@ -43,6 +44,21 @@ pub struct AccountUsage {
     pub quota_bytes: Option<u64>,
 }
 
+/// `GET /v1/accounts/me` → `billing` (Moony cloud, feature `billing`; cloud flows part 1, design
+/// §3): where the access comes from, the plan, whether it runs, when it ends (`None`: no end) and,
+/// once it ended, when the server deletes the profile (`deletes_at`). `plan_id` is the plan's ID as
+/// the server wrote it (also for an ID the app does not know, `plan` is then `Other`). The wire's
+/// other fields are not read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccountBilling {
+    pub source: SyncAccessSource,
+    pub plan: Option<SyncAccessPlan>,
+    pub plan_id: Option<String>,
+    pub state: SyncAccessState,
+    pub ends_at: Option<i64>,
+    pub deletes_at: Option<i64>,
+}
+
 /// `GET /v1/vaults/:id` → `attachmentBytes`, `attachmentQuotaBytes` (feature `usage`): this
 /// profile's documents and photos on the server and the server's limit per profile (`None` for a
 /// person with a limit of their own).
@@ -60,6 +76,9 @@ pub struct AccountStatus {
     pub vaults: u32,
     /// `None` from a server without the `usage` feature, or with a `usage` outside the contract.
     pub usage: Option<AccountUsage>,
+    /// `None` from a server without the `billing` feature (an own server), or with a `billing`
+    /// outside the contract.
+    pub billing: Option<AccountBilling>,
 }
 
 /// `GET /v1/vaults/:id`. `rotation` is the relay's token rotation counter (0 = never rotated).
@@ -399,6 +418,21 @@ pub enum RelayError {
     /// people.
     #[error("registration closed")]
     RegistrationClosed,
+    /// `404 voucher_not_found`: no voucher with that code (a malformed code too).
+    #[error("voucher not found")]
+    VoucherNotFound,
+    /// `410 voucher_spent`: the voucher is used up, cancelled or past its last day.
+    #[error("voucher spent")]
+    VoucherSpent,
+    /// `409 already_subscribed`: the account pays; a voucher cannot be put on it.
+    #[error("already subscribed")]
+    AlreadySubscribed,
+    /// `403 managed_by_operator`: the server does not let people delete their own account.
+    #[error("managed by operator")]
+    ManagedByOperator,
+    /// `409 other_profiles_exist`: the account has another profile; it is not deleted.
+    #[error("other profiles exist")]
+    OtherProfilesExist,
     /// `409 slot_taken`: the pairing slot was already written (by this device, or by someone
     /// who guessed the ID first).
     #[error("pairing slot taken")]
@@ -527,7 +561,11 @@ impl RelayError {
             (409, "too_many_rotations") => RelayError::TooManyRotations,
             (403, "vault_limit_reached") => RelayError::VaultLimitReached,
             (403, "registration_closed") => RelayError::RegistrationClosed,
-            (403, "managed_by_operator") => RelayError::BadRequest("managed_by_operator".into()),
+            (403, "managed_by_operator") => RelayError::ManagedByOperator,
+            (404, "voucher_not_found") => RelayError::VoucherNotFound,
+            (410, "voucher_spent") => RelayError::VoucherSpent,
+            (409, "already_subscribed") => RelayError::AlreadySubscribed,
+            (409, "other_profiles_exist") => RelayError::OtherProfilesExist,
             (404, "account_not_found") => RelayError::AccountNotFound,
             (404, "vault_not_found") => RelayError::VaultNotFound,
             (404, "no_snapshot") => RelayError::NoSnapshot,
@@ -577,6 +615,22 @@ pub trait Relay: Send + Sync {
         account: &str,
         plan: CheckoutPlan,
     ) -> impl Future<Output = RelayResult<String>> + Send;
+    /// `POST /v1/accounts/me/redeem {"code"}` (Moony cloud): the account answer after the voucher
+    /// (the same body as `account_status`). `VoucherNotFound`, `VoucherSpent`, `AlreadySubscribed`,
+    /// `AccountNotFound`, `RateLimited`.
+    fn redeem_voucher(
+        &self,
+        account: &str,
+        code: &str,
+    ) -> impl Future<Output = RelayResult<AccountStatus>> + Send;
+    /// `DELETE /v1/accounts/me` with the profile's current token: the account, its profile and its
+    /// files are deleted. `Unauthorized`, `ManagedByOperator`, `OtherProfilesExist`,
+    /// `AccountNotFound`.
+    fn delete_account(
+        &self,
+        account: &str,
+        vault: &VaultAuth,
+    ) -> impl Future<Output = RelayResult<()>> + Send;
     /// `PUT /v1/vaults/:id`; `true` when the relay created the vault (201), `false` when it
     /// already existed for this account and token (200).
     fn create_vault(
@@ -774,7 +828,12 @@ mod tests {
             (403, "vault_limit_reached", E::VaultLimitReached),
             // A self-hosted server (spec §5.3, §5.5): no open registration, no self-deletion.
             (403, "registration_closed", E::RegistrationClosed),
-            (403, "managed_by_operator", bad("managed_by_operator")),
+            (403, "managed_by_operator", E::ManagedByOperator),
+            // Moony cloud (cloud flows part 1): vouchers and deleting one's own account.
+            (404, "voucher_not_found", E::VoucherNotFound),
+            (410, "voucher_spent", E::VoucherSpent),
+            (409, "already_subscribed", E::AlreadySubscribed),
+            (409, "other_profiles_exist", E::OtherProfilesExist),
             (404, "vault_not_found", E::VaultNotFound),
             (404, "no_snapshot", E::NoSnapshot),
             (409, "vault_exists", E::VaultExists),

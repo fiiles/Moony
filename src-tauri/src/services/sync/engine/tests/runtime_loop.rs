@@ -85,6 +85,12 @@ impl Relay for Probe {
     async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
         self.around(self.inner.checkout(account, plan)).await
     }
+    async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
+        self.around(self.inner.redeem_voucher(account, code)).await
+    }
+    async fn delete_account(&self, account: &str, vault: &VaultAuth) -> RelayResult<()> {
+        self.around(self.inner.delete_account(account, vault)).await
+    }
     async fn create_vault(&self, account: &str, vault: &VaultAuth) -> RelayResult<bool> {
         self.around(self.inner.create_vault(account, vault)).await
     }

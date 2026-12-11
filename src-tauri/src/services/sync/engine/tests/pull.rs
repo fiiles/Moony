@@ -604,6 +604,12 @@ impl<F: Fn(u64, PullPage) -> PullPage + Send + Sync> Relay for Mangled<F> {
     async fn checkout(&self, _: &str, _: CheckoutPlan) -> RelayResult<String> {
         unreachable!("not a pull call")
     }
+    async fn redeem_voucher(&self, _: &str, _: &str) -> RelayResult<AccountStatus> {
+        unreachable!("not a pull call")
+    }
+    async fn delete_account(&self, _: &str, _: &VaultAuth) -> RelayResult<()> {
+        unreachable!("not a pull call")
+    }
     async fn create_vault(&self, _: &str, _: &VaultAuth) -> RelayResult<bool> {
         unreachable!("not a pull call")
     }

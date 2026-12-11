@@ -190,6 +190,12 @@ impl Relay for Counting<'_> {
     async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
         self.relay.checkout(account, plan).await
     }
+    async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
+        self.relay.redeem_voucher(account, code).await
+    }
+    async fn delete_account(&self, account: &str, vault: &VaultAuth) -> RelayResult<()> {
+        self.relay.delete_account(account, vault).await
+    }
 
     async fn create_vault(&self, account: &str, vault: &VaultAuth) -> RelayResult<bool> {
         self.relay.create_vault(account, vault).await

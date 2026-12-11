@@ -79,6 +79,11 @@ impl From<RelayError> for SyncError {
             | RelayError::CheckoutUnavailable
             | RelayError::SelfHosted
             | RelayError::RegistrationClosed
+            | RelayError::VoucherNotFound
+            | RelayError::VoucherSpent
+            | RelayError::AlreadySubscribed
+            | RelayError::ManagedByOperator
+            | RelayError::OtherProfilesExist
             | RelayError::SlotTaken
             | RelayError::SlotEmpty
             | RelayError::SlotConsumed
@@ -127,6 +132,17 @@ impl SyncError {
             SyncError::Refused(RelayError::SlotTaken) => "validation.syncPairingCodeUsed",
             SyncError::Refused(RelayError::MailboxGone) => "validation.syncPairingExpired",
             SyncError::Refused(RelayError::SlotConsumed) => "validation.syncPairingFailed",
+            SyncError::Refused(RelayError::VoucherNotFound) => "validation.syncVoucherNotFound",
+            SyncError::Refused(RelayError::VoucherSpent) => "validation.syncVoucherSpent",
+            SyncError::Refused(RelayError::AlreadySubscribed) => {
+                "validation.syncVoucherAlreadySubscribed"
+            }
+            SyncError::Refused(RelayError::ManagedByOperator) => {
+                "validation.syncHostedDeleteManaged"
+            }
+            SyncError::Refused(RelayError::OtherProfilesExist) => {
+                "validation.syncHostedDeleteOtherProfiles"
+            }
             SyncError::Refused(_) => "validation.syncRelayError",
         };
         AppError::Validation(key.into())
@@ -275,6 +291,36 @@ mod tests {
                 "Refused(RegistrationClosed)",
                 false,
                 "validation.syncRelayError",
+            ),
+            (
+                E::VoucherNotFound,
+                "Refused(VoucherNotFound)",
+                false,
+                "validation.syncVoucherNotFound",
+            ),
+            (
+                E::VoucherSpent,
+                "Refused(VoucherSpent)",
+                false,
+                "validation.syncVoucherSpent",
+            ),
+            (
+                E::AlreadySubscribed,
+                "Refused(AlreadySubscribed)",
+                false,
+                "validation.syncVoucherAlreadySubscribed",
+            ),
+            (
+                E::ManagedByOperator,
+                "Refused(ManagedByOperator)",
+                false,
+                "validation.syncHostedDeleteManaged",
+            ),
+            (
+                E::OtherProfilesExist,
+                "Refused(OtherProfilesExist)",
+                false,
+                "validation.syncHostedDeleteOtherProfiles",
             ),
             (
                 E::NoSnapshot,

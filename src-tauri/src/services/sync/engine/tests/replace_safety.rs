@@ -156,6 +156,20 @@ impl Relay for WritesBeforeSnapshot {
     ) -> impl std::future::Future<Output = RelayResult<String>> + Send {
         self.relay.checkout(account, plan)
     }
+    fn redeem_voucher(
+        &self,
+        account: &str,
+        code: &str,
+    ) -> impl std::future::Future<Output = RelayResult<AccountStatus>> + Send {
+        self.relay.redeem_voucher(account, code)
+    }
+    fn delete_account(
+        &self,
+        account: &str,
+        vault: &VaultAuth,
+    ) -> impl std::future::Future<Output = RelayResult<()>> + Send {
+        self.relay.delete_account(account, vault)
+    }
     fn create_vault(
         &self,
         account: &str,

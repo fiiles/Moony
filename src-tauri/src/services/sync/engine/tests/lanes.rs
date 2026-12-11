@@ -475,6 +475,12 @@ macro_rules! relay_but_get_blob {
             async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
                 self.$inner.checkout(account, plan).await
             }
+            async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
+                self.$inner.redeem_voucher(account, code).await
+            }
+            async fn delete_account(&self, account: &str, vault: &VaultAuth) -> RelayResult<()> {
+                self.$inner.delete_account(account, vault).await
+            }
             async fn create_vault(&self, account: &str, vault: &VaultAuth) -> RelayResult<bool> {
                 self.$inner.create_vault(account, vault).await
             }
@@ -797,6 +803,12 @@ impl Relay for SlowPuts {
     }
     async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
         self.inner.checkout(account, plan).await
+    }
+    async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
+        self.inner.redeem_voucher(account, code).await
+    }
+    async fn delete_account(&self, account: &str, vault: &VaultAuth) -> RelayResult<()> {
+        self.inner.delete_account(account, vault).await
     }
     async fn create_vault(&self, account: &str, vault: &VaultAuth) -> RelayResult<bool> {
         self.inner.create_vault(account, vault).await

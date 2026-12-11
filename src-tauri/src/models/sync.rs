@@ -1053,3 +1053,40 @@ pub struct SyncStorageNotice {
     #[serde(rename = "waiting")]
     pub waiting: u32,
 }
+
+/// Where a Moony cloud account's access comes from (`billing.source`, cloud flows part 1): none
+/// yet, given (by the operator or a voucher), or paid. Any source but "none" and "gift" reads as
+/// paid.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncAccessSource {
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "gift")]
+    Gift,
+    #[serde(rename = "paid")]
+    Paid,
+}
+
+/// Whether a Moony cloud account may sync (`billing.state`): it never had access, access runs (the
+/// four running states of the wire), or access ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncAccessState {
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "active")]
+    Active,
+    #[serde(rename = "ended")]
+    Ended,
+}
+
+/// The plan of a Moony cloud account (`billing.plan`) as the app names it; `Other` for an ID this
+/// app does not know (the ID itself travels next to it as text and is shown as it is).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncAccessPlan {
+    #[serde(rename = "basic")]
+    Basic,
+    #[serde(rename = "plus")]
+    Plus,
+    #[serde(rename = "other")]
+    Other,
+}

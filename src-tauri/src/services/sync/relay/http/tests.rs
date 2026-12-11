@@ -545,6 +545,7 @@ async fn account_calls_send_and_read_the_documented_shapes() {
             active: true,
             vaults: 1,
             usage: None,
+            billing: None,
         }
     );
     let request = server.join().expect("server");

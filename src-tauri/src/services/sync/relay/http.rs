@@ -17,13 +17,14 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::{
-    check_blob_page, check_rekey_page, is_blob_size, AccountStatus, AccountUsage, BlobBody,
-    BlobPage, BlobSink, CheckoutPlan, Delivery, KitInfo, KitRead, KitRotation, Mailbox, OutgoingOp,
-    PullPage, PulledOp, PushReceipt, Rekey, RekeyPage, Relay, RelayError, RelayResult, RemoteBlob,
-    Rotated, ServerInfo, ServerMode, SinkFlow, SnapshotBlob, VaultInfo, VaultUsage, MAX_BLOB_PAGE,
-    MAX_KIT_ENVELOPE, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_SLOT_BYTES,
+    check_blob_page, check_rekey_page, is_blob_size, AccountBilling, AccountStatus, AccountUsage,
+    BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, KitInfo, KitRead, KitRotation, Mailbox,
+    OutgoingOp, PullPage, PulledOp, PushReceipt, Rekey, RekeyPage, Relay, RelayError, RelayResult,
+    RemoteBlob, Rotated, ServerInfo, ServerMode, SinkFlow, SnapshotBlob, VaultInfo, VaultUsage,
+    MAX_BLOB_PAGE, MAX_KIT_ENVELOPE, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_SLOT_BYTES,
 };
 use crate::error::{AppError, Result};
+use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState};
 use crate::services::http::{no_redirect_client, no_redirect_download_client};
 use crate::services::sync::envelope::blob::MAX_BLOB_SEALED;
 use crate::services::sync::keys::VaultAuth;
@@ -550,6 +551,9 @@ struct AccountStatusWire {
     /// one never makes the account status unreadable.
     #[serde(rename = "usage", default)]
     usage: Option<serde_json::Value>,
+    /// Read loosely (`read_account_billing`), as `usage`.
+    #[serde(rename = "billing", default)]
+    billing: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -611,6 +615,68 @@ fn read_account_usage(value: Option<&serde_json::Value>) -> Option<AccountUsage>
         data_bytes,
         quota_bytes,
     })
+}
+
+/// The account's `billing` (Moony cloud, design §3): a string `source` (any but "none" and "gift"
+/// is paid), a documented `state`, a `plan` that is a string or `null`, `endsAt` and `deletesAt`
+/// that are non-negative integers or `null`/absent. Anything else is `None`: the access row is then
+/// not shown, and the account answer stays readable. An unknown plan keeps its ID in `plan_id`.
+fn read_account_billing(value: Option<&serde_json::Value>) -> Option<AccountBilling> {
+    let billing = value?.as_object()?;
+    let source = match billing.get("source")?.as_str()? {
+        "none" => SyncAccessSource::None,
+        "gift" => SyncAccessSource::Gift,
+        _ => SyncAccessSource::Paid,
+    };
+    let state = match billing.get("state")?.as_str()? {
+        "none" => SyncAccessState::None,
+        "ended" => SyncAccessState::Ended,
+        "trialing" | "active" | "past_due" | "canceling" => SyncAccessState::Active,
+        _ => return None,
+    };
+    let (plan, plan_id) = match billing.get("plan") {
+        None | Some(serde_json::Value::Null) => (None, None),
+        Some(value) => {
+            let id = value.as_str()?;
+            let plan = match id {
+                "basic" => SyncAccessPlan::Basic,
+                "plus" => SyncAccessPlan::Plus,
+                _ => SyncAccessPlan::Other,
+            };
+            (Some(plan), Some(id.to_string()))
+        }
+    };
+    let time = |name: &str| -> Option<Option<i64>> {
+        match billing.get(name) {
+            None | Some(serde_json::Value::Null) => Some(None),
+            Some(value) => value.as_i64().filter(|at| *at >= 0).map(Some),
+        }
+    };
+    Some(AccountBilling {
+        source,
+        plan,
+        plan_id,
+        state,
+        ends_at: time("endsAt")?,
+        deletes_at: time("deletesAt")?,
+    })
+}
+
+/// The account answer of `GET /v1/accounts/me` and of a redemption.
+fn account_status_of(answer: AccountStatusWire) -> AccountStatus {
+    AccountStatus {
+        paid_until: answer.paid_until,
+        active: answer.active,
+        vaults: answer.vaults,
+        usage: read_account_usage(answer.usage.as_ref()),
+        billing: read_account_billing(answer.billing.as_ref()),
+    }
+}
+
+#[derive(Serialize)]
+struct RedeemWire<'a> {
+    #[serde(rename = "code")]
+    code: &'a str,
 }
 
 /// The vault's `attachmentBytes` (required) and `attachmentQuotaBytes` (a size or none).
@@ -875,12 +941,24 @@ impl Relay for HttpRelay {
         let request = self.account_request(Method::GET, "v1/accounts/me", account)?;
         let response = expect_status(send(request).await?, &[200]).await?;
         let answer: AccountStatusWire = read_json(response, MAX_JSON_BODY).await?;
-        Ok(AccountStatus {
-            paid_until: answer.paid_until,
-            active: answer.active,
-            vaults: answer.vaults,
-            usage: read_account_usage(answer.usage.as_ref()),
-        })
+        Ok(account_status_of(answer))
+    }
+
+    async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
+        let request = self
+            .account_request(Method::POST, "v1/accounts/me/redeem", account)?
+            .json(&RedeemWire { code });
+        let response = expect_status(send(request).await?, &[200]).await?;
+        let answer: AccountStatusWire = read_json(response, MAX_JSON_BODY).await?;
+        Ok(account_status_of(answer))
+    }
+
+    async fn delete_account(&self, account: &str, vault: &VaultAuth) -> RelayResult<()> {
+        let request = self
+            .account_request(Method::DELETE, "v1/accounts/me", account)?
+            .header(AUTHORIZATION, bearer(vault)?);
+        expect_status(send(request).await?, &[204]).await?;
+        Ok(())
     }
 
     async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
@@ -1300,6 +1378,8 @@ impl Mailbox for HttpRelay {
 // `cargo test` makes, so a release test run needs no loopback port.
 #[cfg(all(test, debug_assertions))]
 mod blob_tests;
+#[cfg(all(test, debug_assertions))]
+mod hosted_tests;
 #[cfg(all(test, debug_assertions))]
 mod kit_tests;
 #[cfg(all(test, debug_assertions))]

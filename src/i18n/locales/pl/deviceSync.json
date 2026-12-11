@@ -759,8 +759,7 @@
     "ended": {
       "title": "Dostęp do Moony cloud się zakończył, synchronizacja jest wstrzymana",
       "body": "Dane są nadal kompletne na wszystkich urządzeniach; tylko zmiany nie przechodzą już między nimi. Serwer usunie swoją kopię {{date}}.",
-      "bodyNoDate": "Dane są nadal kompletne na wszystkich urządzeniach; tylko zmiany nie przechodzą już między nimi.",
-      "toOwnServer": "Przejdź na własny serwer…"
+      "bodyNoDate": "Dane są nadal kompletne na wszystkich urządzeniach; tylko zmiany nie przechodzą już między nimi."
     },
     "deleted": {
       "title": "Kopia w Moony cloud została usunięta",
@@ -776,7 +775,6 @@
   "voucher": {
     "title": "Zrealizuj voucher",
     "description": "Voucher przedłuża dostęp do Moony cloud lub przenosi go na większy plan.",
-    "label": "Kod vouchera",
     "confirm": "Zrealizuj",
     "successUntil": "Voucher zrealizowany. Dostęp jest ważny do {{date}}.",
     "successNoEnd": "Voucher zrealizowany. Dostęp nie ma daty końca."

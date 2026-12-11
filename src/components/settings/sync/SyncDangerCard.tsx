@@ -13,8 +13,8 @@ type Open = 'turnOff' | 'delete' | null;
 
 /**
  * Settings → Sync, sync on: turn it off here (a Moony cloud account stays), delete what the sync
- * server keeps (on Moony cloud: the account with it). Moving to an own server is the server row's
- * "Změnit" (today's change of address). "Synchronizovat toto zařízení znovu" is a repair, not a way
+ * server keeps (on Moony cloud: the account with it). Moving to an own server from Moony cloud is:
+ * turn sync off, then set it up with the own server's code (the kept account is forgotten). "Synchronizovat toto zařízení znovu" is a repair, not a way
  * out: it sits under the problem it answers (`SyncProblemAlert`).
  */
 export function SyncDangerCard() {

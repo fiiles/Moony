@@ -741,8 +741,7 @@
     "ended": {
       "title": "El acceso a Moony cloud ha terminado y la sincronización está en pausa",
       "body": "Tus datos siguen completos en todos los dispositivos; solo los cambios ya no pasan entre ellos. El servidor borra su copia el {{date}}.",
-      "bodyNoDate": "Tus datos siguen completos en todos los dispositivos; solo los cambios ya no pasan entre ellos.",
-      "toOwnServer": "Pasar a un servidor propio…"
+      "bodyNoDate": "Tus datos siguen completos en todos los dispositivos; solo los cambios ya no pasan entre ellos."
     },
     "deleted": {
       "title": "Se borró la copia en Moony cloud",
@@ -758,7 +757,6 @@
   "voucher": {
     "title": "Canjear un vale",
     "description": "Un vale amplía tu acceso a Moony cloud o lo pasa a un plan mayor.",
-    "label": "Código del vale",
     "confirm": "Canjear",
     "successUntil": "Vale canjeado. El acceso es válido hasta el {{date}}.",
     "successNoEnd": "Vale canjeado. El acceso no tiene fecha de fin."

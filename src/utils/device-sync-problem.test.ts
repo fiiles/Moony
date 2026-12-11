@@ -222,12 +222,23 @@ describe('offersResync', () => {
 
 describe('problemTextKey', () => {
   it('gives a key change this device made itself its own text, and only that', () => {
-    expect(problemTextKey('keyChangeWaiting', { ownChangeFinishing: true })).toBe(
+    expect(problemTextKey('keyChangeWaiting', { ownChangeFinishing: true, ownServer: false })).toBe(
       'status.problem.keyChangeWaitingOwn'
     );
-    expect(problemTextKey('keyChangeWaiting', { ownChangeFinishing: false })).toBe(
-      'status.problem.keyChangeWaiting'
+    expect(
+      problemTextKey('keyChangeWaiting', { ownChangeFinishing: false, ownServer: false })
+    ).toBe('status.problem.keyChangeWaiting');
+    expect(problemTextKey('offline', { ownChangeFinishing: true, ownServer: false })).toBe(
+      'status.problem.offline'
     );
-    expect(problemTextKey('offline', { ownChangeFinishing: true })).toBe('status.problem.offline');
+  });
+
+  it('reads an ended Moony cloud access as access, never as a subscription; an own server keeps its text', () => {
+    expect(problemTextKey('lapsed', { ownChangeFinishing: false, ownServer: false })).toBe(
+      'access.ended.bodyNoDate'
+    );
+    expect(problemTextKey('lapsed', { ownChangeFinishing: false, ownServer: true })).toBe(
+      'status.problem.lapsed'
+    );
   });
 });

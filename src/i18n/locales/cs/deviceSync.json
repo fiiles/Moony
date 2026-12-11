@@ -756,8 +756,7 @@
     "ended": {
       "title": "Přístup k Moony cloudu skončil, synchronizace stojí",
       "body": "Data jsou dál celá ve všech zařízeních, jen se mezi nimi nepřenášejí změny. Server svou kopii smaže {{date}}.",
-      "bodyNoDate": "Data jsou dál celá ve všech zařízeních, jen se mezi nimi nepřenášejí změny.",
-      "toOwnServer": "Přejít na vlastní server…"
+      "bodyNoDate": "Data jsou dál celá ve všech zařízeních, jen se mezi nimi nepřenášejí změny."
     },
     "deleted": {
       "title": "Kopie v Moony cloudu byla smazána",
@@ -773,7 +772,6 @@
   "voucher": {
     "title": "Uplatnit poukaz",
     "description": "Poukaz prodlouží přístup k Moony cloudu, případně ho převede na větší tarif.",
-    "label": "Kód poukazu",
     "confirm": "Uplatnit",
     "successUntil": "Poukaz uplatněn. Přístup platí do {{date}}.",
     "successNoEnd": "Poukaz uplatněn. Přístup platí bez data konce."

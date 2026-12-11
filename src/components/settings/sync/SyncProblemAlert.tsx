@@ -147,7 +147,8 @@ function ProblemBox({
   const effectiveAction: SyncProblemAction = problemState ? 'none' : action;
   switch (effectiveAction) {
     case 'askOperator':
-      title = status.ownServer ? t('alert.lapsed.titleOwnServer') : t('alert.lapsed.title');
+      // Only an own server reaches here: a Moony cloud profile's ended access is the notice's
+      title = t('alert.lapsed.titleOwnServer');
       body = t('alert.lapsed.selfHosted');
       break;
     case 'turnOffOrRetry':

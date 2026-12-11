@@ -144,9 +144,11 @@ export function SyncStatusCard({
                   </>
                 }
               >
-                <Button type="button" variant="outline" onClick={() => setServerOpen(true)}>
-                  {t('server.change')}
-                </Button>
+                {status.ownServer && (
+                  <Button type="button" variant="outline" onClick={() => setServerOpen(true)}>
+                    {t('server.change')}
+                  </Button>
+                )}
               </SettingsRow>
             )}
             <KitRow status={status} />

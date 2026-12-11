@@ -705,8 +705,7 @@
     "ended": {
       "title": "Moony cloud 访问权限已结束，同步已暂停",
       "body": "所有设备上的数据仍然完整，只是更改不再在设备之间传递。服务器将于 {{date}} 删除其副本。",
-      "bodyNoDate": "所有设备上的数据仍然完整，只是更改不再在设备之间传递。",
-      "toOwnServer": "改用自己的服务器…"
+      "bodyNoDate": "所有设备上的数据仍然完整，只是更改不再在设备之间传递。"
     },
     "deleted": {
       "title": "Moony cloud 中的副本已被删除",
@@ -722,7 +721,6 @@
   "voucher": {
     "title": "使用兑换券",
     "description": "兑换券可延长您的 Moony cloud 访问权限，或将其升级到更大的套餐。",
-    "label": "兑换券代码",
     "confirm": "使用",
     "successUntil": "兑换券已使用。访问权限有效期至 {{date}}。",
     "successNoEnd": "兑换券已使用。访问权限没有结束日期。"

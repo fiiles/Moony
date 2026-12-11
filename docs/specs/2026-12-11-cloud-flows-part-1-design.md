@@ -147,6 +147,10 @@ record that stands; where this document and the code disagree, the code wins.
   and the state and drops the date the notice already states; the rule lives in one hook
   (`useAccessText`) used by both shells (ruling H11).
 - **The kept account is forgotten** when the person moves the profile to an own server.
+- **The ended notice offers redeem and turning sync off, nothing else.** Moving to an own server is
+  turn sync off, then set up with the own server's code (which forgets the kept account); the
+  change of address only moves a vault that already exists at the new address, so it is offered for
+  an own server only.
 - **Guards against double requests.** The setup submits one request at a time (the button and the
   Enter key use one pure check), focus follows the swap between the voucher and the code field, a
   stale error is cleared, and the step waits for the read of the kept account.

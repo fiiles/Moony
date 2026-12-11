@@ -723,8 +723,7 @@
     "ended": {
       "title": "Åtkomsten till Moony cloud har upphört, synkroniseringen är pausad",
       "body": "Dina data är fortfarande fullständiga på alla enheter; bara ändringar förs inte längre över mellan dem. Servern raderar sin kopia {{date}}.",
-      "bodyNoDate": "Dina data är fortfarande fullständiga på alla enheter; bara ändringar förs inte längre över mellan dem.",
-      "toOwnServer": "Byt till egen server…"
+      "bodyNoDate": "Dina data är fortfarande fullständiga på alla enheter; bara ändringar förs inte längre över mellan dem."
     },
     "deleted": {
       "title": "Kopian i Moony cloud har raderats",
@@ -740,7 +739,6 @@
   "voucher": {
     "title": "Lös in en voucher",
     "description": "En voucher förlänger din åtkomst till Moony cloud eller flyttar den till en större plan.",
-    "label": "Voucherkod",
     "confirm": "Lös in",
     "successUntil": "Vouchern är inlöst. Åtkomsten gäller till {{date}}.",
     "successNoEnd": "Vouchern är inlöst. Åtkomsten har inget slutdatum."

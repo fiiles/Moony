@@ -723,8 +723,7 @@
     "ended": {
       "title": "Der Zugang zu Moony cloud ist beendet, die Synchronisierung ist pausiert",
       "body": "Ihre Daten sind auf allen Geräten weiterhin vollständig; nur Änderungen werden nicht mehr übertragen. Der Server löscht seine Kopie am {{date}}.",
-      "bodyNoDate": "Ihre Daten sind auf allen Geräten weiterhin vollständig; nur Änderungen werden nicht mehr übertragen.",
-      "toOwnServer": "Zum eigenen Server wechseln…"
+      "bodyNoDate": "Ihre Daten sind auf allen Geräten weiterhin vollständig; nur Änderungen werden nicht mehr übertragen."
     },
     "deleted": {
       "title": "Die Kopie in Moony cloud wurde gelöscht",
@@ -740,7 +739,6 @@
   "voucher": {
     "title": "Gutschein einlösen",
     "description": "Ein Gutschein verlängert Ihren Zugang zu Moony cloud oder wechselt ihn auf einen größeren Tarif.",
-    "label": "Gutscheincode",
     "confirm": "Einlösen",
     "successUntil": "Gutschein eingelöst. Der Zugang gilt bis {{date}}.",
     "successNoEnd": "Gutschein eingelöst. Der Zugang gilt ohne Enddatum."

@@ -380,15 +380,15 @@ export default function SyncSection() {
             {enterCodeRow}
           </EntityRows>
 
-          <EntityRows>
-            {status.serverAddress && (
+          {status.serverAddress && status.ownServer && (
+            <EntityRows>
               <SettingsRow
                 icon={Globe}
                 title={t('server.change')}
                 onClick={() => setOpen('server')}
               />
-            )}
-          </EntityRows>
+            </EntityRows>
+          )}
 
           <KitSection status={status} />
 

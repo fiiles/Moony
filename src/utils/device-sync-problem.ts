@@ -11,12 +11,16 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
  * The `deviceSync` key of the status text for `problem`: a key change this device made itself
- * that is still finishing (`ownChangeFinishing`) has its own text under `keyChangeWaiting`.
+ * that is still finishing (`ownChangeFinishing`) has its own text under `keyChangeWaiting`; a
+ * lapsed Moony cloud profile (not `ownServer`) gets the access wording.
  */
 export function problemTextKey(
   problem: SyncProblem,
-  status: Pick<SyncStatus, 'ownChangeFinishing'>
+  status: Pick<SyncStatus, 'ownChangeFinishing' | 'ownServer'>
 ): string {
+  // An ended Moony cloud access reads as access (a given or voucher account has no subscription);
+  // an own server keeps its text
+  if (problem === 'lapsed' && !status.ownServer) return 'access.ended.bodyNoDate';
   return problem === 'keyChangeWaiting' && status.ownChangeFinishing
     ? 'status.problem.keyChangeWaitingOwn'
     : `status.problem.${problem}`;

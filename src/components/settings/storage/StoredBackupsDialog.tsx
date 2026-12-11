@@ -51,10 +51,7 @@ export function StoredBackupsDialog({
               {t('storage.backupsDialog.empty')}
             </p>
           )}
-          {/* The list pads itself (px-5); the dialog already pads, so its own side padding is taken back */}
-          <div className="-mx-5">
-            <SyncBackupsList disabled={disabled} />
-          </div>
+          <SyncBackupsList disabled={disabled} flush />
           {others.length > 0 && (
             <ul className="m-0 grid list-none p-0">
               {others.map((backup) => (

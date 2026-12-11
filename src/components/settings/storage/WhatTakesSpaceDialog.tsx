@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { ChevronRight, FileText, Images } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Dialog,
   DialogContent,
@@ -45,7 +46,8 @@ export function WhatTakesSpaceDialog({
   const [, navigate] = useLocation();
   const text = useTakerText();
   const open = filter !== null;
-  const { data: takers = [] } = useSpaceTakers(open);
+  const query = useSpaceTakers(open);
+  const takers = query.data ?? [];
   const shown = filterTakers(takers, filter ?? 'all');
   const size = (bytes: number) => formatBytes(bytes, fmt.locale);
 
@@ -72,7 +74,24 @@ export function WhatTakesSpaceDialog({
           className="min-h-[180px] flex-1 overflow-y-auto border-t border-line"
           data-testid="space-takers"
         >
-          {shown.length === 0 ? (
+          {query.isError ? (
+            <div className="grid gap-2 px-1 py-6">
+              <p className="m-0 text-body text-loss" role="alert">
+                {t('storage.loadError')}
+              </p>
+              <div>
+                <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+                  {t('storage.retry')}
+                </Button>
+              </div>
+            </div>
+          ) : query.isPending ? (
+            <div className="grid gap-3 py-3" data-testid="space-takers-loading">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+          ) : shown.length === 0 ? (
             <p className="px-1 py-10 text-center text-table text-ink-3">
               {t('storage.what.empty')}
             </p>

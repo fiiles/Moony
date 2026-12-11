@@ -97,7 +97,7 @@
     "cancelSetup": "Avbryt oppsettet",
     "cancelConfirm": {
       "title": "Avbryte oppsettet?",
-      "description": "Denne enheten glemmer synkroniseringen som ble opprettet i dette oppsettet, og en betaling som allerede er gjort, overføres ikke. Oppsettet starter da på nytt.",
+      "description": "Denne enheten glemmer synkroniseringen som er satt opp så langt. En Moony cloud-konto, hvis det finnes en, blir værende. Oppsettet starter da på nytt.",
       "keep": "Behold oppsettet"
     },
     "startTitle": "Konfigurer som første enhet",

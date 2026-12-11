@@ -54,7 +54,7 @@ export function useKeptHostedAccount(
   otherServer = false
 ): { kept: SyncHostedAccess | null; loading: boolean } {
   const off = status?.phase === 'off';
-  const { data, isPending } = useHostedAccess(off);
+  const { data, isLoading } = useHostedAccess(off);
   const kept = off && !otherServer && data && !data.connected ? data : null;
-  return { kept, loading: off && isPending };
+  return { kept, loading: off && isLoading };
 }

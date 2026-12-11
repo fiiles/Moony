@@ -97,7 +97,7 @@
     "cancelSetup": "Einrichtung abbrechen",
     "cancelConfirm": {
       "title": "Einrichtung abbrechen?",
-      "description": "Dieses Gerät vergisst die in diesem Versuch eingerichtete Synchronisierung, und eine bereits geleistete Zahlung wird nicht übertragen. Die Einrichtung beginnt dann von vorn.",
+      "description": "Dieses Gerät vergisst die bisher eingerichtete Synchronisierung. Ein Moony-cloud-Konto, falls vorhanden, bleibt bestehen. Die Einrichtung beginnt dann von vorn.",
       "keep": "Einrichtung fortsetzen"
     },
     "startTitle": "Als erstes Gerät einrichten",

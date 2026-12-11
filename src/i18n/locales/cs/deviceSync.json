@@ -105,7 +105,7 @@
     "cancelSetup": "Zrušit nastavení",
     "cancelConfirm": {
       "title": "Zrušit nastavení?",
-      "description": "Toto zařízení zapomene synchronizaci vytvořenou při tomto nastavení a už uhrazená platba se nepřenese. Nastavení synchronizace pak začne od začátku.",
+      "description": "Toto zařízení zapomene dosud nastavenou synchronizaci. Účet Moony cloud, pokud nějaký máte, zůstane zachován. Nastavení synchronizace pak začne od začátku.",
       "keep": "Ponechat nastavení"
     },
     "startTitle": "Nastavit jako první zařízení",

@@ -97,7 +97,7 @@
     "cancelSetup": "Avbryt konfigurationen",
     "cancelConfirm": {
       "title": "Avbryta konfigurationen?",
-      "description": "Den här enheten glömmer synkroniseringen som skapades i den här konfigurationen, och en redan gjord betalning följer inte med. Konfigurationen börjar sedan om från början.",
+      "description": "Den här enheten glömmer synkroniseringen som hittills har ställts in. Ett Moony cloud-konto, om det finns ett, finns kvar. Konfigurationen börjar sedan om från början.",
       "keep": "Behåll konfigurationen"
     },
     "startTitle": "Konfigurera som första enhet",

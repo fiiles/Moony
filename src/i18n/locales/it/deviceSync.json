@@ -101,7 +101,7 @@
     "cancelSetup": "Annulla la configurazione",
     "cancelConfirm": {
       "title": "Annullare la configurazione?",
-      "description": "Questo dispositivo dimenticherà la sincronizzazione creata in questa configurazione e un pagamento già effettuato non verrà trasferito. La configurazione ricomincerà da capo.",
+      "description": "Questo dispositivo dimenticherà la sincronizzazione impostata finora. Un account Moony cloud, se c'è, resta. La configurazione ricomincerà da capo.",
       "keep": "Mantieni la configurazione"
     },
     "startTitle": "Configura come primo dispositivo",

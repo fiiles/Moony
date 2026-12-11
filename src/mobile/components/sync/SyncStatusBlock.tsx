@@ -13,7 +13,7 @@ import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { cn } from '@/lib/utils';
 import { translateApiError } from '@/lib/translate-api-error';
 import { useFormat } from '@/lib/use-format';
-import { accessNotice, noticeStatesDates } from '@/utils/hosted-access';
+import { accessNotice } from '@/utils/hosted-access';
 import { sentences } from '@/utils/sentences';
 import {
   aheadGap,
@@ -111,6 +111,9 @@ export function SyncStatusBlock({
   const { data: access } = useHostedAccess(!status.ownServer);
   const text = useAccessText();
   const notice = accessNotice(status, access, now);
+  const plan = access ? text.plan(access) : '';
+  // A notice above states its dates: the row keeps the plan and the state
+  const accessLine = access ? text.line(access, { notice }) : '';
   // The server out of reach is a problem from the first failed round: the state reads red and bold,
   // under 7 days with the line that sync resumes on its own; what needs the server waits
   const outOfReach = serverOutOfReach(status);
@@ -195,9 +198,9 @@ export function SyncStatusBlock({
         {!status.ownServer && access && (
           <KeyValueRow
             label={t('setup.server.cloud')}
-            value={text.plan(access) || t('setup.server.cloud')}
-            // A notice above states the dates: the row keeps the plan and the state
-            sub={text.line(access, { withNotice: noticeStatesDates(notice) }) || undefined}
+            // No plan and no size: the state is the value, not the label twice
+            value={plan || accessLine || t('setup.server.cloud')}
+            sub={plan ? accessLine || undefined : undefined}
             wrap
           />
         )}

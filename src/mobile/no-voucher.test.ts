@@ -35,21 +35,72 @@ const KEY = String.raw`['"\`:]`;
 const FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
   ['a voucher redemption', /\bredeemVoucher\b/],
   ['the desktop voucher field or dialog', /\bVoucherField\b|\bRedeemVoucherDialog\b/],
-  ['a voucher passed to setup', /hostedSetup\.mutateAsync\((?!undefined\))/],
+  ['a voucher passed to setup', /hostedSetup\.(?:mutateAsync|mutate)\((?!undefined\))/],
+  [
+    'a destructured setup or redeem mutation',
+    /\{[^{}]*\b(?:mutateAsync|mutate)\b[^{}]*\}\s*=\s*(?:hostedSetup|redeemVoucher)\b/,
+  ],
+  ['whether vouchers are offered', /\buseHostedOffered\b/],
   [
     'a voucher locale key',
     new RegExp(
       `${KEY}(?:voucher\\.|access\\.redeem|setup\\.server\\.(?:haveVoucher|voucherLabel|voucherHint)|storage\\.hosted\\.)`
     ),
   ],
+  [
+    'a translation prefix under the voucher keys',
+    /keyPrefix\s*:\s*['"`](?:voucher|access\.redeem|setup\.server|storage\.hosted)/,
+  ],
   ['the desktop storage seam', /\bstorageActionKey\b/],
 ];
 
+/**
+ * The modules of the desktop's sync and storage folders the phone may import today. Every other
+ * one is refused: desktop wrappers such as HostedAccessRow, HostedAccessNotice, ServerChoice,
+ * SyncSetupDialog or StorageSeams render the voucher UI.
+ */
+const ALLOWED_DESKTOP_MODULES = new Set([
+  'storage/StorageMeter',
+  'sync/AddedLine',
+  'sync/PairingExpiryNote',
+  'sync/TypedCodeField',
+  'sync/replace-outcome',
+  'sync/use-recovery-kit-copy',
+]);
+
+const WHY =
+  'App store rules: the phone must never offer a voucher, a purchase or where a code comes from. ' +
+  'Redeeming is done on the computer. Add a module to ALLOWED_DESKTOP_MODULES only after checking ' +
+  'it renders none of that.';
+
+/** The `settings/sync|storage` modules a file imports (alias or relative form), as `sync/Name`. */
+function desktopImports(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/from\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    const spec = m[1] ?? m[2];
+    const hit = /(?:^|\/)components\/settings\/(sync|storage)\/([^/]+)$/.exec(spec);
+    if (hit) out.push(`${hit[1]}/${hit[2]}`);
+  }
+  return out;
+}
+
+const FILES = sources(ROOT);
+
 describe('the phone offers no voucher', () => {
-  it.each(sources(ROOT))('%s', (path) => {
+  it('finds the phone sources', () => {
+    expect(FILES.length).toBeGreaterThan(50);
+  });
+
+  it.each(FILES)('%s', (path) => {
     const text = readFileSync(new URL(path, ROOT), 'utf8');
     for (const [what, pattern] of FORBIDDEN) {
-      expect(pattern.test(text), `${path} contains ${what}`).toBe(false);
+      expect(pattern.test(text), `${path} contains ${what}. ${WHY}`).toBe(false);
+    }
+    for (const module of desktopImports(text)) {
+      expect(
+        ALLOWED_DESKTOP_MODULES.has(module),
+        `${path} imports the desktop module ${module}. ${WHY}`
+      ).toBe(true);
     }
   });
 });

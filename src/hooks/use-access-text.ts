@@ -45,12 +45,11 @@ export function useAccessText() {
   const part = (p: AccessPart): string => ('at' in p ? t(p.key, { date: day(p.at) }) : t(p.key));
 
   /**
-   * "Given until 10 December 2027", or "Ended … · The server copy is deleted …". `withNotice`: an
-   * "ends soon" / "ended" notice shows on the same screen and states the dates, so the line leaves
-   * them out (ruling H11, `accessLineBesideNotice`); it may then be empty.
+   * "Given until 10 December 2027", or "Ended … · The server copy is deleted …". `notice`: a
+   * notice shows on the same screen and states dates, so the line leaves out those it states (ruling H11, `accessLineBesideNotice`); it may then be empty.
    */
-  const line = (access: SyncHostedAccess, options?: { withNotice?: boolean }): string =>
-    (options?.withNotice ? accessLineBesideNotice(access) : accessLine(access))
+  const line = (access: SyncHostedAccess, options?: { notice?: AccessNotice | null }): string =>
+    (options?.notice ? accessLineBesideNotice(access, options.notice) : accessLine(access))
       .map(part)
       .join(' · ');
 

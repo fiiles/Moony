@@ -97,7 +97,7 @@
     "cancelSetup": "Cancel setup",
     "cancelConfirm": {
       "title": "Cancel the setup?",
-      "description": "This device will forget the sync created in this setup, and a payment already made won't carry over. Setting up sync will then start from the beginning.",
+      "description": "This device will forget the sync set up so far. A Moony cloud account, if there is one, stays. Setting up sync will then start from the beginning.",
       "keep": "Keep setup"
     },
     "startTitle": "Set up as the first device",

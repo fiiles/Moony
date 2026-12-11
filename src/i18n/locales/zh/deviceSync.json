@@ -93,7 +93,7 @@
     "cancelSetup": "取消设置",
     "cancelConfirm": {
       "title": "取消设置？",
-      "description": "此设备将忘记本次设置中创建的同步，已支付的费用不会转移。同步设置将从头开始。",
+      "description": "此设备将忘记目前已设置的同步。如果您有 Moony cloud 账户，该账户会保留。同步设置将从头开始。",
       "keep": "继续设置"
     },
     "startTitle": "设为第一台设备",

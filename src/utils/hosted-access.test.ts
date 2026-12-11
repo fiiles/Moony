@@ -10,7 +10,6 @@ import {
   accessNotice,
   accessNoticeKey,
   deletionAt,
-  noticeStatesDates,
   planKey,
   planLabel,
   utcDay,
@@ -234,29 +233,34 @@ describe('voucherProblem', () => {
 });
 
 describe('accessLineBesideNotice (each fact once)', () => {
-  it('drops the end date an "ends soon" notice states and the deletion date', () => {
-    expect(accessLineBesideNotice(access({ endsAt: now + 5 * D }))).toEqual([]);
-    expect(accessLineBesideNotice(access({ source: 'paid', endsAt: now + 5 * D }))).toEqual([]);
+  const endsSoon = { kind: 'endsSoon', endsAt: now + 5 * D, deletesAt: now + 95 * D } as const;
+
+  it('drops the end date and the deletion an "ends soon" notice states', () => {
+    expect(accessLineBesideNotice(access({ endsAt: now + 5 * D }), endsSoon)).toEqual([]);
+    expect(
+      accessLineBesideNotice(access({ source: 'paid', endsAt: now + 5 * D }), endsSoon)
+    ).toEqual([]);
   });
 
-  it('keeps the state "ended on" of an ended access and drops the deletion the notice states', () => {
+  it('keeps "ended on" of an ended access and drops the deletion the notice states', () => {
     const ended = access({ state: 'ended', endsAt: now - D, deletesAt: now + 89 * D });
-    expect(accessLineBesideNotice(ended)).toEqual([{ key: 'access.endedOn', at: now - D }]);
-  });
-
-  it('leaves the parts that no notice states as they are', () => {
-    expect(accessLineBesideNotice(access())).toEqual([{ key: 'access.noEnd' }]);
-    expect(accessLineBesideNotice(access({ source: 'none', plan: null, state: 'none' }))).toEqual([
-      { key: 'access.none' },
+    expect(accessLineBesideNotice(ended, { kind: 'ended', deletesAt: now + 89 * D })).toEqual([
+      { key: 'access.endedOn', at: now - D },
     ]);
   });
-});
 
-describe('noticeStatesDates', () => {
-  it('is true for the notices that state dates and false for none and for a deleted copy', () => {
-    expect(noticeStatesDates({ kind: 'endsSoon', endsAt: now, deletesAt: now })).toBe(true);
-    expect(noticeStatesDates({ kind: 'ended', deletesAt: null })).toBe(true);
-    expect(noticeStatesDates({ kind: 'deleted' })).toBe(false);
-    expect(noticeStatesDates(null)).toBe(false);
+  it('keeps every date the notice does not state', () => {
+    const ended = access({ state: 'ended', endsAt: now - D, deletesAt: now + 89 * D });
+    // An ended notice without a date states no deletion
+    expect(accessLineBesideNotice(ended, { kind: 'ended', deletesAt: null })).toEqual(
+      accessLine(ended)
+    );
+    // Stale data: the notice says ended, the access still reads active: its date stays
+    const stale = access({ endsAt: now + 30 * D });
+    expect(accessLineBesideNotice(stale, { kind: 'ended', deletesAt: now + 90 * D })).toEqual(
+      accessLine(stale)
+    );
+    expect(accessLineBesideNotice(stale, { kind: 'deleted' })).toEqual(accessLine(stale));
+    expect(accessLineBesideNotice(access(), endsSoon)).toEqual([{ key: 'access.noEnd' }]);
   });
 });

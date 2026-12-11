@@ -1,5 +1,5 @@
 /**
- * The demo profile's first run (ADR 0037, plan `docs/plans/2026-11-23-demo-profile-app.md`): which
+ * The demo profile's first run (ADR 0037): which
  * first-run screen the auth page shows, and how "last opened" reads. Pure, so the decisions most
  * likely to regress are tested without React.
  */

@@ -742,7 +742,7 @@ mod tests {
     }
 
     /// Every bank preset (not the generic UK layout) carries a guide for each locale; the guides
-    /// hold what the bank-export research found (docs/plans/2026-10-16-mobile-app-bank-exports.md),
+    /// hold what the bank-export research found (a research note that now lives only in the git history),
     /// so the app routes are exactly the banks whose own phone app that research documents
     /// (mBank, Wise, Revolut) and no preset invents an app scheme.
     #[test]

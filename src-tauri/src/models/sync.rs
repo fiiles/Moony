@@ -1182,3 +1182,22 @@ mod voucher_tests {
         );
     }
 }
+
+/// Which edge of a Moony cloud access episode `sync_access_notice` reports (design §1 B).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncAccessNoticeKind {
+    /// Access ended (`access_notice::access_ended`).
+    #[serde(rename = "ended")]
+    Ended,
+    /// A round succeeded again after access had ended, and access runs.
+    #[serde(rename = "restored")]
+    Restored,
+}
+
+/// One system notification to show now (`sync_access_notice`): the edge. The notification says
+/// no date; the sync screen does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncAccessNotice {
+    #[serde(rename = "kind")]
+    pub kind: SyncAccessNoticeKind,
+}

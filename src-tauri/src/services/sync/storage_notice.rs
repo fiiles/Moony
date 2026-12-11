@@ -25,14 +25,7 @@ pub fn storage_edge(
     status: &SyncStatus,
     now: i64,
 ) -> Result<Option<SyncStorageNoticeKind>> {
-    let marked = conn
-        .query_row(
-            "SELECT value FROM app_config WHERE key = ?1",
-            [STORAGE_FULL_KEY],
-            |r| r.get::<_, String>(0),
-        )
-        .optional()?
-        .is_some();
+    let marked = read_mark(conn, STORAGE_FULL_KEY)?.is_some();
     if matches!(status.phase, SyncPhase::Off | SyncPhase::SettingUp) {
         if marked {
             forget(conn)?;
@@ -42,11 +35,7 @@ pub fn storage_edge(
     let waiting = status.attachments.waiting_upload;
     let full = status.attachments.problem == Some(SyncAttachmentsProblem::NoRoom) && waiting > 0;
     if full && !marked {
-        conn.execute(
-            "INSERT INTO app_config (key, value) VALUES (?1, ?2) \
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            rusqlite::params![STORAGE_FULL_KEY, now.to_string()],
-        )?;
+        set_mark(conn, STORAGE_FULL_KEY, now)?;
         return Ok(Some(SyncStorageNoticeKind::Filled));
     }
     if marked && waiting == 0 {
@@ -57,7 +46,32 @@ pub fn storage_edge(
 }
 
 fn forget(conn: &Connection) -> Result<()> {
-    conn.execute("DELETE FROM app_config WHERE key = ?1", [STORAGE_FULL_KEY])?;
+    clear_mark(conn, STORAGE_FULL_KEY)
+}
+
+/// The device-local episode mark `key` holds (the time it was set), if any. Shared with
+/// `access_notice`: both notices keep one `app_config` mark per episode.
+pub(super) fn read_mark(conn: &Connection, key: &str) -> Result<Option<String>> {
+    Ok(conn
+        .query_row("SELECT value FROM app_config WHERE key = ?1", [key], |r| {
+            r.get::<_, String>(0)
+        })
+        .optional()?)
+}
+
+/// Sets the episode mark `key` to `now`.
+pub(super) fn set_mark(conn: &Connection, key: &str, now: i64) -> Result<()> {
+    conn.execute(
+        "INSERT INTO app_config (key, value) VALUES (?1, ?2) \
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        rusqlite::params![key, now.to_string()],
+    )?;
+    Ok(())
+}
+
+/// Removes the episode mark `key`.
+pub(super) fn clear_mark(conn: &Connection, key: &str) -> Result<()> {
+    conn.execute("DELETE FROM app_config WHERE key = ?1", [key])?;
     Ok(())
 }
 

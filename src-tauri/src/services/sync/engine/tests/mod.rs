@@ -15,6 +15,7 @@ mod gap_skip;
 mod gap_skip_miss;
 mod gaps;
 mod held_blobs;
+mod hosted;
 mod join;
 mod join_new;
 mod kit_join;

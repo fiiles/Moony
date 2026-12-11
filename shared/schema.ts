@@ -108,6 +108,7 @@ export interface SyncServerCheck {
   host: string;
   version: string;
   insecure: boolean;
+  hosted: boolean;
 }
 
 /** The `sync-status-changed` payload. */

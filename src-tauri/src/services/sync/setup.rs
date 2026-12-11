@@ -41,6 +41,7 @@ use super::error::{
     SyncError, SyncResult, TooLarge, Transient, ACCOUNT_BLOCKED, CONNECTION_CODE_REVOKED,
 };
 use super::hlc::DeviceId;
+use super::hosted;
 use super::identity::trust::{self, TrustState};
 use super::identity::{self, Issuer};
 use super::identity::{cert, CertKind, Certificate, KitKeys, KitSecret};
@@ -52,9 +53,9 @@ use super::recovery::{
     qr_svg,
 };
 use super::rekey::kit::{self as rekey_kit, KitStorage, NewKit};
-use super::relay::http::{is_default_relay, normalize_base_url, validate_base_url};
+use super::relay::http::{is_hosted_address, normalize_base_url, validate_base_url};
 use super::relay::{CheckoutPlan, Relay, RelayError};
-use super::server::check_own_server;
+use super::server::check_server;
 use super::state;
 use crate::db::files_schema;
 use crate::error::{AppError, Result};
@@ -88,7 +89,7 @@ pub(super) async fn on_db<D: ConnAccess, T: Send + 'static>(
 }
 
 /// `on_db` with the connection mutably (`turn_off` lifts the guard's authorizer).
-async fn on_db_mut<D: ConnAccess, T: Send + 'static>(
+pub(super) async fn on_db_mut<D: ConnAccess, T: Send + 'static>(
     db: &D,
     work: impl FnOnce(&mut Connection) -> Result<T> + Send + 'static,
 ) -> SyncResult<T> {
@@ -137,7 +138,7 @@ pub async fn create_account<R: Relay, D: ConnAccess>(
 }
 
 /// Setup on a person's own server from its connection code (spec §9): the server is checked
-/// (`check_own_server`: the service does not trust that the UI checked), the account the code names
+/// (`check_server`: the service does not trust that the UI checked), the account the code names
 /// is asked for its status, and only an account that exists and is active is stored with the
 /// server's address; the server never creates one and no payment follows. `relay` is the server at
 /// the code's address.
@@ -159,23 +160,41 @@ pub async fn connect_own_server<R: Relay, D: ConnAccess>(
     if on && !same {
         return Err(refused(ALREADY_ENABLED));
     }
-    check_own_server(relay, &code.server_url).await?;
-    let account = match status_of(relay, code.account.clone()).await {
-        Ok(account) => account,
-        Err(SyncError::Refused(RelayError::AccountNotFound)) => {
-            return Err(refused(CONNECTION_CODE_REVOKED))
-        }
-        Err(error) => return Err(error),
+    let check = check_server(relay, &code.server_url).await?;
+    let status = match relay.account_status(&code.account).await {
+        Ok(status) => status,
+        Err(RelayError::AccountNotFound) => return Err(refused(CONNECTION_CODE_REVOKED)),
+        Err(error) => return Err(error.into()),
     };
-    if !account.active {
-        return Err(refused(ACCOUNT_BLOCKED));
+    if !status.active {
+        // Moony cloud says why (no access yet, ended, not in force yet) and the account is kept,
+        // so a later voucher reuses it; an own server's operator blocked the person.
+        if !check.hosted {
+            return Err(refused(ACCOUNT_BLOCKED));
+        }
+        if !on {
+            let number = code.account.clone();
+            on_db(db, move |conn| hosted::keep_account(conn, &number)).await?;
+        }
+        return Err(refused(hosted::inactive_key(status.billing.as_ref())));
     }
     if !same {
         let (url, number) = (code.server_url.clone(), code.account.clone());
         on_db(db, move |conn| keys::save_account(conn, &url, &number)).await?;
-        log::info!("[SYNC] Adopted an account on an own server");
+        log::info!(
+            "[SYNC] Adopted an account on {}",
+            if check.hosted {
+                "Moony cloud"
+            } else {
+                "an own server"
+            }
+        );
     }
-    Ok(account)
+    Ok(SyncAccount {
+        account_number: code.account.clone(),
+        active: status.active,
+        paid_until: status.paid_until,
+    })
 }
 
 /// The stored account as the server sees it now; `validation.syncSetupIncomplete` without one. On
@@ -300,7 +319,7 @@ pub fn kit_view(conn: &Connection, draft: &KitDraft) -> Result<RecoveryKit> {
     let (relay_url, account) =
         keys::account(conn)?.ok_or_else(|| AppError::Validation(SETUP_INCOMPLETE.into()))?;
     let code = encode_kit_code(&draft.vault_id, &draft.secret, &account)?;
-    let relay_url = (!is_default_relay(&relay_url)).then_some(relay_url);
+    let relay_url = (!is_hosted_address(&relay_url)).then_some(relay_url);
     let qr_svg = qr_svg(&kit_qr_payload(&code, relay_url.as_deref()))?;
     let grouped = format_recovery_code(&code);
     Ok(RecoveryKit {
@@ -751,6 +770,9 @@ pub(crate) fn turn_off_keeping_binding_file(conn: &mut Connection) -> Result<()>
         .and_then(|()| Ok(conn.execute_batch("PRAGMA query_only = 0")?))
         .and_then(|()| {
             in_savepoint(conn, "sync_turn_off", || {
+                // A Moony cloud account stays known here (design §1 D): a later setup continues
+                // with it.
+                hosted::remember_account(conn)?;
                 // `disable` drops the capture first, so deleting the device list queues nothing.
                 state::disable(conn)?;
                 conn.execute("DELETE FROM sync_devices", [])?;

@@ -4438,7 +4438,11 @@ export type SyncRemovedNotice = { by: string; at: number; unsent: number; left: 
  * A sync server that passed the check (`GET /v1/server`, spec §9.3): the address in its stored
  * spelling, how to show it, its version, and whether it is plain http beyond this computer.
  */
-export type SyncServerCheck = { address: string; host: string; version: string; insecure: boolean }
+export type SyncServerCheck = { address: string; host: string; version: string; insecure: boolean; 
+/**
+ * The server is Moony cloud (cloud flows part 1): setup names it so instead of its version.
+ */
+hosted: boolean }
 
 /**
  * The sync server's part of the storage card (`sync_server_usage`): what counts against the limit,
@@ -4482,7 +4486,8 @@ deletesAt: number | null;
  */
 clockAheadUntil: number | null; 
 /**
- * The stored server is not the Moony cloud: a person's own sync server.
+ * The stored server is not Moony cloud (`relay::http::is_hosted_address`): a person's own sync
+ * server.
  */
 ownServer: boolean; 
 /**

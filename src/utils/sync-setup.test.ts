@@ -16,6 +16,7 @@ const check = (insecure: boolean): SyncServerCheck => ({
   address: 'http://192.168.1.2:8787',
   host: '192.168.1.2:8787',
   version: '1.0.0',
+  hosted: false,
   insecure,
 });
 

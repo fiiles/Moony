@@ -473,6 +473,9 @@ pub struct SyncServerCheck {
     pub version: String,
     #[serde(rename = "insecure")]
     pub insecure: bool,
+    /// The server is Moony cloud (cloud flows part 1): setup names it so instead of its version.
+    #[serde(rename = "hosted")]
+    pub hosted: bool,
 }
 
 /// Where paying for the account happens.

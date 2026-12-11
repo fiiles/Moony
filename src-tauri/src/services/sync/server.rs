@@ -1,12 +1,14 @@
 //! The server check (spec §9.3): before an address is used for sync, the server is asked what it
-//! is (`GET /v1/server`). Only a Moony sync server of the person's own, speaking a protocol this
-//! app knows, passes; everything else is a refusal with a reading of why, before any account call.
+//! is (`GET /v1/server`). Only a Moony sync server of the person's own, or Moony cloud at its own
+//! address (`check_server`), speaking a protocol this app knows, passes; everything else is a refusal with a reading of why, before any account call.
 
 use super::engine::{self, ConnAccess};
 use super::error::{SyncError, SyncResult};
 use super::keys;
-use super::relay::http::{display_host, is_default_relay, is_insecure_address, normalize_base_url};
-use super::relay::{Relay, RelayError, ServerMode};
+use super::relay::http::{
+    display_host, is_hosted_address, is_insecure_address, normalize_base_url,
+};
+use super::relay::{Relay, RelayError, ServerInfo, ServerMode};
 use super::setup::on_db;
 use super::state;
 use crate::models::sync::SyncServerCheck;
@@ -14,11 +16,35 @@ use crate::models::sync::SyncServerCheck;
 /// The oldest server protocol this app works with (the contract of spec §5).
 pub const MIN_PROTOCOL: u32 = 3;
 
-/// Asks `relay` (the server at `address`) what it is. `RateLimited` stays itself (the person may
-/// try again); any other failure to answer reads as "no sync server here"; an old protocol
-/// asks for an update; the cloud or an unknown mode is not an own server.
+/// Asks `relay` (the server at `address`) what it is, for a change of address: only an own Moony
+/// sync server passes. `RateLimited` stays itself; any other failure reads as "no sync server
+/// here"; an old protocol asks for an update; Moony cloud or an unknown mode is not an own server.
 pub async fn check_own_server<R: Relay>(relay: &R, address: &str) -> SyncResult<SyncServerCheck> {
     let address = normalize_base_url(address)?;
+    let info = asked(relay).await?;
+    if info.mode != ServerMode::SelfHosted {
+        return Err(refusal("validation.syncServerNotOwn"));
+    }
+    checked(address, info.version, false)
+}
+
+/// Asks `relay` (the server at `address`) what it is, for a connection code (cloud flows part 1,
+/// design §4): an own Moony sync server anywhere but at the Moony cloud address, or Moony cloud
+/// exactly there (`is_hosted_address`). A `mode` that disagrees with the address, or one this app
+/// does not know, is `validation.syncServerNotOwn`, before any account call.
+pub async fn check_server<R: Relay>(relay: &R, address: &str) -> SyncResult<SyncServerCheck> {
+    let address = normalize_base_url(address)?;
+    let info = asked(relay).await?;
+    let hosted = match info.mode {
+        ServerMode::Cloud if is_hosted_address(&address) => true,
+        ServerMode::SelfHosted if !is_hosted_address(&address) => false,
+        _ => return Err(refusal("validation.syncServerNotOwn")),
+    };
+    checked(address, info.version, hosted)
+}
+
+/// `GET /v1/server`, read as the setup needs it.
+async fn asked<R: Relay>(relay: &R) -> SyncResult<ServerInfo> {
     let info = match relay.server_info().await {
         Ok(info) => info,
         Err(RelayError::RateLimited) => return Err(SyncError::RateLimited),
@@ -27,19 +53,17 @@ pub async fn check_own_server<R: Relay>(relay: &R, address: &str) -> SyncResult<
     if info.protocol < MIN_PROTOCOL {
         return Err(refusal("validation.syncServerNeedsUpdate"));
     }
-    if info.mode != ServerMode::SelfHosted {
-        return Err(refusal("validation.syncServerNotOwn"));
-    }
-    let host = display_host(&address).ok_or_else(|| {
-        SyncError::Local(crate::error::AppError::Validation(
-            "validation.syncRelayUrlInvalid".into(),
-        ))
-    })?;
+    Ok(info)
+}
+
+fn checked(address: String, version: String, hosted: bool) -> SyncResult<SyncServerCheck> {
+    let host = display_host(&address).ok_or_else(|| refusal("validation.syncRelayUrlInvalid"))?;
     Ok(SyncServerCheck {
         host,
         insecure: is_insecure_address(&address),
         address,
-        version: info.version,
+        version,
+        hosted,
     })
 }
 
@@ -87,7 +111,7 @@ pub async fn change_server_address<R: Relay, D: ConnAccess>(
     if normalize_base_url(&creds.relay_url).is_ok_and(|stored| stored == new_address) {
         return Ok(new_address);
     }
-    if is_default_relay(&new_address) {
+    if is_hosted_address(&new_address) {
         return Err(refusal("validation.syncServerNotOwn"));
     }
     check_own_server(relay, &new_address).await?;

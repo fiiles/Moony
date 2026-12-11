@@ -22,6 +22,7 @@ async fn an_own_server_passes_the_check() {
             host: "relay.example.org".into(),
             version: "1.0.0".into(),
             insecure: false,
+            hosted: false,
         }
     );
 

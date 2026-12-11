@@ -41,7 +41,7 @@ use crate::services::sync::engine::{status, ConnAccess, EngineEvents};
 use crate::services::sync::error::{SyncError, SyncResult, ACCOUNT_BLOCKED};
 use crate::services::sync::merge::DATA_CHANGED_EVENT;
 use crate::services::sync::rekey::kit::KitStorage;
-use crate::services::sync::relay::http::{default_base_url, is_default_relay, HttpRelay};
+use crate::services::sync::relay::http::{default_base_url, is_hosted_address, HttpRelay};
 use crate::services::sync::{feature, join, keys, server, setup, state, storage_notice, usage};
 
 use super::sync_backups::{consent_of, outcome_view};
@@ -385,7 +385,7 @@ pub(super) fn app_error(error: SyncError) -> AppError {
 /// `syncAccountNotFound`: no connection code is involved in these changes).
 pub(super) fn app_error_for(relay_url: &str, error: SyncError) -> AppError {
     match error {
-        SyncError::Lapsed if !is_default_relay(relay_url) => {
+        SyncError::Lapsed if !is_hosted_address(relay_url) => {
             AppError::Validation(ACCOUNT_BLOCKED.into())
         }
         other => other.to_app_error(),
@@ -409,7 +409,7 @@ async fn mapped_for_setup<T>(
     work: impl Future<Output = SyncResult<T>>,
 ) -> SyncResult<T> {
     work.await.map_err(|error| {
-        SyncError::Local(if is_default_relay(&relay_url) {
+        SyncError::Local(if is_hosted_address(&relay_url) {
             error.to_app_error()
         } else {
             error.to_own_server_app_error()
@@ -945,7 +945,7 @@ pub async fn sync_check_server(input: String) -> Result<SyncServerCheck> {
     require_feature_outside_demo()?;
     let address = server_address_from_input(&input)?;
     let relay = HttpRelay::new(&address)?;
-    server::check_own_server(&relay, &address)
+    server::check_server(&relay, &address)
         .await
         .map_err(app_error)
 }

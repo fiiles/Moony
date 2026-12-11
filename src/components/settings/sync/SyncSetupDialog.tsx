@@ -324,6 +324,7 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
                               setConnectError(null);
                             },
                             voucher,
+                            errorId: connectError ? 'sync-server-error' : undefined,
                             onVoucher: (next) => {
                               setVoucher(next);
                               setConnectError(null);
@@ -334,7 +335,11 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
                   />
                 )}
                 {connectError && (
-                  <p className="m-0 text-micro font-500 text-loss" role="alert">
+                  <p
+                    id="sync-server-error"
+                    className="m-0 text-micro font-500 text-loss"
+                    role="alert"
+                  >
                     {connectError}
                   </p>
                 )}

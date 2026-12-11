@@ -154,6 +154,8 @@ export interface CloudChoice {
   onMode: (mode: HostedMode) => void;
   voucher: string;
   onVoucher: (voucher: string) => void;
+  /** The id of the paragraph showing a refusal, while there is one (ties it to the voucher field). */
+  errorId?: string;
 }
 
 interface ServerChoiceProps {
@@ -218,6 +220,7 @@ export function ServerChoice({ state, id, showCloud, cloud }: ServerChoiceProps)
                     id={`${id}-voucher`}
                     value={cloud.voucher}
                     onChange={cloud.onVoucher}
+                    errorId={cloud.errorId}
                     after={
                       <Button
                         type="button"

@@ -15,11 +15,14 @@ export function VoucherField({
   value,
   onChange,
   after,
+  errorId,
 }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
   after?: ReactNode;
+  /** The id of the paragraph that shows a refusal of this code, while there is one. */
+  errorId?: string;
 }) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
@@ -34,8 +37,8 @@ export function VoucherField({
         value={value}
         maxLength={MAX_VOUCHER_CHARS}
         onChange={(event) => onChange(event.target.value)}
-        aria-invalid={problem ? true : undefined}
-        aria-describedby={hintId}
+        aria-invalid={problem || errorId ? true : undefined}
+        aria-describedby={errorId ? `${hintId} ${errorId}` : hintId}
         autoCapitalize="characters"
         autoCorrect="off"
         autoComplete="off"

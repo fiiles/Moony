@@ -64,6 +64,7 @@ export function RedeemVoucherDialog({ onClose }: { onClose: () => void }) {
         >
           <VoucherField
             id="sync-redeem-voucher"
+            errorId={error ? 'sync-redeem-voucher-error' : undefined}
             value={code}
             onChange={(value) => {
               setCode(value);
@@ -71,7 +72,11 @@ export function RedeemVoucherDialog({ onClose }: { onClose: () => void }) {
             }}
           />
           {error && (
-            <p className="m-0 text-micro font-500 text-loss" role="alert">
+            <p
+              id="sync-redeem-voucher-error"
+              className="m-0 text-micro font-500 text-loss"
+              role="alert"
+            >
               {error}
             </p>
           )}

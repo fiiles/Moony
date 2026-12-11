@@ -3,6 +3,7 @@ import type { SyncHostedAccess, SyncStatus } from '@shared/schema';
 import { deviceSyncApi } from '@/lib/tauri-api';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
+import { keptAccountPending } from '@/utils/hosted-access';
 
 export const HOSTED_ACCESS_KEY = ['sync-hosted-access'] as const;
 export const HOSTED_OFFERED_KEY = ['sync-hosted-offered'] as const;
@@ -46,15 +47,18 @@ export function useHostedAccess(enabled: boolean) {
  * off. `otherServer`: the person chose "another server" in the setup, which hides the kept account.
  *
  * - `kept`: the access to show (never `connected`), or `null` when there is none to offer;
- * - `loading`: the answer is not in yet (sync off and the first read pending), so a screen that
- *   must not flash the wrong choice can wait.
+ * - `loading`: no answer since this screen mounted (sync off; the first read or the refetch of a
+ *   cached answer is pending), so a screen that must not flash the wrong choice can wait.
  */
 export function useKeptHostedAccount(
   status: Pick<SyncStatus, 'phase'> | undefined,
   otherServer = false
 ): { kept: SyncHostedAccess | null; loading: boolean } {
   const off = status?.phase === 'off';
-  const { data, isLoading } = useHostedAccess(off);
+  const { data, isLoading, isFetching, isFetchedAfterMount } = useHostedAccess(off);
   const kept = off && !otherServer && data && !data.connected ? data : null;
-  return { kept, loading: off && isLoading };
+  return {
+    kept,
+    loading: keptAccountPending({ off, isLoading, isFetching, isFetchedAfterMount }),
+  };
 }

@@ -118,7 +118,11 @@ export function useDeviceSyncMutations() {
     mutationFn: (password: string | void) =>
       deviceSyncApi.turnOff(typeof password === 'string' ? password : undefined),
     gcTime: 0,
-    onSuccess: refreshLocalData,
+    onSuccess: () => {
+      // The answer taken while sync was on ("connected") must not outlive it: the setup asks anew
+      queryClient.removeQueries({ queryKey: HOSTED_ACCESS_KEY });
+      return refreshLocalData();
+    },
   });
   const deleteSyncedData = useMutation({
     mutationFn: deviceSyncApi.deleteSyncedData,

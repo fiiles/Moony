@@ -229,3 +229,18 @@ export function voucherProblem(text: string): 'validation.syncVoucherInvalid' | 
     ? null
     : 'validation.syncVoucherInvalid';
 }
+
+/**
+ * Whether the setup must still wait for the Moony cloud account kept from before: sync is off and
+ * no answer has come since this screen mounted. A cached answer from the sync screen (taken while
+ * sync was on) is not the answer; `isFetching && !isFetchedAfterMount` covers it, `isLoading` the
+ * first read. A disabled query fetches nothing, so it never waits.
+ */
+export function keptAccountPending(state: {
+  off: boolean;
+  isLoading: boolean;
+  isFetching: boolean;
+  isFetchedAfterMount: boolean;
+}): boolean {
+  return state.off && (state.isLoading || (state.isFetching && !state.isFetchedAfterMount));
+}

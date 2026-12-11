@@ -10,6 +10,7 @@ import {
   accessNotice,
   accessNoticeKey,
   deletionAt,
+  keptAccountPending,
   planKey,
   planLabel,
   utcDay,
@@ -262,5 +263,37 @@ describe('accessLineBesideNotice (each fact once)', () => {
     );
     expect(accessLineBesideNotice(stale, { kind: 'deleted' })).toEqual(accessLine(stale));
     expect(accessLineBesideNotice(access(), endsSoon)).toEqual([{ key: 'access.noEnd' }]);
+  });
+});
+
+describe('keptAccountPending', () => {
+  const q = { off: true, isLoading: false, isFetching: false, isFetchedAfterMount: true };
+
+  it('waits for the first read', () => {
+    expect(keptAccountPending({ ...q, isLoading: true, isFetchedAfterMount: false })).toBe(true);
+  });
+
+  it('waits while a cached answer is being refetched after mount', () => {
+    expect(keptAccountPending({ ...q, isFetching: true, isFetchedAfterMount: false })).toBe(true);
+  });
+
+  it('is done once the answer of this mount is in, and a later background refetch does not wait', () => {
+    expect(keptAccountPending(q)).toBe(false);
+    expect(keptAccountPending({ ...q, isFetching: true })).toBe(false);
+  });
+
+  it('does not wait when the query is disabled (nothing is fetching)', () => {
+    expect(keptAccountPending({ ...q, isFetchedAfterMount: false })).toBe(false);
+  });
+
+  it('does not wait while sync is on (the query is disabled)', () => {
+    expect(
+      keptAccountPending({
+        off: false,
+        isLoading: false,
+        isFetching: false,
+        isFetchedAfterMount: false,
+      })
+    ).toBe(false);
   });
 });

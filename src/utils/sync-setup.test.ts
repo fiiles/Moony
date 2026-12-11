@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SyncServerCheck } from '@shared/schema';
 import {
+  SETUP_STEPS,
   accountQueryEnabled,
   acknowledgedAfterEdit,
   hostOf,
@@ -9,7 +10,8 @@ import {
   kitServerNeed,
   needsJoinAcknowledgement,
   serverContinue,
-  setupSteps,
+  serverStepReady,
+  type ServerStepState,
 } from './sync-setup';
 
 const check = (insecure: boolean): SyncServerCheck => ({
@@ -20,13 +22,9 @@ const check = (insecure: boolean): SyncServerCheck => ({
   insecure,
 });
 
-describe('setupSteps', () => {
-  it('has three steps on an own server: no account step, no payment', () => {
-    expect(setupSteps('own')).toEqual(['server', 'kit', 'device']);
-  });
-
-  it('keeps the account and payment steps for the cloud', () => {
-    expect(setupSteps('cloud')).toEqual(['server', 'account', 'pay', 'kit', 'device']);
+describe('SETUP_STEPS', () => {
+  it('is the same three steps for an own server and Moony cloud', () => {
+    expect(SETUP_STEPS).toEqual(['server', 'kit', 'device']);
   });
 });
 
@@ -47,16 +45,42 @@ describe('serverContinue', () => {
 });
 
 describe('accountQueryEnabled', () => {
-  it('keeps a sync server unasked until the server step is over', () => {
-    expect(accountQueryEnabled('server', 'own')).toBe(false);
-    expect(accountQueryEnabled('kit', 'own')).toBe(true);
-    expect(accountQueryEnabled('device', 'own')).toBe(true);
+  it('never asks the server on the server step (a plain-http server is acknowledged first)', () => {
+    expect(accountQueryEnabled('server')).toBe(false);
+    expect(accountQueryEnabled('kit')).toBe(true);
+    expect(accountQueryEnabled('device')).toBe(true);
+  });
+});
+
+describe('serverStepReady', () => {
+  const base: ServerStepState = {
+    kept: false,
+    resuming: false,
+    resumeHosted: false,
+    resumeBlocked: false,
+    kind: 'own',
+    hostedMode: 'voucher',
+    voucher: '',
+    codeReady: false,
+  };
+
+  it('goes on with a kept or half-set-up Moony cloud account at once', () => {
+    expect(serverStepReady({ ...base, kept: true })).toBe(true);
+    expect(serverStepReady({ ...base, resuming: true, resumeHosted: true })).toBe(true);
   });
 
-  it('reads the cloud account on every step (the pay step polls it)', () => {
-    for (const step of ['server', 'account', 'pay', 'kit', 'device'] as const) {
-      expect(accountQueryEnabled(step, 'cloud')).toBe(true);
-    }
+  it('waits for the plain-http acknowledgement of a resumed own server', () => {
+    expect(serverStepReady({ ...base, resuming: true, resumeBlocked: true })).toBe(false);
+    expect(serverStepReady({ ...base, resuming: true })).toBe(true);
+  });
+
+  it('needs a voucher that can be one, or a server that answered', () => {
+    const cloud = { ...base, kind: 'cloud' as const };
+    expect(serverStepReady(cloud)).toBe(false);
+    expect(serverStepReady({ ...cloud, voucher: 'MOONY-AB23-CD45' })).toBe(true);
+    expect(serverStepReady({ ...cloud, voucher: 'MOONY!' })).toBe(false);
+    expect(serverStepReady({ ...cloud, hostedMode: 'code', codeReady: true })).toBe(true);
+    expect(serverStepReady({ ...base, codeReady: true })).toBe(true);
   });
 });
 

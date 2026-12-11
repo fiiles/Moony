@@ -10,7 +10,7 @@ import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { useServerChoice } from '@/hooks/use-server-choice';
 import { translateApiError } from '@/lib/translate-api-error';
 import { afterSetup } from '@/utils/sync-kit';
-import { accountQueryEnabled, hostOf, setupSteps, type SetupStep } from '@/utils/sync-setup';
+import { SETUP_STEPS, accountQueryEnabled, hostOf, type SetupStep } from '@/utils/sync-setup';
 import { Sheet } from '@/mobile/components/Sheet';
 import { StepProgress } from '@/mobile/components/StepProgress';
 import { KitBody } from '@/mobile/components/sync/KitBody';
@@ -23,7 +23,7 @@ import { phoneDeviceKey, setupScanRoute } from '@/mobile/lib/sync-scan';
 import { field48 } from '@/mobile/pages/first-run/styles';
 
 /** The phone sets up on an own server only: the cloud card is not open yet, and the phone never pays. */
-const STEPS = setupSteps('own');
+const STEPS = SETUP_STEPS;
 
 /** The 48 pt buttons of a sheet's footer. */
 const BUTTON = 'h-auto min-h-12 whitespace-normal py-2 text-center rounded-[10px] text-m-row';
@@ -49,7 +49,7 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
   const fieldId = useId();
   const { data: status } = useDeviceSyncStatus();
   const [step, setStep] = useState<SetupStep>(STEPS[0]);
-  const accountQuery = useDeviceSyncAccount({ enabled: accountQueryEnabled(step, 'own') });
+  const accountQuery = useDeviceSyncAccount({ enabled: accountQueryEnabled(step) });
   const { connectOwnServer, prepareRecoveryKit, prepareKitWithPassword, finishSetup } =
     useDeviceSyncMutations();
 

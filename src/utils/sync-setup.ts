@@ -1,20 +1,17 @@
 import type { PairingView, SyncServerCheck } from '@shared/schema';
 import { scannedCodeKind, type ScannedCodeKind } from '@/utils/pairing-code';
+import { voucherProblem } from '@/utils/hosted-access';
 import { isDefaultServer } from '@/utils/sync-server';
 
 /** Where the data syncs: the Moony cloud, or a sync server the person runs. */
 export type ServerKind = 'cloud' | 'own';
-export type SetupStep = 'server' | 'account' | 'pay' | 'kit' | 'device';
+export type SetupStep = 'server' | 'kit' | 'device';
 
 /**
- * The steps of first-device setup. An own server has no separate account step (the connection
- * code names the account) and nothing to pay.
+ * The steps of first-device setup, the same for an own server and Moony cloud since cloud flows
+ * part 1: the connection code or the voucher names the account, and nothing is paid in the app.
  */
-export function setupSteps(kind: ServerKind): readonly SetupStep[] {
-  return kind === 'own'
-    ? ['server', 'kit', 'device']
-    : ['server', 'account', 'pay', 'kit', 'device'];
-}
+export const SETUP_STEPS: readonly SetupStep[] = ['server', 'kit', 'device'];
 
 /**
  * Whether the server step may continue: the server answered, and a plain http one only after the
@@ -26,12 +23,40 @@ export function serverContinue(check: SyncServerCheck | undefined, acknowledged:
 }
 
 /**
- * Whether setup may read the sync account now. An own server is not asked on the server step: a
- * resumed setup would otherwise contact a stored plain-http server before the warning is
- * acknowledged. The cloud's account is read throughout (the pay step polls it).
+ * Whether setup may read the sync account now: never on the server step, where a resumed setup
+ * would otherwise contact a stored plain-http server before the warning is acknowledged.
  */
-export function accountQueryEnabled(step: SetupStep, kind: ServerKind): boolean {
-  return kind === 'cloud' || step !== 'server';
+export function accountQueryEnabled(step: SetupStep): boolean {
+  return step !== 'server';
+}
+
+/** How the Moony cloud card takes the account: a voucher, or a connection code. */
+export type HostedMode = 'voucher' | 'code';
+
+export interface ServerStepState {
+  /** A Moony cloud account kept when sync went off is offered ("continue"). */
+  kept: boolean;
+  /** A setup that was started is resumed with its stored server. */
+  resuming: boolean;
+  /** That stored server is Moony cloud. */
+  resumeHosted: boolean;
+  /** A resumed plain-http own server whose warning is not acknowledged yet. */
+  resumeBlocked: boolean;
+  kind: ServerKind;
+  hostedMode: HostedMode;
+  voucher: string;
+  /** The code field names a server that answered (and, for plain http, was acknowledged). */
+  codeReady: boolean;
+}
+
+/** Whether the server step's button may go on (design §5). */
+export function serverStepReady(s: ServerStepState): boolean {
+  if (s.kept || (s.resuming && s.resumeHosted)) return true;
+  if (s.resuming) return !s.resumeBlocked;
+  if (s.kind === 'cloud' && s.hostedMode === 'voucher') {
+    return s.voucher.trim() !== '' && voucherProblem(s.voucher) === null;
+  }
+  return s.codeReady;
 }
 
 /**

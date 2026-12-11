@@ -1,22 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Check } from 'lucide-react';
 import type { ServerChoiceState } from '@/hooks/use-server-choice';
-import { hostOf } from '@/utils/sync-setup';
+import { hostOf, type HostedMode, type ServerKind } from '@/utils/sync-setup';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ChoiceCard } from '@/components/ui/choice-card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup } from '@/components/ui/radio-group';
-
-interface ServerChoiceProps {
-  state: ServerChoiceState;
-  /** Prefix of the element ids; unique on the page. */
-  id: string;
-  /** Whether the Moony cloud card is shown (disabled, "Coming soon") above the own server. */
-  showCloud: boolean;
-}
+import { VoucherField } from '@/components/settings/sync/VoucherField';
 
 /** The plain-http warning and the acknowledgement that must be ticked before going on. */
 export function InsecureNotice({
@@ -71,7 +65,9 @@ export function ServerStatus({ state, id }: { state: ServerChoiceState; id: stri
     return (
       <p id={id} className="m-0 flex items-center gap-1 text-micro font-500 text-ink-2">
         <Check className="size-3 text-ink-3" aria-hidden />
-        {t('setup.server.found', { version: check.version })}
+        {check.hosted
+          ? t('setup.server.hostedFound')
+          : t('setup.server.found', { version: check.version })}
       </p>
     );
   }
@@ -113,29 +109,81 @@ export function ServerCheckNotice({ state, id }: { state: ServerChoiceState; id:
   );
 }
 
-/**
- * Where the data syncs: the Moony cloud (not open yet) or the person's own server, with the
- * connection code field, what the server answered and, for plain http, the warning that must be
- * acknowledged before going on.
- */
-export function ServerChoice({ state, id, showCloud }: ServerChoiceProps) {
+/** The connection-code field with what the server answered and, for plain http, the warning. */
+function CodeField({ state, id }: { state: ServerChoiceState; id: string }) {
   const { t } = useTranslation('deviceSync');
-  const { check, problem } = state;
   const fieldId = `${id}-code`;
   const hintId = `${fieldId}-hint`;
-
   // Joining takes an address or a code, with its own label and hint
   const own = state.accepts === 'addressOrCode';
+  return (
+    <>
+      <div className="mt-3.5 grid gap-1.5">
+        <Label htmlFor={fieldId}>{own ? t('join.serverLabel') : t('setup.server.codeLabel')}</Label>
+        <Input
+          id={fieldId}
+          className="font-mono"
+          value={state.input}
+          onChange={(event) => state.setInput(event.target.value)}
+          aria-invalid={state.problem ? true : undefined}
+          aria-describedby={hintId}
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <ServerStatus state={state} id={hintId} />
+      </div>
+      {state.check?.insecure && !state.problem && (
+        <InsecureNotice
+          id={id}
+          acknowledged={state.acknowledged}
+          onChange={state.setAcknowledged}
+        />
+      )}
+    </>
+  );
+}
+
+/** The Moony cloud card when it can be chosen (the hosted flag is on). */
+export interface CloudChoice {
+  kind: ServerKind;
+  onKind: (kind: ServerKind) => void;
+  mode: HostedMode;
+  onMode: (mode: HostedMode) => void;
+  voucher: string;
+  onVoucher: (voucher: string) => void;
+}
+
+interface ServerChoiceProps {
+  state: ServerChoiceState;
+  /** Prefix of the element ids; unique on the page. */
+  id: string;
+  /** Whether a Moony cloud card is shown above the own server. */
+  showCloud: boolean;
+  /** With it the Moony cloud card can be chosen; without it, it is the disabled "coming soon" card. */
+  cloud?: CloudChoice;
+}
+
+/**
+ * Where the data syncs (design §5): Moony cloud (a voucher, or its connection code) when it can be
+ * chosen, else the disabled "coming soon" card; and the person's own server with the connection
+ * code field. Either code field takes either kind of code: the backend decides by the server's
+ * answer and its address.
+ */
+export function ServerChoice({ state, id, showCloud, cloud }: ServerChoiceProps) {
+  const { t } = useTranslation('deviceSync');
+  const kind: ServerKind = cloud?.kind ?? 'own';
   return (
     <div className="grid gap-2.5">
       <p className="m-0 text-micro font-500 text-ink-3">{t('setup.server.encrypted')}</p>
       <RadioGroup
-        value="own"
+        value={kind}
         aria-label={t('setup.server.title')}
         className="gap-2.5"
-        onValueChange={() => undefined}
+        onValueChange={(value) => cloud?.onKind(value === 'cloud' ? 'cloud' : 'own')}
       >
-        {showCloud && (
+        {showCloud && !cloud && (
           <ChoiceCard
             value="cloud"
             id={`${id}-cloud`}
@@ -145,32 +193,57 @@ export function ServerChoice({ state, id, showCloud }: ServerChoiceProps) {
             description={t('setup.server.cloudHint')}
           />
         )}
-        <ChoiceCard value="own" id={`${id}-own`} selected title={t('setup.server.own')}>
-          <div className="mt-3.5 grid gap-1.5">
-            <Label htmlFor={fieldId}>
-              {own ? t('join.serverLabel') : t('setup.server.codeLabel')}
-            </Label>
-            <Input
-              id={fieldId}
-              className="font-mono"
-              value={state.input}
-              onChange={(event) => state.setInput(event.target.value)}
-              aria-invalid={problem ? true : undefined}
-              aria-describedby={hintId}
-              autoCapitalize="off"
-              autoCorrect="off"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <ServerStatus state={state} id={hintId} />
-          </div>
-          {check?.insecure && !problem && (
-            <InsecureNotice
-              id={id}
-              acknowledged={state.acknowledged}
-              onChange={state.setAcknowledged}
-            />
-          )}
+        {showCloud && cloud && (
+          <ChoiceCard
+            value="cloud"
+            id={`${id}-cloud`}
+            selected={kind === 'cloud'}
+            title={t('setup.server.cloud')}
+            description={t('setup.server.cloudHint')}
+          >
+            {kind === 'cloud' &&
+              (cloud.mode === 'voucher' ? (
+                <div className="mt-3.5">
+                  <VoucherField
+                    id={`${id}-voucher`}
+                    value={cloud.voucher}
+                    onChange={cloud.onVoucher}
+                    after={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="justify-self-start"
+                        onClick={() => cloud.onMode('code')}
+                      >
+                        {t('setup.server.haveCode')}
+                      </Button>
+                    }
+                  />
+                </div>
+              ) : (
+                <>
+                  <CodeField state={state} id={`${id}-cloud`} />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="mt-1.5"
+                    onClick={() => cloud.onMode('voucher')}
+                  >
+                    {t('setup.server.haveVoucher')}
+                  </Button>
+                </>
+              ))}
+          </ChoiceCard>
+        )}
+        <ChoiceCard
+          value="own"
+          id={`${id}-own`}
+          selected={kind === 'own'}
+          title={t('setup.server.own')}
+        >
+          {kind === 'own' && <CodeField state={state} id={id} />}
         </ChoiceCard>
       </RadioGroup>
     </div>

@@ -6,6 +6,7 @@
 
 use rusqlite::Connection;
 
+use super::engine::status::is_real_end;
 use super::storage_notice::{clear_mark, read_mark, set_mark};
 use crate::error::Result;
 use crate::models::sync::{SyncAccessNoticeKind, SyncPhase, SyncProblem, SyncStatus};
@@ -19,7 +20,9 @@ pub const ACCESS_ENDED_KEY: &str = "sync.access_ended_since";
 pub fn access_ended(status: &SyncStatus, now: i64) -> bool {
     !status.own_server
         && (status.problem == Some(SyncProblem::Lapsed)
-            || status.paid_until.is_some_and(|until| until <= now))
+            || status
+                .paid_until
+                .is_some_and(|until| is_real_end(until) && until <= now))
 }
 
 /// The edge `status` makes, recorded at `now`:
@@ -142,6 +145,30 @@ mod tests {
         // Rounds keep succeeding (reads) while the end is past: no "restored".
         let later = hosted(SyncPhase::Idle, None, Some(NOW - 60), Some(NOW + 600));
         assert_eq!(access_edge(&conn, &later, NOW + 601).unwrap(), None);
+    }
+
+    #[test]
+    fn an_end_of_zero_is_no_end_and_the_end_itself_is_ended() {
+        let at = |until| hosted(SyncPhase::Idle, None, Some(until), Some(NOW));
+        assert!(!access_ended(&at(0), NOW));
+        assert!(!access_ended(&at(-5), NOW));
+        assert!(access_ended(&at(NOW), NOW));
+        assert!(!access_ended(&at(NOW + 1), NOW));
+    }
+
+    #[test]
+    fn an_access_that_ends_again_is_told_again() {
+        let conn = setup_test_db();
+        access_edge(&conn, &lapsed(), NOW).unwrap();
+        let back = hosted(SyncPhase::Idle, None, Some(NOW + 30 * DAY), Some(NOW + 120));
+        assert_eq!(
+            access_edge(&conn, &back, NOW + 121).unwrap(),
+            Some(SyncAccessNoticeKind::Restored)
+        );
+        assert_eq!(
+            access_edge(&conn, &lapsed(), NOW + 40 * DAY).unwrap(),
+            Some(SyncAccessNoticeKind::Ended)
+        );
     }
 
     #[test]

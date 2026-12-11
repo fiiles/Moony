@@ -588,6 +588,37 @@ export interface SyncStorageNotice {
   waiting: number;
 }
 
+/** Where a Moony cloud account's access comes from. */
+export type SyncAccessSource = 'none' | 'gift' | 'paid';
+/** Whether a Moony cloud account may sync: never had access, runs, or ended. */
+export type SyncAccessState = 'none' | 'active' | 'ended';
+/** A Moony cloud plan as the app names it; `other` is shown by its `planId`. */
+export type SyncAccessPlan = 'basic' | 'plus' | 'other';
+
+/** `sync_hosted_access`: what the Moony cloud account this profile knows may do. */
+export interface SyncHostedAccess {
+  /** The profile syncs (or is set up) with it; `false`: kept after sync went off. */
+  connected: boolean;
+  source: SyncAccessSource;
+  plan: SyncAccessPlan | null;
+  /** The plan's id as the server wrote it; `null` exactly when `plan` is. */
+  planId: string | null;
+  state: SyncAccessState;
+  /** The end of access (unix seconds); `null`: no end. */
+  endsAt: number | null;
+  /** Once access ended: the day the server deletes its copy (unix seconds). */
+  deletesAt: number | null;
+  /** The plan's size in bytes. */
+  quotaBytes: number | null;
+}
+
+export type SyncAccessNoticeKind = 'ended' | 'restored';
+
+/** `sync_access_notice`: one system notification to show now, once per episode and device. */
+export interface SyncAccessNotice {
+  kind: SyncAccessNoticeKind;
+}
+
 /**
  * What a held change waits for: an earlier change that never arrived (`missing`), something it
  * refers to (`parent`), or its date, more than ten years ahead (`ahead`, audit M6).

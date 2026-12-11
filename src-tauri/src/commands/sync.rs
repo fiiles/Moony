@@ -1187,7 +1187,7 @@ pub(crate) fn wake_transfers(app: &AppHandle) {
 /// Whether turning sync off (or deleting the synced data) ends a running pairing. A holder's
 /// session needs sync on; with sync off only a joiner's can exist, and cancelling a half-finished
 /// setup must keep it, so that the join which the setup refused can be tried again.
-fn forgets_pairing_on_turn_off(sync_was_on: bool) -> bool {
+pub(super) fn forgets_pairing_on_turn_off(sync_was_on: bool) -> bool {
     sync_was_on
 }
 
@@ -1737,7 +1737,7 @@ mod tests {
 
     /// The sync commands (name → body up to its third statement), read from the sources of this
     /// file, `sync_pairing.rs`, `sync_backups.rs`, `sync_kit.rs`, `sync_gaps.rs`, `sync_attachments.rs` and
-    /// `sync_devices.rs`.
+    /// `sync_devices.rs` and `sync_hosted.rs`.
     fn commands_and_their_first_statements() -> Vec<(String, String)> {
         [
             include_str!("sync.rs"),
@@ -1747,6 +1747,7 @@ mod tests {
             include_str!("sync_gaps.rs"),
             include_str!("sync_attachments.rs"),
             include_str!("sync_devices.rs"),
+            include_str!("sync_hosted.rs"),
         ]
         .into_iter()
         .flat_map(commands_of)
@@ -1800,11 +1801,12 @@ mod tests {
                     .or_else(|| line.strip_prefix("commands::sync_gaps::"))
                     .or_else(|| line.strip_prefix("commands::sync_attachments::"))
                     .or_else(|| line.strip_prefix("commands::sync_devices::"))
+                    .or_else(|| line.strip_prefix("commands::sync_hosted::"))
             })
             .map(|name| name.trim_end_matches(','))
             .collect();
         assert_eq!(found, registered);
-        assert_eq!(found.len(), 49);
+        assert_eq!(found.len(), 55);
         for (name, first_three) in &commands {
             // The flag itself, a read-only question, and the way out of an enabled profile.
             if [
@@ -1830,11 +1832,13 @@ mod tests {
     }
 
     /// The sync commands the demo profile refuses (`require_feature_outside_demo`).
-    const DEMO_GATED: [&str; 13] = [
+    const DEMO_GATED: [&str; 15] = [
         "sync_create_account",
         "sync_check_server",
         "sync_allow_local_network",
         "sync_connect_own_server",
+        "sync_hosted_setup",
+        "sync_redeem_voucher",
         "sync_start_checkout",
         "sync_prepare_recovery_kit",
         "sync_save_recovery_kit",
@@ -1875,6 +1879,7 @@ mod tests {
             (include_str!("sync.rs"), "sync_change_server_address"),
             (include_str!("sync_gaps.rs"), "sync_skip_missing_change"),
             (include_str!("sync_devices.rs"), "sync_remove_devices"),
+            (include_str!("sync_hosted.rs"), "sync_delete_hosted_account"),
         ] {
             let body = command_body_in(source, name);
             let given = body

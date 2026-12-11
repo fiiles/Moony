@@ -4021,6 +4021,44 @@ export type SuggestionSource =
 "pack"
 
 /**
+ * One system notification to show now (`sync_access_notice`): the edge. The notification says
+ * no date; the sync screen does.
+ */
+export type SyncAccessNotice = { kind: SyncAccessNoticeKind }
+
+/**
+ * Which edge of a Moony cloud access episode `sync_access_notice` reports (design §1 B).
+ */
+export type SyncAccessNoticeKind = 
+/**
+ * Access ended (`access_notice::access_ended`).
+ */
+"ended" | 
+/**
+ * A round succeeded again after access had ended, and access runs.
+ */
+"restored"
+
+/**
+ * The plan of a Moony cloud account (`billing.plan`) as the app names it; `Other` for an ID this
+ * app does not know (the ID itself travels next to it as text and is shown as it is).
+ */
+export type SyncAccessPlan = "basic" | "plus" | "other"
+
+/**
+ * Where a Moony cloud account's access comes from (`billing.source`, cloud flows part 1): none
+ * yet, given (by the operator or a voucher), or paid. Any source but "none" and "gift" reads as
+ * paid.
+ */
+export type SyncAccessSource = "none" | "gift" | "paid"
+
+/**
+ * Whether a Moony cloud account may sync (`billing.state`): it never had access, access runs (the
+ * four running states of the wire), or access ended.
+ */
+export type SyncAccessState = "none" | "active" | "ended"
+
+/**
  * The sync account as setup shows it: its 16-digit number and whether the relay counts it as
  * paid.
  */
@@ -4206,6 +4244,16 @@ export type SyncDeviceStatus = "active" | "check" | "former"
  * `SyncDevice::former_reason`.
  */
 export type SyncFormerReason = "left" | "removed"
+
+/**
+ * What a Moony cloud account may do (`sync_hosted_access`, cloud flows part 1, design §3–4): where
+ * its access comes from, the plan, whether it runs, the end (`None`: no end), the day the server
+ * deletes the copy once access ended (`None` before), and the plan's size in bytes (the server's
+ * `quotaBytes`). `connected`: the profile syncs (or is being set up) with this account; `false`:
+ * it is the account kept after sync went off on this device. `plan_id` is the plan's id as the
+ * server wrote it, shown as it is for a plan this app does not know (`plan: Other`).
+ */
+export type SyncHostedAccess = { connected: boolean; source: SyncAccessSource; plan: SyncAccessPlan | null; planId: string | null; state: SyncAccessState; endsAt: number | null; deletesAt: number | null; quotaBytes: number | null }
 
 /**
  * `SyncDevice::joined_via`.

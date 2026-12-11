@@ -539,3 +539,83 @@ async fn a_refusal_while_sync_is_on_keeps_nothing() {
 fn forget_hosted(device: &TestConn) {
     hosted::forget_account(&device.lock()).expect("forget");
 }
+
+#[tokio::test]
+async fn an_invalid_voucher_makes_no_relay_call_and_no_account() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    for bad in ["", "   ", "MOONY-AB23-CD45!"] {
+        assert_eq!(
+            key_of(hosted_setup(&fake, &device, &at, Some(bad)).await),
+            "validation.syncVoucherInvalid"
+        );
+    }
+    assert_eq!(fake.calls(), []);
+    assert_eq!(keys::account(&device.lock()).expect("account"), None);
+
+    let dir = tempfile::tempdir().expect("dir");
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    connect_own_server(&fake, &device, &code_at(&at, &account))
+        .await
+        .expect("connect");
+    finish(&fake, &device, dir.path()).await;
+    let before = fake.calls().len();
+    assert_eq!(
+        key_of(redeem(&fake, &device, "  ").await),
+        "validation.syncVoucherInvalid"
+    );
+    assert_eq!(fake.calls().len(), before);
+}
+
+#[tokio::test]
+async fn storing_the_account_for_setup_re_checks_that_sync_is_off() {
+    let at = hosted_base_url();
+    let device = fresh();
+    hosted::store_account_while_off(&device.lock(), &at, "1234567890123456").expect("off");
+    assert!(keys::account(&device.lock()).expect("account").is_some());
+
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let on = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    connect_own_server(&fake, &on, &code_at(&at, &account))
+        .await
+        .expect("connect");
+    finish(&fake, &on, dir.path()).await;
+    let error = hosted::store_account_while_off(&on.lock(), &at, "6543210987654321")
+        .expect_err("sync is on");
+    assert!(matches!(
+        error,
+        crate::error::AppError::Validation(ref key) if key == "validation.syncAlreadyEnabled"
+    ));
+    assert_eq!(
+        keys::account(&on.lock()).expect("account").expect("kept").1,
+        account,
+        "nothing was stored"
+    );
+}
+
+#[test]
+fn an_end_of_zero_or_less_is_no_end() {
+    let status = |ends_at, deletes_at| crate::services::sync::relay::AccountStatus {
+        paid_until: None,
+        active: true,
+        vaults: 1,
+        usage: None,
+        billing: Some(crate::services::sync::relay::AccountBilling {
+            source: SyncAccessSource::Gift,
+            plan: Some(SyncAccessPlan::Basic),
+            plan_id: Some("basic".into()),
+            state: SyncAccessState::Active,
+            ends_at,
+            deletes_at,
+        }),
+    };
+    let access = hosted::access_of(&status(Some(0), Some(-5)), true).expect("some");
+    assert_eq!((access.ends_at, access.deletes_at), (None, None));
+    let access = hosted::access_of(&status(Some(1_800_000_000), None), true).expect("some");
+    assert_eq!(access.ends_at, Some(1_800_000_000));
+}

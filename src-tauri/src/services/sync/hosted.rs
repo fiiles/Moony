@@ -7,7 +7,7 @@ use std::path::Path;
 
 use rusqlite::{Connection, OptionalExtension};
 
-use super::engine::status::MAX_DISPLAY_SECS;
+use super::engine::status::is_real_end;
 use super::engine::{self, ConnAccess};
 use super::error::{SyncError, SyncResult, Transient};
 use super::keys;
@@ -16,7 +16,7 @@ use super::relay::{AccountBilling, AccountStatus, Relay, RelayError};
 use super::setup::{self, on_db, on_db_mut};
 use super::state;
 use crate::error::{AppError, Result};
-use crate::models::sync::{SyncAccessState, SyncAccount, SyncHostedAccess};
+use crate::models::sync::{InsertVoucher, SyncAccessState, SyncAccount, SyncHostedAccess};
 
 /// The Moony cloud account number kept after sync went off on this device (design §1 D). A Local
 /// `app_config` key, never synced (not in `registry::APP_CONFIG_SYNCED_KEYS`): the next setup on
@@ -73,6 +73,15 @@ pub fn keep_account_while_off(conn: &Connection, account: &str) -> Result<()> {
     keep_account(conn, account)
 }
 
+/// Stores `account` at `url` for setup, in the database step itself: `validation.syncAlreadyEnabled`
+/// and nothing stored when sync is on by now (setup read that before the network call).
+pub fn store_account_while_off(conn: &Connection, url: &str, account: &str) -> Result<()> {
+    if state::load(conn)?.is_some_and(|sync| sync.enabled) {
+        return Err(AppError::Validation(ALREADY_ENABLED.into()));
+    }
+    keys::save_account(conn, url, account)
+}
+
 /// The kept account number; a value that is not 16 digits reads as none.
 pub fn kept_account(conn: &Connection) -> Result<Option<String>> {
     let value = conn
@@ -126,6 +135,19 @@ fn refused(key: &str) -> SyncError {
     SyncError::Local(AppError::Validation(key.into()))
 }
 
+/// The trimmed code of a voucher typed by a person, validated before any network or database work
+/// (`InsertVoucher::validate`); `None` stays `None`.
+fn checked_voucher(code: Option<&str>) -> Result<Option<&str>> {
+    let Some(code) = code else {
+        return Ok(None);
+    };
+    let voucher = InsertVoucher {
+        code: code.to_string(),
+    };
+    voucher.validate()?;
+    Ok(Some(code.trim()))
+}
+
 /// A refused redemption in the person's words: the rate limit is the voucher limit, not a busy
 /// server.
 fn voucher_error(error: RelayError) -> SyncError {
@@ -133,11 +155,6 @@ fn voucher_error(error: RelayError) -> SyncError {
         RelayError::RateLimited => refused(VOUCHER_TOO_MANY),
         other => other.into(),
     }
-}
-
-/// A unix time the UI can show as a date (year 0 to 9999), as `SyncStatus` filters its own.
-fn displayable(at: i64) -> bool {
-    (0..=MAX_DISPLAY_SECS).contains(&at)
 }
 
 /// The access row's facts from an account answer (design §3–4); `None` without a `billing`. Dates
@@ -150,8 +167,8 @@ pub fn access_of(status: &AccountStatus, connected: bool) -> Option<SyncHostedAc
         plan: billing.plan,
         plan_id: billing.plan_id.clone(),
         state: billing.state,
-        ends_at: billing.ends_at.filter(|at| displayable(*at)),
-        deletes_at: billing.deletes_at.filter(|at| displayable(*at)),
+        ends_at: billing.ends_at.filter(|at| is_real_end(*at)),
+        deletes_at: billing.deletes_at.filter(|at| is_real_end(*at)),
         quota_bytes: status.usage.and_then(|usage| usage.quota_bytes),
     })
 }
@@ -193,6 +210,7 @@ pub async fn hosted_setup<R: Relay, D: ConnAccess>(
     hosted_base: &str,
     voucher: Option<&str>,
 ) -> SyncResult<SyncAccount> {
+    let voucher = checked_voucher(voucher)?;
     let base = normalize_base_url(hosted_base)?;
     let (known, on) = on_db(db, |conn| {
         Ok((
@@ -214,7 +232,7 @@ pub async fn hosted_setup<R: Relay, D: ConnAccess>(
         (None, None) => return Err(refused(NO_ACCESS)),
     };
     let (url, number) = (base, account.clone());
-    on_db(db, move |conn| keys::save_account(conn, &url, &number)).await?;
+    on_db(db, move |conn| store_account_while_off(conn, &url, &number)).await?;
     let answer = match voucher {
         Some(code) => relay.redeem_voucher(&account, code).await,
         None => relay.account_status(&account).await,
@@ -250,6 +268,7 @@ pub async fn redeem<R: Relay, D: ConnAccess>(
     db: &D,
     code: &str,
 ) -> SyncResult<SyncHostedAccess> {
+    let code = checked_voucher(Some(code))?.unwrap_or_default();
     let known = on_db(db, known_account)
         .await?
         .filter(|known| known.connected)

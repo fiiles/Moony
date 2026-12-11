@@ -1126,9 +1126,18 @@ pub const MAX_VOUCHER_CHARS: usize = 64;
 /// A voucher code as typed (`sync_hosted_setup`, `sync_redeem_voucher`); not a wire type. The
 /// server reads the code without regard to case, spaces or dashes and answers
 /// `voucher_not_found` for anything it does not know, so only the obvious is refused here.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct InsertVoucher {
     pub code: String,
+}
+
+/// Never prints the code: a voucher is a secret until it is spent.
+impl std::fmt::Debug for InsertVoucher {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InsertVoucher")
+            .field("code", &"<hidden>")
+            .finish()
+    }
 }
 
 impl InsertVoucher {
@@ -1180,6 +1189,17 @@ mod voucher_tests {
             .trimmed(),
             "X-1"
         );
+    }
+
+    #[test]
+    fn a_voucher_never_prints_its_code() {
+        let shown = format!(
+            "{:?}",
+            InsertVoucher {
+                code: "MOONY-AB23-CD45".into()
+            }
+        );
+        assert!(!shown.contains("AB23"), "{shown}");
     }
 }
 

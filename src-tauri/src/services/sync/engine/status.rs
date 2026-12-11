@@ -26,6 +26,12 @@ pub const DELETE_AFTER_LAPSE: i64 = 90 * 86_400;
 /// The last second of year 9999: the latest instant the UI can show as a date.
 pub(crate) const MAX_DISPLAY_SECS: i64 = 253_402_300_799;
 
+/// Whether a server-sent end or deletion date is a real date: after the epoch (a server writes 0
+/// or less for "no end") and one the UI can show.
+pub(crate) fn is_real_end(at: i64) -> bool {
+    at > 0 && at <= MAX_DISPLAY_SECS
+}
+
 /// The key a snapshot from a newer app version is refused with (`snapshots::restore_after_410`).
 const NEWER_SCHEMA_KEY: &str = "validation.syncSnapshotNewerSchema";
 

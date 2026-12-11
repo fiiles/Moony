@@ -85,6 +85,12 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::models::SyncServerUsage>();
     types.register::<crate::models::SyncStorageNoticeKind>();
     types.register::<crate::models::SyncStorageNotice>();
+    types.register::<crate::models::SyncAccessSource>();
+    types.register::<crate::models::SyncAccessState>();
+    types.register::<crate::models::SyncAccessPlan>();
+    types.register::<crate::models::SyncHostedAccess>();
+    types.register::<crate::models::SyncAccessNoticeKind>();
+    types.register::<crate::models::SyncAccessNotice>();
     types.register::<crate::models::StorageKindTotal>();
     types.register::<crate::models::StoredBackupKind>();
     types.register::<crate::models::StoredBackup>();

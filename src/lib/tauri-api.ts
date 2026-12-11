@@ -199,6 +199,8 @@ import type {
   StorageOverview,
   SyncServerUsage,
   SyncStorageNotice,
+  SyncAccessNotice,
+  SyncHostedAccess,
 } from '../../shared/schema';
 
 // Backend error keys (`validation.*`, `auth.*`) and the generic `errors.*` messages live in common.json.
@@ -538,6 +540,29 @@ export const deviceSyncApi = {
 
   /** The storage notice to show now, once per episode on this device; usually `null`. */
   storageNotice: () => tauriInvoke<SyncStorageNotice | null>('sync_storage_notice'),
+
+  /** Whether Moony cloud's sign-up (its setup card and the voucher fields) is offered in this build. */
+  hostedOffered: () => tauriInvoke<boolean>('sync_hosted_offered'),
+
+  /** What the Moony cloud account this profile knows may do; `null` without one. */
+  hostedAccess: () => tauriInvoke<SyncHostedAccess | null>('sync_hosted_access'),
+
+  /**
+   * Setup's way into Moony cloud without a connection code: the account this profile knows, or
+   * with a voucher (desktop only) a new one.
+   */
+  hostedSetup: (voucher?: string) =>
+    tauriInvoke<SyncAccount>('sync_hosted_setup', { voucher: voucher ?? null }),
+
+  /** Redeems a voucher on the Moony cloud account this profile syncs with (desktop only). */
+  redeemVoucher: (code: string) => tauriInvoke<SyncHostedAccess>('sync_redeem_voucher', { code }),
+
+  /** Deletes the Moony cloud account and its synced data, then turns sync off here. */
+  deleteHostedAccount: (password: string) =>
+    tauriInvoke<void>('sync_delete_hosted_account', { password }),
+
+  /** The access notice to show now, once per episode on this device; usually `null`. */
+  accessNotice: () => tauriInvoke<SyncAccessNotice | null>('sync_access_notice'),
 
   /** Deletes a listed sync backup for good (confirm first). */
   deleteBackup: (path: string) => tauriInvoke<void>('sync_delete_backup', { path }),

@@ -114,10 +114,21 @@ function syncingKind(status: SyncStatus, now: number): SyncStateKind {
   return 'syncing';
 }
 
+/** Problems whose own state outranks the ended access (they need an act here, or say more). */
+function outranksAccessEnded(problem: SyncProblem | null): boolean {
+  return (
+    problem !== null &&
+    (REJOIN_PROBLEMS.includes(problem) ||
+      problem === 'vaultGone' ||
+      problem === 'newerSchema' ||
+      problem === 'captureBroken')
+  );
+}
+
 /**
  * `now` in unix seconds. `null` while sync is off or being set up (no indicator). Precedence: the
  * server out of reach (stale from the first failed round, `unreachableLong` after 7 days; a retry
- * round keeps it, so the label never flickers back to "syncing"), then Moony cloud's ended access, then a round running, then a
+ * round keeps it, so the label never flickers back to "syncing"), then the states that need this device (vault gone, rejoin, newer schema, broken capture) show through, then Moony cloud's ended access, then a round running, then a
  * problem phase, then uploading (idle while documents and photos wait), then synchronised. While
  * every waiting upload waits for room on the sync server the label stays "synchronised" (storage
  * spec §3): the line under it and the top bar say what waits.
@@ -132,7 +143,11 @@ export function syncState(status: SyncStatus | undefined, now: number): SyncStat
   }
   // Moony cloud's access ended (a write met 402, or the vault's end is past): its own words on
   // every surface, the top bar included. An own server that blocked the person stays "paused".
-  if (accessEnded(status, now)) return view('accessEnded', status);
+  // (ruling H10) not over what needs the person on this device or says more: vault gone, a
+  // rejoin, a newer schema, a broken capture show their own state instead.
+  if (accessEnded(status, now) && !outranksAccessEnded(status.problem)) {
+    return view('accessEnded', status);
+  }
   if (status.phase === 'syncing') return view(syncingKind(status, now), status);
   // The first copy goes up while the rest of the sync is idle: say so instead of "synchronised"
   if (status.phase === 'idle' && status.firstUpload) return view('firstUpload', status);

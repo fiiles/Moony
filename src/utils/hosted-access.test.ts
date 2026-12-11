@@ -64,12 +64,27 @@ describe('planLabel', () => {
   });
 });
 
+describe('utcDay of a value that is no date', () => {
+  it('is null, never NaN-NaN-NaN', () => {
+    expect(utcDay(Number.NaN)).toBeNull();
+    expect(utcDay(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(utcDay(1e20)).toBeNull();
+  });
+});
+
 describe('utcDay', () => {
   it('is the UTC calendar day of the instant, whatever the machine time zone', () => {
     const lastSecond = Date.UTC(2027, 2, 31, 23, 59, 59) / 1000;
     expect(utcDay(lastSecond)).toEqual({ year: 2027, month: 3, day: 31, iso: '2027-03-31' });
     expect(utcDay(lastSecond + 1)).toEqual({ year: 2027, month: 4, day: 1, iso: '2027-04-01' });
-    expect(utcDay(Date.UTC(2027, 0, 1, 0, 0, 0) / 1000).iso).toBe('2027-01-01');
+    expect(utcDay(Date.UTC(2027, 0, 1, 0, 0, 0) / 1000)?.iso).toBe('2027-01-01');
+  });
+});
+
+describe('accessLine of a state it does not know', () => {
+  it('is empty, not an error', () => {
+    const unknown = access({ state: 'future' as unknown as SyncHostedAccess['state'] });
+    expect(accessLine(unknown)).toEqual([]);
   });
 });
 
@@ -116,6 +131,16 @@ describe('accessEnded', () => {
     expect(accessEnded(status({ paidUntil: now + 1 }), now)).toBe(false);
     expect(accessEnded(status(), now)).toBe(false);
     expect(accessEnded(status({ ownServer: true, problem: 'lapsed' }), now)).toBe(false);
+  });
+});
+
+describe('the deletion date has one rule', () => {
+  it('the access line and the ended notice give the same day when only the end is known', () => {
+    const ended = access({ state: 'ended', endsAt: now - D, deletesAt: null });
+    const fromLine = accessLine(ended).find((p) => p.key === 'access.deletesOn');
+    const notice = accessNotice(status({ phase: 'paused', problem: 'lapsed' }), ended, now);
+    expect(fromLine).toEqual({ key: 'access.deletesOn', at: now - D + KEEP_DAYS * D });
+    expect(notice).toEqual({ kind: 'ended', deletesAt: now - D + KEEP_DAYS * D });
   });
 });
 

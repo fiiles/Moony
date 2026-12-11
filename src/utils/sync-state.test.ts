@@ -423,4 +423,23 @@ describe('syncState of Moony cloud', () => {
     expect(syncState(reading, now)?.kind).toBe('accessEnded');
     expect(syncState({ ...reading, paidUntil: now + D }, now)?.kind).toBe('synced');
   });
+
+  // Ruling H10: the ended access comes after what needs the person on this device
+  it.each(['vaultGone', 'unauthorized', 'keyNotGiven', 'newerSchema', 'captureBroken'] as const)(
+    'does not hide %s',
+    (problem) => {
+      const both = { ...status('paused', problem, now - 60), paidUntil: now - D };
+      expect(syncState(both, now)?.kind).not.toBe('accessEnded');
+      expect(syncState({ ...both, problem: 'lapsed' }, now)?.kind).toBe('accessEnded');
+    }
+  );
+
+  it('is shown over a running round and over waiting attachments', () => {
+    const ended = { paidUntil: now - D };
+    expect(syncState({ ...status('syncing', null, now - 60), ...ended }, now)?.kind).toBe(
+      'accessEnded'
+    );
+    const waiting = status('idle', null, now - 60, null, { waitingUpload: 2 });
+    expect(syncState({ ...waiting, ...ended }, now)?.kind).toBe('accessEnded');
+  });
 });

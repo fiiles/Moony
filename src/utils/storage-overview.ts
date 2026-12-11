@@ -94,7 +94,7 @@ export function storageActionKey(
   ownServer: boolean,
   level: ServerLevel,
   offered: boolean,
-  shell: 'desktop' | 'phone' = 'desktop'
+  shell: 'desktop' | 'phone'
 ): 'storage.hosted.more' | null {
   return !ownServer && offered && shell === 'desktop' && level !== 'ok'
     ? 'storage.hosted.more'

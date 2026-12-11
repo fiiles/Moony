@@ -41,7 +41,7 @@ export function planLabel(
   return access.planId !== null && access.planId !== '' ? { text: access.planId } : null;
 }
 
-/** The UTC calendar day of an instant (unix seconds), by UTC math only: no local time zone. */
+/** The UTC calendar day of an instant (unix seconds), by UTC math only: no local time zone; `null` for a value that is no date. */
 export interface UtcDay {
   year: number;
   /** 1–12. */
@@ -51,8 +51,10 @@ export interface UtcDay {
   iso: string;
 }
 
-export function utcDay(seconds: number): UtcDay {
+export function utcDay(seconds: number): UtcDay | null {
+  if (!Number.isFinite(seconds)) return null;
   const when = new Date(seconds * 1000);
+  if (Number.isNaN(when.getTime())) return null;
   const year = when.getUTCFullYear();
   const month = when.getUTCMonth() + 1;
   const day = when.getUTCDate();
@@ -95,8 +97,10 @@ export function accessLine(access: SyncHostedAccess): AccessPart[] {
         },
       ];
     default: {
+      // An unknown state from a newer server must not throw at run time
       const unhandled: never = access.state;
-      return unhandled;
+      void unhandled;
+      return [];
     }
   }
 }
@@ -148,7 +152,10 @@ export function accessNotice(
       status.paidUntil !== null && status.paidUntil > 0
         ? status.paidUntil + KEEP_DAYS * DAY_SECONDS
         : null;
-    return { kind: 'ended', deletesAt: access?.deletesAt ?? status.deletesAt ?? fromVault };
+    // One rule for the date: the on-demand answer (`deletionAt`, as the access line reads it),
+    // then the status's own, then the vault's end plus `KEEP_DAYS`
+    const fromAccess = access ? deletionAt(access) : null;
+    return { kind: 'ended', deletesAt: fromAccess ?? status.deletesAt ?? fromVault };
   }
   if (
     access &&

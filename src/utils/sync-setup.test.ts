@@ -11,6 +11,7 @@ import {
   needsJoinAcknowledgement,
   serverContinue,
   serverStepReady,
+  serverStepSubmittable,
   type ServerStepState,
 } from './sync-setup';
 
@@ -81,6 +82,28 @@ describe('serverStepReady', () => {
     expect(serverStepReady({ ...cloud, voucher: 'MOONY!' })).toBe(false);
     expect(serverStepReady({ ...cloud, hostedMode: 'code', codeReady: true })).toBe(true);
     expect(serverStepReady({ ...base, codeReady: true })).toBe(true);
+  });
+});
+
+describe('serverStepSubmittable', () => {
+  const kept: ServerStepState = {
+    kept: false,
+    resuming: false,
+    resumeHosted: false,
+    resumeBlocked: false,
+    kind: 'cloud',
+    hostedMode: 'voucher',
+    voucher: 'MOONY-AB23-CD45',
+    codeReady: false,
+  };
+
+  it('is the ready state, but never while a kept account is still being looked for or a request runs', () => {
+    expect(serverStepSubmittable(kept, { keptLoading: false, busy: false })).toBe(true);
+    expect(serverStepSubmittable(kept, { keptLoading: true, busy: false })).toBe(false);
+    expect(serverStepSubmittable(kept, { keptLoading: false, busy: true })).toBe(false);
+    expect(
+      serverStepSubmittable({ ...kept, voucher: '' }, { keptLoading: false, busy: false })
+    ).toBe(false);
   });
 });
 

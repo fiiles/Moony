@@ -28,7 +28,7 @@ import {
   SETUP_STEPS,
   accountQueryEnabled,
   hostOf,
-  serverStepReady,
+  serverStepSubmittable,
   type HostedMode,
   type ServerKind,
   type SetupStep,
@@ -70,7 +70,7 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
   const resumeHosted = status?.phase === 'settingUp' && !status.ownServer;
   const [otherServer, setOtherServer] = useState(false);
   // The Moony cloud account this profile knows: the one kept when sync went off
-  const { kept } = useKeptHostedAccount(status, otherServer);
+  const { kept, loading: keptLoading } = useKeptHostedAccount(status, otherServer);
   const keptShown = kept !== null;
   const resuming = resumeAddress !== null && !otherServer;
   /** The resumed server is plain http: the warning is shown and acknowledged again. */
@@ -130,7 +130,22 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
     setCreatedNumber(account.accountNumber);
   };
 
+  const busy = connectOwnServer.isPending || hostedSetup.isPending || finishSetup.isPending;
+  const serverState = {
+    kept: keptShown,
+    resuming,
+    resumeHosted,
+    resumeBlocked: resumeInsecure && !choice.acknowledged,
+    kind,
+    hostedMode,
+    voucher,
+    codeReady: choice.ready,
+  };
+  const serverSubmittable = serverStepSubmittable(serverState, { keptLoading, busy });
+
   const handleServer = async () => {
+    // Enter and Space reach a loading button too: one request at a time
+    if (!serverSubmittable) return;
     setConnectError(null);
     try {
       if (keptShown || (resuming && resumeHosted)) {
@@ -163,6 +178,7 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
   };
 
   const handleFinish = async () => {
+    if (busy) return;
     try {
       const done = await finishSetup.mutateAsync({ deviceName: deviceName.trim() });
       // No usable kit after setup (the server held another): make one at once
@@ -173,8 +189,6 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
   };
 
   const stepNumber = SETUP_STEPS.indexOf(step) + 1;
-  const busy = connectOwnServer.isPending || hostedSetup.isPending || finishSetup.isPending;
-
   let primary: { label: string; onClick: () => void; disabled?: boolean; loading?: boolean };
   switch (step) {
     case 'server':
@@ -185,16 +199,7 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
           connectOwnServer.isPending ||
           hostedSetup.isPending ||
           (resuming && !resumeHosted && accountQuery.isFetching),
-        disabled: !serverStepReady({
-          kept: keptShown,
-          resuming,
-          resumeHosted,
-          resumeBlocked: resumeInsecure && !choice.acknowledged,
-          kind,
-          hostedMode,
-          voucher,
-          codeReady: choice.ready,
-        }),
+        disabled: !serverSubmittable,
       };
       break;
     case 'kit':
@@ -266,8 +271,16 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
 
           <div className="grid gap-4">
             {step === 'server' && (
-              <>
-                {keptShown ? (
+              <form
+                className="grid gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void handleServer();
+                }}
+              >
+                {keptLoading ? (
+                  <p className="m-0 text-micro font-500 text-ink-3">{t('setup.server.checking')}</p>
+                ) : keptShown ? (
                   <div className="grid justify-items-start gap-2">
                     <p className="m-0 text-body text-ink-2">{t('setup.server.hostedKept')}</p>
                     <Button type="button" variant="ghost" size="sm" onClick={chooseOther}>
@@ -306,9 +319,15 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
                               setConnectError(null);
                             },
                             mode: hostedMode,
-                            onMode: setHostedMode,
+                            onMode: (next) => {
+                              setHostedMode(next);
+                              setConnectError(null);
+                            },
                             voucher,
-                            onVoucher: setVoucher,
+                            onVoucher: (next) => {
+                              setVoucher(next);
+                              setConnectError(null);
+                            },
                           }
                         : undefined
                     }
@@ -319,7 +338,7 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
                     {connectError}
                   </p>
                 )}
-              </>
+              </form>
             )}
 
             {step === 'kit' &&

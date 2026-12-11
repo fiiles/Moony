@@ -60,6 +60,17 @@ export function serverStepReady(s: ServerStepState): boolean {
 }
 
 /**
+ * Whether the server step may be submitted now (button or Enter): ready, no request running, and
+ * the kept account looked for (a late answer must not replace what was typed).
+ */
+export function serverStepSubmittable(
+  s: ServerStepState,
+  now: { keptLoading: boolean; busy: boolean }
+): boolean {
+  return !now.keptLoading && !now.busy && serverStepReady(s);
+}
+
+/**
  * The plain-http acknowledgement belongs to the server that was shown: it holds only while the
  * input is the one it was given for, and typing clears it.
  */

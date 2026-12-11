@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Check } from 'lucide-react';
 import type { ServerChoiceState } from '@/hooks/use-server-choice';
@@ -174,6 +175,15 @@ interface ServerChoiceProps {
 export function ServerChoice({ state, id, showCloud, cloud }: ServerChoiceProps) {
   const { t } = useTranslation('deviceSync');
   const kind: ServerKind = cloud?.kind ?? 'own';
+  // Swapping the voucher and code fields unmounts the button that was pressed: focus follows to
+  // the field that appeared (not on the first render, which would steal focus on opening)
+  const mode = cloud?.mode;
+  const previousMode = useRef(mode);
+  useEffect(() => {
+    if (mode === previousMode.current) return;
+    previousMode.current = mode;
+    document.getElementById(mode === 'voucher' ? `${id}-voucher` : `${id}-cloud-code`)?.focus();
+  }, [mode, id]);
   return (
     <div className="grid gap-2.5">
       <p className="m-0 text-micro font-500 text-ink-3">{t('setup.server.encrypted')}</p>

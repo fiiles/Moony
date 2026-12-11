@@ -55,9 +55,9 @@ const FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
 ];
 
 /**
- * The modules of the desktop's sync and storage folders the phone may import today. Every other
- * one is refused: desktop wrappers such as HostedAccessRow, HostedAccessNotice, ServerChoice,
- * SyncSetupDialog or StorageSeams render the voucher UI.
+ * The modules under `components/settings/` the phone may import today. Every other one, and every
+ * desktop page, is refused: wrappers such as HostedAccessRow, HostedAccessNotice, ServerChoice,
+ * SyncSetupDialog, StorageSeams, SettingsSectionPages or the Settings page render the voucher UI.
  */
 const ALLOWED_DESKTOP_MODULES = new Set([
   'storage/StorageMeter',
@@ -73,13 +73,37 @@ const WHY =
   'Redeeming is done on the computer. Add a module to ALLOWED_DESKTOP_MODULES only after checking ' +
   'it renders none of that.';
 
-/** The `settings/sync|storage` modules a file imports (alias or relative form), as `sync/Name`. */
-function desktopImports(text: string): string[] {
+/**
+ * The desktop modules a file imports, as `components/settings/` paths (`sync/Name`, `Name`) or
+ * `pages/Name`: by alias or relative form, from `from '…'`, a bare `import '…'`, `import('…')` and
+ * `require('…')`. `path` is the file's path relative to src/mobile/, to resolve a relative form.
+ */
+function desktopImports(text: string, path: string): string[] {
   const out: string[] = [];
-  for (const m of text.matchAll(/from\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)) {
-    const spec = m[1] ?? m[2];
-    const hit = /(?:^|\/)components\/settings\/(sync|storage)\/([^/]+)$/.exec(spec);
-    if (hit) out.push(`${hit[1]}/${hit[2]}`);
+  const dir = path.split('/').slice(0, -1);
+  for (const m of text.matchAll(/\b(?:from|import|require)\s*\(?\s*['"]([^'"]+)['"]/g)) {
+    let spec = m[1];
+    if (spec.startsWith('.')) {
+      // Resolve against src/mobile/; a form that stays inside it cannot name a desktop module
+      const parts = [...dir];
+      let escaped = false;
+      const rest: string[] = [];
+      for (const segment of spec.split('/')) {
+        if (segment === '..') {
+          if (parts.length > 0) parts.pop();
+          else escaped = true;
+        } else if (segment !== '.') {
+          if (escaped || parts.length === 0) rest.push(segment);
+          else parts.push(segment);
+        }
+      }
+      if (!escaped) continue;
+      spec = `@/${rest.join('/')}`;
+    }
+    const settings = /^@\/components\/settings\/(.+)$/.exec(spec);
+    if (settings) out.push(settings[1]);
+    const page = /^@\/pages\/(.+)$/.exec(spec);
+    if (page) out.push(`pages/${page[1]}`);
   }
   return out;
 }
@@ -96,7 +120,7 @@ describe('the phone offers no voucher', () => {
     for (const [what, pattern] of FORBIDDEN) {
       expect(pattern.test(text), `${path} contains ${what}. ${WHY}`).toBe(false);
     }
-    for (const module of desktopImports(text)) {
+    for (const module of desktopImports(text, path)) {
       expect(
         ALLOWED_DESKTOP_MODULES.has(module),
         `${path} imports the desktop module ${module}. ${WHY}`

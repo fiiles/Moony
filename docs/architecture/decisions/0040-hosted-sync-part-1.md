@@ -37,8 +37,8 @@ reads, which stays allowed, and would never know).
    `is_default_relay` stays only where a Recovery Kit or a pairing code leaves the default address
    out; it is not a test of "is this Moony cloud".
 2. **One flag for the sign-up.** `feature::HOSTED_RELEASED` (off) gates the Moony cloud card in the
-   desktop setup and every voucher command (`sync_hosted_offered`, `sync_redeem_voucher`, and
-   `sync_hosted_setup` with a voucher); a debug build has it on unless `MOONY_DEV_HOSTED=0`. A
+   desktop setup and the voucher commands (`sync_redeem_voucher`, and `sync_hosted_setup` with a
+   voucher); `sync_hosted_offered` is not gated, it answers whether the flag is on; a debug build has it on unless `MOONY_DEV_HOSTED=0`. A
    Moony cloud connection code, the access row, the notices and deleting the account are not
    gated, because they exist only once the service runs.
 3. **The access is asked on demand** (`sync_hosted_access`): the `billing` of
@@ -55,7 +55,7 @@ reads, which stays allowed, and would never know).
    key `sync.access_ended_since`, decided from the mark and the status alone, so a restart cannot
    fake an edge). The caller asks regardless of notification permission and only skips showing.
 5. **The account outlives turning sync off.** Its number is kept in the Local `app_config` key
-   `sync.hosted_account` (never synced, never exported); a later setup offers to continue with it.
+   `sync.hosted_account` (never synced; not in the JSON export; it is inside the encrypted profile backup and the sync backups, like the sync account itself); a later setup offers to continue with it.
    An account refused for having no write access is kept too, so a voucher can be redeemed on it
    later. Deleting the account (`DELETE /v1/accounts/me` with the profile's current token, after
    the password) forgets it; so does moving the profile to an own server.
@@ -77,8 +77,9 @@ reads, which stays allowed, and would never know).
 ## Consequences
 
 - No migration. A profile on Moony cloud is recognised by every build that knows the address.
-- The production address must be final before the flag goes on: a Recovery Kit made on Moony cloud
-  does not carry the address.
+- The production address must be final before the first Moony cloud connection code is handed out,
+  not only before the flag: every build from this branch accepts a code (a code at another host is
+  refused by `check_server`), and a Recovery Kit made on Moony cloud does not carry the address.
 - A device that neither writes nor reads the vault in a round learns of an ended access at its next
   round that reads the vault's info.
 - Six sync commands were added; the flag test counts 55 and the demo-gated set 15

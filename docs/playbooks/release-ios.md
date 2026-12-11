@@ -17,7 +17,8 @@ can delete the account, which the store requires of an app that has accounts.
 When `feature::HOSTED_RELEASED` goes on (`release.md`, pre-flight), the phone's screens do not
 change, but the review has to see them: put a connection code of a given account in the App
 Review notes (and say the app needs no payment), and make sure the production address in
-`relay::http::DEFAULT_RELAY_URL` is final and live before the build is submitted. Do the live
+`relay::http::DEFAULT_RELAY_URL` is final and live before the build is submitted (and before the
+first Moony cloud connection code is handed out: a code is accepted with the flag off). Do the live
 checks of `release.md` on the phone as well: accepting the code, the access row and notices, turning
 sync off and on, and deleting the account.
 

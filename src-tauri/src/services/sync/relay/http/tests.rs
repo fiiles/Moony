@@ -748,6 +748,19 @@ fn base_urls_are_normalized_to_their_origin() {
 }
 
 #[test]
+fn moony_cloud_is_its_address_however_spelled() {
+    // A developer's MOONY_HOSTED_URL moves the address; the test is about the constant.
+    if std::env::var("MOONY_HOSTED_URL").is_ok() || option_env!("MOONY_HOSTED_URL").is_some() {
+        return;
+    }
+    assert_eq!(hosted_base_url(), DEFAULT_RELAY_URL);
+    assert!(is_hosted_address(DEFAULT_RELAY_URL));
+    assert!(is_hosted_address("https://SYNC.moonyfinance.com/"));
+    assert!(!is_hosted_address("https://relay.example.org"));
+    assert!(!is_hosted_address("not an address"));
+}
+
+#[test]
 fn a_trailing_dot_on_the_host_is_dropped() {
     assert_eq!(
         normalize_base_url("https://sync.moonyfinance.com.").expect("dotted"),

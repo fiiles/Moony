@@ -17,7 +17,7 @@ use crate::services::sync::error::{SyncError, TooLarge, Transient};
 use crate::services::sync::hlc::{now_ms, unpack, FUTURE_WARNING_MS};
 use crate::services::sync::identity::CertKind;
 use crate::services::sync::relay::http::{
-    is_default_relay, is_insecure_address, normalize_base_url,
+    is_hosted_address, is_insecure_address, normalize_base_url,
 };
 use crate::services::sync::{devices, keys, snapshot, state, view};
 
@@ -79,7 +79,9 @@ pub fn status(conn: &Connection, runtime: &Runtime) -> Result<SyncStatus> {
 /// `status` at `now` (unix seconds): what the key-change fields judge their ages against.
 pub fn status_at(conn: &Connection, runtime: &Runtime, now: i64) -> Result<SyncStatus> {
     let address = keys::account(conn)?.map(|(url, _)| url);
-    let own_server = address.as_deref().is_some_and(|url| !is_default_relay(url));
+    let own_server = address
+        .as_deref()
+        .is_some_and(|url| !is_hosted_address(url));
     let server_insecure = address
         .as_deref()
         .and_then(|url| normalize_base_url(url).ok())

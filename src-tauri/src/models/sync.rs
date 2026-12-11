@@ -201,7 +201,8 @@ pub struct SyncStatus {
     /// elsewhere before it. `None` otherwise, and for a date past year 9999 (audit M6).
     #[serde(rename = "clockAheadUntil")]
     pub clock_ahead_until: Option<i64>,
-    /// The stored server is not the Moony cloud: a person's own sync server.
+    /// The stored server is not Moony cloud (`relay::http::is_hosted_address`): a person's own sync
+    /// server.
     #[serde(rename = "ownServer")]
     pub own_server: bool,
     /// The stored server's address, in every phase that has one.

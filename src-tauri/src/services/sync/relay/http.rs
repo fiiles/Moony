@@ -28,8 +28,10 @@ use crate::services::http::{no_redirect_client, no_redirect_download_client};
 use crate::services::sync::envelope::blob::MAX_BLOB_SEALED;
 use crate::services::sync::keys::VaultAuth;
 
-/// The Moony cloud. It does not run yet: the desktop setup shows it as a disabled choice ("Coming
-/// soon") and the phone not at all, so people set sync up with their own server.
+/// The Moony cloud address, the one constant every build knows it by (`is_hosted_address`).
+/// PLACEHOLDER: the owner has not confirmed the production address yet (cloud flows part 1, open
+/// question 1). It must be final before `feature::HOSTED_RELEASED` goes on: a Recovery Kit made on
+/// this server does not carry the address (`setup::kit_view`), so changing it strands those Kits.
 pub const DEFAULT_RELAY_URL: &str = "https://sync.moonyfinance.com";
 /// The host of `DEFAULT_RELAY_URL`: the Moony cloud, the one server plain http never reaches.
 pub const DEFAULT_RELAY_HOST: &str = "sync.moonyfinance.com";
@@ -89,6 +91,24 @@ pub fn normalize_base_url(url: &str) -> Result<String> {
 /// address is not.
 pub fn is_default_relay(url: &str) -> bool {
     normalize_base_url(url).is_ok_and(|normal| normal == DEFAULT_RELAY_URL)
+}
+
+/// The Moony cloud address this process uses: `DEFAULT_RELAY_URL`, or in a debug build
+/// `MOONY_HOSTED_URL` (`feature::dev_hosted_base`). A release build never reads the variable.
+pub fn hosted_base_url() -> String {
+    super::super::feature::dev_hosted_base().unwrap_or_else(|| DEFAULT_RELAY_URL.to_string())
+}
+
+/// Whether `url` is Moony cloud (`hosted_base_url`), however it is spelled. An address that does
+/// not normalise is not. The only test of "is this Moony cloud" in the app (design §4).
+pub fn is_hosted_address(url: &str) -> bool {
+    match (
+        normalize_base_url(url),
+        normalize_base_url(&hosted_base_url()),
+    ) {
+        (Ok(url), Ok(hosted)) => url == hosted,
+        _ => false,
+    }
 }
 
 /// `https` for any host; `http` for any host but the Moony cloud (`DEFAULT_RELAY_HOST`), in every

@@ -290,6 +290,9 @@
       "filledBody_other": "{{count}} Dokumente und Fotos warten auf diesem Gerät. Alles andere wird weiter synchronisiert.",
       "clearedTitle": "Dokumente und Fotos werden wieder synchronisiert",
       "clearedBody": "Nichts wartet mehr auf Platz auf dem Synchronisierungsserver."
+    },
+    "hosted": {
+      "more": "Geben Sie Speicherplatz frei oder lösen Sie einen Gutschein für einen größeren Tarif ein."
     }
   },
   "autoLock": {

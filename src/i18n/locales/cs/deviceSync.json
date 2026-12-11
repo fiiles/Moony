@@ -15,7 +15,8 @@
     "syncingLong": "Synchronizace trvá déle než obvykle",
     "firstUpload": "Nahrávám první kopii",
     "removing": "Dokončuji odebrání zařízení…",
-    "noRoom": "Přílohy čekají na místo"
+    "noRoom": "Přílohy čekají na místo",
+    "accessEnded": "Přístup skončil"
   },
   "age": {
     "justNow": "právě teď",
@@ -195,7 +196,15 @@
       "insecureAck": "Rozumím, přesto pokračovat",
       "resume": "Nastavení začalo se serverem {{host}}",
       "other": "Použít jiný připojovací kód",
-      "scan": "Naskenovat kód"
+      "scan": "Naskenovat kód",
+      "hostedFound": "Moony cloud nalezen",
+      "haveVoucher": "Mám poukaz",
+      "haveCode": "Mám připojovací kód",
+      "voucherLabel": "Kód poukazu",
+      "voucherHint": "Poukaz platí jednou a dává přístup na dobu, kterou uvádí.",
+      "hostedResume": "Nastavení začalo s Moony cloudem",
+      "hostedKept": "Váš dřívější účet v Moony cloudu stále existuje. Pokračováním se k němu znovu připojíte.",
+      "otherServer": "Zvolit jiný server"
     },
     "done": {
       "title": "Synchronizace je zapnutá",
@@ -288,7 +297,8 @@
     "pendingChanges_one": "{{count}} změna odsud se ještě neodeslala. Po vypnutí už se neodešle.",
     "pendingChanges_few": "{{count}} změny odsud se ještě neodeslaly. Po vypnutí už se neodešlou.",
     "pendingChanges_many": "{{count}} změny odsud se ještě neodeslaly. Po vypnutí už se neodešlou.",
-    "pendingChanges_other": "{{count}} změn odsud se ještě neodeslalo. Po vypnutí už se neodešlou."
+    "pendingChanges_other": "{{count}} změn odsud se ještě neodeslalo. Po vypnutí už se neodešlou.",
+    "hintHosted": "Místní data zůstanou. Ostatní zařízení se synchronizují dál a účet v Moony cloudu zůstává."
   },
   "delete": {
     "button": "Smazat synchronizovaná data na serveru",
@@ -473,7 +483,8 @@
       "error": "Zastaveno",
       "syncingLong": "Trvá déle než obvykle",
       "firstUpload": "Nahrává se první kopie",
-      "removing": "Odebírá se zařízení…"
+      "removing": "Odebírá se zařízení…",
+      "accessEnded": "Přístup skončil"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -725,5 +736,54 @@
     "remove": "Odebrat je",
     "keep": "Mám je",
     "pending": "Odebrání ještě probíhá."
+  },
+  "access": {
+    "plan": {
+      "basic": "Základní",
+      "plus": "Pokročilý"
+    },
+    "givenUntil": "Darováno do {{date}}",
+    "paidUntil": "Platí do {{date}}",
+    "noEnd": "Bez data konce",
+    "endedOn": "Skončilo {{date}}",
+    "deletesOn": "Kopie na serveru se smaže {{date}}",
+    "none": "Zatím bez přístupu",
+    "redeem": "Uplatnit poukaz…",
+    "endsSoon": {
+      "title": "Přístup k Moony cloudu končí {{date}}",
+      "body": "Do té doby se synchronizuje jako dosud. Potom se synchronizace zastaví; data zůstanou ve vašich zařízeních a server svou kopii smaže {{deletes}}."
+    },
+    "ended": {
+      "title": "Přístup k Moony cloudu skončil, synchronizace stojí",
+      "body": "Data jsou dál celá ve všech zařízeních, jen se mezi nimi nepřenášejí změny. Server svou kopii smaže {{date}}.",
+      "bodyNoDate": "Data jsou dál celá ve všech zařízeních, jen se mezi nimi nepřenášejí změny.",
+      "toOwnServer": "Přejít na vlastní server…"
+    },
+    "deleted": {
+      "title": "Kopie v Moony cloudu byla smazána",
+      "body": "Data v tomto zařízení jsou celá. Synchronizaci můžete vypnout a později zapnout znovu."
+    },
+    "notice": {
+      "endedTitle": "Synchronizace se zastavila",
+      "endedBody": "Přístup k Moony cloudu skončil. Data v tomto zařízení zůstávají.",
+      "restoredTitle": "Synchronizace znovu běží",
+      "restoredBody": "Změny se zase přenášejí mezi vašimi zařízeními."
+    }
+  },
+  "voucher": {
+    "title": "Uplatnit poukaz",
+    "description": "Poukaz prodlouží přístup k Moony cloudu, případně ho převede na větší tarif.",
+    "label": "Kód poukazu",
+    "confirm": "Uplatnit",
+    "successUntil": "Poukaz uplatněn. Přístup platí do {{date}}.",
+    "successNoEnd": "Poukaz uplatněn. Přístup platí bez data konce."
+  },
+  "hostedDelete": {
+    "button": "Smazat data v Moony cloudu",
+    "hint": "Smaže účet a synchronizovaná data na serveru pro všechna zařízení. Data v zařízeních zůstanou.",
+    "title": "Smazat data v Moony cloudu?",
+    "description": "Smaže se váš účet v Moony cloudu a s ním synchronizovaná data pro všechna zařízení. Místní data na každém zařízení zůstanou. Synchronizace se tu vypne a ostatní zařízení přestanou synchronizovat.",
+    "confirm": "Smazat účet a data",
+    "success": "Data v Moony cloudu smazána"
   }
 }

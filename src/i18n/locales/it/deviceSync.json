@@ -14,7 +14,8 @@
     "syncingLong": "La sincronizzazione richiede più del solito",
     "firstUpload": "Caricamento della prima copia",
     "removing": "Completamento della rimozione di un dispositivo…",
-    "noRoom": "Allegati in attesa di spazio"
+    "noRoom": "Allegati in attesa di spazio",
+    "accessEnded": "Accesso terminato"
   },
   "age": {
     "justNow": "adesso",
@@ -191,7 +192,15 @@
       "insecureAck": "Ho capito, continua comunque",
       "resume": "Configurazione avviata con {{host}}",
       "other": "Usa un altro codice di connessione",
-      "scan": "Scansiona codice"
+      "scan": "Scansiona codice",
+      "hostedFound": "Moony cloud trovato",
+      "haveVoucher": "Ho un buono",
+      "haveCode": "Ho un codice di connessione",
+      "voucherLabel": "Codice del buono",
+      "voucherHint": "Un buono vale una volta e dà accesso per il periodo indicato.",
+      "hostedResume": "Configurazione iniziata con Moony cloud",
+      "hostedKept": "Il tuo account Moony cloud precedente esiste ancora. Continua per ricollegarti.",
+      "otherServer": "Scegli un altro server"
     },
     "done": {
       "title": "La sincronizzazione è attiva",
@@ -278,7 +287,8 @@
     "noCutOff": "Gli altri dispositivi vedranno che questo si è scollegato.",
     "pendingChanges_one": "{{count}} modifica da qui non è ancora stata inviata. Dopo la disattivazione non verrà più inviata.",
     "pendingChanges_many": "{{count}} di modifiche da qui non sono ancora state inviate. Dopo la disattivazione non verranno più inviate.",
-    "pendingChanges_other": "{{count}} modifiche da qui non sono ancora state inviate. Dopo la disattivazione non verranno più inviate."
+    "pendingChanges_other": "{{count}} modifiche da qui non sono ancora state inviate. Dopo la disattivazione non verranno più inviate.",
+    "hintHosted": "I dati locali restano. Gli altri dispositivi continuano a sincronizzarsi e il tuo account Moony cloud resta."
   },
   "delete": {
     "button": "Elimina i dati sincronizzati sul server",
@@ -461,7 +471,8 @@
       "error": "Interrotta",
       "syncingLong": "Richiede più del solito",
       "firstUpload": "Caricamento della prima copia",
-      "removing": "Rimozione di un dispositivo…"
+      "removing": "Rimozione di un dispositivo…",
+      "accessEnded": "Accesso terminato"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -710,5 +721,54 @@
     "remove": "Rimuovili",
     "keep": "Li ho",
     "pending": "La rimozione è ancora in corso."
+  },
+  "access": {
+    "plan": {
+      "basic": "Base",
+      "plus": "Plus"
+    },
+    "givenUntil": "Regalato fino al {{date}}",
+    "paidUntil": "Valido fino al {{date}}",
+    "noEnd": "Senza data di fine",
+    "endedOn": "Terminato il {{date}}",
+    "deletesOn": "La copia sul server viene eliminata il {{date}}",
+    "none": "Ancora senza accesso",
+    "redeem": "Usa un buono…",
+    "endsSoon": {
+      "title": "L'accesso a Moony cloud termina il {{date}}",
+      "body": "Fino ad allora tutto si sincronizza come prima. Poi la sincronizzazione si ferma; i tuoi dati restano sui tuoi dispositivi e il server elimina la sua copia il {{deletes}}."
+    },
+    "ended": {
+      "title": "L'accesso a Moony cloud è terminato, la sincronizzazione è in pausa",
+      "body": "I tuoi dati restano completi su tutti i dispositivi; solo le modifiche non passano più tra loro. Il server elimina la sua copia il {{date}}.",
+      "bodyNoDate": "I tuoi dati restano completi su tutti i dispositivi; solo le modifiche non passano più tra loro.",
+      "toOwnServer": "Passa a un server tuo…"
+    },
+    "deleted": {
+      "title": "La copia in Moony cloud è stata eliminata",
+      "body": "I dati su questo dispositivo sono completi. Puoi disattivare la sincronizzazione e riattivarla più tardi."
+    },
+    "notice": {
+      "endedTitle": "La sincronizzazione si è fermata",
+      "endedBody": "L'accesso a Moony cloud è terminato. I dati su questo dispositivo restano.",
+      "restoredTitle": "La sincronizzazione è di nuovo attiva",
+      "restoredBody": "Le modifiche passano di nuovo tra i tuoi dispositivi."
+    }
+  },
+  "voucher": {
+    "title": "Usa un buono",
+    "description": "Un buono prolunga il tuo accesso a Moony cloud o lo porta a un piano più grande.",
+    "label": "Codice del buono",
+    "confirm": "Usa",
+    "successUntil": "Buono usato. L'accesso è valido fino al {{date}}.",
+    "successNoEnd": "Buono usato. L'accesso non ha data di fine."
+  },
+  "hostedDelete": {
+    "button": "Elimina i dati in Moony cloud",
+    "hint": "Elimina l'account e i dati sincronizzati sul server per tutti i dispositivi. I dati sui tuoi dispositivi restano.",
+    "title": "Eliminare i tuoi dati in Moony cloud?",
+    "description": "Vengono eliminati il tuo account Moony cloud e con esso i dati sincronizzati per tutti i dispositivi. I dati locali su ogni dispositivo restano. Qui la sincronizzazione si disattiva; gli altri dispositivi smettono di sincronizzarsi.",
+    "confirm": "Elimina account e dati",
+    "success": "Dati in Moony cloud eliminati"
   }
 }

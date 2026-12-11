@@ -290,6 +290,9 @@
       "filledBody_other": "{{count}} documents and photos wait on this device. Everything else keeps syncing.",
       "clearedTitle": "Documents and photos sync again",
       "clearedBody": "Nothing waits for room on the sync server any more."
+    },
+    "hosted": {
+      "more": "Free up space, or redeem a voucher for a larger plan."
     }
   },
   "autoLock": {

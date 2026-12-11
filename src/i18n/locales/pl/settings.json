@@ -308,6 +308,9 @@
       "filledBody_other": "{{count}} dokumentów i zdjęć czeka na tym urządzeniu. Wszystko inne nadal się synchronizuje.",
       "clearedTitle": "Dokumenty i zdjęcia znów się synchronizują",
       "clearedBody": "Nic już nie czeka na miejsce na serwerze synchronizacji."
+    },
+    "hosted": {
+      "more": "Zwolnij miejsce albo zrealizuj voucher na większy plan."
     }
   },
   "autoLock": {

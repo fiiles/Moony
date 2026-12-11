@@ -299,6 +299,9 @@
       "filledBody_other": "{{count}} documentos y fotos esperan en este dispositivo. Todo lo demás se sigue sincronizando.",
       "clearedTitle": "Los documentos y las fotos vuelven a sincronizarse",
       "clearedBody": "Ya nada espera espacio en el servidor de sincronización."
+    },
+    "hosted": {
+      "more": "Libera espacio o canjea un vale para un plan mayor."
     }
   },
   "autoLock": {

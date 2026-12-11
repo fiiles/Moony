@@ -13,7 +13,8 @@
     "syncingLong": "Synkroniseringen tar längre tid än vanligt",
     "firstUpload": "Laddar upp första kopian",
     "removing": "Slutför borttagning av en enhet…",
-    "noRoom": "Bilagor väntar på utrymme"
+    "noRoom": "Bilagor väntar på utrymme",
+    "accessEnded": "Åtkomsten upphörde"
   },
   "age": {
     "justNow": "just nu",
@@ -187,7 +188,15 @@
       "insecureAck": "Jag förstår, fortsätt ändå",
       "resume": "Inställningen påbörjades med {{host}}",
       "other": "Använd en annan anslutningskod",
-      "scan": "Skanna kod"
+      "scan": "Skanna kod",
+      "hostedFound": "Moony cloud hittades",
+      "haveVoucher": "Jag har en voucher",
+      "haveCode": "Jag har en anslutningskod",
+      "voucherLabel": "Voucherkod",
+      "voucherHint": "En voucher gäller en gång och ger åtkomst under den tid den anger.",
+      "hostedResume": "Konfigurationen började med Moony cloud",
+      "hostedKept": "Ditt tidigare Moony cloud-konto finns kvar. Fortsätt för att ansluta till det igen.",
+      "otherServer": "Välj en annan server"
     },
     "done": {
       "title": "Synkroniseringen är på",
@@ -268,7 +277,8 @@
     "success": "Synkroniseringen är avstängd",
     "noCutOff": "Andra enheter ser att den här har lämnat.",
     "pendingChanges_one": "{{count}} ändring härifrån har inte skickats än. Efter avstängningen skickas den inte.",
-    "pendingChanges_other": "{{count}} ändringar härifrån har inte skickats än. Efter avstängningen skickas de inte."
+    "pendingChanges_other": "{{count}} ändringar härifrån har inte skickats än. Efter avstängningen skickas de inte.",
+    "hintHosted": "Lokala data finns kvar. Andra enheter fortsätter att synkronisera och ditt Moony cloud-konto finns kvar."
   },
   "delete": {
     "button": "Radera synkroniserade data på servern",
@@ -449,7 +459,8 @@
       "error": "Stoppad",
       "syncingLong": "Tar längre tid än vanligt",
       "firstUpload": "Laddar upp första kopian",
-      "removing": "Tar bort en enhet…"
+      "removing": "Tar bort en enhet…",
+      "accessEnded": "Åtkomsten upphörde"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -692,5 +703,54 @@
     "remove": "Ta bort dem",
     "keep": "Jag har dem",
     "pending": "Borttagningen pågår fortfarande."
+  },
+  "access": {
+    "plan": {
+      "basic": "Bas",
+      "plus": "Plus"
+    },
+    "givenUntil": "Given till {{date}}",
+    "paidUntil": "Giltig till {{date}}",
+    "noEnd": "Inget slutdatum",
+    "endedOn": "Avslutades {{date}}",
+    "deletesOn": "Kopian på servern raderas {{date}}",
+    "none": "Ingen åtkomst än",
+    "redeem": "Lös in en voucher…",
+    "endsSoon": {
+      "title": "Åtkomsten till Moony cloud slutar {{date}}",
+      "body": "Fram till dess synkroniseras allt som vanligt. Sedan stannar synkroniseringen; dina data finns kvar på dina enheter och servern raderar sin kopia {{deletes}}."
+    },
+    "ended": {
+      "title": "Åtkomsten till Moony cloud har upphört, synkroniseringen är pausad",
+      "body": "Dina data är fortfarande fullständiga på alla enheter; bara ändringar förs inte längre över mellan dem. Servern raderar sin kopia {{date}}.",
+      "bodyNoDate": "Dina data är fortfarande fullständiga på alla enheter; bara ändringar förs inte längre över mellan dem.",
+      "toOwnServer": "Byt till egen server…"
+    },
+    "deleted": {
+      "title": "Kopian i Moony cloud har raderats",
+      "body": "Data på den här enheten är fullständiga. Du kan stänga av synkroniseringen och slå på den igen senare."
+    },
+    "notice": {
+      "endedTitle": "Synkroniseringen har stannat",
+      "endedBody": "Åtkomsten till Moony cloud har upphört. Data på den här enheten finns kvar.",
+      "restoredTitle": "Synkroniseringen går igen",
+      "restoredBody": "Ändringar förs åter över mellan dina enheter."
+    }
+  },
+  "voucher": {
+    "title": "Lös in en voucher",
+    "description": "En voucher förlänger din åtkomst till Moony cloud eller flyttar den till en större plan.",
+    "label": "Voucherkod",
+    "confirm": "Lös in",
+    "successUntil": "Vouchern är inlöst. Åtkomsten gäller till {{date}}.",
+    "successNoEnd": "Vouchern är inlöst. Åtkomsten har inget slutdatum."
+  },
+  "hostedDelete": {
+    "button": "Radera data i Moony cloud",
+    "hint": "Raderar kontot och synkroniserade data på servern för alla enheter. Data på dina enheter finns kvar.",
+    "title": "Radera dina data i Moony cloud?",
+    "description": "Ditt Moony cloud-konto raderas och med det synkroniserade data för alla enheter. Lokala data på varje enhet finns kvar. Synkroniseringen stängs av här; dina andra enheter slutar synkronisera.",
+    "confirm": "Radera konto och data",
+    "success": "Data i Moony cloud raderade"
   }
 }

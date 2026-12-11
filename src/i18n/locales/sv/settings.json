@@ -290,6 +290,9 @@
       "filledBody_other": "{{count}} dokument och foton väntar på den här enheten. Allt annat fortsätter att synkroniseras.",
       "clearedTitle": "Dokument och foton synkroniseras igen",
       "clearedBody": "Inget väntar längre på utrymme på synkroniseringsservern."
+    },
+    "hosted": {
+      "more": "Frigör utrymme eller lös in en voucher för en större plan."
     }
   },
   "autoLock": {

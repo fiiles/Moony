@@ -13,7 +13,8 @@
     "syncingLong": "Sync is taking longer than usual",
     "firstUpload": "Uploading the first copy",
     "removing": "Finishing removing a device…",
-    "noRoom": "Attachments wait for room"
+    "noRoom": "Attachments wait for room",
+    "accessEnded": "Access ended"
   },
   "age": {
     "justNow": "just now",
@@ -187,7 +188,15 @@
       "insecureAck": "I understand, continue anyway",
       "resume": "Setup started with {{host}}",
       "other": "Use another connection code",
-      "scan": "Scan code"
+      "scan": "Scan code",
+      "hostedFound": "Moony cloud found",
+      "haveVoucher": "I have a voucher",
+      "haveCode": "I have a connection code",
+      "voucherLabel": "Voucher code",
+      "voucherHint": "A voucher works once and gives access for the time it states.",
+      "hostedResume": "Setup started with Moony cloud",
+      "hostedKept": "Your Moony cloud account from before is still there. Continue to connect to it again.",
+      "otherServer": "Choose another server"
     },
     "done": {
       "title": "Sync is on",
@@ -268,7 +277,8 @@
     "success": "Sync turned off",
     "noCutOff": "Other devices will see that this one left.",
     "pendingChanges_one": "{{count}} change from here hasn't been sent yet. It won't be sent after you turn sync off.",
-    "pendingChanges_other": "{{count}} changes from here haven't been sent yet. They won't be sent after you turn sync off."
+    "pendingChanges_other": "{{count}} changes from here haven't been sent yet. They won't be sent after you turn sync off.",
+    "hintHosted": "Local data stays. Other devices keep syncing, and your Moony cloud account stays."
   },
   "delete": {
     "button": "Delete synced data on the server",
@@ -449,7 +459,8 @@
       "error": "Stopped",
       "syncingLong": "Taking longer than usual",
       "firstUpload": "Uploading the first copy",
-      "removing": "Removing a device…"
+      "removing": "Removing a device…",
+      "accessEnded": "Access ended"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -692,5 +703,54 @@
     "remove": "Remove them",
     "keep": "I have them",
     "pending": "The removal is still in progress."
+  },
+  "access": {
+    "plan": {
+      "basic": "Basic",
+      "plus": "Plus"
+    },
+    "givenUntil": "Given until {{date}}",
+    "paidUntil": "Valid until {{date}}",
+    "noEnd": "No end date",
+    "endedOn": "Ended {{date}}",
+    "deletesOn": "The server copy is deleted {{date}}",
+    "none": "No access yet",
+    "redeem": "Redeem a voucher…",
+    "endsSoon": {
+      "title": "Access to Moony cloud ends {{date}}",
+      "body": "Until then everything syncs as before. Then sync stops; your data stays on your devices, and the server deletes its copy {{deletes}}."
+    },
+    "ended": {
+      "title": "Access to Moony cloud has ended, sync is paused",
+      "body": "Your data is still complete on every device; only changes no longer move between them. The server deletes its copy {{date}}.",
+      "bodyNoDate": "Your data is still complete on every device; only changes no longer move between them.",
+      "toOwnServer": "Move to your own server…"
+    },
+    "deleted": {
+      "title": "The copy in Moony cloud was deleted",
+      "body": "The data on this device is complete. You can turn sync off and turn it on again later."
+    },
+    "notice": {
+      "endedTitle": "Sync has stopped",
+      "endedBody": "Access to Moony cloud has ended. The data on this device stays.",
+      "restoredTitle": "Sync is running again",
+      "restoredBody": "Changes move between your devices again."
+    }
+  },
+  "voucher": {
+    "title": "Redeem a voucher",
+    "description": "A voucher extends your access to Moony cloud, or moves it to a larger plan.",
+    "label": "Voucher code",
+    "confirm": "Redeem",
+    "successUntil": "Voucher redeemed. Access is valid until {{date}}.",
+    "successNoEnd": "Voucher redeemed. Access has no end date."
+  },
+  "hostedDelete": {
+    "button": "Delete data in Moony cloud",
+    "hint": "Deletes the account and the synced data on the server for all devices. The data on your devices stays.",
+    "title": "Delete your data in Moony cloud?",
+    "description": "This deletes your Moony cloud account and, with it, the synced data for all devices. Local data on each device stays. Sync turns off here; your other devices stop syncing.",
+    "confirm": "Delete account and data",
+    "success": "Data in Moony cloud deleted"
   }
 }

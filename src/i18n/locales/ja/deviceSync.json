@@ -12,7 +12,8 @@
     "syncingLong": "同期にいつもより時間がかかっています",
     "firstUpload": "最初のコピーをアップロード中",
     "removing": "デバイスの削除を完了しています…",
-    "noRoom": "添付ファイルが空き容量待ち"
+    "noRoom": "添付ファイルが空き容量待ち",
+    "accessEnded": "アクセス終了"
   },
   "age": {
     "justNow": "たった今",
@@ -183,7 +184,15 @@
       "insecureAck": "理解したうえで続行する",
       "resume": "{{host}}で設定を開始済みです",
       "other": "別の接続コードを使う",
-      "scan": "コードをスキャン"
+      "scan": "コードをスキャン",
+      "hostedFound": "Moony cloud が見つかりました",
+      "haveVoucher": "バウチャーを持っている",
+      "haveCode": "接続コードを持っている",
+      "voucherLabel": "バウチャーコード",
+      "voucherHint": "バウチャーは1回だけ使え、記載された期間のアクセスを提供します。",
+      "hostedResume": "Moony cloud で設定を開始しました",
+      "hostedKept": "以前の Moony cloud アカウントはまだあります。続行すると再び接続します。",
+      "otherServer": "別のサーバーを選ぶ"
     },
     "done": {
       "title": "同期がオンになりました",
@@ -258,7 +267,8 @@
     "confirm": "同期をオフにする",
     "success": "同期をオフにしました",
     "noCutOff": "ほかのデバイスには、このデバイスが切断されたことが表示されます。",
-    "pendingChanges_other": "ここからの変更 {{count}}件がまだ送信されていません。同期をオフにすると、送信されなくなります。"
+    "pendingChanges_other": "ここからの変更 {{count}}件がまだ送信されていません。同期をオフにすると、送信されなくなります。",
+    "hintHosted": "ローカルデータは残ります。ほかのデバイスは同期を続け、Moony cloud アカウントも残ります。"
   },
   "delete": {
     "button": "サーバー上の同期データを削除",
@@ -437,7 +447,8 @@
       "error": "停止中",
       "syncingLong": "いつもより時間がかかっています",
       "firstUpload": "最初のコピーをアップロード中",
-      "removing": "デバイスを削除中…"
+      "removing": "デバイスを削除中…",
+      "accessEnded": "アクセス終了"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -674,5 +685,54 @@
     "remove": "削除する",
     "keep": "手元にあります",
     "pending": "削除はまだ進行中です。"
+  },
+  "access": {
+    "plan": {
+      "basic": "ベーシック",
+      "plus": "プラス"
+    },
+    "givenUntil": "{{date}} まで提供",
+    "paidUntil": "{{date}} まで有効",
+    "noEnd": "終了日なし",
+    "endedOn": "{{date}} に終了",
+    "deletesOn": "サーバー上のコピーは {{date}} に削除されます",
+    "none": "まだアクセスがありません",
+    "redeem": "バウチャーを使う…",
+    "endsSoon": {
+      "title": "Moony cloud へのアクセスは {{date}} に終了します",
+      "body": "それまではこれまでどおり同期されます。その後は同期が止まります。データはお使いのデバイスに残り、サーバーは {{deletes}} にコピーを削除します。"
+    },
+    "ended": {
+      "title": "Moony cloud へのアクセスが終了し、同期は一時停止中です",
+      "body": "データはすべてのデバイスでそのまま揃っています。変更がデバイス間で送られなくなるだけです。サーバーは {{date}} にコピーを削除します。",
+      "bodyNoDate": "データはすべてのデバイスでそのまま揃っています。変更がデバイス間で送られなくなるだけです。",
+      "toOwnServer": "自分のサーバーに移る…"
+    },
+    "deleted": {
+      "title": "Moony cloud 上のコピーは削除されました",
+      "body": "このデバイスのデータはそのまま揃っています。同期をオフにして、あとで再びオンにできます。"
+    },
+    "notice": {
+      "endedTitle": "同期が止まりました",
+      "endedBody": "Moony cloud へのアクセスが終了しました。このデバイスのデータは残ります。",
+      "restoredTitle": "同期が再開しました",
+      "restoredBody": "変更が再びデバイス間で送られます。"
+    }
+  },
+  "voucher": {
+    "title": "バウチャーを使う",
+    "description": "バウチャーで Moony cloud へのアクセスを延長するか、より大きなプランに移せます。",
+    "label": "バウチャーコード",
+    "confirm": "使う",
+    "successUntil": "バウチャーを使いました。アクセスは {{date}} まで有効です。",
+    "successNoEnd": "バウチャーを使いました。アクセスに終了日はありません。"
+  },
+  "hostedDelete": {
+    "button": "Moony cloud のデータを削除",
+    "hint": "サーバー上のアカウントと同期データをすべてのデバイス分削除します。デバイス上のデータは残ります。",
+    "title": "Moony cloud のデータを削除しますか？",
+    "description": "Moony cloud アカウントと、それに伴いすべてのデバイスの同期データが削除されます。各デバイスのローカルデータは残ります。ここでは同期がオフになり、ほかのデバイスも同期しなくなります。",
+    "confirm": "アカウントとデータを削除",
+    "success": "Moony cloud のデータを削除しました"
   }
 }

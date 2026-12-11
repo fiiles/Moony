@@ -12,7 +12,8 @@
     "syncingLong": "同步耗时比平时长",
     "firstUpload": "正在上传第一份副本",
     "removing": "正在完成设备移除…",
-    "noRoom": "附件等待空间"
+    "noRoom": "附件等待空间",
+    "accessEnded": "访问已结束"
   },
   "age": {
     "justNow": "刚刚",
@@ -183,7 +184,15 @@
       "insecureAck": "我明白，仍然继续",
       "resume": "已与{{host}}开始设置",
       "other": "使用其他连接码",
-      "scan": "扫描代码"
+      "scan": "扫描代码",
+      "hostedFound": "已找到 Moony cloud",
+      "haveVoucher": "我有兑换券",
+      "haveCode": "我有连接码",
+      "voucherLabel": "兑换券代码",
+      "voucherHint": "兑换券只能使用一次，提供其注明期限内的访问权限。",
+      "hostedResume": "已开始使用 Moony cloud 设置",
+      "hostedKept": "您之前的 Moony cloud 账户仍然存在。继续即可重新连接。",
+      "otherServer": "选择其他服务器"
     },
     "done": {
       "title": "同步已开启",
@@ -258,7 +267,8 @@
     "confirm": "关闭同步",
     "success": "同步已关闭",
     "noCutOff": "其他设备会看到此设备已断开。",
-    "pendingChanges_other": "此处有{{count}}项更改尚未发送。关闭同步后将不再发送。"
+    "pendingChanges_other": "此处有{{count}}项更改尚未发送。关闭同步后将不再发送。",
+    "hintHosted": "本地数据会保留。其他设备继续同步，您的 Moony cloud 账户也会保留。"
   },
   "delete": {
     "button": "删除服务器上的同步数据",
@@ -437,7 +447,8 @@
       "error": "已停止",
       "syncingLong": "耗时比平时长",
       "firstUpload": "正在上传第一份副本",
-      "removing": "正在移除设备…"
+      "removing": "正在移除设备…",
+      "accessEnded": "访问已结束"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -674,5 +685,54 @@
     "remove": "移除它们",
     "keep": "它们都在我手上",
     "pending": "移除仍在进行中。"
+  },
+  "access": {
+    "plan": {
+      "basic": "基础版",
+      "plus": "增强版"
+    },
+    "givenUntil": "赠送至 {{date}}",
+    "paidUntil": "有效期至 {{date}}",
+    "noEnd": "无结束日期",
+    "endedOn": "已于 {{date}} 结束",
+    "deletesOn": "服务器上的副本将于 {{date}} 删除",
+    "none": "尚无访问权限",
+    "redeem": "使用兑换券…",
+    "endsSoon": {
+      "title": "Moony cloud 访问权限将于 {{date}} 结束",
+      "body": "在此之前一切照常同步。之后同步将停止；数据保留在您的设备上，服务器将于 {{deletes}} 删除其副本。"
+    },
+    "ended": {
+      "title": "Moony cloud 访问权限已结束，同步已暂停",
+      "body": "所有设备上的数据仍然完整，只是更改不再在设备之间传递。服务器将于 {{date}} 删除其副本。",
+      "bodyNoDate": "所有设备上的数据仍然完整，只是更改不再在设备之间传递。",
+      "toOwnServer": "改用自己的服务器…"
+    },
+    "deleted": {
+      "title": "Moony cloud 中的副本已被删除",
+      "body": "此设备上的数据完整无缺。您可以关闭同步，以后再重新开启。"
+    },
+    "notice": {
+      "endedTitle": "同步已停止",
+      "endedBody": "Moony cloud 访问权限已结束。此设备上的数据会保留。",
+      "restoredTitle": "同步已恢复",
+      "restoredBody": "更改再次在您的设备之间传递。"
+    }
+  },
+  "voucher": {
+    "title": "使用兑换券",
+    "description": "兑换券可延长您的 Moony cloud 访问权限，或将其升级到更大的套餐。",
+    "label": "兑换券代码",
+    "confirm": "使用",
+    "successUntil": "兑换券已使用。访问权限有效期至 {{date}}。",
+    "successNoEnd": "兑换券已使用。访问权限没有结束日期。"
+  },
+  "hostedDelete": {
+    "button": "删除 Moony cloud 中的数据",
+    "hint": "删除服务器上所有设备的账户和同步数据。您设备上的数据会保留。",
+    "title": "删除您在 Moony cloud 中的数据？",
+    "description": "这将删除您的 Moony cloud 账户，以及所有设备的同步数据。每台设备上的本地数据会保留。此设备将关闭同步，其他设备也将停止同步。",
+    "confirm": "删除账户和数据",
+    "success": "已删除 Moony cloud 中的数据"
   }
 }

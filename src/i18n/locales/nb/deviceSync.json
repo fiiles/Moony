@@ -13,7 +13,8 @@
     "syncingLong": "Synkroniseringen tar lengre tid enn vanlig",
     "firstUpload": "Laster opp første kopi",
     "removing": "Fullfører fjerning av en enhet…",
-    "noRoom": "Vedlegg venter på plass"
+    "noRoom": "Vedlegg venter på plass",
+    "accessEnded": "Tilgang avsluttet"
   },
   "age": {
     "justNow": "akkurat nå",
@@ -187,7 +188,15 @@
       "insecureAck": "Jeg forstår, fortsett likevel",
       "resume": "Oppsettet startet med {{host}}",
       "other": "Bruk en annen tilkoblingskode",
-      "scan": "Skann kode"
+      "scan": "Skann kode",
+      "hostedFound": "Moony cloud funnet",
+      "haveVoucher": "Jeg har et gavekort",
+      "haveCode": "Jeg har en tilkoblingskode",
+      "voucherLabel": "Gavekortkode",
+      "voucherHint": "Et gavekort gjelder én gang og gir tilgang i tiden det oppgir.",
+      "hostedResume": "Oppsettet startet med Moony cloud",
+      "hostedKept": "Den tidligere Moony cloud-kontoen din finnes fortsatt. Fortsett for å koble til den igjen.",
+      "otherServer": "Velg en annen server"
     },
     "done": {
       "title": "Synkronisering er på",
@@ -268,7 +277,8 @@
     "success": "Synkronisering slått av",
     "noCutOff": "De andre enhetene ser at denne har koblet seg fra.",
     "pendingChanges_one": "{{count}} endring herfra er ikke sendt ennå. Etter at du slår av synkroniseringen, blir den ikke sendt.",
-    "pendingChanges_other": "{{count}} endringer herfra er ikke sendt ennå. Etter at du slår av synkroniseringen, blir de ikke sendt."
+    "pendingChanges_other": "{{count}} endringer herfra er ikke sendt ennå. Etter at du slår av synkroniseringen, blir de ikke sendt.",
+    "hintHosted": "Lokale data blir værende. Andre enheter fortsetter å synkronisere, og Moony cloud-kontoen din blir værende."
   },
   "delete": {
     "button": "Slett synkroniserte data på serveren",
@@ -449,7 +459,8 @@
       "error": "Stoppet",
       "syncingLong": "Tar lengre tid enn vanlig",
       "firstUpload": "Laster opp første kopi",
-      "removing": "Fjerner en enhet…"
+      "removing": "Fjerner en enhet…",
+      "accessEnded": "Tilgang avsluttet"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -692,5 +703,54 @@
     "remove": "Fjern dem",
     "keep": "Jeg har dem",
     "pending": "Fjerningen pågår fortsatt."
+  },
+  "access": {
+    "plan": {
+      "basic": "Basis",
+      "plus": "Plus"
+    },
+    "givenUntil": "Gitt til {{date}}",
+    "paidUntil": "Gyldig til {{date}}",
+    "noEnd": "Uten sluttdato",
+    "endedOn": "Avsluttet {{date}}",
+    "deletesOn": "Kopien på serveren slettes {{date}}",
+    "none": "Ingen tilgang ennå",
+    "redeem": "Løs inn et gavekort…",
+    "endsSoon": {
+      "title": "Tilgangen til Moony cloud slutter {{date}}",
+      "body": "Fram til da synkroniseres alt som før. Deretter stopper synkroniseringen; dataene blir på enhetene dine, og serveren sletter kopien sin {{deletes}}."
+    },
+    "ended": {
+      "title": "Tilgangen til Moony cloud er avsluttet, synkroniseringen er satt på pause",
+      "body": "Dataene er fortsatt fullstendige på alle enheter; bare endringer flyttes ikke lenger mellom dem. Serveren sletter kopien sin {{date}}.",
+      "bodyNoDate": "Dataene er fortsatt fullstendige på alle enheter; bare endringer flyttes ikke lenger mellom dem.",
+      "toOwnServer": "Bytt til egen server…"
+    },
+    "deleted": {
+      "title": "Kopien i Moony cloud ble slettet",
+      "body": "Dataene på denne enheten er fullstendige. Du kan slå av synkroniseringen og slå den på igjen senere."
+    },
+    "notice": {
+      "endedTitle": "Synkroniseringen har stoppet",
+      "endedBody": "Tilgangen til Moony cloud er avsluttet. Dataene på denne enheten blir værende.",
+      "restoredTitle": "Synkroniseringen går igjen",
+      "restoredBody": "Endringer flyttes igjen mellom enhetene dine."
+    }
+  },
+  "voucher": {
+    "title": "Løs inn et gavekort",
+    "description": "Et gavekort forlenger tilgangen til Moony cloud eller flytter den til en større plan.",
+    "label": "Gavekortkode",
+    "confirm": "Løs inn",
+    "successUntil": "Gavekortet er løst inn. Tilgangen gjelder til {{date}}.",
+    "successNoEnd": "Gavekortet er løst inn. Tilgangen har ingen sluttdato."
+  },
+  "hostedDelete": {
+    "button": "Slett data i Moony cloud",
+    "hint": "Sletter kontoen og de synkroniserte dataene på serveren for alle enheter. Dataene på enhetene dine blir værende.",
+    "title": "Slette dataene dine i Moony cloud?",
+    "description": "Dette sletter Moony cloud-kontoen din og med den de synkroniserte dataene for alle enheter. Lokale data på hver enhet blir værende. Synkroniseringen slås av her; de andre enhetene dine slutter å synkronisere.",
+    "confirm": "Slett konto og data",
+    "success": "Data i Moony cloud slettet"
   }
 }

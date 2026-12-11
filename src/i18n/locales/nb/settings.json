@@ -290,6 +290,9 @@
       "filledBody_other": "{{count}} dokumenter og bilder venter på denne enheten. Alt annet synkroniseres videre.",
       "clearedTitle": "Dokumenter og bilder synkroniseres igjen",
       "clearedBody": "Ingenting venter lenger på plass på synkroniseringsserveren."
+    },
+    "hosted": {
+      "more": "Frigjør plass, eller løs inn et gavekort for en større plan."
     }
   },
   "autoLock": {

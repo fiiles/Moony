@@ -300,6 +300,9 @@
       "filledBody_other": "{{count}} dokumentů a fotek čeká v tomto zařízení. Všechno ostatní se synchronizuje dál.",
       "clearedTitle": "Dokumenty a fotky se zase synchronizují",
       "clearedBody": "Na místo na synchronizačním serveru už nic nečeká."
+    },
+    "hosted": {
+      "more": "Uvolněte místo, nebo uplatněte poukaz na větší tarif."
     }
   },
   "autoLock": {

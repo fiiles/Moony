@@ -1,6 +1,7 @@
 //! The server check (spec §9.3): before an address is used for sync, the server is asked what it
 //! is (`GET /v1/server`). Only a Moony sync server of the person's own, or Moony cloud at its own
-//! address (`check_server`), speaking a protocol this app knows, passes; everything else is a refusal with a reading of why, before any account call.
+//! address (`check_server`), speaking a protocol this app knows, passes; everything else is a
+//! refusal with a reading of why, before any account call.
 
 use super::engine::{self, ConnAccess};
 use super::error::{SyncError, SyncResult};

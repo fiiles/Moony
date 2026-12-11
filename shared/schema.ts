@@ -102,7 +102,7 @@ export type SyncProblem =
   | 'serverWentBack'
   | 'internal';
 
-/** What a server answered to the check: a Moony sync server of the person's own. */
+/** What a server answered to the check: an own server or Moony cloud. */
 export interface SyncServerCheck {
   address: string;
   host: string;

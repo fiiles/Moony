@@ -15,7 +15,7 @@
 //! `HOSTED_RELEASED` is a second flag, for Moony cloud's sign-up (cloud flows part 1): off in
 //! release builds until the owner switches it; `MOONY_DEV_HOSTED=0` turns it off in a debug build
 //! and `MOONY_HOSTED_URL` points a debug build at a development Moony cloud.
-//! CI runs `cargo test --release --lib services::sync::feature` with both variables set.
+//! CI runs `cargo test --release --lib services::sync::feature` with the four variables set (`MOONY_DEV_SYNC`, `MOONY_RELAY_URL`, `MOONY_DEV_HOSTED`, `MOONY_HOSTED_URL`).
 
 /// Device sync is released to everyone (owner's call, 2026-11-22: own servers only; the Moony
 /// cloud stays a disabled choice in the setup until it runs).

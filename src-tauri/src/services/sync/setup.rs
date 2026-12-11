@@ -53,7 +53,9 @@ use super::recovery::{
     qr_svg,
 };
 use super::rekey::kit::{self as rekey_kit, KitStorage, NewKit};
-use super::relay::http::{is_hosted_address, normalize_base_url, validate_base_url};
+use super::relay::http::{
+    is_default_relay, is_hosted_address, normalize_base_url, validate_base_url,
+};
 use super::relay::{CheckoutPlan, Relay, RelayError};
 use super::server::check_server;
 use super::state;
@@ -336,7 +338,8 @@ pub fn kit_view(conn: &Connection, draft: &KitDraft) -> Result<RecoveryKit> {
     let (relay_url, account) =
         keys::account(conn)?.ok_or_else(|| AppError::Validation(SETUP_INCOMPLETE.into()))?;
     let code = encode_kit_code(&draft.vault_id, &draft.secret, &account)?;
-    let relay_url = (!is_hosted_address(&relay_url)).then_some(relay_url);
+    // Like the restore side, which supplies the default address when a Kit has none
+    let relay_url = (!is_default_relay(&relay_url)).then_some(relay_url);
     let qr_svg = qr_svg(&kit_qr_payload(&code, relay_url.as_deref()))?;
     let grouped = format_recovery_code(&code);
     Ok(RecoveryKit {

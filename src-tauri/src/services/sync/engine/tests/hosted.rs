@@ -17,7 +17,7 @@ use crate::services::sync::hosted::{
 use crate::services::sync::keys;
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::http::hosted_base_url;
-use crate::services::sync::relay::{Relay, RelayError};
+use crate::services::sync::relay::{Relay, RelayError, ServerInfo, ServerMode};
 use crate::services::sync::server::check_server;
 use crate::services::sync::setup::{
     connect_own_server, finish_setup, prepare_kit, turn_off_between_rounds,
@@ -618,4 +618,89 @@ fn an_end_of_zero_or_less_is_no_end() {
     assert_eq!((access.ends_at, access.deletes_at), (None, None));
     let access = hosted::access_of(&status(Some(1_800_000_000), None), true).expect("some");
     assert_eq!(access.ends_at, Some(1_800_000_000));
+}
+
+#[tokio::test]
+async fn an_unknown_server_mode_is_refused_at_an_own_address_and_at_the_hosted_one() {
+    let fake = FakeRelay::new();
+    fake.set_server_info(Some(ServerInfo {
+        version: "9.9.9".into(),
+        protocol: 3,
+        mode: ServerMode::Other,
+        blobs: true,
+        kit: true,
+        usage: true,
+    }));
+    for address in [OWN.to_string(), hosted_base_url()] {
+        assert_eq!(
+            validation_key(
+                &check_server(&fake, &address)
+                    .await
+                    .expect_err("unknown mode")
+            ),
+            Some("validation.syncServerNotOwn"),
+            "{address}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_own_server_profile_never_asks_the_hosted_address_about_a_kept_account() {
+    let hosted_fake = FakeRelay::new();
+    hosted_fake.set_hosted();
+    let device = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let own = FakeRelay::new();
+    let person = own.add_person();
+    connect_own_server(&own, &device, &code_at(OWN, &person))
+        .await
+        .expect("own");
+    finish(&own, &device, dir.path()).await;
+    // A kept Moony cloud account turns up beside the own-server profile
+    kept_row(&device, "1234567890123456");
+
+    assert_eq!(
+        hosted_access(&hosted_fake, &device).await.expect("access"),
+        None
+    );
+    assert!(hosted_fake.calls().is_empty(), "no call to Moony cloud");
+}
+
+#[tokio::test]
+async fn a_refused_or_lost_delete_changes_nothing_and_a_gone_account_finishes_it() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    connect_own_server(&fake, &device, &code_at(&at, &account))
+        .await
+        .expect("connect");
+    finish(&fake, &device, dir.path()).await;
+    let stored = keys::account(&device.lock()).expect("account");
+    let kept = kept_account(&device.lock()).expect("kept");
+    assert!(stored.is_some());
+
+    for error in [
+        RelayError::Unauthorized,
+        RelayError::Network("connection lost".into()),
+    ] {
+        fake.fail_next(Route::DeleteAccount, error);
+        delete_account(&fake, &device, dir.path())
+            .await
+            .expect_err("refused");
+        assert!(enabled(&device.lock()), "still on");
+        assert_eq!(keys::account(&device.lock()).expect("account"), stored);
+        assert_eq!(kept_account(&device.lock()).expect("kept"), kept);
+    }
+
+    // The retry finds the account gone: that finishes the delete
+    fake.fail_next(Route::DeleteAccount, RelayError::AccountNotFound);
+    delete_account(&fake, &device, dir.path())
+        .await
+        .expect("gone counts");
+    assert!(!enabled(&device.lock()));
+    assert_eq!(keys::account(&device.lock()).expect("account"), None);
+    assert_eq!(kept_account(&device.lock()).expect("kept"), None);
 }

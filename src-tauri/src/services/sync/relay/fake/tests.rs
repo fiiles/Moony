@@ -1526,9 +1526,9 @@ async fn usage_is_reported_only_by_a_server_with_the_feature() {
 async fn usage_of_a_person_with_a_limit_of_their_own_has_no_limit_per_profile() {
     let (relay, account) = relay_with_vault().await;
     relay.set_server_info(Some(usage_server()));
-    relay.set_person_quota(&account, Some(314_572_800));
+    relay.set_person_quota(&account, Some(1_073_741_824));
     let usage = relay.account_status(&account).await.expect("status").usage;
-    assert_eq!(usage.and_then(|u| u.quota_bytes), Some(314_572_800));
+    assert_eq!(usage.and_then(|u| u.quota_bytes), Some(1_073_741_824));
     let vault = relay.vault_info(&auth()).await.expect("info").usage;
     assert_eq!(vault.map(|v| v.attachment_quota_bytes), Some(None));
 

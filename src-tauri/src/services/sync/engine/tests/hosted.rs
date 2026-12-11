@@ -275,7 +275,7 @@ async fn the_access_answer_has_the_plan_its_size_and_its_dates() {
     let dir = tempfile::tempdir().expect("dir");
     let end = chrono::Utc::now().timestamp() + 400 * 86_400;
     let account = fake.add_given_account(SyncAccessPlan::Plus, Some(end));
-    fake.set_person_quota(&account, Some(2_147_483_648));
+    fake.set_person_quota(&account, Some(5_368_709_120));
     connect_own_server(&fake, &device, &code_at(&at, &account))
         .await
         .expect("connect");
@@ -291,11 +291,11 @@ async fn the_access_answer_has_the_plan_its_size_and_its_dates() {
             connected: true,
             source: SyncAccessSource::Gift,
             plan: Some(SyncAccessPlan::Plus),
-            plan_id: access.plan_id.clone(),
+            plan_id: Some("plus".into()),
             state: SyncAccessState::Active,
             ends_at: Some(end),
             deletes_at: None,
-            quota_bytes: Some(2_147_483_648),
+            quota_bytes: Some(5_368_709_120),
         }
     );
     assert!(access.plan_id.is_some(), "the plan id travels as text");

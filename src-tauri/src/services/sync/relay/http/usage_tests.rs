@@ -45,8 +45,8 @@ async fn server_info_reads_the_usage_feature() {
 async fn account_status_reads_the_usage_and_ignores_a_broken_one() {
     let cases = [
         (
-            r#","usage":{"usedBytes":150,"attachmentBytes":100,"dataBytes":50,"quotaBytes":314572800}"#,
-            Some(account_usage(150, 100, 50, Some(314_572_800))),
+            r#","usage":{"usedBytes":150,"attachmentBytes":100,"dataBytes":50,"quotaBytes":1073741824}"#,
+            Some(account_usage(150, 100, 50, Some(1_073_741_824))),
         ),
         (
             r#","usage":{"usedBytes":150,"attachmentBytes":100,"dataBytes":50,"quotaBytes":null}"#,

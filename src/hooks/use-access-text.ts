@@ -31,7 +31,7 @@ export function useAccessText() {
     return fmt.day(Date.UTC(year, month - 1, dayOfMonth) / 1000, { dateStyle: 'long' });
   };
 
-  /** "Plus · 2 GB": the plan (an unknown one by its id) and its size, as far as the server says them. */
+  /** The plan and its size ("name · size"): the plan (an unknown one by its id) and its size, as far as the server says them. */
   const plan = (access: SyncHostedAccess): string => {
     const label = planLabel(access);
     return [

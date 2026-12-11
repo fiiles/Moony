@@ -205,12 +205,12 @@ mod tests {
         relay.set_server_info(Some(server(true)));
         let person = relay.add_person();
         relay.create_vault(&person, &auth()).await.expect("vault");
-        relay.set_person_quota(&person, Some(314_572_800));
+        relay.set_person_quota(&person, Some(1_073_741_824));
         let usage = fetch_server_usage(&relay, &person, &auth())
             .await
             .expect("usage")
             .expect("reported");
-        assert_eq!(usage.limit_bytes, Some(314_572_800));
+        assert_eq!(usage.limit_bytes, Some(1_073_741_824));
         assert_eq!(usage.limit_scope, SyncLimitScope::Person);
     }
 }

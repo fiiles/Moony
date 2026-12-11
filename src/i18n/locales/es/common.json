@@ -406,7 +406,7 @@
     "syncVoucherNotFound": "No existe ningún vale con este código. Revisa el código.",
     "syncVoucherSpent": "Este vale está agotado, cancelado o caducado.",
     "syncVoucherAlreadySubscribed": "No se puede canjear un vale en una cuenta con suscripción.",
-    "syncVoucherTooManyTries": "Demasiados intentos. Inténtalo de nuevo dentro de una hora.",
+    "syncVoucherTooManyTries": "Demasiados intentos. Inténtalo de nuevo más tarde.",
     "syncHostedNoAccess": "Esta cuenta de Moony cloud aún no tiene acceso.",
     "syncHostedAccessEnded": "El acceso de esta cuenta de Moony cloud ha terminado.",
     "syncHostedNotReady": "El acceso aún se está configurando en el servidor. Inténtalo de nuevo en un minuto.",

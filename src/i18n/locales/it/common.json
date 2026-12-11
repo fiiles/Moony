@@ -406,7 +406,7 @@
     "syncVoucherNotFound": "Non esiste un buono con questo codice. Controlla il codice.",
     "syncVoucherSpent": "Questo buono è esaurito, annullato o scaduto.",
     "syncVoucherAlreadySubscribed": "Un buono non si può usare su un account con abbonamento.",
-    "syncVoucherTooManyTries": "Troppi tentativi. Riprova tra un'ora.",
+    "syncVoucherTooManyTries": "Troppi tentativi. Riprova più tardi.",
     "syncHostedNoAccess": "Questo account Moony cloud non ha ancora accesso.",
     "syncHostedAccessEnded": "L'accesso di questo account Moony cloud è terminato.",
     "syncHostedNotReady": "L'accesso è ancora in configurazione sul server. Riprova tra un minuto.",

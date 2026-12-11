@@ -4,7 +4,7 @@ import { useFormat } from '@/lib/use-format';
 import { formatBytes } from '@/utils/format-bytes';
 import { serverFigure, type ServerLevel } from '@/utils/storage-overview';
 
-/** The sync server block's figure ("1,2 GB z 5 GB · 24 %"), shared by the desktop card and the phone. */
+/** The sync server block's figure ("1,5 GB z 10 GB · 15 %"), shared by the desktop card and the phone. */
 export function useServerFigureText(): (usage: SyncServerUsage, level: ServerLevel) => string {
   const { t } = useTranslation('settings');
   const fmt = useFormat();

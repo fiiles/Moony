@@ -406,7 +406,7 @@
     "syncVoucherNotFound": "There is no voucher with this code. Check the code.",
     "syncVoucherSpent": "This voucher has been used up, cancelled or has expired.",
     "syncVoucherAlreadySubscribed": "A voucher cannot be redeemed on an account with a subscription.",
-    "syncVoucherTooManyTries": "Too many tries. Try again in an hour.",
+    "syncVoucherTooManyTries": "Too many tries. Try again later.",
     "syncHostedNoAccess": "This Moony cloud account has no access yet.",
     "syncHostedAccessEnded": "Access of this Moony cloud account has ended.",
     "syncHostedNotReady": "Access is still being set up on the server. Try again in a minute.",

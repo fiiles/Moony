@@ -406,7 +406,7 @@
     "syncVoucherNotFound": "このコードのバウチャーはありません。コードを確認してください。",
     "syncVoucherSpent": "このバウチャーは使用済み、取り消し済み、または期限切れです。",
     "syncVoucherAlreadySubscribed": "サブスクリプションのあるアカウントではバウチャーを使えません。",
-    "syncVoucherTooManyTries": "試行回数が多すぎます。1時間後にもう一度お試しください。",
+    "syncVoucherTooManyTries": "試行回数が多すぎます。しばらくしてからもう一度お試しください。",
     "syncHostedNoAccess": "この Moony cloud アカウントにはまだアクセスがありません。",
     "syncHostedAccessEnded": "この Moony cloud アカウントのアクセスは終了しました。",
     "syncHostedNotReady": "サーバーでアクセスを準備中です。1分後にもう一度お試しください。",

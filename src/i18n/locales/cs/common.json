@@ -406,7 +406,7 @@
     "syncVoucherNotFound": "Poukaz s tímto kódem neexistuje. Zkontrolujte kód.",
     "syncVoucherSpent": "Tento poukaz je vyčerpaný, zrušený nebo prošlý.",
     "syncVoucherAlreadySubscribed": "Na účet s předplatným se poukaz uplatnit nedá.",
-    "syncVoucherTooManyTries": "Příliš mnoho pokusů. Zkuste to znovu za hodinu.",
+    "syncVoucherTooManyTries": "Příliš mnoho pokusů. Zkuste to znovu později.",
     "syncHostedNoAccess": "Tento účet v Moony cloudu zatím nemá přístup.",
     "syncHostedAccessEnded": "Přístup tohoto účtu v Moony cloudu skončil.",
     "syncHostedNotReady": "Přístup se na serveru ještě nastavuje. Zkuste to za minutu.",

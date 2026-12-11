@@ -29,7 +29,7 @@ const access = (a: Partial<SyncHostedAccess> = {}): SyncHostedAccess => ({
   state: 'active',
   endsAt: null,
   deletesAt: null,
-  quotaBytes: 314_572_800,
+  quotaBytes: 1_073_741_824,
   ...a,
 });
 

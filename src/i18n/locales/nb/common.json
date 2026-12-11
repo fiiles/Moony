@@ -406,7 +406,7 @@
     "syncVoucherNotFound": "Det finnes ikke noe gavekort med denne koden. Sjekk koden.",
     "syncVoucherSpent": "Dette gavekortet er brukt opp, kansellert eller utløpt.",
     "syncVoucherAlreadySubscribed": "Et gavekort kan ikke løses inn på en konto med abonnement.",
-    "syncVoucherTooManyTries": "For mange forsøk. Prøv igjen om en time.",
+    "syncVoucherTooManyTries": "For mange forsøk. Prøv igjen senere.",
     "syncHostedNoAccess": "Denne Moony cloud-kontoen har ingen tilgang ennå.",
     "syncHostedAccessEnded": "Tilgangen for denne Moony cloud-kontoen er avsluttet.",
     "syncHostedNotReady": "Tilgangen settes fortsatt opp på serveren. Prøv igjen om et minutt.",

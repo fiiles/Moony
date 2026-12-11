@@ -406,7 +406,7 @@
     "syncVoucherNotFound": "没有使用此代码的兑换券。请检查代码。",
     "syncVoucherSpent": "此兑换券已用完、已取消或已过期。",
     "syncVoucherAlreadySubscribed": "有订阅的账户无法使用兑换券。",
-    "syncVoucherTooManyTries": "尝试次数过多。请一小时后再试。",
+    "syncVoucherTooManyTries": "尝试次数过多。请稍后再试。",
     "syncHostedNoAccess": "此 Moony cloud 账户尚无访问权限。",
     "syncHostedAccessEnded": "此 Moony cloud 账户的访问权限已结束。",
     "syncHostedNotReady": "服务器仍在设置访问权限。请一分钟后再试。",

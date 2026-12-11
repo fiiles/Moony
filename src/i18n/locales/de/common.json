@@ -406,7 +406,7 @@
     "syncVoucherNotFound": "Einen Gutschein mit diesem Code gibt es nicht. Prüfen Sie den Code.",
     "syncVoucherSpent": "Dieser Gutschein ist aufgebraucht, storniert oder abgelaufen.",
     "syncVoucherAlreadySubscribed": "Auf ein Konto mit Abonnement lässt sich kein Gutschein einlösen.",
-    "syncVoucherTooManyTries": "Zu viele Versuche. Versuchen Sie es in einer Stunde erneut.",
+    "syncVoucherTooManyTries": "Zu viele Versuche. Versuchen Sie es später erneut.",
     "syncHostedNoAccess": "Dieses Konto bei Moony cloud hat noch keinen Zugang.",
     "syncHostedAccessEnded": "Der Zugang dieses Kontos bei Moony cloud ist beendet.",
     "syncHostedNotReady": "Der Zugang wird auf dem Server noch eingerichtet. Versuchen Sie es in einer Minute erneut.",

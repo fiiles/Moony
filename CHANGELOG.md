@@ -8,6 +8,7 @@ All notable changes to Moony are documented in this file. The format follows
 
 ### Added
 
+- **Storage overview.** Settings → Data and backups shows how much space your data take on this device: the database, the photos and documents of your properties, insurance documents and the backups Moony made itself. "What takes up space" lists the largest items and opens the place where each can be deleted. With sync on it also shows how much of the sync server's limit is used (a sync server 1.1 or newer), with a quiet notice from 80 %. When the server is full, only new documents and photos wait on the device where they were added while everything else keeps syncing, and you get one notification when they start waiting and one when they have been sent. The phone shows the same in its settings.
 - **Moony cloud connection codes.** A connection code from Moony cloud now works in the sync setup on the computer and the phone, and the sync screen shows what it knows about your access: the plan and its size, until when it runs or that it has no end, and, once it ended, the day the server deletes its copy. A notice tells you when access ends soon or has ended, and one notification when sync stops because of it and one when it runs again. Turning sync off keeps your Moony cloud account number on that device so you can continue with it later; "Delete data in Moony cloud", on the computer and the phone, deletes the account and its data on the server for every device and leaves your data on the devices.
 
 ## [1.6.0] - 2026-12-11

@@ -15,6 +15,7 @@ import {
   serverFigure,
   serverLevel,
   serverNoteKey,
+  storageActionKey,
   storageNoticeKey,
   storageParts,
   storageSegments,
@@ -220,5 +221,21 @@ describe('storageNoticeKey', () => {
     for (const id of ids) {
       expect(Number.isInteger(id) && id > 0 && id <= 0x7fffffff).toBe(true);
     }
+  });
+});
+
+describe('storageActionKey', () => {
+  it('offers a voucher on Moony cloud near or at the limit, and only when vouchers are offered', () => {
+    expect(storageActionKey(false, 'near', true)).toBe('storage.hosted.more');
+    expect(storageActionKey(false, 'full', true)).toBe('storage.hosted.more');
+    expect(storageActionKey(false, 'ok', true)).toBeNull();
+    expect(storageActionKey(false, 'full', false)).toBeNull();
+    expect(storageActionKey(true, 'full', true)).toBeNull();
+  });
+
+  it('never offers a voucher on the phone', () => {
+    expect(storageActionKey(false, 'near', true, 'phone')).toBeNull();
+    expect(storageActionKey(false, 'full', true, 'phone')).toBeNull();
+    expect(storageActionKey(false, 'full', true, 'desktop')).toBe('storage.hosted.more');
   });
 });

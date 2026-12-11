@@ -292,18 +292,9 @@ function ProblemAlert({
   // The rejoin and waiting states have their own (or no) button: the problem's ordinary action is skipped
   const effectiveAction: SyncProblemAction = problemState ? 'none' : action;
   switch (effectiveAction) {
-    case 'renew':
     case 'askOperator':
       title = status.ownServer ? t('alert.lapsed.titleOwnServer') : t('alert.lapsed.title');
-      body =
-        action === 'askOperator'
-          ? t('alert.lapsed.selfHosted')
-          : sentences(locale, [
-              t('phone.renewUnavailable'),
-              secondsToDate(status.deletesAt) !== null
-                ? t('alert.lapsed.deletes', { date: renderDate(status.deletesAt ?? 0) })
-                : null,
-            ]);
+      body = t('alert.lapsed.selfHosted');
       break;
     case 'turnOffOrRetry':
       body = t('alert.vaultGone.text');

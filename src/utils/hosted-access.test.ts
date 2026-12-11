@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest';
+import type { SyncHostedAccess, SyncStatus } from '@shared/schema';
+import {
+  ACCESS_NOTICE_IDS,
+  ENDS_SOON_DAYS,
+  KEEP_DAYS,
+  accessEnded,
+  accessLine,
+  accessNotice,
+  accessNoticeKey,
+  deletionAt,
+  planKey,
+  planLabel,
+  utcDay,
+  voucherProblem,
+} from './hosted-access';
+import { STORAGE_NOTICE_IDS } from './storage-overview';
+
+const D = 86_400;
+const now = 20_000 * D;
+
+const access = (a: Partial<SyncHostedAccess> = {}): SyncHostedAccess => ({
+  connected: true,
+  source: 'gift',
+  plan: 'basic',
+  planId: 'basic',
+  state: 'active',
+  endsAt: null,
+  deletesAt: null,
+  quotaBytes: 314_572_800,
+  ...a,
+});
+
+type Shown = Pick<
+  SyncStatus,
+  'phase' | 'problem' | 'ownServer' | 'paidUntil' | 'deletesAt' | 'lastSuccessAt'
+>;
+const status = (s: Partial<Shown> = {}): Shown => ({
+  phase: 'idle',
+  problem: null,
+  ownServer: false,
+  paidUntil: null,
+  deletesAt: null,
+  lastSuccessAt: null,
+  ...s,
+});
+
+describe('planKey', () => {
+  it('names the two plans the app knows and no other', () => {
+    expect(planKey('basic')).toBe('access.plan.basic');
+    expect(planKey('plus')).toBe('access.plan.plus');
+    expect(planKey('other')).toBeNull();
+    expect(planKey(null)).toBeNull();
+  });
+});
+
+describe('planLabel', () => {
+  it('is a key for a known plan and the raw id as text for an unknown one', () => {
+    expect(planLabel({ plan: 'basic', planId: 'basic' })).toEqual({ key: 'access.plan.basic' });
+    expect(planLabel({ plan: 'plus', planId: 'plus' })).toEqual({ key: 'access.plan.plus' });
+    expect(planLabel({ plan: 'other', planId: 'team-5' })).toEqual({ text: 'team-5' });
+    expect(planLabel({ plan: 'other', planId: null })).toBeNull();
+    expect(planLabel({ plan: null, planId: null })).toBeNull();
+  });
+});
+
+describe('utcDay', () => {
+  it('is the UTC calendar day of the instant, whatever the machine time zone', () => {
+    const lastSecond = Date.UTC(2027, 2, 31, 23, 59, 59) / 1000;
+    expect(utcDay(lastSecond)).toEqual({ year: 2027, month: 3, day: 31, iso: '2027-03-31' });
+    expect(utcDay(lastSecond + 1)).toEqual({ year: 2027, month: 4, day: 1, iso: '2027-04-01' });
+    expect(utcDay(Date.UTC(2027, 0, 1, 0, 0, 0) / 1000).iso).toBe('2027-01-01');
+  });
+});
+
+describe('accessLine', () => {
+  it('says until when a gift runs, or that it has no end', () => {
+    expect(accessLine(access({ endsAt: now + 30 * D }))).toEqual([
+      { key: 'access.givenUntil', at: now + 30 * D },
+    ]);
+    expect(accessLine(access({ source: 'paid', endsAt: now + 30 * D }))).toEqual([
+      { key: 'access.paidUntil', at: now + 30 * D },
+    ]);
+    expect(accessLine(access())).toEqual([{ key: 'access.noEnd' }]);
+  });
+
+  it('says when access ended and when the server deletes the copy', () => {
+    expect(
+      accessLine(access({ state: 'ended', endsAt: now - D, deletesAt: now + 89 * D }))
+    ).toEqual([
+      { key: 'access.endedOn', at: now - D },
+      { key: 'access.deletesOn', at: now + 89 * D },
+    ]);
+  });
+
+  it('says there is no access yet', () => {
+    expect(accessLine(access({ source: 'none', plan: null, state: 'none' }))).toEqual([
+      { key: 'access.none' },
+    ]);
+  });
+});
+
+describe('deletionAt', () => {
+  it("is the server's date, else the end plus the days the copy is kept", () => {
+    expect(deletionAt({ endsAt: now, deletesAt: now + 5 })).toBe(now + 5);
+    expect(deletionAt({ endsAt: now, deletesAt: null })).toBe(now + KEEP_DAYS * D);
+    expect(deletionAt({ endsAt: null, deletesAt: null })).toBeNull();
+  });
+});
+
+describe('accessEnded', () => {
+  it('is a write that met 402, or a vault end that is past, on Moony cloud only', () => {
+    expect(accessEnded(status({ problem: 'lapsed' }), now)).toBe(true);
+    // A device with nothing to send only reads: the vault's end tells it
+    expect(accessEnded(status({ paidUntil: now - 1 }), now)).toBe(true);
+    expect(accessEnded(status({ paidUntil: now + 1 }), now)).toBe(false);
+    expect(accessEnded(status(), now)).toBe(false);
+    expect(accessEnded(status({ ownServer: true, problem: 'lapsed' }), now)).toBe(false);
+  });
+});
+
+describe('accessNotice', () => {
+  it('says nothing for an own server or with sync off', () => {
+    const ended = access({ state: 'ended', endsAt: now - D, deletesAt: now + 89 * D });
+    expect(accessNotice(status({ ownServer: true, problem: 'lapsed' }), ended, now)).toBeNull();
+    expect(accessNotice(status({ phase: 'off' }), ended, now)).toBeNull();
+    expect(accessNotice(undefined, ended, now)).toBeNull();
+  });
+
+  it('puts a deleted copy first, then an ended access, then an end that comes soon', () => {
+    expect(accessNotice(status({ phase: 'paused', problem: 'vaultGone' }), access(), now)).toEqual({
+      kind: 'deleted',
+    });
+    expect(
+      accessNotice(
+        status({ phase: 'paused', problem: 'lapsed', deletesAt: now + 80 * D }),
+        access({ state: 'ended', endsAt: now - D, deletesAt: now + 89 * D }),
+        now
+      )
+    ).toEqual({ kind: 'ended', deletesAt: now + 89 * D });
+    // Without the on-demand answer the status's own date stands in
+    expect(
+      accessNotice(
+        status({ phase: 'paused', problem: 'lapsed', deletesAt: now + 80 * D }),
+        null,
+        now
+      )
+    ).toEqual({ kind: 'ended', deletesAt: now + 80 * D });
+    // A device that only reads: the vault's end, or the server's answer, says it ended
+    expect(accessNotice(status({ paidUntil: now - D }), null, now)).toEqual({
+      kind: 'ended',
+      deletesAt: now - D + KEEP_DAYS * D,
+    });
+    expect(
+      accessNotice(
+        status(),
+        access({ state: 'ended', endsAt: now - D, deletesAt: now + 89 * D }),
+        now
+      )
+    ).toEqual({ kind: 'ended', deletesAt: now + 89 * D });
+    const soon = now + ENDS_SOON_DAYS * D;
+    expect(accessNotice(status(), access({ endsAt: soon }), now)).toEqual({
+      kind: 'endsSoon',
+      endsAt: soon,
+      deletesAt: soon + KEEP_DAYS * D,
+    });
+    expect(accessNotice(status(), access({ endsAt: soon + 1 }), now)).toBeNull();
+    expect(accessNotice(status(), access(), now)).toBeNull();
+  });
+});
+
+describe('accessNoticeKey', () => {
+  it('changes exactly when the access edge could move', () => {
+    expect(accessNoticeKey(undefined, now)).toBeNull();
+    expect(accessNoticeKey(status({ phase: 'off' }), now)).toBe('off');
+    expect(accessNoticeKey(status({ ownServer: true, problem: 'lapsed' }), now)).toBe('off');
+    expect(accessNoticeKey(status({ phase: 'paused', problem: 'lapsed' }), now)).toBe('ended');
+    expect(accessNoticeKey(status({ paidUntil: now - 1 }), now)).toBe('ended');
+    expect(accessNoticeKey(status(), now)).toBe('running:never');
+  });
+
+  it('stays the same while ended, and moves when a round succeeds after a restart', () => {
+    const ended = status({ phase: 'paused', problem: 'lapsed', lastSuccessAt: now - D });
+    expect(accessNoticeKey(ended, now)).toBe(accessNoticeKey(ended, now + 60));
+    expect(accessNoticeKey({ ...ended, lastSuccessAt: now }, now)).toBe('ended');
+    const before = accessNoticeKey(status({ lastSuccessAt: null }), now);
+    const after = accessNoticeKey(status({ lastSuccessAt: now - 5 }), now);
+    const later = accessNoticeKey(status({ lastSuccessAt: now - 1 }), now);
+    expect(new Set([before, after, later]).size).toBe(3);
+    expect(accessNoticeKey(status({ lastSuccessAt: now - 5 }), now + 600)).toBe(after);
+  });
+
+  it('has notification ids of its own', () => {
+    const ids = [...Object.values(ACCESS_NOTICE_IDS), ...Object.values(STORAGE_NOTICE_IDS)];
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('voucherProblem', () => {
+  it('refuses only what cannot be a code, as the backend does', () => {
+    expect(voucherProblem('')).toBeNull();
+    expect(voucherProblem(' moony-ab23 cd45 ')).toBeNull();
+    expect(voucherProblem('MOONY-AB23-CD45!')).toBe('validation.syncVoucherInvalid');
+    expect(voucherProblem('A'.repeat(65))).toBe('validation.syncVoucherInvalid');
+    expect(voucherProblem('A'.repeat(64))).toBeNull();
+  });
+});

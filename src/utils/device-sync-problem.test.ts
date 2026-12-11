@@ -20,7 +20,8 @@ const TABLE: Record<SyncProblem, [SyncProblemAction, SyncProblemAction]> = {
   // [normal server, self-hosted]
   captureBroken: ['repair', 'repair'],
   vaultGone: ['turnOffOrRetry', 'turnOffOrRetry'],
-  lapsed: ['renew', 'askOperator'],
+  // Moony cloud's ended access is the access notice's (hosted-access.ts)
+  lapsed: ['none', 'askOperator'],
   quotaExceeded: ['none', 'none'],
   snapshotTooLarge: ['none', 'none'],
   newerSchema: ['updateApp', 'updateApp'],

@@ -2,7 +2,7 @@ import type { HeldGapKind, HeldGapView, SyncProblem, SyncStatus } from '@shared/
 
 /** The action the problem alert offers. */
 export type SyncProblemAction =
-  'renew' | 'askOperator' | 'turnOffOrRetry' | 'repair' | 'skipMissing' | 'updateApp' | 'none';
+  'askOperator' | 'turnOffOrRetry' | 'repair' | 'skipMissing' | 'updateApp' | 'none';
 
 const DAY_SECONDS = 86_400;
 
@@ -154,8 +154,8 @@ export function offersResync(problem: SyncProblem): boolean {
 }
 
 /**
- * Which action the alert shows for a problem; a lapsed account on an own server has no
- * Renew. A gap (a change from another device that has not arrived) offers nothing destructive while
+ * Which action the alert shows for a problem; a lapsed account on an own server is for its
+ * operator (the app has no Renew). A gap (a change from another device that has not arrived) offers nothing destructive while
  * it is younger than 14 days: this device keeps syncing and sending its own changes meanwhile. Once
  * a held change may be skipped (`skippable`, from `skippableGap`), the alert offers to skip it;
  * Re-sync is never the gap's answer (it would replace this device's data, and the gap would
@@ -170,7 +170,9 @@ export function problemAction(
 ): SyncProblemAction {
   switch (problem) {
     case 'lapsed':
-      return ownServer ? 'askOperator' : 'renew';
+      // Moony cloud's ended access is not answered here: the access notice says it
+      // (hosted-access.ts, cloud flows part 1), with what part 1 can do; nothing in the app pays.
+      return ownServer ? 'askOperator' : 'none';
     case 'vaultGone':
       return 'turnOffOrRetry';
     case 'captureBroken':

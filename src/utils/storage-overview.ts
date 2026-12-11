@@ -84,6 +84,23 @@ export function freeKey(
   return ownServer ? 'storage.full.freeProfile' : 'storage.full.freePerson';
 }
 
+/**
+ * The line under the server block (design §1 E): on Moony cloud near or at the limit, what can be
+ * done in part 1 (free space, or redeem a voucher for a larger plan), only while vouchers are
+ * offered (`useHostedOffered`) and never on the phone, which neither buys nor redeems. An own
+ * server's limit is its operator's: nothing.
+ */
+export function storageActionKey(
+  ownServer: boolean,
+  level: ServerLevel,
+  offered: boolean,
+  shell: 'desktop' | 'phone' = 'desktop'
+): 'storage.hosted.more' | null {
+  return !ownServer && offered && shell === 'desktop' && level !== 'ok'
+    ? 'storage.hosted.more'
+    : null;
+}
+
 export type StorageSegmentKey =
   'photos' | 'realEstateDocuments' | 'insuranceDocuments' | 'database' | 'backups';
 

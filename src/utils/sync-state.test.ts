@@ -89,7 +89,7 @@ describe('syncState', () => {
       [status('paused', 'rateLimited', now - D), 'unreachable', 'stale'],
       [status('waiting', 'gap', now), 'waiting', 'stale'],
       [status('waiting', 'clockAhead', now), 'waiting', 'stale'],
-      [status('paused', 'lapsed', now), 'paused', 'stale'],
+      [{ ...status('paused', 'lapsed', now), ownServer: true }, 'paused', 'stale'],
       [status('paused', null, now), 'paused', 'stale'],
       [status('error', 'internal', now), 'error', 'stale'],
       [status('error', 'captureBroken', now), 'error', 'stale'],
@@ -169,7 +169,7 @@ describe('uploads keep a device unsynchronised', () => {
       [status('idle', 'offline', now - 8 * D, null, waiting), 'unreachableLong'],
       [status('syncing', null, now - 8 * D, null, waiting), 'syncing'],
       [status('waiting', 'gap', now, null, waiting), 'waiting'],
-      [status('paused', 'lapsed', now, null, waiting), 'paused'],
+      [{ ...status('paused', 'lapsed', now, null, waiting), ownServer: true }, 'paused'],
       [status('error', 'internal', now, null, waiting), 'error'],
     ];
     for (const [input, kind] of rows) {
@@ -403,5 +403,24 @@ describe('statusPopoverLines', () => {
     expect(
       statusPopoverLines({ ...off, removedNotice: { ...off.removedNotice, left: true } })[0].key
     ).toBe('popover.line.left');
+  });
+});
+
+describe('syncState of Moony cloud', () => {
+  it('names an ended access, and keeps "paused" for an own server that blocked the person', () => {
+    const hosted = status('paused', 'lapsed', now - D);
+    expect(syncState(hosted, now)).toMatchObject({
+      kind: 'accessEnded',
+      tone: 'stale',
+      labelKey: 'indicator.accessEnded',
+      rowKey: 'phone.row.accessEnded',
+    });
+    expect(syncState({ ...hosted, ownServer: true }, now)?.kind).toBe('paused');
+  });
+
+  it('names it on a device that only reads, from the vault end', () => {
+    const reading = { ...status('idle', null, now - 60), paidUntil: now - D };
+    expect(syncState(reading, now)?.kind).toBe('accessEnded');
+    expect(syncState({ ...reading, paidUntil: now + D }, now)?.kind).toBe('synced');
   });
 });

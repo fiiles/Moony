@@ -31,7 +31,7 @@ use crate::services::sync::keys::VaultAuth;
 
 /// The Moony cloud address, the one constant every build knows it by (`is_hosted_address`).
 /// PLACEHOLDER: the owner has not confirmed the production address yet (cloud flows part 1, open
-/// question 1). It must be final before `feature::HOSTED_RELEASED` goes on: a Recovery Kit made on
+/// question 1). It must be final before the first connection code is handed out: a Recovery Kit made on
 /// this server does not carry the address (`setup::kit_view`), so changing it strands those Kits.
 pub const DEFAULT_RELAY_URL: &str = "https://sync.moonyfinance.com";
 /// The host of `DEFAULT_RELAY_URL`: the Moony cloud, the one server plain http never reaches.

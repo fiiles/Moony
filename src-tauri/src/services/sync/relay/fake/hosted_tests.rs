@@ -120,3 +120,23 @@ async fn deleting_ones_own_account_needs_the_current_token_and_one_profile() {
         Err(RelayError::AccountNotFound)
     );
 }
+
+#[tokio::test]
+async fn a_hosted_account_holds_one_profile() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    assert!(fake.create_vault(&account, &auth()).await.expect("first"));
+    let second = VaultAuth {
+        vault_id: "AAECAwQFBgcICQoLDA0ODg".into(),
+        token: Zeroizing::new(TOKEN.into()),
+    };
+    assert_eq!(
+        fake.create_vault(&account, &second).await,
+        Err(RelayError::VaultLimitReached)
+    );
+    assert_eq!(
+        fake.account_status(&account).await.expect("status").vaults,
+        1
+    );
+}

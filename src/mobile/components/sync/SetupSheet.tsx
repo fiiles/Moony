@@ -11,7 +11,14 @@ import { useKeptHostedAccount } from '@/hooks/use-hosted-access';
 import { useServerChoice } from '@/hooks/use-server-choice';
 import { translateApiError } from '@/lib/translate-api-error';
 import { afterSetup } from '@/utils/sync-kit';
-import { SETUP_STEPS, accountQueryEnabled, hostOf, type SetupStep } from '@/utils/sync-setup';
+import {
+  SETUP_STEPS,
+  accountQueryEnabled,
+  errorKeyOf,
+  hostOf,
+  showJoinOffer,
+  type SetupStep,
+} from '@/utils/sync-setup';
 import { Sheet } from '@/mobile/components/Sheet';
 import { StepProgress } from '@/mobile/components/StepProgress';
 import { KitBody } from '@/mobile/components/sync/KitBody';
@@ -34,6 +41,8 @@ interface SetupSheetProps {
   onClose: () => void;
   /** "Přidat druhé zařízení" on the done screen: the caller replaces this sheet with the scan flow. */
   onAddDevice: () => void;
+  /** The account already has its profile: the caller replaces this sheet with the join choice. */
+  onJoin: () => void;
 }
 
 /**
@@ -45,7 +54,7 @@ interface SetupSheetProps {
  * unlocks after one of them), then this device's name. A setup that was started and closed is
  * resumed with the stored server; one on plain http asks for the acknowledgement again.
  */
-export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
+export function SetupSheet({ onClose, onAddDevice, onJoin }: SetupSheetProps) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
   const fieldId = useId();
@@ -68,6 +77,8 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
   const resumeInsecure = resuming && !resumeHosted && status?.serverInsecure === true;
   /** Why the server step could not go on (a revoked code, a blocked account), translated. */
   const [connectError, setConnectError] = useState<string | null>(null);
+  /** The i18n key of that refusal, when it had one: a profile that exists is joined, not set up. */
+  const [connectErrorKey, setConnectErrorKey] = useState<string | null>(null);
   /** The camera is open (the sheet steps aside, as the scan flow's sheets do). */
   const [scanning, setScanning] = useState(false);
   const [createdNumber, setCreatedNumber] = useState<string | null>(null);
@@ -123,6 +134,7 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
 
   const handleServer = async () => {
     setConnectError(null);
+    setConnectErrorKey(null);
     try {
       if (keptShown || (resuming && resumeHosted)) {
         // The Moony cloud account this profile knows, asked whether it may still sync
@@ -147,6 +159,7 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
       setStep('kit');
     } catch (error) {
       setConnectError(translateApiError(error as Error, tc));
+      setConnectErrorKey(errorKeyOf(error));
     }
   };
 
@@ -355,6 +368,11 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
                 <p role="alert" className="m-0 text-m-sub text-loss">
                   {connectError}
                 </p>
+              )}
+              {connectError && showJoinOffer(connectErrorKey) && (
+                <Button variant="secondary" className={`${BUTTON} w-full`} onClick={onJoin}>
+                  {t('intro.joinButton')}
+                </Button>
               )}
             </>
           )}

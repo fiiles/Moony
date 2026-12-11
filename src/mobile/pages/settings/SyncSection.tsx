@@ -494,6 +494,10 @@ export default function SyncSection() {
       {settingUp && (
         <SetupSheet
           onClose={() => setSettingUp(false)}
+          onJoin={() => {
+            setSettingUp(false);
+            setChoosing(true);
+          }}
           onAddDevice={() => {
             setSettingUp(false);
             setFlow({ mode: 'add', paste: false });

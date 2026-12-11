@@ -144,3 +144,21 @@ export function kitCodeProblem(code: string): string | null {
       return null;
   }
 }
+
+/** The refusal of a first-device setup on a Moony cloud account that already has its profile. */
+export const PROFILE_EXISTS_KEY = 'validation.syncHostedProfileExists';
+
+/** The key a failed setup call carries, when it carries one (an `ApiError`'s `key`). */
+export function errorKeyOf(error: unknown): string | null {
+  const key = (error as { key?: unknown } | null | undefined)?.key;
+  return typeof key === 'string' ? key : null;
+}
+
+/**
+ * Whether the server step offers "join this device" beside its message: the account it was about
+ * to continue with (kept, or a voucher on it) has its profile already, so the way back in is
+ * joining that profile, never a first-device setup.
+ */
+export function showJoinOffer(errorKey: string | null | undefined): boolean {
+  return errorKey === PROFILE_EXISTS_KEY;
+}

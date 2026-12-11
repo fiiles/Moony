@@ -27,8 +27,10 @@ import { afterSetup } from '@/utils/sync-kit';
 import {
   SETUP_STEPS,
   accountQueryEnabled,
+  errorKeyOf,
   hostOf,
   serverStepSubmittable,
+  showJoinOffer,
   type HostedMode,
   type ServerKind,
   type SetupStep,
@@ -39,6 +41,8 @@ interface SyncSetupDialogProps {
   onClose: () => void;
   /** "Přidat druhé zařízení" on the done screen: the caller replaces this dialog with the add-device one. */
   onAddDevice: () => void;
+  /** The account already has its profile: the caller replaces this dialog with the join one. */
+  onJoin: () => void;
 }
 
 /**
@@ -48,7 +52,7 @@ interface SyncSetupDialogProps {
  * pokračovat"), then this device's name; then "Synchronizace je zapnutá". When the sync server
  * already held another kit, the person goes straight to "Vytvořit novou sadu". Nothing here pays.
  */
-export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) {
+export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialogProps) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
   const { data: status } = useDeviceSyncStatus();
@@ -77,6 +81,8 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
   const resumeInsecure = resuming && !resumeHosted && status?.serverInsecure === true;
   /** Why the server step could not go on (a refused voucher, a revoked code, no access), translated. */
   const [connectError, setConnectError] = useState<string | null>(null);
+  /** The i18n key of that refusal, when it had one: a profile that exists is joined, not set up. */
+  const [connectErrorKey, setConnectErrorKey] = useState<string | null>(null);
   const [createdNumber, setCreatedNumber] = useState<string | null>(null);
   const [kit, setKit] = useState<RecoveryKit | null>(null);
   /** The person closed the password question: the kit step waits for "Show the kit". */
@@ -147,6 +153,7 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
     // Enter and Space reach a loading button too: one request at a time
     if (!serverSubmittable) return;
     setConnectError(null);
+    setConnectErrorKey(null);
     try {
       if (keptShown || (resuming && resumeHosted)) {
         // The Moony cloud account this profile knows, asked whether it may still sync
@@ -174,6 +181,7 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
     } catch (error) {
       // The typed code stays in its field: a wrong one can be corrected and tried again
       setConnectError(translateApiError(error as Error, tc));
+      setConnectErrorKey(errorKeyOf(error));
     }
   };
 
@@ -342,6 +350,16 @@ export function SyncSetupDialog({ onClose, onAddDevice }: SyncSetupDialogProps) 
                   >
                     {connectError}
                   </p>
+                )}
+                {connectError && showJoinOffer(connectErrorKey) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="justify-self-start"
+                    onClick={onJoin}
+                  >
+                    {t('intro.joinButton')}
+                  </Button>
                 )}
               </form>
             )}

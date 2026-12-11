@@ -192,6 +192,8 @@ struct FakeState {
     /// A relay colluding with a removed device: how far above the vault's real head the next
     /// rotation reports (and records) its head (`lift_next_rotation_head`).
     rotation_head_lift: u64,
+    /// Profiles an account may hold instead of the default (`set_vault_limit`).
+    vault_limit: Option<usize>,
     /// Plays Moony cloud (`set_hosted`): accounts carry a `billing`, vouchers can be redeemed.
     hosted: bool,
     /// Each account's access as Moony cloud reports it (`billing`); absent = no access yet.
@@ -246,6 +248,7 @@ impl Default for FakeState {
             accept_retired_reads: false,
             rekeys_answer: None,
             rotation_head_lift: 0,
+            vault_limit: None,
             hosted: false,
             billing: HashMap::new(),
             vouchers: HashMap::new(),
@@ -362,6 +365,12 @@ impl FakeRelay {
                 state.person_quotas.remove(account);
             }
         }
+    }
+
+    /// Profiles an account may hold, whatever the server plays (an account of before the one-profile
+    /// rule may hold more).
+    pub fn set_vault_limit(&self, limit: usize) {
+        self.lock().vault_limit = Some(limit);
     }
 
     /// Plays Moony cloud: `server_info` answers `mode: cloud` with `usage`, accounts carry a
@@ -1125,6 +1134,12 @@ impl Relay for FakeRelay {
                     Err(RelayError::VaultExists)
                 };
             }
+            // Moony cloud lets an account hold one profile; an own server allows several.
+            let limit = state.vault_limit.unwrap_or(if state.hosted {
+                1
+            } else {
+                MAX_VAULTS_PER_ACCOUNT
+            });
             let stored = state
                 .accounts
                 .get_mut(account)
@@ -1132,7 +1147,7 @@ impl Relay for FakeRelay {
             if stored.paid_until <= now() {
                 return Err(RelayError::PaymentRequired);
             }
-            if stored.vaults.len() >= MAX_VAULTS_PER_ACCOUNT {
+            if stored.vaults.len() >= limit {
                 return Err(RelayError::VaultLimitReached);
             }
             stored.vaults.push(vault.vault_id.clone());

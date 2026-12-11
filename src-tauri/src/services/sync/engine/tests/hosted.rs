@@ -412,6 +412,7 @@ async fn deleting_with_other_profiles_is_refused_and_changes_nothing() {
         .await
         .expect("connect");
     finish(&fake, &device, dir.path()).await;
+    fake.set_vault_limit(5);
     fake.create_vault(&account, &auth('Q', 'R'))
         .await
         .expect("a second profile");
@@ -703,4 +704,91 @@ async fn a_refused_or_lost_delete_changes_nothing_and_a_gone_account_finishes_it
     assert!(!enabled(&device.lock()));
     assert_eq!(keys::account(&device.lock()).expect("account"), None);
     assert_eq!(kept_account(&device.lock()).expect("kept"), None);
+}
+
+async fn with_profile(fake: &FakeRelay, account: &str) {
+    let created = fake.create_vault(account, &auth('p', 'q')).await;
+    assert_eq!(created, Ok(true));
+}
+
+#[tokio::test]
+async fn first_device_setup_on_an_account_with_a_profile_is_refused_by_the_server() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let account = fake.add_given_account(SyncAccessPlan::Plus, None);
+    with_profile(&fake, &account).await;
+    assert_eq!(
+        fake.create_vault(&account, &auth('x', 'y')).await,
+        Err(RelayError::VaultLimitReached)
+    );
+}
+
+#[tokio::test]
+async fn a_kept_account_with_a_profile_is_joined_not_set_up_again() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let account = fake.add_given_account(SyncAccessPlan::Plus, None);
+    with_profile(&fake, &account).await;
+    let at = hosted_base_url();
+    let device = fresh();
+    kept_row(&device, &account);
+    assert_eq!(
+        key_of(hosted_setup(&fake, &device, &at, None).await),
+        hosted::PROFILE_EXISTS
+    );
+    assert_eq!(
+        kept_account(&device.lock()).expect("kept"),
+        Some(account.clone())
+    );
+    let creates = fake
+        .calls()
+        .iter()
+        .filter(|route| **route == Route::CreateVault)
+        .count();
+    assert_eq!(creates, 1, "only the test's own profile");
+    assert_eq!(keys::account(&device.lock()).expect("account"), None);
+}
+
+#[tokio::test]
+async fn a_voucher_on_an_account_with_a_profile_is_redeemed_before_the_refusal() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    fake.add_voucher(VOUCHER, SyncAccessPlan::Plus, 30);
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    with_profile(&fake, &account).await;
+    let at = hosted_base_url();
+    let device = fresh();
+    kept_row(&device, &account);
+    assert_eq!(
+        key_of(hosted_setup(&fake, &device, &at, Some(VOUCHER)).await),
+        hosted::PROFILE_EXISTS
+    );
+    let access = hosted_access_after(&fake, &account).await;
+    assert_eq!(access, Some(SyncAccessPlan::Plus));
+    assert_eq!(
+        kept_account(&device.lock()).expect("kept"),
+        Some(account.clone())
+    );
+}
+
+async fn hosted_access_after(fake: &FakeRelay, account: &str) -> Option<SyncAccessPlan> {
+    fake.account_status(account)
+        .await
+        .expect("status")
+        .billing
+        .and_then(|b| b.plan)
+}
+
+#[tokio::test]
+async fn a_kept_account_without_a_profile_still_proceeds() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let account = fake.add_given_account(SyncAccessPlan::Plus, None);
+    let at = hosted_base_url();
+    let device = fresh();
+    kept_row(&device, &account);
+    let again = hosted_setup(&fake, &device, &at, None)
+        .await
+        .expect("proceeds");
+    assert_eq!(again.account_number, account);
 }

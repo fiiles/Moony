@@ -4,6 +4,8 @@ import {
   SETUP_STEPS,
   accountQueryEnabled,
   acknowledgedAfterEdit,
+  PROFILE_EXISTS_KEY,
+  errorKeyOf,
   hostOf,
   isUnchangedAddress,
   kitCodeProblem,
@@ -12,6 +14,7 @@ import {
   serverContinue,
   serverStepReady,
   serverStepSubmittable,
+  showJoinOffer,
   type ServerStepState,
 } from './sync-setup';
 
@@ -188,5 +191,21 @@ describe('kitCodeProblem (shared by the desktop and phone Recovery Kit fields)',
     expect(kitCodeProblem('moony-pair:2:a:b')).toBe('phone.notAKitCode');
     expect(kitCodeProblem('ABCDE-')).toBeNull();
     expect(kitCodeProblem('')).toBeNull();
+  });
+});
+
+describe('showJoinOffer', () => {
+  it('is offered only for the refusal of a profile that already exists', () => {
+    expect(showJoinOffer('validation.syncHostedProfileExists')).toBe(true);
+    expect(showJoinOffer('validation.syncVaultLimitReached')).toBe(false);
+    expect(showJoinOffer('validation.syncHostedNoAccess')).toBe(false);
+    expect(showJoinOffer(null)).toBe(false);
+    expect(showJoinOffer(undefined)).toBe(false);
+  });
+
+  it('reads the key off an error that has one', () => {
+    expect(errorKeyOf({ key: 'validation.syncHostedProfileExists' })).toBe(PROFILE_EXISTS_KEY);
+    expect(errorKeyOf(new Error('plain'))).toBeNull();
+    expect(errorKeyOf(null)).toBeNull();
   });
 });

@@ -24,6 +24,9 @@ use crate::models::sync::{InsertVoucher, SyncAccessState, SyncAccount, SyncHoste
 /// it.
 pub const KEPT_ACCOUNT_KEY: &str = "sync.hosted_account";
 
+/// The account already has its synced profile on the server (a hosted account holds one): the
+/// way back in is joining it, not a first-device setup.
+pub const PROFILE_EXISTS: &str = "validation.syncHostedProfileExists";
 /// The account never had access (a new account, or one whose voucher was refused).
 pub const NO_ACCESS: &str = "validation.syncHostedNoAccess";
 /// The account's access ended (its server copy stays readable until the deletion date).
@@ -203,7 +206,10 @@ pub async fn hosted_access<R: Relay, D: ConnAccess>(
 ///    again on the same account;
 /// 4. the voucher is redeemed, or without one the account is asked for its status; an account the
 ///    server no longer knows is forgotten here (`ACCOUNT_GONE`); one that may not write is refused
-///    with `inactive_key`.
+///    with `inactive_key`;
+/// 5. a known account that already has its profile on the server (a hosted account holds one) is
+///    refused with `PROFILE_EXISTS` after the voucher, if any, was redeemed: the way back in is
+///    joining that profile.
 pub async fn hosted_setup<R: Relay, D: ConnAccess>(
     relay: &R,
     db: &D,
@@ -222,6 +228,8 @@ pub async fn hosted_setup<R: Relay, D: ConnAccess>(
     if on {
         return Err(refused(ALREADY_ENABLED));
     }
+    let had_account = known.is_some();
+    let only_kept = known.as_ref().is_some_and(|known| !known.connected);
     let account = match (known, voucher) {
         (Some(known), _) => known.account,
         (None, Some(_)) => {
@@ -231,8 +239,12 @@ pub async fn hosted_setup<R: Relay, D: ConnAccess>(
         }
         (None, None) => return Err(refused(NO_ACCESS)),
     };
+    // A kept account is stored only once nothing refuses it (a refusal leaves just the kept row).
     let (url, number) = (base, account.clone());
-    on_db(db, move |conn| store_account_while_off(conn, &url, &number)).await?;
+    if !only_kept {
+        let (url, number) = (url.clone(), number.clone());
+        on_db(db, move |conn| store_account_while_off(conn, &url, &number)).await?;
+    }
     let answer = match voucher {
         Some(code) => relay.redeem_voucher(&account, code).await,
         None => relay.account_status(&account).await,
@@ -253,6 +265,12 @@ pub async fn hosted_setup<R: Relay, D: ConnAccess>(
     };
     if !status.active {
         return Err(refused(inactive_key(status.billing.as_ref())));
+    }
+    if had_account && status.vaults > 0 {
+        return Err(refused(PROFILE_EXISTS));
+    }
+    if only_kept {
+        on_db(db, move |conn| store_account_while_off(conn, &url, &number)).await?;
     }
     Ok(SyncAccount {
         account_number: account,

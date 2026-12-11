@@ -90,8 +90,15 @@ export default function SyncSection() {
   const { leftover, pending: leftoverPending, loading: leftoverLoading } = useLeftoverSyncProfile();
   const { data: status } = useDeviceSyncStatus();
   const { data: groups } = useSyncDeviceGroups();
-  const { repairDevice, resyncDevice, turnOff, deleteSyncedData, skipMissingChange, keepDevice } =
-    useDeviceSyncMutations();
+  const {
+    repairDevice,
+    resyncDevice,
+    turnOff,
+    deleteSyncedData,
+    deleteHostedAccount,
+    skipMissingChange,
+    keepDevice,
+  } = useDeviceSyncMutations();
   const { t: tc } = useTranslation('common');
   const { date, locale } = useFormat();
   const renderDate = (seconds: number) => {
@@ -132,11 +139,13 @@ export default function SyncSection() {
   const resetResync = resyncDevice.reset;
   const resetTurnOff = turnOff.reset;
   const resetDelete = deleteSyncedData.reset;
+  const resetHostedDelete = deleteHostedAccount.reset;
   const resetSkip = skipMissingChange.reset;
   useEffect(() => resetRepair, [resetRepair]);
   useEffect(() => resetResync, [resetResync]);
   useEffect(() => resetTurnOff, [resetTurnOff]);
   useEffect(() => resetDelete, [resetDelete]);
+  useEffect(() => resetHostedDelete, [resetHostedDelete]);
   useEffect(() => resetSkip, [resetSkip]);
 
   if (!feature.loading && !leftoverLoading && !feature.enabled && !leftover) {
@@ -151,6 +160,7 @@ export default function SyncSection() {
     resetResync();
     resetTurnOff();
     resetDelete();
+    resetHostedDelete();
   };
   /**
    * After a join, repair or re-sync: a kept backup gets the sheet (where it is, a copy in Files on
@@ -271,6 +281,8 @@ export default function SyncSection() {
 
   const syncOn = syncIsOn(feature.enabled, status);
   const pending = status?.pendingChanges ?? 0;
+  /** A Moony cloud profile: turning off keeps the account, deleting deletes the account. */
+  const hosted = status !== undefined && !status.ownServer;
   const deleteAfterwards = t(
     status?.ownServer ? 'delete.afterwardsOwnServer' : 'delete.afterwards'
   );
@@ -385,14 +397,20 @@ export default function SyncSection() {
             <SettingsRow
               icon={Unplug}
               title={t('turnOff.button')}
-              sub={t('turnOff.hint')}
+              sub={hosted ? t('turnOff.hintHosted') : t('turnOff.hint')}
               onClick={() => setOpen('turnOff')}
             />
             <SettingsRow
               icon={Eraser}
               danger
-              title={t('delete.button')}
-              sub={server.blocked ? t('status.needsServer') : t('delete.hint')}
+              title={hosted ? t('hostedDelete.button') : t('delete.button')}
+              sub={
+                server.blocked
+                  ? t('status.needsServer')
+                  : hosted
+                    ? t('hostedDelete.hint')
+                    : t('delete.hint')
+              }
               disabled={server.blocked}
               onClick={() => setOpen('delete')}
             />
@@ -568,13 +586,20 @@ export default function SyncSection() {
         needsServer
         open={open === 'delete'}
         onOpenChange={close}
-        title={t('delete.title')}
-        description={`${t('delete.description')} ${deleteAfterwards}`}
-        confirmLabel={t('delete.confirm')}
+        title={hosted ? t('hostedDelete.title') : t('delete.title')}
+        description={
+          hosted ? t('hostedDelete.description') : `${t('delete.description')} ${deleteAfterwards}`
+        }
+        confirmLabel={hosted ? t('hostedDelete.confirm') : t('delete.confirm')}
         destructive
         onSubmit={async (password) => {
-          await deleteSyncedData.mutateAsync(password);
-          toast(t('delete.success'));
+          if (hosted) {
+            await deleteHostedAccount.mutateAsync(password);
+            toast(t('hostedDelete.success'));
+          } else {
+            await deleteSyncedData.mutateAsync(password);
+            toast(t('delete.success'));
+          }
         }}
       />
     </SectionPage>

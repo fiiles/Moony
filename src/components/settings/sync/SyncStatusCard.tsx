@@ -133,7 +133,7 @@ export function SyncStatusCard({
                     : t('status.syncNow')}
               </Button>
             </SettingsRow>
-            {!status.ownServer && <HostedAccessRow />}
+            {!status.ownServer && <HostedAccessRow status={status} />}
             {status.serverAddress && (
               <SettingsRow
                 label={t('server.label')}

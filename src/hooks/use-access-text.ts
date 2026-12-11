@@ -4,6 +4,7 @@ import { useFormat } from '@/lib/use-format';
 import { formatBytes } from '@/utils/format-bytes';
 import {
   accessLine,
+  accessLineBesideNotice,
   planLabel,
   utcDay,
   type AccessNotice,
@@ -43,8 +44,15 @@ export function useAccessText() {
 
   const part = (p: AccessPart): string => ('at' in p ? t(p.key, { date: day(p.at) }) : t(p.key));
 
-  /** "Given until 10 December 2027", or "Ended … · The server copy is deleted …". */
-  const line = (access: SyncHostedAccess): string => accessLine(access).map(part).join(' · ');
+  /**
+   * "Given until 10 December 2027", or "Ended … · The server copy is deleted …". `withNotice`: an
+   * "ends soon" / "ended" notice shows on the same screen and states the dates, so the line leaves
+   * them out (ruling H11, `accessLineBesideNotice`); it may then be empty.
+   */
+  const line = (access: SyncHostedAccess, options?: { withNotice?: boolean }): string =>
+    (options?.withNotice ? accessLineBesideNotice(access) : accessLine(access))
+      .map(part)
+      .join(' · ');
 
   /** The title and body of an access notice, written once for the desktop and the phone. */
   const notice = (n: AccessNotice): { title: string; body: string } => {

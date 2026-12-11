@@ -2,15 +2,18 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Link } from 'wouter';
-import { AlertTriangle, Clock, Download, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Clock, Download, Info, RefreshCw } from 'lucide-react';
 import type { HeldGapView, SyncStatus } from '@shared/schema';
 import { Button } from '@/components/ui/button';
+import { useAccessText } from '@/hooks/use-access-text';
 import { useAttachmentsStatusText } from '@/hooks/use-attachments-status-text';
 import { useHeldGaps } from '@/hooks/use-device-sync';
+import { useHostedAccess } from '@/hooks/use-hosted-access';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { cn } from '@/lib/utils';
 import { translateApiError } from '@/lib/translate-api-error';
 import { useFormat } from '@/lib/use-format';
+import { accessNotice, noticeStatesDates } from '@/utils/hosted-access';
 import { sentences } from '@/utils/sentences';
 import {
   aheadGap,
@@ -62,8 +65,9 @@ interface SyncStatusBlockProps {
 /**
  * Settings → Sync, sync on: the problem that paused or stopped sync with the action that answers it,
  * where sync stands (the phase, when it last finished, what waits to be sent) and "Sync now". A
- * lapsed subscription is renewed elsewhere: the phone never opens a checkout (spec §16a), so on
- * Moony's own sync server the alert only says so, and on a self-hosted one it points at the operator.
+ * lapsed subscription is renewed elsewhere: the phone never opens a checkout (spec §16a), so on a
+ * self-hosted server the alert points at the operator. A Moony cloud profile also shows its access
+ * (plan, size, end) and the access notices, without anything that buys (design §5).
  */
 export function SyncStatusBlock({
   status,
@@ -104,6 +108,9 @@ export function SyncStatusBlock({
   };
 
   const now = Math.floor(Date.now() / 1000);
+  const { data: access } = useHostedAccess(!status.ownServer);
+  const text = useAccessText();
+  const notice = accessNotice(status, access, now);
   // The server out of reach is a problem from the first failed round: the state reads red and bold,
   // under 7 days with the line that sync resumes on its own; what needs the server waits
   const outOfReach = serverOutOfReach(status);
@@ -141,6 +148,14 @@ export function SyncStatusBlock({
         />
       )}
       <SyncNotices status={status} />
+      {(notice?.kind === 'endsSoon' || notice?.kind === 'ended') && (
+        <InlineAlert
+          icon={notice.kind === 'ended' ? AlertTriangle : Info}
+          title={text.notice(notice).title}
+        >
+          {text.notice(notice).body}
+        </InlineAlert>
+      )}
       {clockAheadUntil && (
         <InlineAlert icon={Clock} muted>
           {t('status.clockAhead', { date: date(clockAheadUntil, { dateStyle: 'long' }) })}
@@ -174,6 +189,15 @@ export function SyncStatusBlock({
             label={t('server.label')}
             value={hostOf(status.serverAddress)}
             sub={status.serverInsecure ? t('server.insecure') : undefined}
+            wrap
+          />
+        )}
+        {!status.ownServer && access && (
+          <KeyValueRow
+            label={t('setup.server.cloud')}
+            value={text.plan(access) || t('setup.server.cloud')}
+            // A notice above states the dates: the row keeps the plan and the state
+            sub={text.line(access, { withNotice: noticeStatesDates(notice) }) || undefined}
             wrap
           />
         )}
@@ -252,6 +276,7 @@ function ProblemAlert({
 }) {
   const { t } = useTranslation('deviceSync');
   const { locale } = useFormat();
+  const text = useAccessText();
   const heldGaps = useHeldGaps(status.problem === 'gap' || status.problem === 'clockAhead');
   const problem = status.problem;
   if (!problem) return null;
@@ -261,6 +286,8 @@ function ProblemAlert({
   // Out of reach under 7 days: the engine retries; the status row says so in red with the line that
   // sync resumes, so no alert box repeats it
   if (isRecentlyOutOfReach(status, Math.floor(Date.now() / 1000))) return null;
+  // Moony cloud's ended access is the notice above the card (`accessNotice`), not a problem alert
+  if (problem === 'lapsed' && !status.ownServer) return null;
 
   const now = Math.floor(Date.now() / 1000);
   const held = heldFor(problem, heldGaps.data);
@@ -293,11 +320,16 @@ function ProblemAlert({
   const effectiveAction: SyncProblemAction = problemState ? 'none' : action;
   switch (effectiveAction) {
     case 'askOperator':
-      title = status.ownServer ? t('alert.lapsed.titleOwnServer') : t('alert.lapsed.title');
+      title = t('alert.lapsed.titleOwnServer');
       body = t('alert.lapsed.selfHosted');
       break;
     case 'turnOffOrRetry':
-      body = t('alert.vaultGone.text');
+      if (status.ownServer) {
+        body = t('alert.vaultGone.text');
+      } else {
+        // Moony cloud: the account and the server copy are gone
+        ({ title, body } = text.notice({ kind: 'deleted' }));
+      }
       actions = [
         { label: t('alert.vaultGone.turnOff'), onClick: onTurnOff },
         { label: t('alert.vaultGone.retry'), onClick: onTryAgain, disabled: tryingAgain },

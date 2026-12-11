@@ -12,6 +12,15 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/lib/use-format', () => ({
   useFormat: () => ({ date: () => 'D', dateTime: () => 'DT', locale: 'en' }),
 }));
+vi.mock('@/hooks/use-hosted-access', () => ({ useHostedAccess: () => ({ data: undefined }) }));
+vi.mock('@/hooks/use-access-text', () => ({
+  useAccessText: () => ({
+    day: () => '',
+    plan: () => '',
+    line: () => '',
+    notice: () => ({ title: '', body: '' }),
+  }),
+}));
 vi.mock('@/hooks/use-attachments-status-text', () => ({
   useAttachmentsStatusText: () => ({ waiting: null, failedUpload: null, problem: null }),
 }));

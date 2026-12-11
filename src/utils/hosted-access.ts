@@ -105,10 +105,27 @@ export function accessLine(access: SyncHostedAccess): AccessPart[] {
   }
 }
 
+/**
+ * The access row's line on a screen that also shows an "ends soon" or "ended" notice (each fact
+ * once, ruling H11): the notice states the end of access (ends soon) and the deletion date, so the
+ * row keeps the plan and the state ("ended on …", "no end", "none") and drops those dates.
+ */
+export function accessLineBesideNotice(access: SyncHostedAccess): AccessPart[] {
+  return accessLine(access).filter(
+    (p) =>
+      p.key !== 'access.givenUntil' && p.key !== 'access.paidUntil' && p.key !== 'access.deletesOn'
+  );
+}
+
 export type AccessNotice =
   | { kind: 'endsSoon'; endsAt: number; deletesAt: number }
   | { kind: 'ended'; deletesAt: number | null }
   | { kind: 'deleted' };
+
+/** Whether the notice states dates the access row would repeat (the deleted notice states none). */
+export function noticeStatesDates(notice: AccessNotice | null): boolean {
+  return notice?.kind === 'endsSoon' || notice?.kind === 'ended';
+}
 
 /** What the access rules read of the status. */
 export type AccessStatus = Pick<

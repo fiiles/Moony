@@ -6,9 +6,11 @@ import {
   KEEP_DAYS,
   accessEnded,
   accessLine,
+  accessLineBesideNotice,
   accessNotice,
   accessNoticeKey,
   deletionAt,
+  noticeStatesDates,
   planKey,
   planLabel,
   utcDay,
@@ -228,5 +230,33 @@ describe('voucherProblem', () => {
     expect(voucherProblem('MOONY-AB23-CD45!')).toBe('validation.syncVoucherInvalid');
     expect(voucherProblem('A'.repeat(65))).toBe('validation.syncVoucherInvalid');
     expect(voucherProblem('A'.repeat(64))).toBeNull();
+  });
+});
+
+describe('accessLineBesideNotice (each fact once)', () => {
+  it('drops the end date an "ends soon" notice states and the deletion date', () => {
+    expect(accessLineBesideNotice(access({ endsAt: now + 5 * D }))).toEqual([]);
+    expect(accessLineBesideNotice(access({ source: 'paid', endsAt: now + 5 * D }))).toEqual([]);
+  });
+
+  it('keeps the state "ended on" of an ended access and drops the deletion the notice states', () => {
+    const ended = access({ state: 'ended', endsAt: now - D, deletesAt: now + 89 * D });
+    expect(accessLineBesideNotice(ended)).toEqual([{ key: 'access.endedOn', at: now - D }]);
+  });
+
+  it('leaves the parts that no notice states as they are', () => {
+    expect(accessLineBesideNotice(access())).toEqual([{ key: 'access.noEnd' }]);
+    expect(accessLineBesideNotice(access({ source: 'none', plan: null, state: 'none' }))).toEqual([
+      { key: 'access.none' },
+    ]);
+  });
+});
+
+describe('noticeStatesDates', () => {
+  it('is true for the notices that state dates and false for none and for a deleted copy', () => {
+    expect(noticeStatesDates({ kind: 'endsSoon', endsAt: now, deletesAt: now })).toBe(true);
+    expect(noticeStatesDates({ kind: 'ended', deletesAt: null })).toBe(true);
+    expect(noticeStatesDates({ kind: 'deleted' })).toBe(false);
+    expect(noticeStatesDates(null)).toBe(false);
   });
 });

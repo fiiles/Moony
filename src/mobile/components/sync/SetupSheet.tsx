@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useDeviceSyncAccount, useDeviceSyncStatus } from '@/hooks/use-device-sync';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
+import { useKeptHostedAccount } from '@/hooks/use-hosted-access';
 import { useServerChoice } from '@/hooks/use-server-choice';
 import { translateApiError } from '@/lib/translate-api-error';
 import { afterSetup } from '@/utils/sync-kit';
@@ -37,8 +38,9 @@ interface SetupSheetProps {
 
 /**
  * Settings → Sync → "Set up sync on this phone" (the first device), the phone's counterpart of the
- * desktop's `SyncSetupDialog`: the connection code of the person's own sync server (typed, pasted or
- * scanned with the camera; the server is asked what it is before anything is sent), the Sync
+ * desktop's `SyncSetupDialog`: the connection code of the person's sync server, an own one or a
+ * Moony cloud code (typed, pasted or scanned with the camera; the server is asked what it is
+ * before anything is sent), or the Moony cloud account this profile already has, the Sync
  * Recovery Kit (copy it, or on iOS save it as text or a page; "I saved my Sync Recovery Kit"
  * unlocks after one of them), then this device's name. A setup that was started and closed is
  * resumed with the stored server; one on plain http asks for the acknowledgement again.
@@ -50,17 +52,20 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
   const { data: status } = useDeviceSyncStatus();
   const [step, setStep] = useState<SetupStep>(STEPS[0]);
   const accountQuery = useDeviceSyncAccount({ enabled: accountQueryEnabled(step) });
-  const { connectOwnServer, prepareRecoveryKit, prepareKitWithPassword, finishSetup } =
+  const { connectOwnServer, hostedSetup, prepareRecoveryKit, prepareKitWithPassword, finishSetup } =
     useDeviceSyncMutations();
 
   const choice = useServerChoice('connectionCode', 'setup');
-  /** Setup was started with this own server before (the sheet was closed): continue with it. */
-  const resumeAddress =
-    status?.phase === 'settingUp' && status.ownServer ? status.serverAddress : null;
+  /** Setup was started with this server before (the sheet was closed): continue with it. */
+  const resumeAddress = status?.phase === 'settingUp' ? status.serverAddress : null;
+  const resumeHosted = status?.phase === 'settingUp' && !status.ownServer;
   const [otherServer, setOtherServer] = useState(false);
+  // The Moony cloud account this profile knows: the one kept when sync went off
+  const { kept, loading: keptLoading } = useKeptHostedAccount(status, otherServer);
+  const keptShown = kept !== null;
   const resuming = resumeAddress !== null && !otherServer;
   /** The resumed server is plain http: the warning is shown and acknowledged again. */
-  const resumeInsecure = resuming && status?.serverInsecure === true;
+  const resumeInsecure = resuming && !resumeHosted && status?.serverInsecure === true;
   /** Why the server step could not go on (a revoked code, a blocked account), translated. */
   const [connectError, setConnectError] = useState<string | null>(null);
   /** The camera is open (the sheet steps aside, as the scan flow's sheets do). */
@@ -104,6 +109,8 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
   // The connection code leaves the mutation's state with the sheet too.
   const resetConnection = connectOwnServer.reset;
   useEffect(() => resetConnection, [resetConnection]);
+  const resetHosted = hostedSetup.reset;
+  useEffect(() => resetHosted, [resetHosted]);
 
   /** A different account than the one shown: whatever was prepared for the old one is void. */
   const forgetKit = () => {
@@ -117,7 +124,12 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
   const handleServer = async () => {
     setConnectError(null);
     try {
-      if (resuming) {
+      if (keptShown || (resuming && resumeHosted)) {
+        // The Moony cloud account this profile knows, asked whether it may still sync
+        const account = await hostedSetup.mutateAsync(undefined);
+        if (account.accountNumber !== createdNumber) forgetKit();
+        setCreatedNumber(account.accountNumber);
+      } else if (resuming) {
         if (resumeInsecure && !choice.acknowledged) return;
         // A server that does not answer is its own message; only "not active" is "blocked".
         const { data: current } = await accountQuery.refetch({ throwOnError: true });
@@ -178,7 +190,7 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
     }
   };
 
-  const busy = connectOwnServer.isPending || finishSetup.isPending;
+  const busy = connectOwnServer.isPending || hostedSetup.isPending || finishSetup.isPending;
 
   let primary: {
     label: string;
@@ -206,8 +218,17 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
       primary = {
         label: t('setup.account.continue'),
         onClick: () => void handleServer(),
-        loading: connectOwnServer.isPending || (resuming && accountQuery.isFetching),
-        disabled: resuming ? resumeInsecure && !choice.acknowledged : !choice.ready,
+        loading:
+          connectOwnServer.isPending ||
+          hostedSetup.isPending ||
+          (resuming && !resumeHosted && accountQuery.isFetching),
+        disabled:
+          keptLoading ||
+          (keptShown || (resuming && resumeHosted)
+            ? false
+            : resuming
+              ? resumeInsecure && !choice.acknowledged
+              : !choice.ready),
       };
   }
 
@@ -285,10 +306,29 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
         <div className="space-y-3.5">
           {step === 'server' && (
             <>
-              {resuming ? (
+              {keptLoading ? (
+                <p className="m-0 text-m-sub text-ink-3">{t('setup.server.checking')}</p>
+              ) : keptShown ? (
+                <div className="space-y-2">
+                  <p className="m-0 text-m-lead text-ink-2">{t('setup.server.hostedKept')}</p>
+                  <Button
+                    variant="ghost"
+                    className="h-auto min-h-11 px-0 text-m-lead font-semibold text-ink-2"
+                    onClick={() => {
+                      setOtherServer(true);
+                      choice.setAcknowledged(false);
+                      setConnectError(null);
+                    }}
+                  >
+                    {t('setup.server.otherServer')}
+                  </Button>
+                </div>
+              ) : resuming ? (
                 <div className="space-y-2">
                   <p className="m-0 text-m-lead text-ink-2">
-                    {t('setup.server.resume', { host: hostOf(resumeAddress ?? '') })}
+                    {resumeHosted
+                      ? t('setup.server.hostedResume')
+                      : t('setup.server.resume', { host: hostOf(resumeAddress ?? '') })}
                   </p>
                   <Button
                     variant="ghost"
@@ -299,7 +339,7 @@ export function SetupSheet({ onClose, onAddDevice }: SetupSheetProps) {
                       setConnectError(null);
                     }}
                   >
-                    {t('setup.server.other')}
+                    {resumeHosted ? t('setup.server.otherServer') : t('setup.server.other')}
                   </Button>
                   {resumeInsecure && (
                     <InsecureBlock

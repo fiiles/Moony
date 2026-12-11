@@ -6,6 +6,10 @@ All notable changes to Moony are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Storage overview.** Settings → Data and backups shows how much space your data take on this device: the database, the photos and documents of your properties, insurance documents and the backups Moony made itself. "What takes up space" lists the largest items and opens the place where each can be deleted. With sync on it also shows how much of the sync server's limit is used (a sync server 1.1 or newer), with a quiet notice from 80 %. When the server is full, only new documents and photos wait on the device where they were added while everything else keeps syncing, and you get one notification when they start waiting and one when they have been sent. The phone shows the same in its settings.
+
 ## [1.6.0] - 2026-12-11
 
 ### Added

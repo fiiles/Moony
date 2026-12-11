@@ -1764,7 +1764,7 @@ mod tests {
             .map(|name| name.trim_end_matches(','))
             .collect();
         assert_eq!(found, registered);
-        assert_eq!(found.len(), 46);
+        assert_eq!(found.len(), 47);
         for (name, first_three) in &commands {
             // The flag itself, a read-only question, and the way out of an enabled profile.
             if [
@@ -1790,9 +1790,10 @@ mod tests {
     }
 
     /// The sync commands the demo profile refuses (`require_feature_outside_demo`).
-    const DEMO_GATED: [&str; 12] = [
+    const DEMO_GATED: [&str; 13] = [
         "sync_create_account",
         "sync_check_server",
+        "sync_allow_local_network",
         "sync_connect_own_server",
         "sync_start_checkout",
         "sync_prepare_recovery_kit",

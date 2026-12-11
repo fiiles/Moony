@@ -151,6 +151,7 @@ export function StorageCard({ backupsDisabled = false }: { backupsDisabled?: boo
             <StorageAlert
               level={level}
               usage={usage}
+              ownServer={syncStatus.ownServer}
               attachments={syncStatus.attachments}
               onWhat={() => setWhat('all')}
             />

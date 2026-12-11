@@ -78,7 +78,7 @@ export function StorageSection() {
           title={t('storage.full.title')}
           action={{ label: t('storage.whatTakesSpace'), onClick: () => setWhatOpen(true) }}
         >
-          {`${t('storage.full.body', { count: syncStatus.attachments.waitingUpload, size: waitingSize })} ${t(freeKey(usage), { size: waitingSize })} ${t('storage.full.whenBack')}`}
+          {`${t('storage.full.body', { count: syncStatus.attachments.waitingUpload, size: waitingSize })} ${t(freeKey(syncStatus.ownServer), { size: waitingSize })} ${t('storage.full.whenBack')}`}
         </InlineAlert>
       )}
       {level === 'near' && usage && limit !== null && (

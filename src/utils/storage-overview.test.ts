@@ -119,14 +119,11 @@ describe('server figure and notes', () => {
     expect(serverNoteKey(usage({ limitBytes: null }))).toBeNull();
   });
 
-  it('asks for more room only where the person cannot change the limit', () => {
-    expect(freeKey(usage({ limitScope: 'person' }))).toBe('storage.full.freePerson');
-    expect(freeKey(usage())).toBe('storage.full.freeProfile');
-    expect(freeKey(usage({ limitScope: 'person', limitBytes: null }))).toBe(
-      'storage.full.freeProfile'
-    );
-    expect(freeKey(null)).toBe('storage.full.freeProfile');
-    expect(freeKey(undefined)).toBe('storage.full.freeProfile');
+  it('asks for more room on an own server, whichever limit is reported', () => {
+    // own server: both kinds of limit keep the advice to ask whoever runs it
+    expect(freeKey(true)).toBe('storage.full.freeProfile');
+    // any other server: only how much to free
+    expect(freeKey(false)).toBe('storage.full.freePerson');
   });
 });
 

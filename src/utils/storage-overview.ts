@@ -74,16 +74,14 @@ export function serverNoteKey(
 }
 
 /**
- * How the full notice ends (spec §3): with the person's own limit only how much to free; with the
- * server's limit per profile, or an older server that reports nothing, also "ask whoever runs the
- * sync server for more room".
+ * How the full notice ends (spec §3): decided by the kind of server, not by whose limit it is.
+ * On an own server the limit is set by whoever runs it, so the notice also says to ask them for
+ * more room; on any other server it says only how much to free.
  */
 export function freeKey(
-  usage: SyncServerUsage | null | undefined
+  ownServer: boolean
 ): 'storage.full.freePerson' | 'storage.full.freeProfile' {
-  return usage?.limitScope === 'person' && usage.limitBytes !== null
-    ? 'storage.full.freePerson'
-    : 'storage.full.freeProfile';
+  return ownServer ? 'storage.full.freeProfile' : 'storage.full.freePerson';
 }
 
 export type StorageSegmentKey =

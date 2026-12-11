@@ -16,11 +16,13 @@ import { freeKey, usagePercent, type ServerLevel } from '@/utils/storage-overvie
 export function StorageAlert({
   level,
   usage,
+  ownServer,
   attachments,
   onWhat,
 }: {
   level: ServerLevel;
   usage: SyncServerUsage | null | undefined;
+  ownServer: boolean;
   attachments: SyncAttachments;
   onWhat: () => void;
 }) {
@@ -49,7 +51,7 @@ export function StorageAlert({
       <AlertDescription>
         <p className="m-0">
           {t('storage.full.body', { count: attachments.waitingUpload, size: waitingSize })}{' '}
-          {t(freeKey(usage), { size: waitingSize })}
+          {t(freeKey(ownServer), { size: waitingSize })}
         </p>
         <p className="m-0 mt-1">{t('storage.full.whenBack')}</p>
       </AlertDescription>

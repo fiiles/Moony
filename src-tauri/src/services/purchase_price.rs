@@ -545,8 +545,8 @@ mod tests {
     #[test]
     fn a_float32_bar_reads_as_the_close_the_exchange_published() {
         // a daily bar is a float32 widened to f64: its shortest float32 text is the close
-        assert_eq!(price_text(1234.560_058_593_75), "1234.56");
-        assert_eq!(price_text(4436.700_195_312_5), "4436.70");
+        assert_eq!(price_text(1_234.560_058_593_75), "1234.56");
+        assert_eq!(price_text(4_436.700_195_312_5), "4436.70");
         assert_eq!(price_text(141.179_992_675_781_25), "141.18");
         assert_eq!(price_text(12_345.669_921_875), "12345.67");
         // the existing rules still apply to it
@@ -560,7 +560,7 @@ mod tests {
     fn a_price_that_is_no_float32_reads_as_before() {
         assert_eq!(price_text(141.18), "141.18");
         assert_eq!(price_text(1234.5678), "1234.5678");
-        assert_eq!(price_text(1234.567_89), "1234.5679");
+        assert_eq!(price_text(1_234.567_89), "1234.5679");
         assert_eq!(price_text(0.123_456_7), "0.123457");
     }
 
@@ -1336,11 +1336,11 @@ mod tests {
     fn a_price_is_the_same_as_shown_or_within_the_sources_float32_resolution() {
         // only the float32 comparison matches: one float32 step is wider than four decimals, so a
         // quote row at four decimals can read differently from the bar it rounds to
-        assert_ne!(price_text(1234.560_058_593_75), price_text(1234.5601));
-        assert!(same_price(1234.560_058_593_75, 1234.5601));
+        assert_ne!(price_text(1_234.560_058_593_75), price_text(1234.5601));
+        assert!(same_price(1_234.560_058_593_75, 1234.5601));
         // the production pairs (both checks match since a float32 bar reads from its own text)
-        assert!(same_price(1234.560_058_593_75, 1234.56));
-        assert!(same_price(4436.700_195_312_5, 4436.7));
+        assert!(same_price(1_234.560_058_593_75, 1234.56));
+        assert!(same_price(4_436.700_195_312_5, 4436.7));
         assert!(same_price(12_345.669_921_875, 12_345.67));
         // only the shown text matches
         assert_ne!(141.180_01_f64 as f32, 141.18_f64 as f32);

@@ -72,6 +72,17 @@ Then, by hand:
       by that release (`docs/playbooks/add-db-migration.md`).
 - [ ] Refresh the built-in demo prices: `cd src-tauri && cargo test --lib refresh_demo_prices
       -- --ignored` (network), then commit `src/services/demo/prices_data.rs`.
+- [ ] A release that switches `feature::HOSTED_RELEASED` on (Moony cloud's sign-up: the setup card
+      and vouchers, ADR 0040) needs, before the tag: the production address final in
+      `relay::http::DEFAULT_RELAY_URL` (it is a placeholder until then, and a Recovery Kit made on
+      Moony cloud does not carry it); the same switch in the phone's store build
+      (`release-ios.md`); and these checks by hand against the running service with a demo-free
+      test profile, never a real one: a connection code is accepted on the computer and the
+      phone; a voucher creates an account in setup and extends a running one; the access row,
+      the "ends soon" and "ended" notices and the one notification each way; turning sync off
+      keeps the account and a later setup continues with it; "Delete data in Moony cloud"
+      removes the account on the server. `PRIVACY.md` and the *Unreleased* entry for the
+      voucher and the sign-up are written in the same commit as the switch.
 
 ## Version bump
 

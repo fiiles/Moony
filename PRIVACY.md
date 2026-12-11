@@ -104,9 +104,8 @@ trust, and regenerate the token when you stop using one.
 
 Sync keeps your own devices in step through a sync server: one you run yourself (the server
 software is open source, [fiiles/moony-sync](https://github.com/fiiles/moony-sync)) or one run by
-someone you trust, who adds you and gives you a connection code. The Moony cloud, a server run by
-the project, does not exist yet: the desktop setup shows it as a choice that cannot be picked,
-and the phone app does not show it.
+someone you trust, who adds you and gives you a connection code. Moony cloud is a sync server run
+by the project (see below).
 
 - **What is encrypted before it leaves the device:** every change, every snapshot, every photo and
   document, your device names and the Recovery Kit. The keys stay on your devices (and in the
@@ -125,12 +124,26 @@ and the phone app does not show it.
   on the same network can capture the access token and with it delete or block the synced data on
   the server; the app warns before it accepts such an address.
 - **Turning it off** removes the account, the keys and the sync bookkeeping from this device; the
-  data on your other devices and on the server stays until you remove it there.
+  data on your other devices and on the server stays until you remove it there. For Moony cloud
+  the account number stays on this device, so you can turn sync on again with it (below).
+
+**Moony cloud.** A sync server run by the project, for people who receive a connection code or a
+voucher from it; nothing can be bought in this version. Your data reach it end-to-end encrypted,
+exactly as on an own server, and it sees what an own server sees (above). With it the app also
+sends the account number to read your access, the voucher code when you redeem one, and, when you
+delete the account, the token of your profile. For your account the server keeps: the account
+number, where your access came from (given by the project or by a voucher, and which voucher),
+your plan's size, when your access ends, and how many profiles and bytes it last saw for you. It
+keeps no name for an account made in the app. When your access ends, your encrypted data stay
+readable on the server for 90 days and are then deleted with the account; "Delete data in Moony
+cloud" in the app deletes the account and its data at once, for every device, and leaves the data
+on your devices. Turning sync off on one device keeps your account number on that device, so you
+can turn sync on again later; the account on the server stays until you delete it.
 
 ## What Moony does not do
 
-- No account, login or registration, and no server operated by the project (device sync goes
-  through a server you choose, see above).
+- No account, login or registration in the app, and no server the app needs: device sync goes
+  through a server you choose, which can be Moony cloud, run by the project (see above).
 - No telemetry: no crash reporting, no analytics, no tracking SDKs.
 - No advertising, no tracking cookies and no third-party fonts or images, apart from the
   company logos from Yahoo Finance and Financial Modeling Prep described above. The interface
@@ -145,8 +158,7 @@ update from the App Store or Google Play).
   on your computer can read and change your data (see above).
 
 Today Moony has no bank connection. If another feature that sends data over the internet is ever
-added (for example fetching balances and transactions through a bank-data service, or the Moony
-cloud for sync), it will be optional and off until you turn it on, and this
+added (for example fetching balances and transactions through a bank-data service), it will be optional and off until you turn it on, and this
 page will describe what it sends, and to whom, before the release that adds it. The one permanent
 promise on this page is: no telemetry.
 

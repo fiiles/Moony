@@ -47,6 +47,7 @@ and what it costs. ADRs are dated point-in-time records — facts in them
 | [0037](0037-demo-profile-in-its-own-folder.md) | Demo profile: its own folder, a fixed key and gates in Rust | 2026-11-23 | Accepted |
 | [0038](0038-balance-history-from-statement-balances.md) | Balance history from a statement's own balances | 2026-12-06 | Accepted; adds a write path and a precedence rule to 0016 |
 | [0039](0039-storage-overview-usage-on-demand.md) | Storage overview: the server's usage on demand, notices once per device | 2026-12-10 | Accepted; builds on 0030 |
+| [0040](0040-hosted-sync-part-1.md) | Moony cloud, part 1: hosted accounts before payments | 2026-12-11 | Accepted; builds on 0029, 0039 |
 
 ## Rules
 

@@ -20,7 +20,7 @@ components not covered by the package managers: SQLCipher (BSD-3-Clause, compile
 | Ecosystem | Packages |
 | --- | ---: |
 | npm | 231 |
-| Rust | 678 |
+| Rust | 668 |
 
 ### npm — packages per licence
 
@@ -41,17 +41,17 @@ components not covered by the package managers: SQLCipher (BSD-3-Clause, compile
 
 | Licence | Packages |
 | --- | ---: |
-| MIT OR Apache-2.0 | 326 |
-| MIT | 158 |
-| Apache-2.0 OR MIT | 72 |
+| MIT OR Apache-2.0 | 311 |
+| MIT | 156 |
+| Apache-2.0 OR MIT | 73 |
+| Zlib OR Apache-2.0 OR MIT | 19 |
 | Unicode-3.0 | 18 |
-| Zlib OR Apache-2.0 OR MIT | 18 |
-| Unlicense OR MIT | 14 |
+| Unlicense OR MIT | 17 |
 | BSD-3-Clause | 11 |
 | MIT OR Apache-2.0 OR Zlib | 6 |
+| Apache-2.0 | 5 |
 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | 5 |
 | MPL-2.0 | 5 |
-| Apache-2.0 | 4 |
 | BSD-2-Clause | 4 |
 | Apache-2.0 OR ISC OR MIT | 3 |
 | ISC | 3 |
@@ -59,6 +59,7 @@ components not covered by the package managers: SQLCipher (BSD-3-Clause, compile
 | BSD-2-Clause OR Apache-2.0 OR MIT | 2 |
 | BSD-3-Clause OR Apache-2.0 | 2 |
 | BSD-3-Clause OR MIT OR Apache-2.0 | 2 |
+| CC0-1.0 OR MIT-0 OR Apache-2.0 | 2 |
 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | 2 |
 | MIT OR Zlib OR Apache-2.0 | 2 |
 | Zlib | 2 |
@@ -72,7 +73,6 @@ components not covered by the package managers: SQLCipher (BSD-3-Clause, compile
 | BSD-3-Clause AND MIT | 1 |
 | BSD-3-Clause OR MIT | 1 |
 | CC0-1.0 OR Apache-2.0 | 1 |
-| CC0-1.0 OR MIT-0 OR Apache-2.0 | 1 |
 | CDLA-Permissive-2.0 | 1 |
 | ISC AND (Apache-2.0 OR ISC) | 1 |
 | ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0) | 1 |
@@ -88,11 +88,11 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 - npm:
   - `@fontsource-variable/inter` 5.3.0: OFL-1.1 (needs OFL-1.1)
 - Rust:
-  - `cssparser` 0.37.0: MPL-2.0 (needs MPL-2.0)
+  - `cssparser` 0.38.0: MPL-2.0 (needs MPL-2.0)
   - `cssparser-macros` 0.7.1: MPL-2.0 (needs MPL-2.0)
   - `dtoa-short` 0.3.5: MPL-2.0 (needs MPL-2.0)
   - `option-ext` 0.2.0: MPL-2.0 (needs MPL-2.0)
-  - `selectors` 0.38.0: MPL-2.0 (needs MPL-2.0)
+  - `selectors` 0.41.0: MPL-2.0 (needs MPL-2.0)
   - `sqlcipher-src` 420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2: MIT AND BSD-3-Clause AND blessing AND WTFPL (needs blessing)
 
 ## npm packages
@@ -156,15 +156,15 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | @reduxjs/toolkit | 2.14.0 | MIT |
 | @standard-schema/spec | 1.1.0 | MIT |
 | @standard-schema/utils | 0.3.0 | MIT |
-| @tanstack/query-core | 5.106.1 | MIT |
-| @tanstack/react-query | 5.106.1 | MIT |
-| @tauri-apps/api | 2.12.4 | Apache-2.0 OR MIT |
+| @tanstack/query-core | 5.108.4 | MIT |
+| @tanstack/react-query | 5.108.4 | MIT |
+| @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT |
 | @tauri-apps/plugin-barcode-scanner | 2.5.3 | MIT OR Apache-2.0 |
-| @tauri-apps/plugin-dialog | 2.8.4 | MIT OR Apache-2.0 |
-| @tauri-apps/plugin-fs | 2.7.1 | MIT OR Apache-2.0 |
+| @tauri-apps/plugin-dialog | 2.9.0 | MIT OR Apache-2.0 |
+| @tauri-apps/plugin-fs | 2.8.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-haptics | 2.4.2 | MIT OR Apache-2.0 |
-| @tauri-apps/plugin-notification | 2.8.0 | MIT OR Apache-2.0 |
-| @tauri-apps/plugin-opener | 2.7.2 | MIT OR Apache-2.0 |
+| @tauri-apps/plugin-notification | 2.8.1 | MIT OR Apache-2.0 |
+| @tauri-apps/plugin-opener | 2.7.3 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-process | 2.4.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-updater | 2.14.1 | MIT OR Apache-2.0 |
 | @types/d3-array | 3.2.2 | MIT |
@@ -186,8 +186,8 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | @types/unist | 3.0.3 | MIT |
 | @types/use-sync-external-store | 0.0.6 | MIT |
 | @ungap/structured-clone | 1.4.0 | ISC |
-| @web3icons/common | 0.11.54 | MIT |
-| @web3icons/core | 4.0.59 | MIT |
+| @web3icons/common | 0.11.56 | MIT |
+| @web3icons/core | 4.0.61 | MIT |
 | aria-hidden | 1.2.6 | MIT |
 | bail | 2.0.2 | MIT |
 | ccount | 2.0.1 | MIT |
@@ -227,7 +227,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | html-parse-stringify | 4.0.1 | MIT |
 | html-url-attributes | 3.0.1 | MIT |
 | i18next | 26.7.2 | MIT |
-| i18next-browser-languagedetector | 8.3.0 | MIT |
+| i18next-browser-languagedetector | 8.3.1 | MIT |
 | immer | 11.2.9 | MIT |
 | inline-style-parser | 0.2.9 | MIT |
 | internmap | 2.0.3 | ISC |
@@ -237,7 +237,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | is-hexadecimal | 2.0.1 | MIT |
 | is-plain-obj | 4.1.0 | MIT |
 | longest-streak | 3.1.0 | MIT |
-| lucide-react | 1.70.0 | ISC |
+| lucide-react | 1.83.0 | ISC |
 | markdown-table | 3.1.0 | MIT |
 | mdast-util-find-and-replace | 3.0.4 | MIT |
 | mdast-util-from-markdown | 2.1.0 | MIT |
@@ -289,14 +289,14 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | property-information | 7.2.0 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
-| react-hook-form | 7.91.0 | MIT |
+| react-hook-form | 7.92.0 | MIT |
 | react-i18next | 17.1.13 | MIT |
 | react-markdown | 10.1.0 | MIT |
 | react-redux | 9.3.1 | MIT |
 | react-remove-scroll | 2.7.2 | MIT |
 | react-remove-scroll-bar | 2.3.8 | MIT |
 | react-style-singleton | 2.2.3 | MIT |
-| recharts | 3.10.1 | MIT |
+| recharts | 3.11.2 | MIT |
 | redux | 5.0.1 | MIT |
 | redux-thunk | 3.1.0 | MIT |
 | regexparam | 3.0.0 | MIT |
@@ -310,7 +310,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | space-separated-tokens | 2.0.2 | MIT |
 | stringify-entities | 4.0.4 | MIT |
 | style-to-object | 2.0.2 | MIT |
-| tailwind-merge | 3.7.0 | MIT |
+| tailwind-merge | 3.7.1 | MIT |
 | tiny-invariant | 1.3.3 | MIT |
 | trim-lines | 3.0.1 | MIT |
 | trough | 2.2.0 | MIT |
@@ -326,7 +326,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | use-sync-external-store | 1.7.0 | MIT |
 | vfile | 6.0.3 | MIT |
 | vfile-message | 4.0.3 | MIT |
-| victory-vendor | 37.4.1 | MIT AND ISC AND BSD-3-Clause |
+| victory-vendor | 38.1.1 | MIT AND ISC AND BSD-3-Clause |
 | wouter | 3.13.0 | Unlicense |
 | zod | 4.6.7 | MIT |
 | zwitch | 2.0.4 | MIT |
@@ -362,8 +362,8 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | async-signal | 0.2.14 | Apache-2.0 OR MIT |
 | async-task | 4.7.1 | Apache-2.0 OR MIT |
 | async-trait | 0.1.92 | MIT OR Apache-2.0 |
-| atk | 0.18.2 | MIT |
-| atk-sys | 0.18.2 | MIT |
+| atk | 0.19.0 | MIT |
+| atk-sys | 0.19.0 | MIT |
 | atomic-waker | 1.1.2 | Apache-2.0 OR MIT |
 | autocfg | 1.5.1 | Apache-2.0 OR MIT |
 | av-scenechange | 0.14.1 | MIT |
@@ -376,12 +376,11 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | base64 | 0.21.7 | MIT OR Apache-2.0 |
 | base64 | 0.23.1 | MIT OR Apache-2.0 |
 | bit_field | 0.10.3 | Apache-2.0 OR MIT |
-| bit-set | 0.8.0 | Apache-2.0 OR MIT |
-| bit-vec | 0.8.0 | Apache-2.0 OR MIT |
+| bit-set | 0.11.1 | Apache-2.0 OR MIT |
+| bit-vec | 0.10.2 | Apache-2.0 OR MIT |
 | bitflags | 1.3.2 | MIT OR Apache-2.0 |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 |
 | bitstream-io | 4.10.0 | MIT OR Apache-2.0 |
-| block-buffer | 0.10.4 | MIT OR Apache-2.0 |
 | block-buffer | 0.12.1 | MIT OR Apache-2.0 |
 | block2 | 0.6.2 | MIT |
 | blocking | 1.7.0 | Apache-2.0 OR MIT |
@@ -394,17 +393,17 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | byteorder | 1.5.0 | Unlicense OR MIT |
 | byteorder-lite | 0.1.0 | Unlicense OR MIT |
 | bytes | 1.12.1 | MIT |
-| cairo-rs | 0.18.5 | MIT |
-| cairo-sys-rs | 0.18.2 | MIT |
+| cairo-rs | 0.22.11 | MIT |
+| cairo-sys-rs | 0.22.9 | MIT |
 | camino | 1.2.6 | MIT OR Apache-2.0 |
-| cargo_metadata | 0.19.2 | MIT |
+| cargo_metadata | 0.23.1 | MIT |
 | cargo_toml | 1.0.1 | Apache-2.0 OR MIT |
-| cargo-platform | 0.1.9 | MIT OR Apache-2.0 |
+| cargo-platform | 0.3.3 | MIT OR Apache-2.0 |
 | cc | 1.11.1 | MIT OR Apache-2.0 |
 | cesu8 | 1.1.0 | Apache-2.0 OR MIT |
 | cfb | 0.14.0 | MIT |
 | cfg_aliases | 0.2.2 | MIT |
-| cfg-expr | 0.15.8 | MIT OR Apache-2.0 |
+| cfg-expr | 0.20.11 | MIT OR Apache-2.0 |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
 | chacha20 | 0.10.2 | MIT OR Apache-2.0 |
 | chacha20poly1305 | 0.11.0 | Apache-2.0 OR MIT |
@@ -416,6 +415,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | combine | 4.6.9 | MIT |
 | concurrent-queue | 2.5.0 | Apache-2.0 OR MIT |
 | const-oid | 0.10.2 | Apache-2.0 OR MIT |
+| constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | cookie | 0.18.3 | MIT OR Apache-2.0 |
 | cookie_store | 0.22.1 | MIT OR Apache-2.0 |
 | core_detect | 1.0.0 | MIT OR Apache-2.0 |
@@ -425,7 +425,6 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | core-graphics | 0.25.0 | MIT OR Apache-2.0 |
 | core-graphics-types | 0.2.0 | MIT OR Apache-2.0 |
 | cpubits | 0.1.1 | MIT OR Apache-2.0 |
-| cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
 | cpufeatures | 0.3.1 | MIT OR Apache-2.0 |
 | crc32fast | 1.5.4 | MIT OR Apache-2.0 |
 | crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 |
@@ -433,9 +432,8 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 |
 | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 |
 | crunchy | 0.2.4 | MIT |
-| crypto-common | 0.1.7 | MIT OR Apache-2.0 |
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 |
-| cssparser | 0.37.0 | MPL-2.0 |
+| cssparser | 0.38.0 | MPL-2.0 |
 | cssparser-macros | 0.7.1 | MPL-2.0 |
 | csv | 1.4.0 | Unlicense OR MIT |
 | csv-core | 0.1.13 | Unlicense OR MIT |
@@ -454,7 +452,6 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | deranged | 0.5.9 | MIT OR Apache-2.0 |
 | derive_more | 2.1.1 | MIT |
 | derive_more-impl | 2.1.1 | MIT |
-| digest | 0.10.7 | MIT OR Apache-2.0 |
 | digest | 0.11.3 | MIT OR Apache-2.0 |
 | dirs | 7.0.0 | MIT OR Apache-2.0 |
 | dirs-sys | 0.5.0 | MIT OR Apache-2.0 |
@@ -463,7 +460,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | dlopen2 | 0.8.2 | MIT |
 | dlopen2_derive | 0.4.3 | MIT |
 | document-features | 0.2.12 | MIT OR Apache-2.0 |
-| dom_query | 0.28.0 | MIT |
+| dom_query | 0.30.0 | MIT |
 | dpi | 0.1.2 | Apache-2.0 AND MIT |
 | dtoa | 1.0.11 | MIT OR Apache-2.0 |
 | dtoa-short | 0.3.5 | MPL-2.0 |
@@ -515,41 +512,39 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | futures-sink | 0.3.34 | MIT OR Apache-2.0 |
 | futures-task | 0.3.34 | MIT OR Apache-2.0 |
 | futures-util | 0.3.34 | MIT OR Apache-2.0 |
-| gdk | 0.18.2 | MIT |
-| gdk-pixbuf | 0.18.5 | MIT |
-| gdk-pixbuf-sys | 0.18.0 | MIT |
-| gdk-sys | 0.18.2 | MIT |
-| gdkwayland-sys | 0.18.2 | MIT |
-| gdkx11 | 0.18.2 | MIT |
-| gdkx11-sys | 0.18.2 | MIT |
-| generic-array | 0.14.7 | MIT |
+| gdk | 0.19.0 | MIT |
+| gdk-pixbuf | 0.22.11 | MIT |
+| gdk-pixbuf-sys | 0.22.9 | MIT |
+| gdk-sys | 0.19.0 | MIT |
+| gdkwayland-sys | 0.19.0 | MIT |
+| gdkx11 | 0.19.0 | MIT |
+| gdkx11-sys | 0.19.0 | MIT |
 | getrandom | 0.2.17 | MIT OR Apache-2.0 |
 | getrandom | 0.3.4 | MIT OR Apache-2.0 |
 | getrandom | 0.4.3 | MIT OR Apache-2.0 |
 | ghash | 0.6.0 | Apache-2.0 OR MIT |
 | gif | 0.14.2 | MIT OR Apache-2.0 |
-| gio | 0.18.4 | MIT |
-| gio-sys | 0.18.1 | MIT |
-| glib | 0.18.5 | MIT |
-| glib-macros | 0.18.5 | MIT |
-| glib-sys | 0.18.1 | MIT |
+| gio | 0.22.11 | MIT |
+| gio-sys | 0.22.11 | MIT |
+| glib | 0.22.11 | MIT |
+| glib-macros | 0.22.11 | MIT |
+| glib-sys | 0.22.11 | MIT |
 | glob | 0.3.4 | MIT OR Apache-2.0 |
-| gobject-sys | 0.18.0 | MIT |
-| gtk | 0.18.2 | MIT |
-| gtk-sys | 0.18.2 | MIT |
-| gtk3-macros | 0.18.2 | MIT |
+| gobject-sys | 0.22.9 | MIT |
+| gtk | 0.19.0 | MIT |
+| gtk-sys | 0.19.0 | MIT |
+| gtk3-macros | 0.19.0 | MIT |
 | h2 | 0.4.20 | MIT |
 | half | 2.7.1 | MIT OR Apache-2.0 |
 | hashbrown | 0.12.3 | MIT OR Apache-2.0 |
 | hashbrown | 0.17.1 | MIT OR Apache-2.0 |
 | hashlink | 0.12.2 | MIT OR Apache-2.0 |
-| heck | 0.4.1 | MIT OR Apache-2.0 |
 | heck | 0.5.0 | MIT OR Apache-2.0 |
 | hermit-abi | 0.5.3 | MIT OR Apache-2.0 |
 | hex | 0.4.3 | MIT OR Apache-2.0 |
 | hkdf | 0.13.0 | MIT OR Apache-2.0 |
 | hmac | 0.13.0 | MIT OR Apache-2.0 |
-| html5ever | 0.39.0 | MIT OR Apache-2.0 |
+| html5ever | 0.40.1 | MIT OR Apache-2.0 |
 | http | 1.5.0 | MIT OR Apache-2.0 |
 | http-body | 1.1.0 | MIT |
 | http-body-util | 0.1.5 | MIT |
@@ -586,11 +581,14 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | is-wsl | 0.4.0 | MIT |
 | itertools | 0.14.0 | MIT OR Apache-2.0 |
 | itoa | 1.0.18 | MIT OR Apache-2.0 |
-| javascriptcore-rs | 1.1.2 | MIT |
-| javascriptcore-rs-sys | 1.1.1 | MIT |
+| javascriptcore-rs | 2.1.0 | MIT |
+| javascriptcore-rs-sys | 2.1.0 | MIT |
 | jiff | 0.2.39 | Unlicense OR MIT |
+| jiff | 1.1.0 | Unlicense OR MIT |
 | jiff-core | 0.1.2 | Unlicense OR MIT |
+| jiff-core | 1.1.0 | Unlicense OR MIT |
 | jiff-static | 0.2.39 | Unlicense OR MIT |
+| jiff-static | 1.1.0 | Unlicense OR MIT |
 | jiff-tzdb | 0.1.9 | Unlicense OR MIT |
 | jiff-tzdb-platform | 0.1.3 | Unlicense OR MIT |
 | jni | 0.21.1 | MIT OR Apache-2.0 |
@@ -601,17 +599,17 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | jni-sys-macros | 0.4.1 | MIT OR Apache-2.0 |
 | jobserver | 0.1.35 | MIT OR Apache-2.0 |
 | js-sys | 0.3.107 | MIT OR Apache-2.0 |
-| json-patch | 4.2.0 | MIT OR Apache-2.0 |
-| jsonptr | 0.7.1 | MIT OR Apache-2.0 |
+| json-patch | 5.0.0 | MIT OR Apache-2.0 |
+| jsonptr | 0.8.2 | MIT OR Apache-2.0 |
 | keyboard-types | 0.8.3 | MIT OR Apache-2.0 |
 | lazy_static | 1.5.1 | MIT OR Apache-2.0 |
 | lebe | 0.5.3 | BSD-3-Clause |
-| libappindicator | 0.9.0 | Apache-2.0 OR MIT |
-| libappindicator-sys | 0.9.0 | Apache-2.0 OR MIT |
+| libappindicator | 0.10.0 | Apache-2.0 OR MIT |
+| libappindicator-sys | 0.10.0 | Apache-2.0 OR MIT |
 | libc | 0.2.191 | MIT OR Apache-2.0 |
 | libdbus-sys | 0.2.7 | Apache-2.0 OR MIT |
 | libfuzzer-sys | 0.4.13 | (MIT OR Apache-2.0) AND NCSA |
-| libloading | 0.7.4 | ISC |
+| libloading | 0.9.1 | ISC |
 | libm | 0.2.16 | MIT |
 | libredox | 0.1.25 | MIT |
 | libsqlite3-sys | 0.40.0 | MIT |
@@ -623,7 +621,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | loop9 | 0.1.5 | MIT |
 | lru-slab | 0.1.3 | MIT OR Apache-2.0 OR Zlib |
 | mac-notification-sys | 0.6.15 | MIT OR Apache-2.0 |
-| markup5ever | 0.39.0 | MIT OR Apache-2.0 |
+| markup5ever | 0.40.0 | MIT OR Apache-2.0 |
 | matchit | 0.8.4 | MIT AND BSD-3-Clause |
 | maybe-rayon | 0.1.1 | MIT |
 | memchr | 2.8.3 | Unlicense OR MIT |
@@ -634,7 +632,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.4 | MIT |
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
-| muda | 0.20.0 | Apache-2.0 OR MIT |
+| muda | 0.22.2 | Apache-2.0 OR MIT |
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
 | ndk | 0.9.0 | MIT OR Apache-2.0 |
 | ndk-context | 0.1.1 | MIT OR Apache-2.0 |
@@ -671,6 +669,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | objc2-osa-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-quartz-core | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-ui-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-uniform-type-identifiers | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-user-notifications | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-web-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
@@ -681,8 +680,8 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | option-ext | 0.2.0 | MPL-2.0 |
 | ordered-stream | 0.2.0 | MIT OR Apache-2.0 |
 | osakit | 0.3.1 | MIT OR Apache-2.0 |
-| pango | 0.18.3 | MIT |
-| pango-sys | 0.18.0 | MIT |
+| pango | 0.22.9 | MIT |
+| pango-sys | 0.22.11 | MIT |
 | parking | 2.2.1 | Apache-2.0 OR MIT |
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 |
@@ -691,11 +690,11 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | pastey | 0.2.3 | MIT OR Apache-2.0 |
 | pbkdf2 | 0.13.0 | MIT OR Apache-2.0 |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 |
-| phf | 0.13.1 | MIT |
-| phf_codegen | 0.13.1 | MIT |
-| phf_generator | 0.13.1 | MIT |
-| phf_macros | 0.13.1 | MIT |
-| phf_shared | 0.13.1 | MIT |
+| phf | 0.14.0 | MIT |
+| phf_codegen | 0.14.0 | MIT |
+| phf_generator | 0.14.0 | MIT |
+| phf_macros | 0.14.0 | MIT |
+| phf_shared | 0.14.0 | MIT |
 | pin-project-lite | 0.2.19 | Apache-2.0 OR MIT |
 | piper | 0.2.5 | MIT OR Apache-2.0 |
 | pkg-config | 0.3.34 | MIT OR Apache-2.0 |
@@ -710,11 +709,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | powerfmt | 0.2.1 | MIT OR Apache-2.0 |
 | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 |
 | precomputed-hash | 0.1.1 | MIT |
-| proc-macro-crate | 1.3.1 | MIT OR Apache-2.0 |
-| proc-macro-crate | 2.0.2 | MIT OR Apache-2.0 |
 | proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 |
-| proc-macro-error | 1.0.4 | MIT OR Apache-2.0 |
-| proc-macro-error-attr | 1.0.4 | MIT OR Apache-2.0 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | profiling | 1.0.18 | MIT OR Apache-2.0 |
 | profiling-procmacros | 1.0.18 | MIT OR Apache-2.0 |
@@ -734,7 +729,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | r-efi | 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later |
 | r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later |
 | rand | 0.9.5 | MIT OR Apache-2.0 |
-| rand | 0.10.3 | MIT OR Apache-2.0 |
+| rand | 0.10.4 | MIT OR Apache-2.0 |
 | rand_chacha | 0.9.0 | MIT OR Apache-2.0 |
 | rand_core | 0.9.5 | MIT OR Apache-2.0 |
 | rand_core | 0.10.1 | MIT OR Apache-2.0 |
@@ -750,15 +745,15 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | redox_users | 0.5.3 | MIT |
 | ref-cast | 1.0.27 | MIT OR Apache-2.0 |
 | ref-cast-impl | 1.0.27 | MIT OR Apache-2.0 |
-| regex | 1.13.1 | MIT OR Apache-2.0 |
-| regex-automata | 0.4.18 | MIT OR Apache-2.0 |
-| regex-syntax | 0.8.11 | MIT OR Apache-2.0 |
+| regex | 1.13.2 | MIT OR Apache-2.0 |
+| regex-automata | 0.4.19 | MIT OR Apache-2.0 |
+| regex-syntax | 0.8.12 | MIT OR Apache-2.0 |
 | reqwest | 0.13.5 | MIT OR Apache-2.0 |
-| rfd | 0.17.2 | MIT |
+| rfd | 0.18.0 | MIT |
 | rgb | 0.8.53 | MIT |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
-| rmcp | 3.9.0 | Apache-2.0 |
-| rmcp-macros | 3.9.0 | Apache-2.0 |
+| rmcp | 3.12.1 | Apache-2.0 |
+| rmcp-macros | 3.12.1 | Apache-2.0 |
 | rsqlite-vfs | 0.2.0 | MIT |
 | rusqlite | 0.42.0 | MIT |
 | rustc_version | 0.4.1 | MIT OR Apache-2.0 |
@@ -784,7 +779,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | scrypt | 0.12.0 | MIT OR Apache-2.0 |
 | security-framework | 3.7.0 | MIT OR Apache-2.0 |
 | security-framework-sys | 2.17.0 | MIT OR Apache-2.0 |
-| selectors | 0.38.0 | MPL-2.0 |
+| selectors | 0.41.0 | MPL-2.0 |
 | semver | 1.0.28 | MIT OR Apache-2.0 |
 | serde | 1.0.230 | MIT OR Apache-2.0 |
 | serde_core | 1.0.230 | MIT OR Apache-2.0 |
@@ -794,7 +789,6 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | serde_json | 1.0.157 | MIT OR Apache-2.0 |
 | serde_path_to_error | 0.1.20 | MIT OR Apache-2.0 |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 |
-| serde_spanned | 0.6.9 | MIT OR Apache-2.0 |
 | serde_spanned | 1.1.3 | MIT OR Apache-2.0 |
 | serde_urlencoded | 0.7.1 | MIT OR Apache-2.0 |
 | serde_with | 3.24.0 | MIT OR Apache-2.0 |
@@ -802,10 +796,9 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | serde-untagged | 0.1.9 | MIT OR Apache-2.0 |
 | serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 |
 | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 |
-| servo_arc | 0.4.3 | MIT OR Apache-2.0 |
+| servo_arc | 0.5.0 | MIT OR Apache-2.0 |
 | sha1_smol | 1.0.1 | BSD-3-Clause |
-| sha2 | 0.10.9 | MIT OR Apache-2.0 |
-| sha2 | 0.11.1 | MIT OR Apache-2.0 |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 |
 | shlex | 2.0.1 | MIT OR Apache-2.0 |
 | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 |
 | signature | 3.0.0 | Apache-2.0 OR MIT |
@@ -818,8 +811,8 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | smallvec | 1.16.4 | MIT OR Apache-2.0 |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 |
 | softbuffer | 0.4.8 | MIT OR Apache-2.0 |
-| soup3 | 0.5.0 | MIT |
-| soup3-sys | 0.5.0 | MIT |
+| soup3 | 0.9.0 | MIT |
+| soup3-sys | 0.9.0 | MIT |
 | specta | 2.0.0-rc.22 | MIT |
 | specta-macros | 2.0.0-rc.18 | MIT |
 | specta-serde | 0.0.9 | MIT |
@@ -829,39 +822,39 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | sse-stream | 0.2.6 | MIT OR Apache-2.0 |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 |
 | static_vcruntime | 3.0.0 | MIT OR Apache-2.0 OR Zlib |
-| string_cache | 0.9.0 | MIT OR Apache-2.0 |
-| string_cache_codegen | 0.6.1 | MIT OR Apache-2.0 |
+| string_cache | 0.11.0 | MIT OR Apache-2.0 |
+| string_cache_codegen | 0.11.2 | MIT OR Apache-2.0 |
 | strsim | 0.11.1 | MIT |
 | subtle | 2.6.1 | BSD-3-Clause |
 | swift-rs | 1.0.9 | MIT OR Apache-2.0 |
-| syn | 1.0.109 | MIT OR Apache-2.0 |
 | syn | 2.0.119 | MIT OR Apache-2.0 |
 | syn | 3.0.9 | MIT OR Apache-2.0 |
 | sync_wrapper | 1.0.2 | Apache-2.0 |
 | synstructure | 0.14.0 | MIT |
 | system-configuration | 0.7.0 | MIT OR Apache-2.0 |
 | system-configuration-sys | 0.6.0 | MIT OR Apache-2.0 |
-| system-deps | 6.2.2 | MIT OR Apache-2.0 |
-| tao | 0.37.2 | Apache-2.0 |
+| system-deps | 7.0.8 | MIT OR Apache-2.0 |
+| system-deps | 9.0.1 | MIT OR Apache-2.0 |
+| tao | 0.38.0 | Apache-2.0 |
 | tao-macros | 0.1.4 | MIT OR Apache-2.0 |
 | tar | 0.4.46 | MIT OR Apache-2.0 |
-| target-lexicon | 0.12.16 | Apache-2.0 WITH LLVM-exception |
-| tauri | 2.12.5 | Apache-2.0 OR MIT |
-| tauri-build | 2.7.4 | Apache-2.0 OR MIT |
-| tauri-codegen | 2.7.4 | Apache-2.0 OR MIT |
-| tauri-macros | 2.7.4 | Apache-2.0 OR MIT |
-| tauri-plugin | 2.7.2 | Apache-2.0 OR MIT |
+| target-lexicon | 0.13.5 | Apache-2.0 WITH LLVM-exception |
+| tauri | 2.13.0 | Apache-2.0 OR MIT |
+| tauri-build | 2.8.0 | Apache-2.0 OR MIT |
+| tauri-codegen | 2.8.0 | Apache-2.0 OR MIT |
+| tauri-macros | 2.8.0 | Apache-2.0 OR MIT |
+| tauri-plugin | 2.8.0 | Apache-2.0 OR MIT |
 | tauri-plugin-barcode-scanner | 2.5.3 | Apache-2.0 OR MIT |
-| tauri-plugin-dialog | 2.8.4 | Apache-2.0 OR MIT |
-| tauri-plugin-fs | 2.7.1 | Apache-2.0 OR MIT |
+| tauri-plugin-dialog | 2.9.0 | Apache-2.0 OR MIT |
+| tauri-plugin-fs | 2.8.0 | Apache-2.0 OR MIT |
 | tauri-plugin-haptics | 2.4.2 | Apache-2.0 OR MIT |
-| tauri-plugin-log | 2.10.1 | Apache-2.0 OR MIT |
-| tauri-plugin-opener | 2.7.2 | Apache-2.0 OR MIT |
+| tauri-plugin-log | 2.10.2 | Apache-2.0 OR MIT |
+| tauri-plugin-opener | 2.7.3 | Apache-2.0 OR MIT |
 | tauri-plugin-process | 2.4.0 | Apache-2.0 OR MIT |
 | tauri-plugin-updater | 2.14.1 | Apache-2.0 OR MIT |
-| tauri-runtime | 2.12.2 | Apache-2.0 OR MIT |
-| tauri-runtime-wry | 2.12.3 | Apache-2.0 OR MIT |
-| tauri-utils | 2.10.2 | Apache-2.0 OR MIT |
+| tauri-runtime | 2.13.0 | Apache-2.0 OR MIT |
+| tauri-runtime-wry | 2.13.0 | Apache-2.0 OR MIT |
+| tauri-utils | 2.11.0 | Apache-2.0 OR MIT |
 | tauri-winres | 0.3.7 | MIT |
 | tauri-winrt-notification | 0.8.1 | MIT OR Apache-2.0 |
 | tempfile | 3.27.0 | MIT OR Apache-2.0 |
@@ -881,12 +874,8 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | tokio-rustls | 0.26.6 | MIT OR Apache-2.0 |
 | tokio-stream | 0.1.19 | MIT |
 | tokio-util | 0.7.20 | MIT |
-| toml | 0.8.2 | MIT OR Apache-2.0 |
 | toml | 1.2.1+spec-1.1.0 | MIT OR Apache-2.0 |
-| toml_datetime | 0.6.3 | MIT OR Apache-2.0 |
 | toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
-| toml_edit | 0.19.15 | MIT OR Apache-2.0 |
-| toml_edit | 0.20.2 | MIT OR Apache-2.0 |
 | toml_edit | 0.25.19+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_parser | 1.1.5+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 |
@@ -897,12 +886,13 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | tracing | 0.1.44 | MIT |
 | tracing-attributes | 0.1.31 | MIT |
 | tracing-core | 0.1.36 | MIT |
-| tray-icon | 0.25.1 | MIT OR Apache-2.0 |
+| tray-icon | 0.27.0 | MIT OR Apache-2.0 |
 | try-lock | 0.2.5 | MIT |
 | typed-path | 0.13.0 | MIT OR Apache-2.0 |
 | typeid | 1.0.3 | MIT OR Apache-2.0 |
 | typenum | 1.20.1 | MIT OR Apache-2.0 |
 | uds_windows | 1.2.1 | MIT |
+| unicode-general-category | 1.1.0 | Apache-2.0 |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | unicode-normalization | 0.1.26 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 |
@@ -913,7 +903,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | urlpattern | 0.6.0 | MIT |
 | utf_types | 1.0.0 | Apache-2.0 OR MIT |
 | utf8_iter | 1.1.0 | Apache-2.0 OR MIT |
-| uuid | 1.29.0 | Apache-2.0 OR MIT |
+| uuid | 1.29.3 | Apache-2.0 OR MIT |
 | v_frame | 0.3.9 | BSD-2-Clause |
 | vcpkg | 0.2.15 | MIT OR Apache-2.0 |
 | version_check | 0.9.5 | MIT OR Apache-2.0 |
@@ -930,11 +920,11 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | wasm-bindgen-macro-support | 0.2.130 | MIT OR Apache-2.0 |
 | wasm-bindgen-shared | 0.2.130 | MIT OR Apache-2.0 |
 | wasm-streams | 0.5.0 | MIT OR Apache-2.0 |
-| web_atoms | 0.2.6 | MIT OR Apache-2.0 |
+| web_atoms | 0.3.0 | MIT OR Apache-2.0 |
 | web-sys | 0.3.107 | MIT OR Apache-2.0 |
 | web-time | 1.1.0 | MIT OR Apache-2.0 |
-| webkit2gtk | 2.0.2 | MIT |
-| webkit2gtk-sys | 2.0.2 | MIT |
+| webkit2gtk | 3.1.0 | MIT |
+| webkit2gtk-sys | 3.1.0 | MIT |
 | webpki-root-certs | 1.0.11 | CDLA-Permissive-2.0 |
 | webview2-com | 0.39.1 | MIT |
 | webview2-com-macros | 0.8.1 | MIT |
@@ -978,12 +968,11 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | windows-targets | 0.52.6 | MIT OR Apache-2.0 |
 | windows-threading | 0.2.1 | MIT OR Apache-2.0 |
 | windows-version | 0.1.7 | MIT OR Apache-2.0 |
-| winnow | 0.5.40 | MIT |
 | winnow | 1.0.5 | MIT |
 | winreg | 0.56.0 | MIT |
 | wit-bindgen | 0.57.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | writeable | 0.6.4 | Unicode-3.0 |
-| wry | 0.57.1 | Apache-2.0 OR MIT |
+| wry | 0.58.2 | Apache-2.0 OR MIT |
 | x11 | 2.21.0 | MIT |
 | x11-dl | 2.21.0 | MIT |
 | x25519-dalek | 3.0.0 | BSD-3-Clause |
@@ -1000,11 +989,12 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | zerocopy-derive | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT |
 | zerofrom | 0.1.8 | Unicode-3.0 |
 | zerofrom-derive | 0.1.8 | Unicode-3.0 |
-| zeroize | 1.9.1 | Apache-2.0 OR MIT |
+| zeroize | 1.9.2 | Apache-2.0 OR MIT |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT |
 | zerotrie | 0.2.5 | Unicode-3.0 |
 | zerovec | 0.11.9 | Unicode-3.0 |
 | zerovec-derive | 0.11.7 | Unicode-3.0 |
-| zip | 9.4.1 | MIT |
+| zip | 9.9.0 | MIT |
 | zlib-rs | 0.6.8 | Zlib |
 | zmij | 1.0.23 | MIT |
 | zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib |

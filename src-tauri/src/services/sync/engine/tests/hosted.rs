@@ -3,18 +3,21 @@
 //! turning sync off keeps the account.
 
 use super::join::{validation_key, XorNative};
-use super::setup::{fresh, printed_kit};
+use super::setup::{enabled, fresh, printed_kit};
 use super::*;
-use crate::models::sync::SyncAccessPlan;
+use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncHostedAccess};
 use crate::services::sync::connection_code::{
     encode_connection_code, parse_connection_code, ConnectionCode,
 };
-use crate::services::sync::error::SyncResult;
-use crate::services::sync::hosted::{self, kept_account, known_account, KnownAccount};
+use crate::services::sync::error::{SyncError, SyncResult};
+use crate::services::sync::hosted::{
+    self, delete_account, hosted_access, hosted_setup, kept_account, known_account, redeem,
+    KnownAccount,
+};
 use crate::services::sync::keys;
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::http::hosted_base_url;
-use crate::services::sync::relay::Relay;
+use crate::services::sync::relay::{Relay, RelayError};
 use crate::services::sync::server::check_server;
 use crate::services::sync::setup::{
     connect_own_server, finish_setup, prepare_kit, turn_off_between_rounds,
@@ -24,6 +27,15 @@ const OWN: &str = "https://relay.example.org";
 
 fn code_at(server: &str, account: &str) -> ConnectionCode {
     parse_connection_code(&encode_connection_code(server, account)).expect("code")
+}
+
+/// The `validation.*` key a refusal reaches the person with, whether this device or the server
+/// made it.
+fn app_key(error: &SyncError) -> String {
+    match error.to_app_error() {
+        crate::error::AppError::Validation(key) => key,
+        other => panic!("not a validation error: {other:?}"),
+    }
 }
 
 /// The `validation.*` key of a refusal made on this device.
@@ -160,4 +172,370 @@ async fn turning_sync_off_keeps_a_moony_cloud_account_and_never_an_own_one() {
 fn the_kept_account_never_syncs() {
     assert!(!crate::services::sync::registry::APP_CONFIG_SYNCED_KEYS
         .contains(&hosted::KEPT_ACCOUNT_KEY));
+}
+
+const VOUCHER: &str = "MOONY-AB23-CD45";
+
+fn kept_row(device: &TestConn, account: &str) {
+    device
+        .lock()
+        .execute(
+            "INSERT INTO app_config (key, value) VALUES (?1, ?2) \
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            rusqlite::params![hosted::KEPT_ACCOUNT_KEY, account],
+        )
+        .expect("kept");
+}
+
+#[tokio::test]
+async fn a_voucher_is_a_way_in_and_a_mistyped_one_keeps_the_new_account() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    fake.add_voucher(VOUCHER, SyncAccessPlan::Basic, 30);
+    let at = hosted_base_url();
+    let device = fresh();
+
+    let unknown = hosted_setup(&fake, &device, &at, Some("MOONY-ZZZZ-ZZZZ"))
+        .await
+        .expect_err("unknown voucher");
+    assert_eq!(app_key(&unknown), "validation.syncVoucherNotFound");
+    let stored = keys::account(&device.lock())
+        .expect("account")
+        .expect("stored");
+    assert_eq!(stored.0, at);
+
+    let account = hosted_setup(&fake, &device, &at, Some(VOUCHER))
+        .await
+        .expect("redeemed");
+    assert_eq!(
+        account.account_number, stored.1,
+        "the same account, not a second one"
+    );
+    assert!(account.active);
+    assert_eq!(
+        fake.calls()
+            .iter()
+            .filter(|route| **route == Route::CreateAccount)
+            .count(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn without_a_voucher_setup_continues_with_the_kept_account_only() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    assert_eq!(
+        key_of(hosted_setup(&fake, &device, &at, None).await),
+        hosted::NO_ACCESS
+    );
+
+    let account = fake.add_given_account(SyncAccessPlan::Plus, None);
+    kept_row(&device, &account);
+    let again = hosted_setup(&fake, &device, &at, None)
+        .await
+        .expect("continued");
+    assert_eq!(again.account_number, account);
+    assert!(!fake.calls().contains(&Route::CreateAccount));
+
+    fake.end_access(&account, NOW - 60);
+    assert_eq!(
+        key_of(hosted_setup(&fake, &device, &at, None).await),
+        hosted::ACCESS_ENDED
+    );
+}
+
+#[tokio::test]
+async fn an_account_the_server_forgot_is_forgotten_here() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    kept_row(&device, "4999999999999999");
+    assert_eq!(hosted_access(&fake, &device).await.expect("access"), None);
+    assert_eq!(kept_account(&device.lock()).expect("kept"), None);
+
+    kept_row(&device, "4999999999999999");
+    assert_eq!(
+        key_of(hosted_setup(&fake, &device, &at, None).await),
+        hosted::ACCOUNT_GONE
+    );
+    assert_eq!(known_account(&device.lock()).expect("known"), None);
+    assert_eq!(keys::account(&device.lock()).expect("account"), None);
+}
+
+#[tokio::test]
+async fn the_access_answer_has_the_plan_its_size_and_its_dates() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let end = chrono::Utc::now().timestamp() + 400 * 86_400;
+    let account = fake.add_given_account(SyncAccessPlan::Plus, Some(end));
+    fake.set_person_quota(&account, Some(2_147_483_648));
+    connect_own_server(&fake, &device, &code_at(&at, &account))
+        .await
+        .expect("connect");
+    finish(&fake, &device, dir.path()).await;
+
+    let access = hosted_access(&fake, &device)
+        .await
+        .expect("access")
+        .expect("some");
+    assert_eq!(
+        access,
+        SyncHostedAccess {
+            connected: true,
+            source: SyncAccessSource::Gift,
+            plan: Some(SyncAccessPlan::Plus),
+            plan_id: access.plan_id.clone(),
+            state: SyncAccessState::Active,
+            ends_at: Some(end),
+            deletes_at: None,
+            quota_bytes: Some(2_147_483_648),
+        }
+    );
+    assert!(access.plan_id.is_some(), "the plan id travels as text");
+
+    // An own server has no access row.
+    let own = FakeRelay::new();
+    let other = fresh();
+    let person = own.add_person();
+    connect_own_server(&own, &other, &code_at(OWN, &person))
+        .await
+        .expect("own");
+    assert_eq!(hosted_access(&own, &other).await.expect("access"), None);
+}
+
+#[tokio::test]
+async fn a_voucher_extends_the_connected_account() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let end = chrono::Utc::now().timestamp() + 5 * 86_400;
+    let account = fake.add_given_account(SyncAccessPlan::Basic, Some(end));
+    connect_own_server(&fake, &device, &code_at(&at, &account))
+        .await
+        .expect("connect");
+    finish(&fake, &device, dir.path()).await;
+    fake.add_voucher(VOUCHER, SyncAccessPlan::Basic, 30);
+
+    let access = redeem(&fake, &device, VOUCHER).await.expect("redeemed");
+    assert!(access.connected);
+    assert_eq!(access.ends_at, Some(end + 30 * 86_400));
+
+    fake.fail_next(Route::RedeemVoucher, RelayError::RateLimited);
+    assert_eq!(
+        key_of(redeem(&fake, &device, VOUCHER).await),
+        hosted::VOUCHER_TOO_MANY
+    );
+}
+
+#[tokio::test]
+async fn a_voucher_needs_a_connected_account() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let device = fresh();
+    assert_eq!(
+        key_of(redeem(&fake, &device, VOUCHER).await),
+        "validation.syncSetupIncomplete"
+    );
+    assert_eq!(fake.calls(), []);
+}
+
+fn auth(id: char, token: char) -> keys::VaultAuth {
+    keys::VaultAuth {
+        vault_id: id.to_string().repeat(22),
+        token: zeroize::Zeroizing::new(token.to_string().repeat(43)),
+    }
+}
+
+#[tokio::test]
+async fn deleting_the_account_turns_sync_off_and_forgets_it() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    connect_own_server(&fake, &device, &code_at(&at, &account))
+        .await
+        .expect("connect");
+    finish(&fake, &device, dir.path()).await;
+
+    fake.set_self_delete(false);
+    let refused = delete_account(&fake, &device, dir.path())
+        .await
+        .expect_err("managed");
+    assert_eq!(app_key(&refused), "validation.syncHostedDeleteManaged");
+    assert!(enabled(&device.lock()), "nothing changed here");
+    assert!(fake.has_account(&account));
+
+    fake.set_self_delete(true);
+    delete_account(&fake, &device, dir.path())
+        .await
+        .expect("deleted");
+    assert!(!fake.has_account(&account));
+    assert!(!enabled(&device.lock()));
+    assert_eq!(known_account(&device.lock()).expect("known"), None);
+    assert_eq!(kept_account(&device.lock()).expect("kept"), None);
+    assert_eq!(keys::account(&device.lock()).expect("account"), None);
+
+    // The server forgot the account meanwhile: counts as deleted.
+    let again = fresh();
+    let second = fake.add_given_account(SyncAccessPlan::Basic, None);
+    connect_own_server(&fake, &again, &code_at(&at, &second))
+        .await
+        .expect("connect");
+    finish(&fake, &again, dir.path()).await;
+    fake.fail_next(Route::DeleteAccount, RelayError::AccountNotFound);
+    delete_account(&fake, &again, dir.path())
+        .await
+        .expect("gone counts");
+    assert!(!enabled(&again.lock()));
+}
+
+#[tokio::test]
+async fn deleting_with_other_profiles_is_refused_and_changes_nothing() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    connect_own_server(&fake, &device, &code_at(&at, &account))
+        .await
+        .expect("connect");
+    finish(&fake, &device, dir.path()).await;
+    fake.create_vault(&account, &auth('Q', 'R'))
+        .await
+        .expect("a second profile");
+
+    let refused = delete_account(&fake, &device, dir.path())
+        .await
+        .expect_err("other profiles");
+    assert_eq!(
+        app_key(&refused),
+        "validation.syncHostedDeleteOtherProfiles"
+    );
+    assert!(enabled(&device.lock()));
+    assert!(fake.has_account(&account));
+}
+
+#[tokio::test]
+async fn a_wrong_token_is_refused_and_an_account_without_a_profile_goes_when_it_has_no_access() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    fake.create_vault(&account, &auth('A', 'B'))
+        .await
+        .expect("vault");
+    assert!(matches!(
+        fake.delete_account(&account, &auth('A', 'C')).await,
+        Err(RelayError::Unauthorized)
+    ));
+    assert!(fake.has_account(&account));
+
+    // No profile: refused while access runs, deleted once it has none.
+    let bare = fake.add_given_account(SyncAccessPlan::Basic, None);
+    assert!(matches!(
+        fake.delete_account(&bare, &auth('A', 'B')).await,
+        Err(RelayError::Unauthorized)
+    ));
+    fake.end_access(&bare, NOW - 60);
+    fake.delete_account(&bare, &auth('A', 'B'))
+        .await
+        .expect("deleted");
+    assert!(!fake.has_account(&bare));
+    let never = fake.create_account().await.expect("account");
+    fake.delete_account(&never, &auth('A', 'B'))
+        .await
+        .expect("deleted");
+    assert!(!fake.has_account(&never));
+}
+
+#[tokio::test]
+async fn access_not_yet_applied_is_not_ready_and_an_own_servers_block_keeps_nothing() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    fake.set_paid(&account, false);
+    assert_eq!(
+        key_of(connect_own_server(&fake, &device, &code_at(&at, &account)).await),
+        hosted::NOT_READY
+    );
+
+    let own = FakeRelay::new();
+    let other = fresh();
+    let person = own.add_person();
+    own.set_paid(&person, false);
+    assert_eq!(
+        key_of(connect_own_server(&own, &other, &code_at(OWN, &person)).await),
+        "validation.syncAccountBlocked"
+    );
+    assert_eq!(kept_account(&other.lock()).expect("kept"), None);
+    assert_eq!(keys::account(&other.lock()).expect("account"), None);
+}
+
+#[tokio::test]
+async fn adopting_an_own_server_forgets_a_kept_moony_cloud_account() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let device = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let kept = fake.add_given_account(SyncAccessPlan::Basic, None);
+    kept_row(&device, &kept);
+
+    let own = FakeRelay::new();
+    let person = own.add_person();
+    connect_own_server(&own, &device, &code_at(OWN, &person))
+        .await
+        .expect("own");
+    assert_eq!(kept_account(&device.lock()).expect("kept"), None);
+    finish(&own, &device, dir.path()).await;
+    turn_off_between_rounds(&device, dir.path())
+        .await
+        .expect("off");
+    assert_eq!(known_account(&device.lock()).expect("known"), None);
+}
+
+#[tokio::test]
+async fn a_refusal_while_sync_is_on_keeps_nothing() {
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let at = hosted_base_url();
+    let device = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let account = fake.add_given_account(SyncAccessPlan::Basic, None);
+    connect_own_server(&fake, &device, &code_at(&at, &account))
+        .await
+        .expect("connect");
+    finish(&fake, &device, dir.path()).await;
+    fake.end_access(&account, NOW - 60);
+    assert_eq!(
+        key_of(connect_own_server(&fake, &device, &code_at(&at, &account)).await),
+        hosted::ACCESS_ENDED
+    );
+    assert_eq!(kept_account(&device.lock()).expect("kept"), None);
+
+    // The database step itself re-checks that sync is off.
+    hosted::keep_account_while_off(&device.lock(), &account).expect("step");
+    assert_eq!(kept_account(&device.lock()).expect("kept"), None);
+    turn_off_between_rounds(&device, dir.path())
+        .await
+        .expect("off");
+    forget_hosted(&device);
+    hosted::keep_account_while_off(&device.lock(), &account).expect("step");
+    assert_eq!(kept_account(&device.lock()).expect("kept"), Some(account));
+}
+
+fn forget_hosted(device: &TestConn) {
+    hosted::forget_account(&device.lock()).expect("forget");
 }

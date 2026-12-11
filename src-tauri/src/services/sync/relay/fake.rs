@@ -1046,6 +1046,20 @@ impl Relay for FakeRelay {
                 .ok_or(RelayError::AccountNotFound)?
                 .vaults
                 .clone();
+            // An account without a profile has no token to prove anything with: the real server
+            // deletes it once it has no running access, and refuses while access runs.
+            if vaults.is_empty() {
+                let running = state
+                    .billing
+                    .get(account)
+                    .is_some_and(|b| b.state == SyncAccessState::Active);
+                if running {
+                    return Err(RelayError::Unauthorized);
+                }
+                state.accounts.remove(account);
+                state.billing.remove(account);
+                return Ok(());
+            }
             let owns = vaults.iter().any(|id| {
                 *id == vault.vault_id
                     && state

@@ -1093,3 +1093,92 @@ pub enum SyncAccessPlan {
     #[serde(rename = "other")]
     Other,
 }
+
+/// What a Moony cloud account may do (`sync_hosted_access`, cloud flows part 1, design §3–4): where
+/// its access comes from, the plan, whether it runs, the end (`None`: no end), the day the server
+/// deletes the copy once access ended (`None` before), and the plan's size in bytes (the server's
+/// `quotaBytes`). `connected`: the profile syncs (or is being set up) with this account; `false`:
+/// it is the account kept after sync went off on this device. `plan_id` is the plan's id as the
+/// server wrote it, shown as it is for a plan this app does not know (`plan: Other`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncHostedAccess {
+    #[serde(rename = "connected")]
+    pub connected: bool,
+    #[serde(rename = "source")]
+    pub source: SyncAccessSource,
+    #[serde(rename = "plan")]
+    pub plan: Option<SyncAccessPlan>,
+    #[serde(rename = "planId")]
+    pub plan_id: Option<String>,
+    #[serde(rename = "state")]
+    pub state: SyncAccessState,
+    #[serde(rename = "endsAt")]
+    pub ends_at: Option<i64>,
+    #[serde(rename = "deletesAt")]
+    pub deletes_at: Option<i64>,
+    #[serde(rename = "quotaBytes")]
+    pub quota_bytes: Option<u64>,
+}
+
+/// The most characters a voucher code may have as typed (the server's own cap).
+pub const MAX_VOUCHER_CHARS: usize = 64;
+
+/// A voucher code as typed (`sync_hosted_setup`, `sync_redeem_voucher`); not a wire type. The
+/// server reads the code without regard to case, spaces or dashes and answers
+/// `voucher_not_found` for anything it does not know, so only the obvious is refused here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InsertVoucher {
+    pub code: String,
+}
+
+impl InsertVoucher {
+    /// `validation.syncVoucherInvalid` when the trimmed code is empty, longer than
+    /// `MAX_VOUCHER_CHARS`, or holds anything but ASCII letters, digits, spaces and dashes.
+    pub fn validate(&self) -> crate::error::Result<()> {
+        let code = self.trimmed();
+        let fine = !code.is_empty()
+            && code.chars().count() <= MAX_VOUCHER_CHARS
+            && code
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == ' ');
+        if fine {
+            Ok(())
+        } else {
+            Err(crate::error::AppError::Validation(
+                "validation.syncVoucherInvalid".into(),
+            ))
+        }
+    }
+
+    pub fn trimmed(&self) -> &str {
+        self.code.trim()
+    }
+}
+
+#[cfg(test)]
+mod voucher_tests {
+    use super::InsertVoucher;
+
+    #[test]
+    fn a_voucher_is_refused_only_when_it_cannot_be_one() {
+        for good in ["MOONY-AB23-CD45", " moony ab23 cd45 ", "MOONYAB23CD45"] {
+            assert!(
+                InsertVoucher { code: good.into() }.validate().is_ok(),
+                "{good}"
+            );
+        }
+        for bad in ["", "   ", "MOONY-AB23-CD45!", &"A".repeat(65), "MOONY–AB23"] {
+            assert!(
+                InsertVoucher { code: bad.into() }.validate().is_err(),
+                "{bad}"
+            );
+        }
+        assert_eq!(
+            InsertVoucher {
+                code: " X-1 ".into()
+            }
+            .trimmed(),
+            "X-1"
+        );
+    }
+}

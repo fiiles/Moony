@@ -937,7 +937,7 @@ pub async fn sync_allow_local_network(
     }
 }
 
-/// Asks the server at an address, or in a connection code, what it is (`server::check_own_server`).
+/// Asks the server at an address, or in a connection code, what it is (`server::check_server`: an own server or Moony cloud).
 /// The input is never logged. Android's local network question is not asked in here: the check
 /// runs while the person types, and the phone asks through `sync_allow_local_network` first.
 #[tauri::command]

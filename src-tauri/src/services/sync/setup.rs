@@ -128,7 +128,14 @@ pub async fn create_account<R: Relay, D: ConnAccess>(
     }
     let account = relay.create_account().await?;
     let (url, number) = (relay_url, account.clone());
-    on_db(db, move |conn| keys::save_account(conn, &url, &number)).await?;
+    on_db(db, move |conn| {
+        keys::save_account(conn, &url, &number)?;
+        if !is_hosted_address(&url) {
+            hosted::forget_account(conn)?;
+        }
+        Ok(())
+    })
+    .await?;
     log::info!("[SYNC] Created a sync account");
     Ok(SyncAccount {
         account_number: account,
@@ -172,15 +179,25 @@ pub async fn connect_own_server<R: Relay, D: ConnAccess>(
         if !check.hosted {
             return Err(refused(ACCOUNT_BLOCKED));
         }
-        if !on {
-            let number = code.account.clone();
-            on_db(db, move |conn| hosted::keep_account(conn, &number)).await?;
-        }
+        let number = code.account.clone();
+        on_db(db, move |conn| {
+            hosted::keep_account_while_off(conn, &number)
+        })
+        .await?;
         return Err(refused(hosted::inactive_key(status.billing.as_ref())));
     }
     if !same {
         let (url, number) = (code.server_url.clone(), code.account.clone());
-        on_db(db, move |conn| keys::save_account(conn, &url, &number)).await?;
+        let hosted_server = check.hosted;
+        on_db(db, move |conn| {
+            keys::save_account(conn, &url, &number)?;
+            // A move to an own server ends the Moony cloud account kept for a later setup.
+            if !hosted_server {
+                hosted::forget_account(conn)?;
+            }
+            Ok(())
+        })
+        .await?;
         log::info!(
             "[SYNC] Adopted an account on {}",
             if check.hosted {

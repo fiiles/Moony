@@ -3,13 +3,20 @@
 //! write. Moony cloud is the stored address `relay::http::is_hosted_address` names; nothing here
 //! asks the server what it is.
 
+use std::path::Path;
+
 use rusqlite::{Connection, OptionalExtension};
 
+use super::engine::status::MAX_DISPLAY_SECS;
+use super::engine::{self, ConnAccess};
+use super::error::{SyncError, SyncResult, Transient};
 use super::keys;
-use super::relay::http::is_hosted_address;
-use super::relay::AccountBilling;
-use crate::error::Result;
-use crate::models::sync::SyncAccessState;
+use super::relay::http::{is_hosted_address, normalize_base_url};
+use super::relay::{AccountBilling, AccountStatus, Relay, RelayError};
+use super::setup::{self, on_db, on_db_mut};
+use super::state;
+use crate::error::{AppError, Result};
+use crate::models::sync::{SyncAccessState, SyncAccount, SyncHostedAccess};
 
 /// The Moony cloud account number kept after sync went off on this device (design §1 D). A Local
 /// `app_config` key, never synced (not in `registry::APP_CONFIG_SYNCED_KEYS`): the next setup on
@@ -57,6 +64,15 @@ pub fn keep_account(conn: &Connection, account: &str) -> Result<()> {
     Ok(())
 }
 
+/// `keep_account` for an account setup refused, in the database step itself: nothing is kept when
+/// sync is on by now (the refusal was read before the network call).
+pub fn keep_account_while_off(conn: &Connection, account: &str) -> Result<()> {
+    if state::load(conn)?.is_some_and(|sync| sync.enabled) {
+        return Ok(());
+    }
+    keep_account(conn, account)
+}
+
 /// The kept account number; a value that is not 16 digits reads as none.
 pub fn kept_account(conn: &Connection) -> Result<Option<String>> {
     let value = conn
@@ -97,4 +113,181 @@ pub fn inactive_key(billing: Option<&AccountBilling>) -> &'static str {
         Some(SyncAccessState::Ended) => ACCESS_ENDED,
         _ => NOT_READY,
     }
+}
+
+/// The account this profile knew is gone on the server: forgotten here, the next try starts anew.
+pub const ACCOUNT_GONE: &str = "validation.syncHostedAccountGone";
+/// The server's limit on redemptions per client was reached.
+pub const VOUCHER_TOO_MANY: &str = "validation.syncVoucherTooManyTries";
+const ALREADY_ENABLED: &str = "validation.syncAlreadyEnabled";
+const SETUP_INCOMPLETE: &str = "validation.syncSetupIncomplete";
+
+fn refused(key: &str) -> SyncError {
+    SyncError::Local(AppError::Validation(key.into()))
+}
+
+/// A refused redemption in the person's words: the rate limit is the voucher limit, not a busy
+/// server.
+fn voucher_error(error: RelayError) -> SyncError {
+    match error {
+        RelayError::RateLimited => refused(VOUCHER_TOO_MANY),
+        other => other.into(),
+    }
+}
+
+/// A unix time the UI can show as a date (year 0 to 9999), as `SyncStatus` filters its own.
+fn displayable(at: i64) -> bool {
+    (0..=MAX_DISPLAY_SECS).contains(&at)
+}
+
+/// The access row's facts from an account answer (design §3–4); `None` without a `billing`. Dates
+/// are unix seconds.
+pub fn access_of(status: &AccountStatus, connected: bool) -> Option<SyncHostedAccess> {
+    let billing = status.billing.as_ref()?;
+    Some(SyncHostedAccess {
+        connected,
+        source: billing.source,
+        plan: billing.plan,
+        plan_id: billing.plan_id.clone(),
+        state: billing.state,
+        ends_at: billing.ends_at.filter(|at| displayable(*at)),
+        deletes_at: billing.deletes_at.filter(|at| displayable(*at)),
+        quota_bytes: status.usage.and_then(|usage| usage.quota_bytes),
+    })
+}
+
+/// What the Moony cloud account this profile knows (`known_account`) may do, asked on demand;
+/// `None` without one, or from a server that sends no `billing`. A kept account the server no
+/// longer knows is forgotten and answers `None`. The database is released before the server is
+/// asked.
+pub async fn hosted_access<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+) -> SyncResult<Option<SyncHostedAccess>> {
+    let Some(known) = on_db(db, known_account).await? else {
+        return Ok(None);
+    };
+    match relay.account_status(&known.account).await {
+        Ok(status) => Ok(access_of(&status, known.connected)),
+        Err(RelayError::AccountNotFound) if !known.connected => {
+            on_db(db, forget_account).await?;
+            Ok(None)
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Setup's way into Moony cloud without a connection code (design §1 C, D). `relay` is Moony
+/// cloud, `hosted_base` its address:
+/// 1. sync on: `validation.syncAlreadyEnabled`;
+/// 2. the account this profile knows (stored or kept), else with a voucher a new one
+///    (`POST /v1/accounts`), else `NO_ACCESS`;
+/// 3. the account is stored for setup before the voucher is tried, so a mistyped code is tried
+///    again on the same account;
+/// 4. the voucher is redeemed, or without one the account is asked for its status; an account the
+///    server no longer knows is forgotten here (`ACCOUNT_GONE`); one that may not write is refused
+///    with `inactive_key`.
+pub async fn hosted_setup<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+    hosted_base: &str,
+    voucher: Option<&str>,
+) -> SyncResult<SyncAccount> {
+    let base = normalize_base_url(hosted_base)?;
+    let (known, on) = on_db(db, |conn| {
+        Ok((
+            known_account(conn)?,
+            state::load(conn)?.is_some_and(|sync| sync.enabled),
+        ))
+    })
+    .await?;
+    if on {
+        return Err(refused(ALREADY_ENABLED));
+    }
+    let account = match (known, voucher) {
+        (Some(known), _) => known.account,
+        (None, Some(_)) => {
+            let created = relay.create_account().await?;
+            log::info!("[SYNC] Created a Moony cloud account");
+            created
+        }
+        (None, None) => return Err(refused(NO_ACCESS)),
+    };
+    let (url, number) = (base, account.clone());
+    on_db(db, move |conn| keys::save_account(conn, &url, &number)).await?;
+    let answer = match voucher {
+        Some(code) => relay.redeem_voucher(&account, code).await,
+        None => relay.account_status(&account).await,
+    };
+    let status = match answer {
+        Ok(status) => status,
+        Err(RelayError::AccountNotFound) => {
+            // Deleted, or removed for never having access: nothing of it stays here.
+            on_db(db, |conn| {
+                forget_account(conn)?;
+                state::disable(conn)
+            })
+            .await?;
+            return Err(refused(ACCOUNT_GONE));
+        }
+        Err(error) if voucher.is_some() => return Err(voucher_error(error)),
+        Err(error) => return Err(error.into()),
+    };
+    if !status.active {
+        return Err(refused(inactive_key(status.billing.as_ref())));
+    }
+    Ok(SyncAccount {
+        account_number: account,
+        active: true,
+        paid_until: status.paid_until,
+    })
+}
+
+/// "Uplatnit poukaz" on the Moony cloud account this profile syncs with (design §1 C): the access
+/// after it. Without a connected Moony cloud account, `validation.syncSetupIncomplete`.
+pub async fn redeem<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+    code: &str,
+) -> SyncResult<SyncHostedAccess> {
+    let known = on_db(db, known_account)
+        .await?
+        .filter(|known| known.connected)
+        .ok_or_else(|| refused(SETUP_INCOMPLETE))?;
+    let status = relay
+        .redeem_voucher(&known.account, code)
+        .await
+        .map_err(voucher_error)?;
+    log::info!("[SYNC] Redeemed a voucher on Moony cloud");
+    access_of(&status, true).ok_or(SyncError::Transient(Transient::Relay))
+}
+
+/// "Smazat data v Moony cloudu" (design §1 D; the command checks the device password first):
+/// under the round lock, `DELETE /v1/accounts/me` with this profile's current token deletes the
+/// account, its profile and its files for every device (an account the server no longer knows
+/// counts as deleted); then sync goes off here (`setup::turn_off`: sync state, device list and
+/// vault keys go, the local finance data and attachments stay) and the kept account is forgotten.
+/// Any other answer is returned and nothing changes here. Without a Moony cloud profile,
+/// `validation.syncSetupIncomplete`.
+pub async fn delete_account<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+    data_dir: &Path,
+) -> SyncResult<()> {
+    let _no_round = engine::exclusive(db).await;
+    let creds = on_db(db, keys::credentials)
+        .await?
+        .filter(|creds| is_hosted_address(&creds.relay_url))
+        .ok_or_else(|| refused(SETUP_INCOMPLETE))?;
+    match relay.delete_account(&creds.account, &creds.auth()).await {
+        Ok(()) | Err(RelayError::AccountNotFound) => {}
+        Err(error) => return Err(error.into()),
+    }
+    log::info!("[SYNC] Deleted the Moony cloud account and its synced data");
+    let dir = data_dir.to_path_buf();
+    on_db_mut(db, move |conn| {
+        setup::turn_off(conn, &dir)?;
+        forget_account(conn)
+    })
+    .await
 }

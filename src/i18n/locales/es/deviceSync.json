@@ -762,11 +762,11 @@
     "successNoEnd": "Vale canjeado. El acceso no tiene fecha de fin."
   },
   "hostedDelete": {
-    "button": "Borrar los datos en Moony cloud",
-    "hint": "Borra la cuenta y los datos sincronizados del servidor para todos los dispositivos. Los datos de tus dispositivos se conservan.",
-    "title": "¿Borrar tus datos en Moony cloud?",
-    "description": "Se borran tu cuenta de Moony cloud y, con ella, los datos sincronizados de todos los dispositivos. Los datos locales de cada dispositivo se conservan. La sincronización se desactiva aquí; tus otros dispositivos dejan de sincronizar.",
-    "confirm": "Borrar cuenta y datos",
-    "success": "Datos de Moony cloud borrados"
+    "button": "Eliminar los datos en Moony cloud",
+    "hint": "Elimina la cuenta y los datos sincronizados del servidor para todos los dispositivos. Los datos de tus dispositivos se conservan.",
+    "title": "¿Eliminar tus datos en Moony cloud?",
+    "description": "Se eliminan tu cuenta de Moony cloud y, con ella, los datos sincronizados de todos los dispositivos. Los datos locales de cada dispositivo se conservan. La sincronización se desactiva aquí; tus otros dispositivos dejan de sincronizar.",
+    "confirm": "Eliminar cuenta y datos",
+    "success": "Datos de Moony cloud eliminados"
   }
 }

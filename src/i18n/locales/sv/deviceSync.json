@@ -709,7 +709,7 @@
       "basic": "Bas",
       "plus": "Plus"
     },
-    "givenUntil": "Given till {{date}}",
+    "givenUntil": "Skänkt till {{date}}",
     "paidUntil": "Giltig till {{date}}",
     "noEnd": "Inget slutdatum",
     "endedOn": "Avslutades {{date}}",

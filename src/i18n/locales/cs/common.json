@@ -410,6 +410,7 @@
     "syncHostedNoAccess": "Tento účet v Moony cloudu zatím nemá přístup.",
     "syncHostedAccessEnded": "Přístup tohoto účtu v Moony cloudu skončil.",
     "syncHostedNotReady": "Přístup se na serveru ještě nastavuje. Zkuste to za minutu.",
+    "syncHostedProfileExists": "Tento účet v Moony cloudu už má svůj synchronizovaný profil. Připojte se k němu Záchrannou sadou nebo kódem z jiného zařízení.",
     "syncHostedAccountGone": "Tento účet v Moony cloudu už neexistuje.",
     "syncHostedUnavailable": "Moony cloud tu zatím není dostupný.",
     "syncHostedDeleteManaged": "Tento server nedovoluje smazat synchronizovaná data z aplikace.",

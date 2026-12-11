@@ -92,3 +92,6 @@ reads, which stays allowed, and would never know).
   the account must be given its number (a connection code) again.
 - Releasing the sign-up is a switch plus checks (`docs/playbooks/release.md`,
   `docs/playbooks/release-ios.md`), not a build change.
+- A hosted account holds one profile: a device that turned sync off comes back by joining that
+  profile, not by a first-device setup (`hosted_setup` refuses a known account that has its profile
+  with `validation.syncHostedProfileExists`; both shells then offer the join).

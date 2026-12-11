@@ -410,10 +410,11 @@
     "syncHostedNoAccess": "Esta cuenta de Moony cloud aún no tiene acceso.",
     "syncHostedAccessEnded": "El acceso de esta cuenta de Moony cloud ha terminado.",
     "syncHostedNotReady": "El acceso aún se está configurando en el servidor. Inténtalo de nuevo en un minuto.",
+    "syncHostedProfileExists": "Esta cuenta de Moony cloud ya tiene su perfil sincronizado. Conéctate a él con tu kit de recuperación o con un código de otro dispositivo.",
     "syncHostedAccountGone": "Esta cuenta de Moony cloud ya no existe.",
     "syncHostedUnavailable": "Moony cloud aún no está disponible aquí.",
-    "syncHostedDeleteManaged": "Este servidor no permite borrar tus datos sincronizados desde la aplicación.",
-    "syncHostedDeleteOtherProfiles": "Otro perfil también se sincroniza con este servidor. Borra primero los datos sincronizados de ese perfil desde sus dispositivos.",
+    "syncHostedDeleteManaged": "Este servidor no permite eliminar tus datos sincronizados desde la aplicación.",
+    "syncHostedDeleteOtherProfiles": "Otro perfil también se sincroniza con este servidor. Elimina primero los datos sincronizados de ese perfil desde sus dispositivos.",
     "instrumentRequired": "Elige una inversión de la lista o escribe su ticker.",
     "instrumentNotStorable": "Este elemento no se puede añadir a la cartera (un índice o un símbolo que Moony no puede guardar). Elige otro."
   },

@@ -410,6 +410,7 @@
     "syncHostedNoAccess": "Dieses Konto bei Moony cloud hat noch keinen Zugang.",
     "syncHostedAccessEnded": "Der Zugang dieses Kontos bei Moony cloud ist beendet.",
     "syncHostedNotReady": "Der Zugang wird auf dem Server noch eingerichtet. Versuchen Sie es in einer Minute erneut.",
+    "syncHostedProfileExists": "Dieses Moony-cloud-Konto hat bereits sein synchronisiertes Profil. Verbinden Sie sich damit über Ihr Wiederherstellungs-Kit oder mit einem Code von einem anderen Gerät.",
     "syncHostedAccountGone": "Dieses Konto bei Moony cloud gibt es nicht mehr.",
     "syncHostedUnavailable": "Moony cloud ist hier noch nicht verfügbar.",
     "syncHostedDeleteManaged": "Dieser Server erlaubt nicht, Ihre synchronisierten Daten in der App zu löschen.",

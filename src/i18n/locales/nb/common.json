@@ -410,6 +410,7 @@
     "syncHostedNoAccess": "Denne Moony cloud-kontoen har ingen tilgang ennå.",
     "syncHostedAccessEnded": "Tilgangen for denne Moony cloud-kontoen er avsluttet.",
     "syncHostedNotReady": "Tilgangen settes fortsatt opp på serveren. Prøv igjen om et minutt.",
+    "syncHostedProfileExists": "Denne Moony cloud-kontoen har allerede sin synkroniserte profil. Koble til den med gjenopprettingssettet ditt eller med en kode fra en annen enhet.",
     "syncHostedAccountGone": "Denne Moony cloud-kontoen finnes ikke lenger.",
     "syncHostedUnavailable": "Moony cloud er ikke tilgjengelig her ennå.",
     "syncHostedDeleteManaged": "Denne serveren lar deg ikke slette de synkroniserte dataene dine fra appen.",

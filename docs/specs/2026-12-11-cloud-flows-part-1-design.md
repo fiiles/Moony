@@ -160,3 +160,6 @@ record that stands; where this document and the code disagree, the code wins.
 - **Old pieces left in place.** The checkout and account-creation commands stay registered but
   unused; the renew dialog is gone; the locale keys that only they used were left for a later
   clean-up.
+- **One profile per hosted account.** A Moony cloud account holds one synced profile; a device that
+  turned sync off comes back by joining it (Recovery Kit or a code from another device), not by a
+  first-device setup, which the server refuses (`validation.syncHostedProfileExists`).

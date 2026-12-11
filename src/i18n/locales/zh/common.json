@@ -410,6 +410,7 @@
     "syncHostedNoAccess": "此 Moony cloud 账户尚无访问权限。",
     "syncHostedAccessEnded": "此 Moony cloud 账户的访问权限已结束。",
     "syncHostedNotReady": "服务器仍在设置访问权限。请一分钟后再试。",
+    "syncHostedProfileExists": "此 Moony cloud 账户已经有同步的配置文件。请使用您的恢复包或来自其他设备的代码连接到它。",
     "syncHostedAccountGone": "此 Moony cloud 账户已不存在。",
     "syncHostedUnavailable": "此处暂时还无法使用 Moony cloud。",
     "syncHostedDeleteManaged": "此服务器不允许在应用中删除已同步的数据。",

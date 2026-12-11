@@ -42,8 +42,10 @@ engine forgets the problem until its next upload meets the full server again).
 4. **Notices once per episode and per device.** `sync_storage_notice` records the edge in the Local
    `app_config` key `sync.storage_full_since`: "filled" when the mark is absent and documents and
    photos wait for room; "cleared" when the mark is set and nothing waits to upload. Turning sync
-   off forgets it silently. The shells ask for the edge only while notifications are allowed, so a
-   denied permission does not spend the mark, and show the notification; the desktop gains the
+   off forgets it silently. The shells ask for the edge and show the notification. On the phone they
+   ask only while the system permission is granted, so a denied permission does not spend the mark;
+   on the desktop the notification plugin always reports "granted", so the desktop always asks (a
+   desktop where the system has Moony's notifications off spends the mark silently); the desktop gains the
    notification plugin the phone has.
 
 ## Consequences

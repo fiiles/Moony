@@ -84,8 +84,10 @@ What differs from the design above, and why. The decisions are the plan's ruling
   uploads is covered too. The state stays "synchronised".
 - **When space comes back**, the copy follows ADR 0030: the daily pass of a caught-up device frees
   it, and only once a deleted blob is 7 days old on the server's clock.
-- **Notices are sent only while notifications are allowed.** Without permission the app does not
-  spend the once-per-episode mark, so allowing notifications later still tells a running episode.
+- **On the phone, notices are asked for only while notifications are allowed.** Without permission
+  the app does not spend the once-per-episode mark, so allowing notifications later still tells a
+  running episode. On the desktop the plugin always reports "granted", so the desktop always asks
+  (a desktop with the system's notifications off for Moony spends the mark silently).
   The mark is a Local `app_config` key per profile (ADR 0039).
 - **The desktop gained the notification plugin** the phone already had. A notification showing on
   macOS is the expectation; it has not been verified live on Windows and Linux.

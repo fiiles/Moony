@@ -292,7 +292,9 @@
       "clearedBody": "Nichts wartet mehr auf Platz auf dem Synchronisierungsserver."
     },
     "hosted": {
-      "more": "Geben Sie Speicherplatz frei oder lösen Sie einen Gutschein für einen größeren Tarif ein."
+      "more": "Geben Sie Speicherplatz frei oder lösen Sie einen Gutschein für einen größeren Tarif ein.",
+      "larger": "Geben Sie Speicherplatz frei oder wechseln Sie zu einem größeren Tarif.",
+      "free": "Geben Sie Speicherplatz frei, damit neue Dokumente und Fotos Platz haben."
     }
   },
   "autoLock": {

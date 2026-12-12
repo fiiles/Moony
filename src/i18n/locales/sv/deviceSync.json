@@ -196,7 +196,8 @@
       "voucherHint": "En voucher gäller en gång och ger åtkomst under den tid den anger.",
       "hostedResume": "Konfigurationen började med Moony cloud",
       "hostedKept": "Ditt tidigare Moony cloud-konto finns kvar. Fortsätt för att ansluta till det igen.",
-      "otherServer": "Välj en annan server"
+      "otherServer": "Välj en annan server",
+      "choosePlan": "Välj en plan i stället"
     },
     "done": {
       "title": "Synkroniseringen är på",
@@ -278,7 +279,8 @@
     "noCutOff": "Andra enheter ser att den här har lämnat.",
     "pendingChanges_one": "{{count}} ändring härifrån har inte skickats än. Efter avstängningen skickas den inte.",
     "pendingChanges_other": "{{count}} ändringar härifrån har inte skickats än. Efter avstängningen skickas de inte.",
-    "hintHosted": "Lokala data finns kvar. Andra enheter fortsätter att synkronisera och ditt Moony cloud-konto finns kvar."
+    "hintHosted": "Lokala data finns kvar. Andra enheter fortsätter att synkronisera och ditt Moony cloud-konto finns kvar.",
+    "hintPaid": "Lokala data finns kvar. Andra enheter fortsätter att synkronisera och din prenumeration löper vidare."
   },
   "delete": {
     "button": "Radera synkroniserade data på servern",
@@ -734,7 +736,31 @@
       "endedBody": "Åtkomsten till Moony cloud har upphört. Data på den här enheten finns kvar.",
       "restoredTitle": "Synkroniseringen går igen",
       "restoredBody": "Ändringar förs åter över mellan dina enheter."
-    }
+    },
+    "trialUntil": "Gratis provperiod till {{date}}",
+    "renewsOn": "Förnyas {{date}}",
+    "paymentFailed": "Betalningen misslyckades",
+    "retryUntil": "Försöker igen till {{date}}",
+    "cancelled": "Uppsagd",
+    "runsUntil": "Löper till {{date}}",
+    "price": {
+      "monthly": "{{price}} per månad",
+      "yearly": "{{price}} per år",
+      "thenMonthly": "Därefter {{price}} per månad",
+      "thenYearly": "Därefter {{price}} per år"
+    },
+    "pastDue": {
+      "title": "Betalningen för Moony cloud misslyckades",
+      "body": "Synkroniseringen fortsätter tills vidare. Om betalningen inte går igenom senast {{date}} upphör prenumerationen och synkroniseringen stoppas.",
+      "bodyNoDate": "Synkroniseringen fortsätter tills vidare. Om betalningen inte går igenom upphör prenumerationen och synkroniseringen stoppas."
+    },
+    "canceling": {
+      "title": "Prenumerationen upphör {{date}}"
+    },
+    "changePlan": "Byt plan…",
+    "manage": "Hantera…",
+    "renew": "Förnya…",
+    "subscribe": "Prenumerera…"
   },
   "voucher": {
     "title": "Lös in en voucher",
@@ -749,6 +775,40 @@
     "title": "Radera dina data i Moony cloud?",
     "description": "Ditt Moony cloud-konto raderas och med det synkroniserade data för alla enheter. Lokala data på varje enhet finns kvar. Synkroniseringen stängs av här; dina andra enheter slutar synkronisera.",
     "confirm": "Radera konto och data",
-    "success": "Data i Moony cloud raderade"
+    "success": "Data i Moony cloud raderade",
+    "paidNote": "Prenumerationen sägs upp samtidigt; den redan betalda perioden återbetalas inte."
+  },
+  "cloudPlan": {
+    "title": "Välj en plan. Du kan byta när som helst.",
+    "monthly": "Månadsvis",
+    "yearly": "Årsvis",
+    "interval": "Betalningsperiod",
+    "usage": "Dina data tar nu {{size}}.",
+    "tooSmall": "För liten för dina data",
+    "trial_one": "Gratis den första {{count}} dagen.",
+    "trial_other": "Gratis de första {{count}} dagarna.",
+    "payNote": "Du betalar i webbläsaren, på betalningssidan. Där anger du e-post och kort; Moony får dem aldrig.",
+    "devicesFree": "Telefonen och andra enheter ansluts utan att du betalar igen.",
+    "continue": "Fortsätt till betalning",
+    "subscribeTitle": "Prenumerera på Moony cloud",
+    "renewTitle": "Förnya prenumerationen",
+    "afterPay": "När du har betalat startar synkroniseringen av sig själv.",
+    "current": "Nuvarande plan"
+  },
+  "cloudChange": {
+    "title": "Byt plan",
+    "rule": "En större plan gäller direkt. En mindre börjar gälla från nästa period, och bara om dina data får plats.",
+    "confirmNote": "Du bekräftar ändringen på betalningssidan, där ditt kort är sparat.",
+    "continue": "Fortsätt på betalningssidan"
+  },
+  "cloudPay": {
+    "title": "Slutför betalningen i webbläsaren",
+    "body": "Vi har öppnat betalningssidan. När betalningen är bekräftad går det här fönstret vidare av sig självt. Det kan ta några minuter.",
+    "openAgain": "Öppna betalningssidan igen",
+    "backToPlans": "Tillbaka till planerna",
+    "stopped": "Ingen betalning har kommit än. Om du har betalat, kontrollera igen om en stund.",
+    "checkAgain": "Kontrollera igen",
+    "arrived": "Betalt. Synkroniseringen körs.",
+    "portalOpened": "Prenumerationsinställningarna öppnades i webbläsaren."
   }
 }

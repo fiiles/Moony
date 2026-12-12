@@ -204,7 +204,8 @@
       "voucherHint": "Poukaz platí jednou a dává přístup na dobu, kterou uvádí.",
       "hostedResume": "Nastavení začalo s Moony cloudem",
       "hostedKept": "Váš dřívější účet v Moony cloudu stále existuje. Pokračováním se k němu znovu připojíte.",
-      "otherServer": "Zvolit jiný server"
+      "otherServer": "Zvolit jiný server",
+      "choosePlan": "Raději vybrat tarif"
     },
     "done": {
       "title": "Synchronizace je zapnutá",
@@ -298,7 +299,8 @@
     "pendingChanges_few": "{{count}} změny odsud se ještě neodeslaly. Po vypnutí už se neodešlou.",
     "pendingChanges_many": "{{count}} změny odsud se ještě neodeslaly. Po vypnutí už se neodešlou.",
     "pendingChanges_other": "{{count}} změn odsud se ještě neodeslalo. Po vypnutí už se neodešlou.",
-    "hintHosted": "Místní data zůstanou. Ostatní zařízení se synchronizují dál a účet v Moony cloudu zůstává."
+    "hintHosted": "Místní data zůstanou. Ostatní zařízení se synchronizují dál a účet v Moony cloudu zůstává.",
+    "hintPaid": "Místní data zůstanou. Ostatní zařízení se synchronizují dál a předplatné běží dál."
   },
   "delete": {
     "button": "Smazat synchronizovaná data na serveru",
@@ -767,7 +769,31 @@
       "endedBody": "Přístup k Moony cloudu skončil. Data v tomto zařízení zůstávají.",
       "restoredTitle": "Synchronizace znovu běží",
       "restoredBody": "Změny se zase přenášejí mezi vašimi zařízeními."
-    }
+    },
+    "trialUntil": "Zkušební doba do {{date}}",
+    "renewsOn": "Obnoví se {{date}}",
+    "paymentFailed": "Platba neprošla",
+    "retryUntil": "Zkoušíme ji znovu do {{date}}",
+    "cancelled": "Zrušeno",
+    "runsUntil": "Běží do {{date}}",
+    "price": {
+      "monthly": "{{price}} měsíčně",
+      "yearly": "{{price}} ročně",
+      "thenMonthly": "Potom {{price}} měsíčně",
+      "thenYearly": "Potom {{price}} ročně"
+    },
+    "pastDue": {
+      "title": "Platba za Moony cloud neprošla",
+      "body": "Synchronizace zatím běží dál. Když se platbu nepodaří strhnout do {{date}}, předplatné skončí a synchronizace se zastaví.",
+      "bodyNoDate": "Synchronizace zatím běží dál. Když se platbu nepodaří strhnout, předplatné skončí a synchronizace se zastaví."
+    },
+    "canceling": {
+      "title": "Předplatné skončí {{date}}"
+    },
+    "changePlan": "Změnit tarif…",
+    "manage": "Spravovat…",
+    "renew": "Obnovit…",
+    "subscribe": "Předplatit…"
   },
   "voucher": {
     "title": "Uplatnit poukaz",
@@ -782,6 +808,42 @@
     "title": "Smazat data v Moony cloudu?",
     "description": "Smaže se váš účet v Moony cloudu a s ním synchronizovaná data pro všechna zařízení. Místní data na každém zařízení zůstanou. Synchronizace se tu vypne a ostatní zařízení přestanou synchronizovat.",
     "confirm": "Smazat účet a data",
-    "success": "Data v Moony cloudu smazána"
+    "success": "Data v Moony cloudu smazána",
+    "paidNote": "Předplatné se tím zruší; už zaplacené období se nevrací."
+  },
+  "cloudPlan": {
+    "title": "Vyberte tarif. Změnit ho můžete kdykoli.",
+    "monthly": "Měsíčně",
+    "yearly": "Ročně",
+    "interval": "Období platby",
+    "usage": "Vaše data teď zabírají {{size}}.",
+    "tooSmall": "Na vaše data je malý",
+    "trial_one": "První {{count}} den zdarma.",
+    "trial_few": "První {{count}} dny zdarma.",
+    "trial_many": "Prvních {{count}} dne zdarma.",
+    "trial_other": "Prvních {{count}} dní zdarma.",
+    "payNote": "Platíte v prohlížeči na platební stránce. E-mail a kartu zadáte tam; Moony je nedostane.",
+    "devicesFree": "Telefon a další zařízení připojíte bez dalšího placení.",
+    "continue": "Pokračovat k platbě",
+    "subscribeTitle": "Předplatit Moony cloud",
+    "renewTitle": "Obnovit předplatné",
+    "afterPay": "Po zaplacení se synchronizace sama rozběhne.",
+    "current": "Současný tarif"
+  },
+  "cloudChange": {
+    "title": "Změnit tarif",
+    "rule": "Větší tarif platí hned. Menší začne platit od dalšího období, a jen když se do něj vaše data vejdou.",
+    "confirmNote": "Změnu potvrdíte na platební stránce, kde máte uloženou kartu.",
+    "continue": "Pokračovat na platební stránce"
+  },
+  "cloudPay": {
+    "title": "Dokončete platbu v prohlížeči",
+    "body": "Otevřeli jsme platební stránku. Až bude platba potvrzená, toto okno se samo posune dál. Může to trvat pár minut.",
+    "openAgain": "Otevřít platbu znovu",
+    "backToPlans": "Zpět na tarify",
+    "stopped": "Platba zatím nedorazila. Pokud jste zaplatili, zkontrolujte to za chvíli znovu.",
+    "checkAgain": "Zkontrolovat znovu",
+    "arrived": "Zaplaceno. Synchronizace běží.",
+    "portalOpened": "Správa předplatného se otevřela v prohlížeči."
   }
 }

@@ -292,7 +292,9 @@
       "clearedBody": "Nothing waits for room on the sync server any more."
     },
     "hosted": {
-      "more": "Free up space, or redeem a voucher for a larger plan."
+      "more": "Free up space, or redeem a voucher for a larger plan.",
+      "larger": "Free up space, or change to a larger plan.",
+      "free": "Free up space to make room for new documents and photos."
     }
   },
   "autoLock": {

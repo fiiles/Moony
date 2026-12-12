@@ -204,7 +204,8 @@
       "voucherHint": "Voucher działa raz i daje dostęp na podany w nim czas.",
       "hostedResume": "Konfiguracja rozpoczęta z Moony cloud",
       "hostedKept": "Twoje wcześniejsze konto w Moony cloud nadal istnieje. Kontynuuj, aby ponownie się z nim połączyć.",
-      "otherServer": "Wybierz inny serwer"
+      "otherServer": "Wybierz inny serwer",
+      "choosePlan": "Wybierz zamiast tego plan"
     },
     "done": {
       "title": "Synchronizacja jest włączona",
@@ -298,7 +299,8 @@
     "pendingChanges_few": "{{count}} zmiany stąd nie zostały jeszcze wysłane. Po wyłączeniu już nie zostaną wysłane.",
     "pendingChanges_many": "{{count}} zmian stąd nie zostało jeszcze wysłanych. Po wyłączeniu już nie zostaną wysłane.",
     "pendingChanges_other": "{{count}} zmiany stąd nie zostały jeszcze wysłane. Po wyłączeniu już nie zostaną wysłane.",
-    "hintHosted": "Dane lokalne zostają. Inne urządzenia dalej się synchronizują, a Twoje konto w Moony cloud zostaje."
+    "hintHosted": "Dane lokalne zostają. Inne urządzenia dalej się synchronizują, a Twoje konto w Moony cloud zostaje.",
+    "hintPaid": "Dane lokalne zostają. Inne urządzenia dalej się synchronizują, a Twoja subskrypcja trwa dalej."
   },
   "delete": {
     "button": "Usuń zsynchronizowane dane na serwerze",
@@ -770,7 +772,31 @@
       "endedBody": "Dostęp do Moony cloud się zakończył. Dane na tym urządzeniu zostają.",
       "restoredTitle": "Synchronizacja znów działa",
       "restoredBody": "Zmiany znów przechodzą między Twoimi urządzeniami."
-    }
+    },
+    "trialUntil": "Okres próbny do {{date}}",
+    "renewsOn": "Odnawia się {{date}}",
+    "paymentFailed": "Płatność nie powiodła się",
+    "retryUntil": "Ponawiamy do {{date}}",
+    "cancelled": "Anulowana",
+    "runsUntil": "Działa do {{date}}",
+    "price": {
+      "monthly": "{{price}} miesięcznie",
+      "yearly": "{{price}} rocznie",
+      "thenMonthly": "Potem {{price}} miesięcznie",
+      "thenYearly": "Potem {{price}} rocznie"
+    },
+    "pastDue": {
+      "title": "Płatność za Moony cloud nie powiodła się",
+      "body": "Synchronizacja na razie działa dalej. Jeśli płatność nie przejdzie do {{date}}, subskrypcja się skończy, a synchronizacja zatrzyma.",
+      "bodyNoDate": "Synchronizacja na razie działa dalej. Jeśli płatność nie przejdzie, subskrypcja się skończy, a synchronizacja zatrzyma."
+    },
+    "canceling": {
+      "title": "Subskrypcja kończy się {{date}}"
+    },
+    "changePlan": "Zmień plan…",
+    "manage": "Zarządzaj…",
+    "renew": "Odnów…",
+    "subscribe": "Subskrybuj…"
   },
   "voucher": {
     "title": "Zrealizuj voucher",
@@ -785,6 +811,42 @@
     "title": "Usunąć Twoje dane w Moony cloud?",
     "description": "Zostanie usunięte Twoje konto w Moony cloud, a wraz z nim zsynchronizowane dane dla wszystkich urządzeń. Dane lokalne na każdym urządzeniu zostają. Synchronizacja zostanie tu wyłączona; pozostałe urządzenia przestaną się synchronizować.",
     "confirm": "Usuń konto i dane",
-    "success": "Dane w Moony cloud usunięte"
+    "success": "Dane w Moony cloud usunięte",
+    "paidNote": "Subskrypcja zostanie przy tym anulowana; za już opłacony okres nie ma zwrotu."
+  },
+  "cloudPlan": {
+    "title": "Wybierz plan. Możesz go zmienić w każdej chwili.",
+    "monthly": "Miesięcznie",
+    "yearly": "Rocznie",
+    "interval": "Okres rozliczeniowy",
+    "usage": "Twoje dane zajmują teraz {{size}}.",
+    "tooSmall": "Za mały na Twoje dane",
+    "trial_one": "Pierwszy {{count}} dzień za darmo.",
+    "trial_few": "Pierwsze {{count}} dni za darmo.",
+    "trial_many": "Pierwsze {{count}} dni za darmo.",
+    "trial_other": "Pierwsze {{count}} dnia za darmo.",
+    "payNote": "Płacisz w przeglądarce, na stronie płatności. Tam podajesz e-mail i kartę; Moony ich nie dostaje.",
+    "devicesFree": "Telefon i inne urządzenia dołączysz bez dodatkowej opłaty.",
+    "continue": "Przejdź do płatności",
+    "subscribeTitle": "Subskrybuj Moony cloud",
+    "renewTitle": "Odnów subskrypcję",
+    "afterPay": "Po zapłacie synchronizacja ruszy sama.",
+    "current": "Obecny plan"
+  },
+  "cloudChange": {
+    "title": "Zmień plan",
+    "rule": "Większy plan obowiązuje od razu. Mniejszy zacznie obowiązywać od kolejnego okresu i tylko wtedy, gdy Twoje dane się zmieszczą.",
+    "confirmNote": "Zmianę potwierdzisz na stronie płatności, na której masz zapisaną kartę.",
+    "continue": "Kontynuuj na stronie płatności"
+  },
+  "cloudPay": {
+    "title": "Dokończ płatność w przeglądarce",
+    "body": "Otworzyliśmy stronę płatności. Gdy płatność zostanie potwierdzona, to okno samo przejdzie dalej. Może to potrwać kilka minut.",
+    "openAgain": "Otwórz stronę płatności ponownie",
+    "backToPlans": "Wróć do planów",
+    "stopped": "Płatność jeszcze nie dotarła. Jeśli płatność została wykonana, sprawdź ponownie za chwilę.",
+    "checkAgain": "Sprawdź ponownie",
+    "arrived": "Opłacono. Synchronizacja działa.",
+    "portalOpened": "Zarządzanie subskrypcją otworzyło się w przeglądarce."
   }
 }

@@ -292,7 +292,9 @@
       "clearedBody": "Ingenting venter lenger på plass på synkroniseringsserveren."
     },
     "hosted": {
-      "more": "Frigjør plass, eller løs inn et gavekort for en større plan."
+      "more": "Frigjør plass, eller løs inn et gavekort for en større plan.",
+      "larger": "Frigjør plass, eller bytt til en større plan.",
+      "free": "Frigjør plass til nye dokumenter og bilder."
     }
   },
   "autoLock": {

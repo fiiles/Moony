@@ -301,7 +301,9 @@
       "clearedBody": "Nulla attende più spazio sul server di sincronizzazione."
     },
     "hosted": {
-      "more": "Libera spazio oppure usa un buono per un piano più grande."
+      "more": "Libera spazio oppure usa un buono per un piano più grande.",
+      "larger": "Libera spazio oppure passa a un piano più grande.",
+      "free": "Libera spazio per nuovi documenti e foto."
     }
   },
   "autoLock": {

@@ -310,7 +310,9 @@
       "clearedBody": "Nic już nie czeka na miejsce na serwerze synchronizacji."
     },
     "hosted": {
-      "more": "Zwolnij miejsce albo zrealizuj voucher na większy plan."
+      "more": "Zwolnij miejsce albo zrealizuj voucher na większy plan.",
+      "larger": "Zwolnij miejsce albo przejdź na większy plan.",
+      "free": "Zwolnij miejsce na nowe dokumenty i zdjęcia."
     }
   },
   "autoLock": {

@@ -192,7 +192,8 @@
       "voucherHint": "バウチャーは1回だけ使え、記載された期間のアクセスを提供します。",
       "hostedResume": "Moony cloud で設定を開始しました",
       "hostedKept": "以前の Moony cloud アカウントはまだあります。続行すると再び接続します。",
-      "otherServer": "別のサーバーを選ぶ"
+      "otherServer": "別のサーバーを選ぶ",
+      "choosePlan": "代わりにプランを選ぶ"
     },
     "done": {
       "title": "同期がオンになりました",
@@ -268,7 +269,8 @@
     "success": "同期をオフにしました",
     "noCutOff": "ほかのデバイスには、このデバイスが切断されたことが表示されます。",
     "pendingChanges_other": "ここからの変更 {{count}}件がまだ送信されていません。同期をオフにすると、送信されなくなります。",
-    "hintHosted": "ローカルデータは残ります。ほかのデバイスは同期を続け、Moony cloud アカウントも残ります。"
+    "hintHosted": "ローカルデータは残ります。ほかのデバイスは同期を続け、Moony cloud アカウントも残ります。",
+    "hintPaid": "ローカルデータは残ります。ほかのデバイスは同期を続け、サブスクリプションも継続します。"
   },
   "delete": {
     "button": "サーバー上の同期データを削除",
@@ -716,7 +718,31 @@
       "endedBody": "Moony cloud へのアクセスが終了しました。このデバイスのデータは残ります。",
       "restoredTitle": "同期が再開しました",
       "restoredBody": "変更が再びデバイス間で送られます。"
-    }
+    },
+    "trialUntil": "無料お試しは {{date}} まで",
+    "renewsOn": "{{date}} に更新",
+    "paymentFailed": "支払いに失敗しました",
+    "retryUntil": "{{date}} まで再試行します",
+    "cancelled": "解約済み",
+    "runsUntil": "{{date}} まで有効",
+    "price": {
+      "monthly": "月額 {{price}}",
+      "yearly": "年額 {{price}}",
+      "thenMonthly": "その後は月額 {{price}}",
+      "thenYearly": "その後は年額 {{price}}"
+    },
+    "pastDue": {
+      "title": "Moony cloud の支払いに失敗しました",
+      "body": "同期は当面続きます。{{date}} までに支払いが完了しないと、サブスクリプションが終了し、同期が停止します。",
+      "bodyNoDate": "同期は当面続きます。支払いが完了しないと、サブスクリプションが終了し、同期が停止します。"
+    },
+    "canceling": {
+      "title": "サブスクリプションは {{date}} に終了します"
+    },
+    "changePlan": "プランを変更…",
+    "manage": "管理…",
+    "renew": "更新…",
+    "subscribe": "購読する…"
   },
   "voucher": {
     "title": "バウチャーを使う",
@@ -731,6 +757,39 @@
     "title": "Moony cloud のデータを削除しますか？",
     "description": "Moony cloud アカウントと、それに伴いすべてのデバイスの同期データが削除されます。各デバイスのローカルデータは残ります。ここでは同期がオフになり、ほかのデバイスも同期しなくなります。",
     "confirm": "アカウントとデータを削除",
-    "success": "Moony cloud のデータを削除しました"
+    "success": "Moony cloud のデータを削除しました",
+    "paidNote": "サブスクリプションも同時に解約されます。支払い済みの期間は返金されません。"
+  },
+  "cloudPlan": {
+    "title": "プランを選んでください。いつでも変更できます。",
+    "monthly": "月払い",
+    "yearly": "年払い",
+    "interval": "支払い間隔",
+    "usage": "現在のデータ量は {{size}} です。",
+    "tooSmall": "データに対して容量が足りません",
+    "trial_other": "最初の {{count}} 日間は無料です。",
+    "payNote": "お支払いはブラウザの支払いページで行います。メールアドレスとカードはそこで入力し、Moony には渡りません。",
+    "devicesFree": "スマートフォンやほかのデバイスは追加料金なしで参加できます。",
+    "continue": "支払いへ進む",
+    "subscribeTitle": "Moony cloud を購読",
+    "renewTitle": "サブスクリプションを更新",
+    "afterPay": "支払いが済むと、同期は自動的に始まります。",
+    "current": "現在のプラン"
+  },
+  "cloudChange": {
+    "title": "プランを変更",
+    "rule": "大きいプランはすぐに適用されます。小さいプランは次の期間から、データが収まる場合にのみ適用されます。",
+    "confirmNote": "変更は、カードが保存されている支払いページで確定します。",
+    "continue": "支払いページで続ける"
+  },
+  "cloudPay": {
+    "title": "ブラウザで支払いを完了してください",
+    "body": "支払いページを開きました。支払いが確認されると、この画面は自動的に次へ進みます。数分かかることがあります。",
+    "openAgain": "支払いページをもう一度開く",
+    "backToPlans": "プランに戻る",
+    "stopped": "まだ支払いが届いていません。支払い済みの場合は、少ししてからもう一度確認してください。",
+    "checkAgain": "もう一度確認",
+    "arrived": "支払いが完了しました。同期中です。",
+    "portalOpened": "サブスクリプションの管理画面をブラウザで開きました。"
   }
 }

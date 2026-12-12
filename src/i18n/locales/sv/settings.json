@@ -292,7 +292,9 @@
       "clearedBody": "Inget väntar längre på utrymme på synkroniseringsservern."
     },
     "hosted": {
-      "more": "Frigör utrymme eller lös in en voucher för en större plan."
+      "more": "Frigör utrymme eller lös in en voucher för en större plan.",
+      "larger": "Frigör utrymme eller byt till en större plan.",
+      "free": "Frigör utrymme för nya dokument och foton."
     }
   },
   "autoLock": {

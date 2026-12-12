@@ -192,7 +192,8 @@
       "voucherHint": "兑换券只能使用一次，提供其注明期限内的访问权限。",
       "hostedResume": "已开始使用 Moony cloud 设置",
       "hostedKept": "您之前的 Moony cloud 账户仍然存在。继续即可重新连接。",
-      "otherServer": "选择其他服务器"
+      "otherServer": "选择其他服务器",
+      "choosePlan": "改为选择套餐"
     },
     "done": {
       "title": "同步已开启",
@@ -268,7 +269,8 @@
     "success": "同步已关闭",
     "noCutOff": "其他设备会看到此设备已断开。",
     "pendingChanges_other": "此处有{{count}}项更改尚未发送。关闭同步后将不再发送。",
-    "hintHosted": "本地数据会保留。其他设备继续同步，您的 Moony cloud 账户也会保留。"
+    "hintHosted": "本地数据会保留。其他设备继续同步，您的 Moony cloud 账户也会保留。",
+    "hintPaid": "本地数据会保留。其他设备继续同步，您的订阅也会继续。"
   },
   "delete": {
     "button": "删除服务器上的同步数据",
@@ -716,7 +718,31 @@
       "endedBody": "Moony cloud 访问权限已结束。此设备上的数据会保留。",
       "restoredTitle": "同步已恢复",
       "restoredBody": "更改再次在您的设备之间传递。"
-    }
+    },
+    "trialUntil": "免费试用至 {{date}}",
+    "renewsOn": "{{date}} 续订",
+    "paymentFailed": "付款失败",
+    "retryUntil": "将重试至 {{date}}",
+    "cancelled": "已取消",
+    "runsUntil": "有效至 {{date}}",
+    "price": {
+      "monthly": "每月 {{price}}",
+      "yearly": "每年 {{price}}",
+      "thenMonthly": "之后每月 {{price}}",
+      "thenYearly": "之后每年 {{price}}"
+    },
+    "pastDue": {
+      "title": "Moony cloud 付款失败",
+      "body": "同步暂时继续。如果在 {{date}} 前付款仍未成功，订阅将结束，同步也会停止。",
+      "bodyNoDate": "同步暂时继续。如果付款仍未成功，订阅将结束，同步也会停止。"
+    },
+    "canceling": {
+      "title": "订阅将于 {{date}} 结束"
+    },
+    "changePlan": "更改套餐…",
+    "manage": "管理…",
+    "renew": "续订…",
+    "subscribe": "订阅…"
   },
   "voucher": {
     "title": "使用兑换券",
@@ -731,6 +757,39 @@
     "title": "删除您在 Moony cloud 中的数据？",
     "description": "这将删除您的 Moony cloud 账户，以及所有设备的同步数据。每台设备上的本地数据会保留。此设备将关闭同步，其他设备也将停止同步。",
     "confirm": "删除账户和数据",
-    "success": "已删除 Moony cloud 中的数据"
+    "success": "已删除 Moony cloud 中的数据",
+    "paidNote": "订阅将随之取消；已付费的期间不予退款。"
+  },
+  "cloudPlan": {
+    "title": "请选择套餐。您可以随时更改。",
+    "monthly": "按月",
+    "yearly": "按年",
+    "interval": "计费周期",
+    "usage": "您的数据目前占用 {{size}}。",
+    "tooSmall": "容量不足以存放您的数据",
+    "trial_other": "前 {{count}} 天免费。",
+    "payNote": "您将在浏览器的付款页面上付款。电子邮件和银行卡信息在那里填写，Moony 不会收到。",
+    "devicesFree": "手机和其他设备加入无需再次付费。",
+    "continue": "继续付款",
+    "subscribeTitle": "订阅 Moony cloud",
+    "renewTitle": "续订",
+    "afterPay": "付款后，同步将自动开始。",
+    "current": "当前套餐"
+  },
+  "cloudChange": {
+    "title": "更改套餐",
+    "rule": "更大的套餐立即生效。更小的套餐从下一个周期开始生效，且仅在您的数据放得下时可用。",
+    "confirmNote": "您将在保存了银行卡的付款页面上确认更改。",
+    "continue": "在付款页面继续"
+  },
+  "cloudPay": {
+    "title": "请在浏览器中完成付款",
+    "body": "我们已打开付款页面。付款确认后，此窗口会自动继续。这可能需要几分钟。",
+    "openAgain": "重新打开付款页面",
+    "backToPlans": "返回套餐",
+    "stopped": "尚未收到付款。如果您已付款，请稍后再检查一次。",
+    "checkAgain": "再次检查",
+    "arrived": "已付款。同步正在运行。",
+    "portalOpened": "订阅管理已在浏览器中打开。"
   }
 }

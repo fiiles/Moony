@@ -301,7 +301,9 @@
       "clearedBody": "Ya nada espera espacio en el servidor de sincronización."
     },
     "hosted": {
-      "more": "Libera espacio o canjea un vale para un plan mayor."
+      "more": "Libera espacio o canjea un vale para un plan mayor.",
+      "larger": "Libera espacio o cámbiate a un plan mayor.",
+      "free": "Libera espacio para que quepan nuevos documentos y fotos."
     }
   },
   "autoLock": {

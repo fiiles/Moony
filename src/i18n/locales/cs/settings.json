@@ -302,7 +302,9 @@
       "clearedBody": "Na místo na synchronizačním serveru už nic nečeká."
     },
     "hosted": {
-      "more": "Uvolněte místo, nebo uplatněte poukaz na větší tarif."
+      "more": "Uvolněte místo, nebo uplatněte poukaz na větší tarif.",
+      "larger": "Uvolněte místo, nebo přejděte na větší tarif.",
+      "free": "Uvolněte místo pro nové dokumenty a fotky."
     }
   },
   "autoLock": {

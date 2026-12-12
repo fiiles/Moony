@@ -26,6 +26,8 @@ import {
   useSyncDeviceGroups,
 } from '@/hooks/use-device-sync';
 import { syncIsOn } from '@/utils/safe-copy';
+import { useHostedAccess } from '@/hooks/use-hosted-access';
+import { hasPaidSubscription } from '@/utils/hosted-access';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { ApiError } from '@/lib/api-error';
 import { translateApiError } from '@/lib/translate-api-error';
@@ -89,6 +91,7 @@ export default function SyncSection() {
   const feature = useDeviceSyncFeatureState();
   const { leftover, pending: leftoverPending, loading: leftoverLoading } = useLeftoverSyncProfile();
   const { data: status } = useDeviceSyncStatus();
+  const { data: access } = useHostedAccess(status !== undefined && !status.ownServer);
   const { data: groups } = useSyncDeviceGroups();
   const {
     repairDevice,
@@ -283,6 +286,8 @@ export default function SyncSection() {
   const pending = status?.pendingChanges ?? 0;
   /** A Moony cloud profile: turning off keeps the account, deleting deletes the account. */
   const hosted = status !== undefined && !status.ownServer;
+  /** A paid subscription that runs: facts about leaving, not an offer. */
+  const paid = hasPaidSubscription(access);
   const deleteAfterwards = t(
     status?.ownServer ? 'delete.afterwardsOwnServer' : 'delete.afterwards'
   );
@@ -397,7 +402,7 @@ export default function SyncSection() {
             <SettingsRow
               icon={Unplug}
               title={t('turnOff.button')}
-              sub={hosted ? t('turnOff.hintHosted') : t('turnOff.hint')}
+              sub={hosted ? t(paid ? 'turnOff.hintPaid' : 'turnOff.hintHosted') : t('turnOff.hint')}
               onClick={() => setOpen('turnOff')}
             />
             <SettingsRow
@@ -408,7 +413,9 @@ export default function SyncSection() {
                 server.blocked
                   ? t('status.needsServer')
                   : hosted
-                    ? t('hostedDelete.hint')
+                    ? paid
+                      ? `${t('hostedDelete.hint')} ${t('hostedDelete.paidNote')}`
+                      : t('hostedDelete.hint')
                     : t('delete.hint')
               }
               disabled={server.blocked}
@@ -592,7 +599,11 @@ export default function SyncSection() {
         onOpenChange={close}
         title={hosted ? t('hostedDelete.title') : t('delete.title')}
         description={
-          hosted ? t('hostedDelete.description') : `${t('delete.description')} ${deleteAfterwards}`
+          hosted
+            ? paid
+              ? `${t('hostedDelete.description')} ${t('hostedDelete.paidNote')}`
+              : t('hostedDelete.description')
+            : `${t('delete.description')} ${deleteAfterwards}`
         }
         confirmLabel={hosted ? t('hostedDelete.confirm') : t('delete.confirm')}
         destructive

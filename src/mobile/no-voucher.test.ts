@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-// The phone never offers a voucher (owner, cloud flows part 1): store rules allow a free app that
-// accompanies a cloud service only without purchases or calls to buy inside it. The phone shows
-// the access; vouchers are redeemed on the desktop.
+// The phone never offers a voucher, a purchase, a price or a way to manage or change a plan (owner,
+// cloud flows parts 1 and 2): store rules allow a free app that accompanies a cloud service only
+// without purchases or calls to buy inside it. The phone shows the access as facts; vouchers and
+// plans are handled on the desktop.
+//
+// The gate checks what a phone file itself imports or names. Shared files the phone imports
+// (`hooks/use-access-text.ts`, `utils/storage-overview.ts`) import `utils/hosted-plans`
+// themselves; that indirect import is accepted, since no phone screen shows a price.
 //
 // The frontend tsconfig has no Node typings, so fs is imported through a variable specifier and
 // typed by hand (the pattern of src/index.test.ts).
@@ -49,9 +54,26 @@ const FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
   ],
   [
     'a translation prefix under the voucher keys',
-    /keyPrefix\s*:\s*['"`](?:voucher|access\.redeem|setup\.server|storage\.hosted)/,
+    /keyPrefix\s*:\s*['"`](?:voucher|access\.redeem|setup\.server|storage\.hosted|cloudPlan|cloudPay|cloudChange)/,
   ],
   ['the desktop storage seam', /\bstorageAction(?:Key|s)\b/],
+  ['a payment wrapper or mutation', /\b(?:hostedPlans|hostedCheckout|hostedPortal)\b/],
+  ['a payment hook', /\b(?:useHostedPlans|usePaymentsOffered|usePaymentWait|usePortal)\b/],
+  [
+    'a desktop payment screen',
+    /\b(?:HostedPlanPicker|PaymentWaitPanel|BuyPlanDialog|ChangePlanDialog)\b/,
+  ],
+  [
+    'a price or a buying rule',
+    /\b(?:formatMinorAmount|accessPricePart|accessRowActions|accessNoticeActions|trialDaysShown|paymentArrived|canBuy)\b/,
+  ],
+  [
+    'a payment locale key',
+    new RegExp(
+      `${KEY}(?:cloudPlan\\.|cloudPay\\.|cloudChange\\.|access\\.(?:changePlan|manage|renew|subscribe|price\\.)|setup\\.server\\.choosePlan)`
+    ),
+  ],
+  ['the desktop plans modules', /['"]@\/(?:hooks\/use-hosted-plans|utils\/hosted-plans)['"]/],
 ];
 
 /**
@@ -69,8 +91,8 @@ const ALLOWED_DESKTOP_MODULES = new Set([
 ]);
 
 const WHY =
-  'App store rules: the phone must never offer a voucher, a purchase or where a code comes from. ' +
-  'Redeeming is done on the computer. Add a module to ALLOWED_DESKTOP_MODULES only after checking ' +
+  'App store rules: the phone must never offer a voucher, a purchase, a price, a way to manage or change a plan, or where a code comes from. ' +
+  'Buying and managing are done on the computer. Add a module to ALLOWED_DESKTOP_MODULES only after checking ' +
   'it renders none of that.';
 
 /**
@@ -126,5 +148,35 @@ describe('the phone offers no voucher', () => {
         `${path} imports the desktop module ${module}. ${WHY}`
       ).toBe(true);
     }
+  });
+});
+
+describe('the gate bites', () => {
+  const samples: ReadonlyArray<readonly [string, string]> = [
+    ['a payment wrapper or mutation', "await deviceSyncApi.hostedCheckout('basic', 'monthly');"],
+    ['a payment wrapper or mutation', 'await deviceSyncApi.hostedPlans();'],
+    ['a payment wrapper or mutation', 'await deviceSyncApi.hostedPortal();'],
+    ['a payment hook', 'const { payments } = usePaymentsOffered(true);'],
+    ['a desktop payment screen', '<BuyPlanDialog kind="subscribe" />'],
+    ['a desktop payment screen', '<ChangePlanDialog />'],
+    ['a desktop payment screen', '<HostedPlanPicker />'],
+    ['a desktop payment screen', '<PaymentWaitPanel />'],
+    ['a price or a buying rule', 'formatMinorAmount(100, "EUR", "en")'],
+    ['a payment locale key', "t('access.price.monthly', { price })"],
+    ['a payment locale key', "t('cloudPlan.title')"],
+    ['a payment locale key', "t('cloudPay.title')"],
+    ['a payment locale key', "t('cloudChange.title')"],
+    [
+      'a translation prefix under the voucher keys',
+      "useTranslation('deviceSync', { keyPrefix: 'cloudPay' })",
+    ],
+    ['the desktop plans modules', "import { sortedPlans } from '@/utils/hosted-plans';"],
+    ['the desktop plans modules', "import { useHostedPlans } from '@/hooks/use-hosted-plans';"],
+    ['the desktop storage seam', 'storageActions({})'],
+  ];
+  it.each(samples)('%s', (what, sample) => {
+    const pattern = FORBIDDEN.find(([name]) => name === what)?.[1];
+    expect(pattern, what).toBeDefined();
+    expect(pattern?.test(sample), sample).toBe(true);
   });
 });

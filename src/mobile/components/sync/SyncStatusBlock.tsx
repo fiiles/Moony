@@ -112,7 +112,8 @@ export function SyncStatusBlock({
   const text = useAccessText();
   const notice = accessNotice(status, access, now);
   const plan = access ? text.plan(access) : '';
-  // A notice above states its dates: the row keeps the plan and the state
+  // A fact only: the phone shows no price and offers nothing (ADR 0041). A notice above states its
+  // dates: the row keeps the plan and the state
   const accessLine = access ? text.line(access, { notice }) : '';
   // The server out of reach is a problem from the first failed round: the state reads red and bold,
   // under 7 days with the line that sync resumes on its own; what needs the server waits
@@ -151,7 +152,7 @@ export function SyncStatusBlock({
         />
       )}
       <SyncNotices status={status} />
-      {(notice?.kind === 'endsSoon' || notice?.kind === 'ended') && (
+      {notice && notice.kind !== 'deleted' && (
         <InlineAlert
           icon={notice.kind === 'ended' ? AlertTriangle : Info}
           title={text.notice(notice).title}

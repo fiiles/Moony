@@ -3,6 +3,7 @@ import type {
   SpaceTaker,
   StorageOverview,
   SyncAttachments,
+  SyncHostedAccess,
   SyncServerUsage,
   SyncStatus,
 } from '@shared/schema';
@@ -15,7 +16,7 @@ import {
   serverFigure,
   serverLevel,
   serverNoteKey,
-  storageActionKey,
+  storageActions,
   storageNoticeKey,
   storageParts,
   storageSegments,
@@ -224,18 +225,111 @@ describe('storageNoticeKey', () => {
   });
 });
 
-describe('storageActionKey', () => {
-  it('offers a voucher on Moony cloud near or at the limit, and only when vouchers are offered', () => {
-    expect(storageActionKey(false, 'near', true, 'desktop')).toBe('storage.hosted.more');
-    expect(storageActionKey(false, 'full', true, 'desktop')).toBe('storage.hosted.more');
-    expect(storageActionKey(false, 'ok', true, 'desktop')).toBeNull();
-    expect(storageActionKey(false, 'full', false, 'desktop')).toBeNull();
-    expect(storageActionKey(true, 'full', true, 'desktop')).toBeNull();
+describe('storageActions', () => {
+  const offers = { vouchers: true, payments: true };
+  const plans = [
+    {
+      plan: 'basic',
+      planId: 'basic',
+      bytes: 1_000_000,
+      monthly: 100,
+      yearly: 1000,
+      currency: 'EUR',
+      trialDays: 14,
+    },
+    {
+      plan: 'plus',
+      planId: 'plus',
+      bytes: 5_000_000,
+      monthly: 200,
+      yearly: 2000,
+      currency: 'EUR',
+      trialDays: 14,
+    },
+  ] as const;
+  const access = (a: Partial<SyncHostedAccess>): SyncHostedAccess => ({
+    connected: true,
+    source: 'paid',
+    plan: 'basic',
+    planId: 'basic',
+    state: 'active',
+    endsAt: null,
+    deletesAt: null,
+    quotaBytes: 1_000_000,
+    interval: 'monthly',
+    renewsAt: null,
+    retryUntil: null,
+    ...a,
+  });
+  const input = (a: Partial<Parameters<typeof storageActions>[0]>) => ({
+    ownServer: false,
+    level: 'full' as const,
+    offers,
+    shell: 'desktop' as const,
+    access: access({}),
+    plans: [...plans],
+    ...a,
   });
 
-  it('never offers a voucher on the phone', () => {
-    expect(storageActionKey(false, 'near', true, 'phone')).toBeNull();
-    expect(storageActionKey(false, 'full', true, 'phone')).toBeNull();
-    expect(storageActionKey(false, 'full', true, 'desktop')).toBe('storage.hosted.more');
+  it('offers a larger plan to a running paid plan that has one, else only freeing space', () => {
+    expect(storageActions(input({}))).toEqual({
+      key: 'storage.hosted.larger',
+      actions: ['changePlan'],
+    });
+    expect(
+      storageActions(
+        input({ access: access({ plan: 'plus', planId: 'plus', quotaBytes: 5_000_000 }) })
+      )
+    ).toEqual({ key: 'storage.hosted.free', actions: [] });
+    expect(storageActions(input({ access: access({ state: 'pastDue' }) }))).toEqual({
+      key: 'storage.hosted.free',
+      actions: [],
+    });
+    expect(storageActions(input({ offers: { vouchers: true, payments: false } }))).toEqual({
+      key: 'storage.hosted.free',
+      actions: [],
+    });
+  });
+
+  it('keeps the voucher line for a gift and adds buying where it is possible', () => {
+    expect(
+      storageActions(
+        input({ access: access({ source: 'gift', interval: null, endsAt: 2_000_000_000 }) })
+      )
+    ).toEqual({ key: 'storage.hosted.more', actions: ['redeem', 'subscribe'] });
+    expect(
+      storageActions(input({ access: access({ source: 'gift', interval: null, endsAt: null }) }))
+    ).toEqual({ key: 'storage.hosted.more', actions: ['redeem'] });
+    expect(storageActions(input({ access: undefined }))).toEqual({
+      key: 'storage.hosted.more',
+      actions: ['redeem'],
+    });
+  });
+
+  it('offers nothing that buys while the plans are unknown', () => {
+    const gift = access({ source: 'gift', interval: null, endsAt: 2_000_000_000 });
+    expect(storageActions(input({ access: gift, plans: [] }))).toEqual({
+      key: 'storage.hosted.more',
+      actions: ['redeem'],
+    });
+    expect(storageActions(input({ plans: [] }))).toEqual({
+      key: 'storage.hosted.free',
+      actions: [],
+    });
+  });
+
+  it('is exactly part 1 when payments are not offered', () => {
+    const gift = access({ source: 'gift', interval: null, endsAt: 2_000_000_000 });
+    expect(
+      storageActions(input({ access: gift, offers: { vouchers: true, payments: false } }))
+    ).toEqual({ key: 'storage.hosted.more', actions: ['redeem'] });
+  });
+
+  it('says nothing on an own server, below the notice, without the hosted flag, or on the phone', () => {
+    expect(storageActions(input({ ownServer: true }))).toBeNull();
+    expect(storageActions(input({ level: 'ok' }))).toBeNull();
+    expect(storageActions(input({ offers: { vouchers: false, payments: false } }))).toBeNull();
+    expect(storageActions(input({ shell: 'phone' }))).toBeNull();
+    expect(storageActions(input({ level: 'near' }))?.key).toBe('storage.hosted.larger');
   });
 });

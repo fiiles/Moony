@@ -51,7 +51,7 @@ const FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
     'a translation prefix under the voucher keys',
     /keyPrefix\s*:\s*['"`](?:voucher|access\.redeem|setup\.server|storage\.hosted)/,
   ],
-  ['the desktop storage seam', /\bstorageActionKey\b/],
+  ['the desktop storage seam', /\bstorageAction(?:Key|s)\b/],
 ];
 
 /**

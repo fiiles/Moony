@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SyncServerUsage, SyncStatus } from '@shared/schema';
+import { BuyPlanDialog } from '@/components/settings/sync/BuyPlanDialog';
+import { ChangePlanDialog } from '@/components/settings/sync/ChangePlanDialog';
 import { RedeemVoucherDialog } from '@/components/settings/sync/RedeemVoucherDialog';
 import { Button } from '@/components/ui/button';
-import { useHostedOffered } from '@/hooks/use-hosted-access';
-import { serverLevel, storageActionKey } from '@/utils/storage-overview';
+import { useHostedAccess, useHostedOffered } from '@/hooks/use-hosted-access';
+import { usePaymentsOffered } from '@/hooks/use-hosted-plans';
+import { mayOpenBuyDialog } from '@/utils/hosted-access';
+import { serverLevel, storageActions, type StorageAction } from '@/utils/storage-overview';
 
 /**
  * A named place of the storage card (spec `docs/specs/2026-12-10-storage-overview-design.md` §3):
@@ -18,10 +22,10 @@ export function StorageFullActions(props: { usage: SyncServerUsage | null | unde
 }
 
 /**
- * A named place of the storage card (spec §3): under the sync server's block. Since cloud flows
- * part 1 (design §1 E): on Moony cloud near or at the limit, one line of what can be done (free
- * space, or redeem a voucher for a larger plan) and "Uplatnit poukaz…", while vouchers are offered
- * (`storageActionKey`). Nothing on an own server. Desktop only: the phone offers nothing that buys.
+ * A named place of the storage card (spec §3): under the sync server's block. On Moony cloud near
+ * or at the limit, one line of what can be done and its actions (`storageActions`, design §5): a
+ * larger plan or a subscription (the same dialogs as the sync screen) where payments are offered,
+ * else part 1's voucher. Nothing on an own server. Desktop only: the phone offers nothing that buys.
  */
 export function StorageServerActions({
   usage,
@@ -30,27 +34,69 @@ export function StorageServerActions({
   usage: SyncServerUsage;
   status: SyncStatus;
 }) {
+  // The hooks mount only for a Moony cloud profile
+  if (status.ownServer) return null;
+  return <HostedStorageActions usage={usage} status={status} />;
+}
+
+function HostedStorageActions({ usage, status }: { usage: SyncServerUsage; status: SyncStatus }) {
   const { t } = useTranslation('settings');
   const { t: tSync } = useTranslation('deviceSync');
-  const offered = useHostedOffered();
-  const [redeeming, setRedeeming] = useState(false);
-  const key = storageActionKey(
-    status.ownServer,
-    serverLevel(usage, status.attachments),
-    offered,
-    'desktop'
-  );
-  if (key === null) return null;
+  const vouchers = useHostedOffered();
+  const { payments, plans, loading } = usePaymentsOffered(vouchers);
+  const { data: access } = useHostedAccess(true);
+  const [open, setOpen] = useState<StorageAction | null>(null);
+  const result = storageActions({
+    ownServer: false,
+    level: serverLevel(usage, status.attachments),
+    offers: { vouchers, payments: payments && !loading },
+    shell: 'desktop',
+    access,
+    plans,
+  });
+  const close = () => setOpen(null);
+  const label: Record<StorageAction, string> = {
+    redeem: tSync('access.redeem'),
+    subscribe: tSync('access.subscribe'),
+    changePlan: tSync('access.changePlan'),
+  };
+  // The dialogs stay mounted while open even if the card's own line goes (a payment changes the
+  // access and the usage under it): the gate is on opening (`mayOpenBuyDialog`), not on rendering
   return (
-    <div
-      className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
-      data-testid="storage-hosted-actions"
-    >
-      <p className="m-0 text-micro font-500 text-ink-3">{t(key)}</p>
-      <Button type="button" variant="outline" size="sm" onClick={() => setRedeeming(true)}>
-        {tSync('access.redeem')}
-      </Button>
-      {redeeming && <RedeemVoucherDialog onClose={() => setRedeeming(false)} />}
-    </div>
+    <>
+      {result !== null && (
+        <div
+          className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
+          data-testid="storage-hosted-actions"
+        >
+          <p className="m-0 text-micro font-500 text-ink-3">{t(result.key)}</p>
+          {result.actions.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {result.actions.map((action) => (
+                <Button
+                  key={action}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (action === 'subscribe' && !mayOpenBuyDialog(access)) return;
+                    setOpen(action);
+                  }}
+                >
+                  {label[action]}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {open === 'redeem' && <RedeemVoucherDialog onClose={close} />}
+      {open === 'subscribe' && access && (
+        <BuyPlanDialog kind="subscribe" access={access} status={status} onClose={close} />
+      )}
+      {open === 'changePlan' && access && (
+        <ChangePlanDialog access={access} status={status} onClose={close} />
+      )}
+    </>
   );
 }

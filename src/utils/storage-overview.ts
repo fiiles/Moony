@@ -7,10 +7,14 @@ import type {
   SpaceTakerKind,
   StorageOverview,
   SyncAttachments,
+  SyncHostedAccess,
+  SyncHostedPlan,
   SyncServerUsage,
   SyncStatus,
   SyncStorageNoticeKind,
 } from '@shared/schema';
+import { canBuy, runs, type AccessOffers } from '@/utils/hosted-access';
+import { largerPlanExists } from '@/utils/hosted-plans';
 import { shownProblem } from '@/utils/sync-attachments';
 
 /** From this share of the limit the card shows a quiet notice (spec §3). */
@@ -84,21 +88,40 @@ export function freeKey(
   return ownServer ? 'storage.full.freeProfile' : 'storage.full.freePerson';
 }
 
+export type StorageAction = 'redeem' | 'subscribe' | 'changePlan';
+
 /**
- * The line under the server block (design §1 E): on Moony cloud near or at the limit, what can be
- * done in part 1 (free space, or redeem a voucher for a larger plan), only while vouchers are
- * offered (`useHostedOffered`) and never on the phone, which neither buys nor redeems. An own
- * server's limit is its operator's: nothing.
+ * Moony cloud's line and actions under the server block near or at the limit (design §5): a
+ * running paid plan gets "change plan" when a larger plan is on sale, else only the line to free
+ * space; anything else part 1's voucher line, plus "subscribe" where buying is possible. Nothing on
+ * an own server, below the notice, without the hosted flag, or on the phone. Nothing that buys
+ * while the plans or the access are unknown.
  */
-export function storageActionKey(
-  ownServer: boolean,
-  level: ServerLevel,
-  offered: boolean,
-  shell: 'desktop' | 'phone'
-): 'storage.hosted.more' | null {
-  return !ownServer && offered && shell === 'desktop' && level !== 'ok'
-    ? 'storage.hosted.more'
-    : null;
+export function storageActions(input: {
+  ownServer: boolean;
+  level: ServerLevel;
+  offers: AccessOffers;
+  shell: 'desktop' | 'phone';
+  access: SyncHostedAccess | null | undefined;
+  plans: readonly SyncHostedPlan[];
+}): {
+  key: 'storage.hosted.more' | 'storage.hosted.larger' | 'storage.hosted.free';
+  actions: StorageAction[];
+} | null {
+  const { ownServer, level, offers, shell, access, plans } = input;
+  if (ownServer || shell !== 'desktop' || level === 'ok' || !offers.vouchers) return null;
+  const payments = offers.payments && plans.length > 0;
+  if (access && access.source === 'paid' && runs(access.state)) {
+    const larger =
+      payments &&
+      (access.state === 'trialing' || access.state === 'active') &&
+      largerPlanExists(plans, access.quotaBytes);
+    return larger
+      ? { key: 'storage.hosted.larger', actions: ['changePlan'] }
+      : { key: 'storage.hosted.free', actions: [] };
+  }
+  const buy = payments && access !== null && access !== undefined && canBuy(access);
+  return { key: 'storage.hosted.more', actions: buy ? ['redeem', 'subscribe'] : ['redeem'] };
 }
 
 export type StorageSegmentKey =

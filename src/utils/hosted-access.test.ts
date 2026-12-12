@@ -525,3 +525,32 @@ describe('keptAccountPending', () => {
     ).toBe(false);
   });
 });
+
+describe('Task 8 review fixes', () => {
+  const offers = { payments: true, vouchers: true };
+  it('never says "ends soon" about a running paid plan', () => {
+    const paid = access({
+      source: 'paid',
+      state: 'active',
+      endsAt: now + 5 * D,
+      interval: 'monthly',
+    });
+    expect(accessNotice(status(), paid, now)).toBeNull();
+    expect(accessRowActions(paid, null, offers)).toEqual(['changePlan', 'manage']);
+    expect(accessLineBesideNotice(paid, null).length).toBeGreaterThan(0);
+  });
+
+  it('dates the cancelled notice by the server when it says, else the end plus the keep days', () => {
+    const base = { source: 'paid', state: 'canceling', endsAt: now + 10 * D } as const;
+    expect(accessNotice(status(), access({ ...base, deletesAt: now + 50 * D }), now)).toEqual({
+      kind: 'canceling',
+      endsAt: now + 10 * D,
+      deletesAt: now + 50 * D,
+    });
+    expect(accessNotice(status(), access({ ...base, deletesAt: null }), now)).toEqual({
+      kind: 'canceling',
+      endsAt: now + 10 * D,
+      deletesAt: now + (10 + KEEP_DAYS) * D,
+    });
+  });
+});

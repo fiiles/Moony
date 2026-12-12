@@ -234,11 +234,12 @@ export function accessNotice(
     return {
       kind: 'canceling',
       endsAt: access.endsAt,
-      deletesAt: access.endsAt + KEEP_DAYS * DAY_SECONDS,
+      deletesAt: deletionAt(access) ?? access.endsAt + KEEP_DAYS * DAY_SECONDS,
     };
   }
   if (
     access &&
+    access.source === 'gift' &&
     access.state === 'active' &&
     access.endsAt !== null &&
     access.endsAt > now &&

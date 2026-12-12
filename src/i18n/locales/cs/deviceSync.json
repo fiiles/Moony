@@ -843,7 +843,7 @@
     "backToPlans": "Zpět na tarify",
     "stopped": "Platba zatím nedorazila. Pokud jste zaplatili, zkontrolujte to za chvíli znovu.",
     "checkAgain": "Zkontrolovat znovu",
-    "arrived": "Zaplaceno. Synchronizace běží.",
+    "arrived": "Předplatné je aktivní. Synchronizace běží.",
     "portalOpened": "Správa předplatného se otevřela v prohlížeči."
   }
 }

@@ -789,7 +789,7 @@
     "backToPlans": "返回套餐",
     "stopped": "尚未收到付款。如果您已付款，请稍后再检查一次。",
     "checkAgain": "再次检查",
-    "arrived": "已付款。同步正在运行。",
+    "arrived": "订阅已生效。同步正在运行。",
     "portalOpened": "订阅管理已在浏览器中打开。"
   }
 }

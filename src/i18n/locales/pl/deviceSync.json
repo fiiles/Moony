@@ -846,7 +846,7 @@
     "backToPlans": "Wróć do planów",
     "stopped": "Płatność jeszcze nie dotarła. Jeśli już zapłacono, sprawdź ponownie za chwilę.",
     "checkAgain": "Sprawdź ponownie",
-    "arrived": "Opłacono. Synchronizacja działa.",
+    "arrived": "Subskrypcja jest aktywna. Synchronizacja działa.",
     "portalOpened": "Zarządzanie subskrypcją otworzyło się w przeglądarce."
   }
 }

@@ -827,7 +827,7 @@
     "backToPlans": "Volver a los planes",
     "stopped": "Todavía no ha llegado ningún pago. Si ya has pagado, vuelve a comprobarlo en un momento.",
     "checkAgain": "Comprobar de nuevo",
-    "arrived": "Pagado. La sincronización está en marcha.",
+    "arrived": "La suscripción está activa. La sincronización está en marcha.",
     "portalOpened": "La gestión de la suscripción se ha abierto en el navegador."
   }
 }

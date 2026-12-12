@@ -808,7 +808,7 @@
     "backToPlans": "Zurück zu den Tarifen",
     "stopped": "Bisher ist keine Zahlung eingegangen. Wenn Sie bezahlt haben, prüfen Sie es in einem Moment erneut.",
     "checkAgain": "Erneut prüfen",
-    "arrived": "Bezahlt. Die Synchronisierung läuft.",
+    "arrived": "Ihr Abonnement ist aktiv. Die Synchronisierung läuft.",
     "portalOpened": "Die Abonnementverwaltung wurde im Browser geöffnet."
   }
 }

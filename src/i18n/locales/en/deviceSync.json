@@ -808,7 +808,7 @@
     "backToPlans": "Back to plans",
     "stopped": "No payment has arrived yet. If you have paid, check again in a moment.",
     "checkAgain": "Check again",
-    "arrived": "Paid. Sync is running.",
+    "arrived": "Your subscription is active. Sync is running.",
     "portalOpened": "The subscription settings opened in your browser."
   }
 }

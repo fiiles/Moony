@@ -827,7 +827,7 @@
     "backToPlans": "Torna ai piani",
     "stopped": "Nessun pagamento è ancora arrivato. Se hai pagato, controlla di nuovo tra poco.",
     "checkAgain": "Controlla di nuovo",
-    "arrived": "Pagato. La sincronizzazione è attiva.",
+    "arrived": "L'abbonamento è attivo. La sincronizzazione è attiva.",
     "portalOpened": "La gestione dell'abbonamento si è aperta nel browser."
   }
 }

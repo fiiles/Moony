@@ -808,7 +808,7 @@
     "backToPlans": "Tillbaka till planerna",
     "stopped": "Ingen betalning har kommit än. Om du har betalat, kontrollera igen om en stund.",
     "checkAgain": "Kontrollera igen",
-    "arrived": "Betalt. Synkroniseringen körs.",
+    "arrived": "Prenumerationen är aktiv. Synkroniseringen körs.",
     "portalOpened": "Prenumerationsinställningarna öppnades i webbläsaren."
   }
 }

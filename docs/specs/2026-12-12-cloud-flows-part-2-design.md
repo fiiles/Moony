@@ -211,3 +211,18 @@ record that stands; where this document and the code disagree, the code wins.
   formatter themselves, and no phone screen shows a price.
 - **The service announces `checkout` and sends `trialDays`;** both were "being added" when this
   design was written.
+- **After a payment, the join offer leads.** When setup answers that the profile already exists,
+  "Join" is the payment step's primary button; "open the payment page again" is not offered, so
+  nobody is invited to pay twice (`payStepPrimary`).
+- **An already-paid account goes to the wait.** When "continue to payment" is refused because the
+  account already has a plan (paid on an earlier page), setup and the buy dialog go to the wait
+  instead of showing the error; the wait sees the paid plan and moves on (`paymentStartOutcome`).
+- **The wait reads once more when it runs out** (`finalReadDue`), so a person returning after
+  throttled timers does not see "nothing arrived" for a payment that did.
+- **The access is read when the window returns.** After a payment or subscription page was opened
+  from this window, the next focus (or becoming visible) reads the access once; the global refetch
+  on focus stays off (`markPaymentPageOpened`, `pageReturnStep`).
+- **The buy dialog says when payments are off.** With no plans while it is open it shows the
+  "payment is not available right now" line, as setup does.
+- **The arrival message** ("Your subscription is active. Sync is running.") holds for a first
+  charge and for a free period that just started.

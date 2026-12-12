@@ -783,7 +783,7 @@
     "monthly": "Månadsvis",
     "yearly": "Årsvis",
     "interval": "Betalningsperiod",
-    "usage": "Dina data tar nu {{size}}.",
+    "usage": "Dina data tar nu upp {{size}}.",
     "tooSmall": "För liten för dina data",
     "trial_one": "Gratis den första {{count}} dagen.",
     "trial_other": "Gratis de första {{count}} dagarna.",

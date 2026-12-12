@@ -741,7 +741,7 @@
     "renewsOn": "Fornyes {{date}}",
     "paymentFailed": "Betalingen mislyktes",
     "retryUntil": "Prøver igjen til {{date}}",
-    "cancelled": "Avsluttet",
+    "cancelled": "Sagt opp",
     "runsUntil": "Løper til {{date}}",
     "price": {
       "monthly": "{{price}} per måned",
@@ -783,7 +783,7 @@
     "monthly": "Månedlig",
     "yearly": "Årlig",
     "interval": "Betalingsperiode",
-    "usage": "Dataene dine tar nå {{size}}.",
+    "usage": "Dataene dine tar nå opp {{size}}.",
     "tooSmall": "For liten for dataene dine",
     "trial_one": "Gratis den første {{count}} dagen.",
     "trial_other": "Gratis de første {{count}} dagene.",

@@ -201,7 +201,7 @@
       "hostedResume": "La configuración empezó con Moony cloud",
       "hostedKept": "Tu cuenta anterior de Moony cloud sigue existiendo. Continúa para volver a conectarte a ella.",
       "otherServer": "Elegir otro servidor",
-      "choosePlan": "Elegir un plan en su lugar"
+      "choosePlan": "Mejor elegir un plan"
     },
     "done": {
       "title": "La sincronización está activada",
@@ -803,12 +803,12 @@
     "interval": "Periodo de facturación",
     "usage": "Tus datos ocupan ahora {{size}}.",
     "tooSmall": "Demasiado pequeño para tus datos",
-    "trial_one": "Gratis el primer {{count}} día.",
+    "trial_one": "Gratis durante {{count}} día.",
     "trial_many": "Gratis los primeros {{count}} días.",
     "trial_other": "Gratis los primeros {{count}} días.",
     "payNote": "Pagas en el navegador, en la página de pago. Allí introduces tu correo y tu tarjeta; Moony nunca los recibe.",
     "devicesFree": "Tu teléfono y otros dispositivos se unen sin pagar de nuevo.",
-    "continue": "Continuar al pago",
+    "continue": "Continuar con el pago",
     "subscribeTitle": "Suscribirse a Moony cloud",
     "renewTitle": "Renovar la suscripción",
     "afterPay": "Cuando hayas pagado, la sincronización empieza sola.",

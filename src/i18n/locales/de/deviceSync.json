@@ -759,7 +759,7 @@
     },
     "changePlan": "Tarif ändern…",
     "manage": "Verwalten…",
-    "renew": "Erneuern…",
+    "renew": "Verlängern…",
     "subscribe": "Abonnieren…"
   },
   "voucher": {
@@ -785,13 +785,13 @@
     "interval": "Abrechnungszeitraum",
     "usage": "Ihre Daten belegen jetzt {{size}}.",
     "tooSmall": "Zu klein für Ihre Daten",
-    "trial_one": "{{count}} Tag gratis zum Start.",
-    "trial_other": "{{count}} Tage gratis zum Start.",
+    "trial_one": "Der erste Tag gratis.",
+    "trial_other": "Die ersten {{count}} Tage gratis.",
     "payNote": "Sie bezahlen im Browser auf der Zahlungsseite. E-Mail und Karte geben Sie dort ein; Moony erhält sie nie.",
     "devicesFree": "Ihr Telefon und weitere Geräte verbinden Sie ohne weitere Zahlung.",
     "continue": "Weiter zur Zahlung",
     "subscribeTitle": "Moony cloud abonnieren",
-    "renewTitle": "Abonnement erneuern",
+    "renewTitle": "Abonnement verlängern",
     "afterPay": "Nach der Zahlung startet die Synchronisierung von selbst.",
     "current": "Aktueller Tarif"
   },
@@ -806,7 +806,7 @@
     "body": "Wir haben die Zahlungsseite geöffnet. Sobald die Zahlung bestätigt ist, geht dieses Fenster von selbst weiter. Das kann einige Minuten dauern.",
     "openAgain": "Zahlungsseite erneut öffnen",
     "backToPlans": "Zurück zu den Tarifen",
-    "stopped": "Bisher ist keine Zahlung eingegangen. Wenn Sie bezahlt haben, prüfen Sie es gleich noch einmal.",
+    "stopped": "Bisher ist keine Zahlung eingegangen. Wenn Sie bezahlt haben, prüfen Sie es in einem Moment erneut.",
     "checkAgain": "Erneut prüfen",
     "arrived": "Bezahlt. Die Synchronisierung läuft.",
     "portalOpened": "Die Abonnementverwaltung wurde im Browser geöffnet."

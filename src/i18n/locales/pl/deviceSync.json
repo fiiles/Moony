@@ -205,7 +205,7 @@
       "hostedResume": "Konfiguracja rozpoczęta z Moony cloud",
       "hostedKept": "Twoje wcześniejsze konto w Moony cloud nadal istnieje. Kontynuuj, aby ponownie się z nim połączyć.",
       "otherServer": "Wybierz inny serwer",
-      "choosePlan": "Wybierz zamiast tego plan"
+      "choosePlan": "Zamiast tego wybierz plan"
     },
     "done": {
       "title": "Synchronizacja jest włączona",
@@ -776,7 +776,7 @@
     "trialUntil": "Okres próbny do {{date}}",
     "renewsOn": "Odnawia się {{date}}",
     "paymentFailed": "Płatność nie powiodła się",
-    "retryUntil": "Ponawiamy do {{date}}",
+    "retryUntil": "Ponowimy próbę do {{date}}",
     "cancelled": "Anulowana",
     "runsUntil": "Działa do {{date}}",
     "price": {
@@ -787,8 +787,8 @@
     },
     "pastDue": {
       "title": "Płatność za Moony cloud nie powiodła się",
-      "body": "Synchronizacja na razie działa dalej. Jeśli płatność nie przejdzie do {{date}}, subskrypcja się skończy, a synchronizacja zatrzyma.",
-      "bodyNoDate": "Synchronizacja na razie działa dalej. Jeśli płatność nie przejdzie, subskrypcja się skończy, a synchronizacja zatrzyma."
+      "body": "Synchronizacja na razie działa dalej. Jeśli płatność nie przejdzie do {{date}}, subskrypcja się skończy, a synchronizacja się zatrzyma.",
+      "bodyNoDate": "Synchronizacja na razie działa dalej. Jeśli płatność nie przejdzie, subskrypcja się skończy, a synchronizacja się zatrzyma."
     },
     "canceling": {
       "title": "Subskrypcja kończy się {{date}}"
@@ -844,7 +844,7 @@
     "body": "Otworzyliśmy stronę płatności. Gdy płatność zostanie potwierdzona, to okno samo przejdzie dalej. Może to potrwać kilka minut.",
     "openAgain": "Otwórz stronę płatności ponownie",
     "backToPlans": "Wróć do planów",
-    "stopped": "Płatność jeszcze nie dotarła. Jeśli płatność została wykonana, sprawdź ponownie za chwilę.",
+    "stopped": "Płatność jeszcze nie dotarła. Jeśli już zapłacono, sprawdź ponownie za chwilę.",
     "checkAgain": "Sprawdź ponownie",
     "arrived": "Opłacono. Synchronizacja działa.",
     "portalOpened": "Zarządzanie subskrypcją otworzyło się w przeglądarce."

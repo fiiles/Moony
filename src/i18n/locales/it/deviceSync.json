@@ -808,7 +808,7 @@
     "trial_other": "Gratis i primi {{count}} giorni.",
     "payNote": "Paghi nel browser, sulla pagina di pagamento. Lì inserisci e-mail e carta; Moony non li riceve mai.",
     "devicesFree": "Il telefono e gli altri dispositivi si collegano senza pagare di nuovo.",
-    "continue": "Continua al pagamento",
+    "continue": "Vai al pagamento",
     "subscribeTitle": "Abbonati a Moony cloud",
     "renewTitle": "Rinnova l'abbonamento",
     "afterPay": "Dopo il pagamento la sincronizzazione parte da sola.",
@@ -816,7 +816,7 @@
   },
   "cloudChange": {
     "title": "Cambia piano",
-    "rule": "Un piano più grande vale subito. Uno più piccolo parte dal periodo successivo e solo se i tuoi dati ci stanno.",
+    "rule": "Un piano più grande ha effetto subito. Uno più piccolo parte dal periodo successivo e solo se i tuoi dati ci stanno.",
     "confirmNote": "Confermi la modifica sulla pagina di pagamento, dove è salvata la tua carta.",
     "continue": "Continua sulla pagina di pagamento"
   },

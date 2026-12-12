@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { SyncHostedPlan, SyncPortalFlow } from '@shared/schema';
@@ -8,12 +8,19 @@ import { translateApiError } from '@/lib/translate-api-error';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
-import { HOSTED_ACCESS_KEY, useHostedOffered } from '@/hooks/use-hosted-access';
+import {
+  HOSTED_ACCESS_KEY,
+  useHostedOffered,
+  useHostedOfferedState,
+} from '@/hooks/use-hosted-access';
+import { SERVER_USAGE_KEY } from '@/hooks/use-storage';
 import {
   PAY_POLL_MS,
   paymentWaitArrived,
   payWaitOver,
+  paymentsOfferedNow,
   plansQueryEnabled,
+  waitStartedAt,
 } from '@/utils/hosted-plans';
 
 /**
@@ -37,15 +44,31 @@ export function useHostedPlans(enabled: boolean) {
   });
 }
 
-/** Whether buying, managing and changing a plan are offered here (design §2.2), and the plans. */
+/**
+ * Whether buying, managing and changing a plan are offered here (design §2.2), and the plans.
+ * `payments` holds only while the plans may be asked for now (never from a cache of earlier);
+ * `loading` also covers the hosted offer still being read, so nothing flashes in.
+ */
 export function usePaymentsOffered(enabled: boolean): {
   payments: boolean;
   plans: SyncHostedPlan[];
   loading: boolean;
 } {
+  const featureOn = useDeviceSyncFeature();
+  const { profileOpen, isDemo } = useAuth();
+  const { offered, loading: offerLoading } = useHostedOfferedState();
   const { data, isLoading } = useHostedPlans(enabled);
-  const plans = data?.checkout ? data.plans : NO_PLANS;
-  return { payments: plans.length > 0, plans, loading: isLoading };
+  const queryEnabled = plansQueryEnabled({ featureOn, profileOpen, isDemo, offered, enabled });
+  const plans = queryEnabled && data?.checkout ? data.plans : NO_PLANS;
+  return {
+    payments: paymentsOfferedNow({
+      queryEnabled,
+      checkout: data?.checkout === true,
+      planCount: plans.length,
+    }),
+    plans,
+    loading: (enabled && offerLoading) || isLoading,
+  };
 }
 
 /**
@@ -62,8 +85,17 @@ export function usePaymentWait(waiting: boolean): {
 } {
   const featureOn = useDeviceSyncFeature();
   const { profileOpen, isDemo } = useAuth();
+  const queryClient = useQueryClient();
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
+  // Waiting turning on starts a fresh wait, even after an earlier one timed out
+  const [wasWaiting, setWasWaiting] = useState(waiting);
+  if (wasWaiting !== waiting) {
+    const at = Date.now();
+    setWasWaiting(waiting);
+    setStartedAt(waitStartedAt(wasWaiting, waiting, startedAt, at));
+    if (waiting) setNow(at);
+  }
   const restart = useCallback(() => {
     const at = Date.now();
     setStartedAt(at);
@@ -82,8 +114,18 @@ export function usePaymentWait(waiting: boolean): {
     refetchInterval: PAY_POLL_MS,
     staleTime: 0,
   });
+  const arrived = paymentWaitArrived({
+    waiting,
+    startedAt,
+    updatedAt: dataUpdatedAt,
+    access: data,
+  });
+  // A new plan changes the storage limit the storage card shows
+  useEffect(() => {
+    if (arrived) void queryClient.invalidateQueries({ queryKey: SERVER_USAGE_KEY });
+  }, [arrived, queryClient]);
   return {
-    arrived: paymentWaitArrived({ waiting, startedAt, updatedAt: dataUpdatedAt, access: data }),
+    arrived,
     timedOut,
     restart,
     updatedAt: dataUpdatedAt,

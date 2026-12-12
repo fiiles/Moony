@@ -13,14 +13,19 @@ export const HOSTED_OFFERED_KEY = ['sync-hosted-offered'] as const;
  * (`feature::hosted_offered`); `false` while loading or when asking fails, so nothing unusable shows.
  */
 export function useHostedOffered(): boolean {
+  return useHostedOfferedState().offered;
+}
+
+/** The hosted offer and whether it is still being read (callers that must not flash wait on it). */
+export function useHostedOfferedState(): { offered: boolean; loading: boolean } {
   const featureOn = useDeviceSyncFeature();
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: HOSTED_OFFERED_KEY,
     queryFn: () => deviceSyncApi.hostedOffered(),
     enabled: featureOn,
     staleTime: Infinity,
   });
-  return data === true;
+  return { offered: data === true, loading: featureOn && isPending };
 }
 
 /**

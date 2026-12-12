@@ -152,3 +152,22 @@ export function paymentWaitArrived(s: {
 }): boolean {
   return s.waiting && s.updatedAt >= s.startedAt && paymentArrived(s.access);
 }
+
+/** Buying is offered now: the plans may be asked for at this moment, and the server lists a checkout with plans on sale. */
+export function paymentsOfferedNow(s: {
+  queryEnabled: boolean;
+  checkout: boolean;
+  planCount: number;
+}): boolean {
+  return s.queryEnabled && s.checkout && s.planCount > 0;
+}
+
+/** When the wait begins: a fresh start the moment `waiting` turns on, else the start it had. */
+export function waitStartedAt(
+  wasWaiting: boolean,
+  waiting: boolean,
+  startedAtMs: number,
+  nowMs: number
+): number {
+  return waiting && !wasWaiting ? nowMs : startedAtMs;
+}

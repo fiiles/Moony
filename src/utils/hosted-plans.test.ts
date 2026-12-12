@@ -12,6 +12,8 @@ import {
   paymentWaitArrived,
   plansQueryEnabled,
   payWaitOver,
+  paymentsOfferedNow,
+  waitStartedAt,
   planAmount,
   planFits,
   sortedPlans,
@@ -181,5 +183,30 @@ describe('paymentWaitArrived', () => {
 describe('formatMinorAmount with three decimals', () => {
   it('reads a three-decimal currency in thousandths', () => {
     expect(formatMinorAmount(1000, 'KWD', 'en')).toContain('1.000');
+  });
+});
+
+describe('paymentsOfferedNow', () => {
+  it('needs the query enabled now, a checkout and plans', () => {
+    expect(paymentsOfferedNow({ queryEnabled: true, checkout: true, planCount: 2 })).toBe(true);
+    expect(paymentsOfferedNow({ queryEnabled: false, checkout: true, planCount: 2 })).toBe(false);
+    expect(paymentsOfferedNow({ queryEnabled: true, checkout: false, planCount: 2 })).toBe(false);
+    expect(paymentsOfferedNow({ queryEnabled: true, checkout: true, planCount: 0 })).toBe(false);
+  });
+});
+
+describe('waitStartedAt', () => {
+  it('starts afresh when waiting turns on, so an earlier timeout does not carry over', () => {
+    const old = 1_000;
+    const now = old + PAY_WAIT_MS + 5;
+    expect(payWaitOver(old, now)).toBe(true);
+    const fresh = waitStartedAt(false, true, old, now);
+    expect(fresh).toBe(now);
+    expect(payWaitOver(fresh, now)).toBe(false);
+  });
+  it('keeps the start while waiting goes on or is off', () => {
+    expect(waitStartedAt(true, true, 5, 99)).toBe(5);
+    expect(waitStartedAt(true, false, 5, 99)).toBe(5);
+    expect(waitStartedAt(false, false, 5, 99)).toBe(5);
   });
 });

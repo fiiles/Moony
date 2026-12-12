@@ -526,7 +526,7 @@ describe('keptAccountPending', () => {
   });
 });
 
-describe('Task 8 review fixes', () => {
+describe('accessNotice for paid and cancelled plans', () => {
   const offers = { payments: true, vouchers: true };
   it('never says "ends soon" about a running paid plan', () => {
     const paid = access({

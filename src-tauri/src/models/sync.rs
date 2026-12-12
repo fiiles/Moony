@@ -1174,6 +1174,63 @@ pub struct SyncHostedAccess {
     pub quota_bytes: Option<u64>,
 }
 
+/// A plan Moony cloud sells (`sync_hosted_plans`, cloud flows part 2): the plan as the app names it
+/// and its id, its size, its prices in the currency's minor unit and the free days before the
+/// first charge.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncHostedPlan {
+    #[serde(rename = "plan")]
+    pub plan: SyncAccessPlan,
+    #[serde(rename = "planId")]
+    pub plan_id: String,
+    #[serde(rename = "bytes")]
+    pub bytes: u64,
+    #[serde(rename = "monthly")]
+    pub monthly: u64,
+    #[serde(rename = "yearly")]
+    pub yearly: u64,
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "trialDays")]
+    pub trial_days: u32,
+}
+
+/// `sync_hosted_plans`: whether Moony cloud sells plans now (`checkout`, the server's feature), and
+/// which; no plans when it does not.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncHostedPlans {
+    #[serde(rename = "checkout")]
+    pub checkout: bool,
+    #[serde(rename = "plans")]
+    pub plans: Vec<SyncHostedPlan>,
+}
+
+/// The plan a checkout asks for (`sync_hosted_checkout`); not a wire type. The server lists the
+/// plans, so only an id it could list passes: 1-32 characters of `a-z 0-9 _ -`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InsertCheckout {
+    pub plan_id: String,
+    pub interval: SyncBillingInterval,
+}
+
+impl InsertCheckout {
+    /// `validation.syncPlanUnknown` for an id no server could list.
+    pub fn validate(&self) -> crate::error::Result<()> {
+        let id = self.plan_id.as_str();
+        let fine = (1..=32).contains(&id.len())
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-');
+        if fine {
+            Ok(())
+        } else {
+            Err(crate::error::AppError::Validation(
+                "validation.syncPlanUnknown".into(),
+            ))
+        }
+    }
+}
+
 #[cfg(test)]
 mod access_state_tests {
     use super::{SyncAccessPlan, SyncAccessState, SyncBillingInterval};

@@ -21,6 +21,7 @@ mod join_new;
 mod kit_join;
 mod kit_join_attacks;
 mod lanes;
+mod payments;
 mod pull;
 mod push;
 mod rekey_audit2;

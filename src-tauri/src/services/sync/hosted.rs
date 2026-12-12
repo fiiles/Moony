@@ -132,7 +132,7 @@ pub const ACCOUNT_GONE: &str = "validation.syncHostedAccountGone";
 /// The server's limit on redemptions per client was reached.
 pub const VOUCHER_TOO_MANY: &str = "validation.syncVoucherTooManyTries";
 const ALREADY_ENABLED: &str = "validation.syncAlreadyEnabled";
-const SETUP_INCOMPLETE: &str = "validation.syncSetupIncomplete";
+pub(crate) const SETUP_INCOMPLETE: &str = "validation.syncSetupIncomplete";
 
 fn refused(key: &str) -> SyncError {
     SyncError::Local(AppError::Validation(key.into()))

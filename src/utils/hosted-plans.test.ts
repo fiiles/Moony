@@ -98,13 +98,15 @@ describe('plans', () => {
     expect(formatMinorAmount(100, 'NOT A CODE', 'en')).toBe('100 NOT A CODE');
   });
 
-  it('promise the free period only to a new account or one without a source', () => {
+  it('promise the free period only for a known new account', () => {
     expect(trialDaysShown(plan(), null)).toBe(14);
-    expect(trialDaysShown(plan(), undefined)).toBe(14);
     expect(trialDaysShown(plan(), { source: 'none' })).toBe(14);
     expect(trialDaysShown(plan(), { source: 'gift' })).toBeNull();
     expect(trialDaysShown(plan(), { source: 'paid' })).toBeNull();
+    // Unknown (loading, or the read failed): no promise
+    expect(trialDaysShown(plan(), undefined)).toBeNull();
     expect(trialDaysShown(plan({ trialDays: 0 }), null)).toBeNull();
+    expect(trialDaysShown(plan({ trialDays: 0 }), { source: 'none' })).toBeNull();
   });
 
   it('estimate the data from this device without the backups', () => {

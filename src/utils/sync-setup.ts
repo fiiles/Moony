@@ -85,14 +85,16 @@ export function serverStepReady(s: ServerStepState): boolean {
 }
 
 /**
- * Whether the server step may be submitted now (button or Enter): ready, no request running, and
- * the kept account looked for (a late answer must not replace what was typed).
+ * Whether the server step may be submitted now (button or Enter): ready, no request running, the
+ * kept account looked for (a late answer must not replace what was typed) and, for the Moony cloud
+ * choice only, the plans looked for. An own server never waits for them.
  */
 export function serverStepSubmittable(
   s: ServerStepState,
-  now: { keptLoading: boolean; busy: boolean }
+  now: { keptLoading: boolean; plansLoading: boolean; busy: boolean }
 ): boolean {
-  return !now.keptLoading && !now.busy && serverStepReady(s);
+  const plansWait = s.kind === 'cloud' && now.plansLoading;
+  return !now.keptLoading && !plansWait && !now.busy && serverStepReady(s);
 }
 
 /**

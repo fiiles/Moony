@@ -37,7 +37,13 @@ const ChoiceCard = React.forwardRef<HTMLDivElement, ChoiceCardProps>(
       )}
       {...props}
     >
-      <RadioGroupItem value={value} id={id} disabled={disabled} className="mt-px shrink-0" />
+      <RadioGroupItem
+        value={value}
+        id={id}
+        disabled={disabled}
+        aria-describedby={description ? `${id}-description` : undefined}
+        className="mt-px shrink-0"
+      />
       <div className="min-w-0 flex-1">
         <div className={cn(disabled && 'opacity-60')}>
           <label
@@ -50,7 +56,11 @@ const ChoiceCard = React.forwardRef<HTMLDivElement, ChoiceCardProps>(
             <span>{title}</span>
             {badge}
           </label>
-          {description && <p className="m-0 mt-[3px] text-table text-ink-3">{description}</p>}
+          {description && (
+            <p id={`${id}-description`} className="m-0 mt-[3px] text-table text-ink-3">
+              {description}
+            </p>
+          )}
         </div>
         {children}
       </div>

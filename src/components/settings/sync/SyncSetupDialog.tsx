@@ -84,12 +84,20 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
   const usedBytes = dataEstimateBytes(overview);
   const planId = chosenPlan ?? defaultPlanId(plans, usedBytes);
   const planChosen = plans.find((plan) => plan.planId === planId) ?? null;
-  // The account the free period is promised for: the one this profile knows, or none yet (a new one)
+  // The account the free period is promised for: the one this profile knows, or none yet (a new
+  // one: the read answers `null`; a failed or pending read answers nothing and promises nothing)
   const { data: trialFor, isLoading: trialLoading } = useHostedAccess(step === 'plan');
   /** Why the plan or payment step could not go on, translated. */
   const [stepError, setStepError] = useState<string | null>(null);
   /** An answer of the setup after a payment that is not "still being set up": shown once, not retried. */
   const terminalAnswer = useRef<{ key: string | null } | null>(null);
+  /** What the setup call said once the payment counted, when it was final (one decision: `afterPaymentOutcome`). */
+  const [payOutcome, setPayOutcome] = useState<'join' | 'stop' | null>(null);
+  /** A checkout is being started: two activations in the same tick start one (the render's `isPending` is stale). */
+  const payingNow = useRef(false);
+  /** The step just changed under a pressed button: focus moves to the new step's first control. */
+  const stepBody = useRef<HTMLDivElement>(null);
+  const focusPending = useRef(false);
   const wait = usePaymentWait(step === 'pay');
   const accountQuery = useDeviceSyncAccount({ enabled: accountQueryEnabled(step) });
   const {
@@ -186,13 +194,15 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
     plansReady: payments,
   };
   const serverSubmittable = serverStepSubmittable(serverState, {
-    keptLoading: keptLoading || plansLoading,
+    keptLoading,
+    plansLoading,
     busy,
   });
 
   const goToPlans = () => {
     setBuying(true);
     setStepError(null);
+    focusPending.current = true;
     setStep('plan');
   };
 
@@ -244,12 +254,14 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
   /** The person acts on the payment step: whatever it said before is void and the wait goes on. */
   const forgetPaymentAnswer = () => {
     terminalAnswer.current = null;
+    setPayOutcome(null);
     setStepError(null);
     setConnectErrorKey(null);
   };
 
   const handlePay = async () => {
-    if (planId === null || hostedCheckout.isPending) return;
+    if (planId === null || hostedCheckout.isPending || payingNow.current) return;
+    payingNow.current = true;
     forgetPaymentAnswer();
     try {
       await hostedCheckout.mutateAsync({ planId, interval });
@@ -257,6 +269,8 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
       wait.restart();
     } catch (error) {
       setStepError(translateApiError(error as Error, tc));
+    } finally {
+      payingNow.current = false;
     }
   };
 
@@ -287,8 +301,10 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
       })
       .catch((error: unknown) => {
         const key = errorKeyOf(error);
-        if (afterPaymentOutcome(key) === 'retry') return;
+        const outcome = afterPaymentOutcome(key);
+        if (outcome === 'retry') return;
         terminalAnswer.current = { key };
+        setPayOutcome(outcome);
         setStepError(translateApiError(error as Error, tc));
         setConnectErrorKey(key);
       });
@@ -296,6 +312,20 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
   useEffect(() => {
     if (step === 'pay' && wait.arrived) finishAfterPayment(wait.updatedAt);
   }, [step, wait.arrived, wait.updatedAt]);
+
+  // A pressed button of the previous step unmounted: put focus on the new step's first control
+  useEffect(() => {
+    if (!focusPending.current) return;
+    const target = stepBody.current?.querySelector<HTMLElement>(
+      step === 'plan'
+        ? '[role="radio"][aria-checked="true"]'
+        : '[role="radio"][aria-checked="true"], input:not([disabled]), button:not([disabled])'
+    );
+    if (target) {
+      target.focus();
+      focusPending.current = false;
+    }
+  }, [step, plansLoading, trialLoading, plans.length, keptLoading]);
 
   const handleFinish = async () => {
     if (busy) return;
@@ -339,6 +369,7 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
         label: tc('buttons.back'),
         onClick: () => {
           setStepError(null);
+          focusPending.current = true;
           setStep('server');
         },
       };
@@ -347,6 +378,11 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
       primary = wait.timedOut
         ? { label: t('cloudPay.checkAgain'), onClick: checkAgain }
         : { label: t('cloudPay.openAgain'), onClick: handlePay, loading: hostedCheckout.isPending };
+      // A final answer other than "the profile exists": the person may have paid already, so the
+      // primary asks the setup again instead of opening a second checkout
+      if (payOutcome === 'stop' && !wait.timedOut) {
+        primary = { label: t('pairing.tryAgain'), onClick: checkAgain };
+      }
       secondary = { label: t('cloudPay.backToPlans'), onClick: backToPlans };
       break;
     case 'kit':
@@ -420,7 +456,7 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-4">
+          <div className="grid gap-4" ref={stepBody}>
             {step === 'server' && (
               <form
                 className="grid gap-4"
@@ -536,7 +572,7 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
                     planId={planId}
                     onPlan={setChosenPlan}
                     usedBytes={usedBytes}
-                    trialFor={trialFor ?? null}
+                    trialFor={trialFor}
                   />
                 )}
                 {stepError && (
@@ -550,7 +586,7 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
             {step === 'pay' && (
               <div className="grid justify-items-start gap-3">
                 <PaymentWaitPanel timedOut={wait.timedOut} error={stepError} />
-                {stepError && showJoinOffer(connectErrorKey) && (
+                {payOutcome === 'join' && (
                   <Button type="button" variant="outline" onClick={onJoin}>
                     {t('intro.joinButton')}
                   </Button>

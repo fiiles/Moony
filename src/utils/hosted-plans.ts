@@ -61,14 +61,16 @@ export function largerPlanExists(
 }
 
 /**
- * The free days the plan step may promise (design §2.4): only for a new account or one without a
- * source, and only when the plan has some. Otherwise the payment page states the terms.
+ * The free days the plan step may promise (design §2.4): only to a brand-new person (`access` is
+ * `null`: the read succeeded and there is no account) or to an account whose access was read and
+ * has no source yet, and only when the plan has some. `undefined` is unknown (still loading, or the
+ * read failed): nothing is promised, the payment page states the terms.
  */
 export function trialDaysShown(
   plan: Pick<SyncHostedPlan, 'trialDays'>,
   access: Pick<SyncHostedAccess, 'source'> | null | undefined
 ): number | null {
-  const fresh = access === null || access === undefined || access.source === 'none';
+  const fresh = access === null || access?.source === 'none';
   return fresh && plan.trialDays > 0 ? plan.trialDays : null;
 }
 

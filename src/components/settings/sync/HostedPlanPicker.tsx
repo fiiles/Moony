@@ -24,7 +24,7 @@ interface HostedPlanPickerProps {
   onPlan: (planId: string) => void;
   /** What the data take now (bytes), or `null` when unknown. */
   usedBytes: number | null;
-  /** The account the free period is promised for (design §2.4); `null` for a new one. */
+  /** The account the free period is promised for (design §2.4); `null` no account, `undefined` unknown. */
   trialFor: SyncHostedAccess | null | undefined;
 }
 

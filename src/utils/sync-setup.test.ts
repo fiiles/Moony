@@ -108,12 +108,17 @@ describe('serverStepSubmittable', () => {
   };
 
   it('is the ready state, but never while a kept account is still being looked for or a request runs', () => {
-    expect(serverStepSubmittable(kept, { keptLoading: false, busy: false })).toBe(true);
-    expect(serverStepSubmittable(kept, { keptLoading: true, busy: false })).toBe(false);
-    expect(serverStepSubmittable(kept, { keptLoading: false, busy: true })).toBe(false);
-    expect(
-      serverStepSubmittable({ ...kept, voucher: '' }, { keptLoading: false, busy: false })
-    ).toBe(false);
+    const idle = { keptLoading: false, plansLoading: false, busy: false };
+    expect(serverStepSubmittable(kept, idle)).toBe(true);
+    expect(serverStepSubmittable(kept, { ...idle, keptLoading: true })).toBe(false);
+    expect(serverStepSubmittable(kept, { ...idle, busy: true })).toBe(false);
+    expect(serverStepSubmittable({ ...kept, voucher: '' }, idle)).toBe(false);
+  });
+
+  it('waits for the plans only for the Moony cloud choice, never for an own server', () => {
+    const loading = { keptLoading: false, plansLoading: true, busy: false };
+    expect(serverStepSubmittable(kept, loading)).toBe(false);
+    expect(serverStepSubmittable({ ...kept, kind: 'own', codeReady: true }, loading)).toBe(true);
   });
 });
 

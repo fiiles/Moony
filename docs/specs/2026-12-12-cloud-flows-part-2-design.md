@@ -214,9 +214,10 @@ record that stands; where this document and the code disagree, the code wins.
 - **After a payment, the join offer leads.** When setup answers that the profile already exists,
   "Join" is the payment step's primary button; "open the payment page again" is not offered, so
   nobody is invited to pay twice (`payStepPrimary`).
-- **An already-paid account goes to the wait.** When "continue to payment" is refused because the
-  account already has a plan (paid on an earlier page), setup and the buy dialog go to the wait
-  instead of showing the error; the wait sees the paid plan and moves on (`paymentStartOutcome`).
+- **A paid plan that already runs goes to the wait.** When "continue to payment" is refused
+  because the account already has a plan, setup and the buy dialog read the access once; only a
+  paid plan that already runs goes to the wait (it moves on at its first read). Any other case, a
+  gift without an end or a failed read included, shows the refusal (`paymentStartOutcome`).
 - **The wait reads once more when it runs out** (`finalReadDue`), so a person returning after
   throttled timers does not see "nothing arrived" for a payment that did.
 - **The access is read when the window returns.** After a payment or subscription page was opened

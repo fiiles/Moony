@@ -5,7 +5,12 @@ import type { RecoveryKit, SyncAccount, SyncBillingInterval } from '@shared/sche
 import { useDeviceSyncAccount, useDeviceSyncStatus } from '@/hooks/use-device-sync';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { useHostedAccess, useHostedOffered, useKeptHostedAccount } from '@/hooks/use-hosted-access';
-import { useHostedPlans, usePaymentWait, usePaymentsOffered } from '@/hooks/use-hosted-plans';
+import {
+  useHostedPlans,
+  usePaymentWait,
+  usePaymentsOffered,
+  useReadAccessOnce,
+} from '@/hooks/use-hosted-plans';
 import { useStorageOverview } from '@/hooks/use-storage';
 import { translateApiError } from '@/lib/translate-api-error';
 import { useServerChoice } from '@/hooks/use-server-choice';
@@ -101,6 +106,7 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
   const stepBody = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
   const wait = usePaymentWait(step === 'pay');
+  const readAccessOnce = useReadAccessOnce();
   const accountQuery = useDeviceSyncAccount({ enabled: accountQueryEnabled(step) });
   const {
     connectOwnServer,
@@ -271,7 +277,7 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
       wait.restart();
     } catch (error) {
       // Paid on an earlier page and applied by the service: the wait sees the paid plan
-      if (paymentStartOutcome(errorKeyOf(error)) === 'wait') {
+      if (paymentStartOutcome(errorKeyOf(error), await readAccessOnce()) === 'wait') {
         setStep('pay');
         wait.restart();
       } else {

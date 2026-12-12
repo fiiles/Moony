@@ -285,12 +285,24 @@ describe('afterPaymentOutcome', () => {
 });
 
 describe('paymentStartOutcome', () => {
-  it('goes to the wait when the account already has a plan (paid on an earlier page)', () => {
-    expect(paymentStartOutcome(ALREADY_SUBSCRIBED_KEY)).toBe('wait');
+  it('goes to the wait when a paid plan already runs', () => {
+    expect(paymentStartOutcome(ALREADY_SUBSCRIBED_KEY, { source: 'paid', state: 'active' })).toBe(
+      'wait'
+    );
+  });
+  it('shows the refusal for a gift, an ended plan or a failed read', () => {
+    expect(paymentStartOutcome(ALREADY_SUBSCRIBED_KEY, { source: 'gift', state: 'active' })).toBe(
+      'show'
+    );
+    expect(paymentStartOutcome(ALREADY_SUBSCRIBED_KEY, { source: 'paid', state: 'ended' })).toBe(
+      'show'
+    );
+    expect(paymentStartOutcome(ALREADY_SUBSCRIBED_KEY, undefined)).toBe('show');
   });
   it('shows every other answer', () => {
-    expect(paymentStartOutcome('validation.syncCheckoutUnavailable')).toBe('show');
-    expect(paymentStartOutcome(null)).toBe('show');
+    const paid = { source: 'paid', state: 'active' } as const;
+    expect(paymentStartOutcome('validation.syncCheckoutUnavailable', paid)).toBe('show');
+    expect(paymentStartOutcome(null, paid)).toBe('show');
   });
 });
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { SyncBillingInterval, SyncHostedAccess, SyncStatus } from '@shared/schema';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
-import { usePaymentsOffered, usePaymentWait } from '@/hooks/use-hosted-plans';
+import { usePaymentsOffered, usePaymentWait, useReadAccessOnce } from '@/hooks/use-hosted-plans';
 import { useSyncServerUsage } from '@/hooks/use-storage';
 import { translateApiError } from '@/lib/translate-api-error';
 import { HostedPlanPicker } from '@/components/settings/sync/HostedPlanPicker';
@@ -52,6 +52,7 @@ export function BuyPlanDialog({
   const [error, setError] = useState<string | null>(null);
   const { hostedCheckout, syncNow } = useDeviceSyncMutations();
   const wait = usePaymentWait(step === 'pay');
+  const readAccessOnce = useReadAccessOnce();
 
   const chosen = plans.find((plan) => plan.planId === planId) ?? null;
   // A second activation before the render shows `isPending` must not start a second checkout
@@ -66,7 +67,7 @@ export function BuyPlanDialog({
       wait.restart();
     } catch (failure) {
       // Paid on an earlier page and applied by the service: the wait sees the paid plan
-      if (paymentStartOutcome(errorKeyOf(failure)) === 'wait') {
+      if (paymentStartOutcome(errorKeyOf(failure), await readAccessOnce()) === 'wait') {
         setStep('pay');
         wait.restart();
       } else {

@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 // plans are handled on the desktop.
 //
 // The gate checks what a phone file itself imports or names. Shared files the phone imports
-// (`hooks/use-access-text.ts`, `utils/storage-overview.ts`) import `utils/hosted-plans`
+// (`hooks/use-access-text.ts`, `hooks/use-hosted-access.ts`,
+// `hooks/use-device-sync-mutations.ts`, `utils/storage-overview.ts`) import `utils/hosted-plans`
 // themselves; that indirect import is accepted, since no phone screen shows a price.
 //
 // The frontend tsconfig has no Node typings, so fs is imported through a variable specifier and

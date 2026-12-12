@@ -1,6 +1,7 @@
-import type { PairingView, SyncServerCheck } from '@shared/schema';
+import type { PairingView, SyncHostedAccess, SyncServerCheck } from '@shared/schema';
 import { scannedCodeKind, type ScannedCodeKind } from '@/utils/pairing-code';
 import { voucherProblem } from '@/utils/hosted-access';
+import { paymentArrived } from '@/utils/hosted-plans';
 import { isDefaultServer } from '@/utils/sync-server';
 
 /** Where the data syncs: the Moony cloud, or a sync server the person runs. */
@@ -206,12 +207,17 @@ export function afterPaymentOutcome(errorKey: string | null): 'retry' | 'join' |
 export const ALREADY_SUBSCRIBED_KEY = 'validation.syncHostedAlreadySubscribed';
 
 /**
- * What "continue to payment" does with a refused checkout: an account that already has a plan was
- * paid for on an earlier page and the service applied it, so the wait (which sees the paid plan and
- * moves on) is where the person goes; any other answer is shown.
+ * What "continue to payment" does with a refused checkout, given the access read right after the
+ * refusal: an account that already has a plan answers `validation.syncHostedAlreadySubscribed`
+ * also for a gift without an end, and the wait ends only for a paid plan that runs. So the wait
+ * (which sees that plan on its first read) is for a paid plan that already runs; every other
+ * answer, an unknown access and a failed read included, is shown.
  */
-export function paymentStartOutcome(errorKey: string | null): 'wait' | 'show' {
-  return errorKey === ALREADY_SUBSCRIBED_KEY ? 'wait' : 'show';
+export function paymentStartOutcome(
+  errorKey: string | null,
+  access: Pick<SyncHostedAccess, 'source' | 'state'> | null | undefined
+): 'wait' | 'show' {
+  return errorKey === ALREADY_SUBSCRIBED_KEY && paymentArrived(access) ? 'wait' : 'show';
 }
 
 /**

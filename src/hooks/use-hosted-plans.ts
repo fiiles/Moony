@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import type { SyncHostedPlan, SyncPortalFlow } from '@shared/schema';
+import type { SyncHostedAccess, SyncHostedPlan, SyncPortalFlow } from '@shared/schema';
 import { deviceSyncApi } from '@/lib/tauri-api';
 import { translateApiError } from '@/lib/translate-api-error';
 import { useAuth } from '@/hooks/use-auth';
@@ -147,6 +147,25 @@ export function usePaymentWait(waiting: boolean): {
     restart,
     updatedAt: dataUpdatedAt,
   };
+}
+
+/**
+ * A fresh, awaited read of the access (`undefined` when it fails), for the one decision after a
+ * refused checkout (`paymentStartOutcome`).
+ */
+export function useReadAccessOnce(): () => Promise<SyncHostedAccess | null | undefined> {
+  const queryClient = useQueryClient();
+  return useCallback(
+    () =>
+      queryClient
+        .fetchQuery({
+          queryKey: HOSTED_ACCESS_KEY,
+          queryFn: () => deviceSyncApi.hostedAccess(),
+          staleTime: 0,
+        })
+        .catch(() => undefined),
+    [queryClient]
+  );
 }
 
 /** Opens the subscription page (`sync_hosted_portal`); says it opened, or why not. */

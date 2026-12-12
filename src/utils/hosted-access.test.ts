@@ -15,6 +15,7 @@ import {
   canBuy,
   hasPaidSubscription,
   mayOpenBuyDialog,
+  mayOpenChangeDialog,
   deletionAt,
   keptAccountPending,
   planKey,
@@ -276,6 +277,13 @@ describe('buying and actions', () => {
     expect(mayOpenBuyDialog(access({ source: 'paid', state: 'ended' }))).toBe(true);
     expect(mayOpenBuyDialog(access({ source: 'paid', state: 'trialing' }))).toBe(false);
     expect(mayOpenBuyDialog(access({ source: 'paid', state: 'active' }))).toBe(false);
+  });
+
+  it('may open change plan only for a running paid subscription', () => {
+    expect(mayOpenChangeDialog(access({ source: 'paid', state: 'active' }))).toBe(true);
+    expect(mayOpenChangeDialog(access({ source: 'paid', state: 'ended' }))).toBe(false);
+    expect(mayOpenChangeDialog(access({ source: 'gift', state: 'active' }))).toBe(false);
+    expect(mayOpenChangeDialog(undefined)).toBe(false);
   });
 
   it('lets a cancelled plan without an end date be managed from the row', () => {

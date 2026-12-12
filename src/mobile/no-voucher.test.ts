@@ -65,7 +65,7 @@ const FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
   ],
   [
     'a price or a buying rule',
-    /\b(?:formatMinorAmount|accessPricePart|accessRowActions|accessNoticeActions|trialDaysShown|paymentArrived|canBuy)\b/,
+    /\b(?:formatMinorAmount|accessPricePart|accessRowActions(?:BesideNotice)?|accessNoticeActions|mayOpenBuyDialog|mayOpenChangeDialog|canPayFor|trialDaysShown|paymentArrived|canBuy)\b/,
   ],
   [
     'a payment locale key',
@@ -73,7 +73,10 @@ const FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
       `${KEY}(?:cloudPlan\\.|cloudPay\\.|cloudChange\\.|access\\.(?:changePlan|manage|renew|subscribe|price\\.)|setup\\.server\\.choosePlan)`
     ),
   ],
-  ['the desktop plans modules', /['"]@\/(?:hooks\/use-hosted-plans|utils\/hosted-plans)['"]/],
+  [
+    'the desktop plans modules',
+    /['"](?:@\/|(?:\.{1,2}\/)+)(?:src\/)?(?:hooks\/use-hosted-plans|utils\/hosted-plans)(?:\.tsx?)?['"]/,
+  ],
 ];
 
 /**
@@ -172,6 +175,14 @@ describe('the gate bites', () => {
     ],
     ['the desktop plans modules', "import { sortedPlans } from '@/utils/hosted-plans';"],
     ['the desktop plans modules', "import { useHostedPlans } from '@/hooks/use-hosted-plans';"],
+    ['the desktop plans modules', "import { x } from '../../utils/hosted-plans';"],
+    ['the desktop plans modules', "import { x } from '../hooks/use-hosted-plans';"],
+    ['the desktop plans modules', "import { x } from '@/utils/hosted-plans.ts';"],
+    ['the desktop plans modules', "import { x } from '../../utils/hosted-plans.tsx';"],
+    ['a price or a buying rule', 'accessRowActionsBesideNotice(a, n, o)'],
+    ['a price or a buying rule', 'mayOpenBuyDialog(access)'],
+    ['a price or a buying rule', 'mayOpenChangeDialog(access)'],
+    ['a price or a buying rule', 'canPayFor(plan, 1)'],
     ['the desktop storage seam', 'storageActions({})'],
   ];
   it.each(samples)('%s', (what, sample) => {

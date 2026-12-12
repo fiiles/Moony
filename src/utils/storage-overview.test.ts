@@ -306,6 +306,14 @@ describe('storageActions', () => {
     });
   });
 
+  it('states the free-space line and no action for a running paid plan without payments', () => {
+    // no voucher on a running paid plan, so this is not part 1's voucher line
+    expect(storageActions(input({ offers: { vouchers: true, payments: false } }))).toEqual({
+      key: 'storage.hosted.free',
+      actions: [],
+    });
+  });
+
   it('offers nothing that buys while the plans are unknown', () => {
     const gift = access({ source: 'gift', interval: null, endsAt: 2_000_000_000 });
     expect(storageActions(input({ access: gift, plans: [] }))).toEqual({

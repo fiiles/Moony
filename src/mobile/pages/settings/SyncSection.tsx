@@ -91,7 +91,10 @@ export default function SyncSection() {
   const feature = useDeviceSyncFeatureState();
   const { leftover, pending: leftoverPending, loading: leftoverLoading } = useLeftoverSyncProfile();
   const { data: status } = useDeviceSyncStatus();
-  const { data: access } = useHostedAccess(status !== undefined && !status.ownServer);
+  // Only the danger rows' paid sentences read it, and they show only while sync is on with Moony cloud
+  const { data: access } = useHostedAccess(
+    status !== undefined && !status.ownServer && syncIsOn(feature.enabled, status)
+  );
   const { data: groups } = useSyncDeviceGroups();
   const {
     repairDevice,

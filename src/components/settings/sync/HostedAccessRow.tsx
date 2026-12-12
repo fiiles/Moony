@@ -13,6 +13,7 @@ import {
   accessNotice,
   accessRowActionsBesideNotice,
   mayOpenBuyDialog,
+  mayOpenChangeDialog,
   type AccessAction,
 } from '@/utils/hosted-access';
 import { accessPricePart } from '@/utils/hosted-plans';
@@ -50,8 +51,9 @@ export function HostedAccessRow({ status }: { status: SyncStatus }) {
     if (action === 'redeem') setOpen('redeem');
     else if (action === 'subscribe') {
       if (mayOpenBuyDialog(access)) setOpen('subscribe');
-    } else if (action === 'changePlan') setOpen('change');
-    else if (action === 'manage') void portal.open('manage');
+    } else if (action === 'changePlan') {
+      if (mayOpenChangeDialog(access)) setOpen('change');
+    } else if (action === 'manage') void portal.open('manage');
   };
   const label: Partial<Record<AccessAction, string>> = {
     changePlan: t('access.changePlan'),

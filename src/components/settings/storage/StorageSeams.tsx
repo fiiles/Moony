@@ -7,7 +7,7 @@ import { RedeemVoucherDialog } from '@/components/settings/sync/RedeemVoucherDia
 import { Button } from '@/components/ui/button';
 import { useHostedAccess, useHostedOffered } from '@/hooks/use-hosted-access';
 import { usePaymentsOffered } from '@/hooks/use-hosted-plans';
-import { mayOpenBuyDialog } from '@/utils/hosted-access';
+import { mayOpenBuyDialog, mayOpenChangeDialog } from '@/utils/hosted-access';
 import { serverLevel, storageActions, type StorageAction } from '@/utils/storage-overview';
 
 /**
@@ -80,6 +80,7 @@ function HostedStorageActions({ usage, status }: { usage: SyncServerUsage; statu
                   size="sm"
                   onClick={() => {
                     if (action === 'subscribe' && !mayOpenBuyDialog(access)) return;
+                    if (action === 'changePlan' && !mayOpenChangeDialog(access)) return;
                     setOpen(action);
                   }}
                 >

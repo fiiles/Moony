@@ -322,6 +322,11 @@ export function mayOpenBuyDialog(access: SyncHostedAccess | null | undefined): b
   return access !== null && access !== undefined && canBuy(access);
 }
 
+/** "Change plan" may open: the access at the click still has a running paid subscription. */
+export function mayOpenChangeDialog(access: SyncHostedAccess | null | undefined): boolean {
+  return hasPaidSubscription(access);
+}
+
 /** A paid subscription that runs: deleting the account cancels it; turning sync off keeps it running. */
 export function hasPaidSubscription(
   access: Pick<SyncHostedAccess, 'source' | 'state'> | null | undefined

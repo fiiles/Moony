@@ -21,7 +21,7 @@ use crate::services::sync::payments::{
 };
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::http::hosted_base_url;
-use crate::services::sync::relay::{AccountBilling, PlanOffer, RelayError};
+use crate::services::sync::relay::{AccountBilling, PaymentRelay, PlanOffer, RelayError};
 use crate::services::sync::setup::connect_own_server;
 
 const OWN: &str = "https://relay.example.org";
@@ -370,5 +370,35 @@ fn a_checkout_names_a_plan_id_the_server_could_list() {
             .is_err(),
             "{bad}"
         );
+    }
+}
+
+#[tokio::test]
+async fn the_fake_refuses_payment_pages_while_payments_are_off() {
+    let plain = FakeRelay::new();
+    let hosted_without = FakeRelay::new();
+    hosted_without.set_hosted();
+    for fake in [&plain, &hosted_without] {
+        let account = fake.create_account().await.expect("account");
+        fake.pay(
+            &account,
+            SyncAccessPlan::Basic,
+            SyncBillingInterval::Monthly,
+            false,
+        );
+        assert_eq!(
+            fake.checkout(&account, "basic", SyncBillingInterval::Monthly)
+                .await,
+            Err(RelayError::CheckoutUnavailable)
+        );
+        assert_eq!(
+            fake.portal(&account, SyncPortalFlow::Manage).await,
+            Err(RelayError::CheckoutUnavailable)
+        );
+        assert!(
+            fake.calls().contains(&Route::Checkout),
+            "the route is still recorded"
+        );
+        assert!(fake.calls().contains(&Route::Portal));
     }
 }

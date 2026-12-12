@@ -517,8 +517,8 @@ impl RelayError {
     /// of its `{"error": "<code>"}` body. Rate limits, redirects, `408`, `507` and 5xx go by
     /// status alone (an edge or proxy may answer them with HTML); everything else needs the
     /// documented code for its status, and an unknown code or a body that is not that JSON shape
-    /// is `Protocol`. A `502` / `503` of the checkout or the portal route is `CheckoutUnavailable`, decided by
-    /// the caller, which knows the route.
+    /// is `Protocol`. A `502` / `503` of the checkout or the portal route is
+    /// `CheckoutUnavailable`, decided by the caller, which knows the route.
     pub fn from_response(status: u16, body: &[u8]) -> Self {
         if let Some(error) = Self::by_status(status) {
             return error;
@@ -772,8 +772,8 @@ pub trait PaymentRelay: Send + Sync {
     /// most `MAX_PLANS`.
     fn plans(&self) -> impl Future<Output = RelayResult<Vec<PlanOffer>>> + Send;
     /// `POST /v1/accounts/me/checkout {"plan","interval"}` → the payment page's address, as
-    /// written. `BadRequest("invalid_plan")`, `AlreadySubscribed`, `AccountNotFound`, `RateLimited`,
-    /// `CheckoutUnavailable` (`502` / `503`).
+    /// written. `BadRequest("invalid_plan")`, `AlreadySubscribed`, `AccountNotFound`,
+    /// `RateLimited`, `CheckoutUnavailable` (`502` / `503`).
     fn checkout(
         &self,
         account: &str,

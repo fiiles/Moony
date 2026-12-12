@@ -1,5 +1,5 @@
 //! First-device setup (spec §11.5, ruling P4), turning sync off and deleting synced data (§11.6),
-//! and the self-hosted relay's address and checkout (rulings SH-1, SH-2), on a fresh profile
+//! and the self-hosted relay's address and its setup (rulings SH-1, SH-2), on a fresh profile
 //! against a `FakeRelay`.
 
 use std::collections::BTreeSet;

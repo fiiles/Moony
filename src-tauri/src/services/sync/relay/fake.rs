@@ -949,6 +949,15 @@ impl FakeState {
         }
     }
 
+    /// The real service answers `503` to the checkout and portal routes while payments are not
+    /// configured; the fake is no laxer: its server info must list `checkout`.
+    fn payments_configured(&self) -> RelayResult<()> {
+        match self.server_info.as_ref() {
+            Some(info) if info.checkout => Ok(()),
+            _ => Err(RelayError::CheckoutUnavailable),
+        }
+    }
+
     /// The fake's clock: the real one plus `advance_clock`.
     fn now(&self) -> i64 {
         now() + self.clock_offset
@@ -1867,6 +1876,7 @@ impl PaymentRelay for FakeRelay {
             check_account(account)?;
             let mut state = self.lock();
             state.enter(Route::Checkout)?;
+            state.payments_configured()?;
             if !state.accounts.contains_key(account) {
                 return Err(RelayError::AccountNotFound);
             }
@@ -1900,6 +1910,7 @@ impl PaymentRelay for FakeRelay {
             check_account(account)?;
             let mut state = self.lock();
             state.enter(Route::Portal)?;
+            state.payments_configured()?;
             if !state.accounts.contains_key(account) {
                 return Err(RelayError::AccountNotFound);
             }

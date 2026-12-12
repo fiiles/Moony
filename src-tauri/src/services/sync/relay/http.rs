@@ -706,6 +706,8 @@ fn read_vault_usage(
 
 /// The longest payment or subscription page address accepted.
 const MAX_PAY_URL_CHARS: usize = 2048;
+/// JavaScript's largest safe integer (`Number.MAX_SAFE_INTEGER`).
+const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
 #[derive(Serialize)]
 struct CheckoutWire<'a> {
@@ -742,6 +744,13 @@ fn read_plan(value: &serde_json::Value) -> Option<PlanOffer> {
     let bytes = plan.get("bytes")?.as_u64().filter(|bytes| *bytes > 0)?;
     let monthly = plan.get("monthly")?.as_u64()?;
     let yearly = plan.get("yearly")?.as_u64()?;
+    // These reach the web view as numbers: nothing above JavaScript's largest safe integer.
+    if [bytes, monthly, yearly]
+        .iter()
+        .any(|n| *n > MAX_SAFE_INTEGER)
+    {
+        return None;
+    }
     let trial_days = match plan.get("trialDays") {
         None | Some(serde_json::Value::Null) => 0,
         Some(days) => u32::try_from(days.as_u64()?)

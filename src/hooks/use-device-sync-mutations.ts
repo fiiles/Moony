@@ -9,7 +9,9 @@ import type {
   RecoveryKit,
   RemovalOutcome,
   ReplaceConsentView,
+  SyncBillingInterval,
   SyncNoticeKind,
+  SyncPortalFlow,
 } from '@shared/schema';
 
 type KitJoin = Parameters<typeof deviceSyncApi.joinWithRecoveryKit>[0] & {
@@ -72,6 +74,20 @@ export function useDeviceSyncMutations() {
       await Promise.all([refreshSyncState(), refreshHostedAccess(), refreshServerUsage()]);
     },
     gcTime: 0,
+  });
+  // The checkout may make and store a Moony cloud account for setup; both pages may change the access
+  const hostedCheckout = useMutation({
+    mutationFn: (choice: { planId: string; interval: SyncBillingInterval }) =>
+      deviceSyncApi.hostedCheckout(choice.planId, choice.interval),
+    onSettled: async () => {
+      await Promise.all([refreshSyncState(), refreshHostedAccess()]);
+    },
+  });
+  const hostedPortal = useMutation({
+    mutationFn: (flow: SyncPortalFlow) => deviceSyncApi.hostedPortal(flow),
+    onSettled: async () => {
+      await refreshHostedAccess();
+    },
   });
   // gcTime 0: the kit holds its seed, so its result leaves the mutation cache with the screen.
   // The device password is required every time (audit M11) and TanStack Query keeps a mutation's
@@ -270,6 +286,8 @@ export function useDeviceSyncMutations() {
     connectOwnServer,
     hostedSetup,
     redeemVoucher,
+    hostedCheckout,
+    hostedPortal,
     deleteHostedAccount,
     prepareRecoveryKit,
     prepareKitWithPassword,

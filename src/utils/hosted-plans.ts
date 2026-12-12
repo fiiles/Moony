@@ -131,3 +131,24 @@ export function accessPricePart(
         : 'access.price.monthly';
   return { key, minor: planAmount(plan, access.interval), currency: plan.currency };
 }
+
+/** Whether the plans may be asked for now (a network call; never in the demo, never without the hosted flag). */
+export function plansQueryEnabled(s: {
+  featureOn: boolean;
+  profileOpen: boolean;
+  isDemo: boolean;
+  offered: boolean;
+  enabled: boolean;
+}): boolean {
+  return s.featureOn && s.profileOpen && !s.isDemo && s.offered && s.enabled;
+}
+
+/** The wait has its answer: waiting, the access read after the wait began (`updatedAt`, ms), and a paid plan that runs. */
+export function paymentWaitArrived(s: {
+  waiting: boolean;
+  startedAt: number;
+  updatedAt: number;
+  access: Pick<SyncHostedAccess, 'source' | 'state'> | null | undefined;
+}): boolean {
+  return s.waiting && s.updatedAt >= s.startedAt && paymentArrived(s.access);
+}

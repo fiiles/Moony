@@ -9,6 +9,8 @@ import {
   formatMinorAmount,
   largerPlanExists,
   paymentArrived,
+  paymentWaitArrived,
+  plansQueryEnabled,
   payWaitOver,
   planAmount,
   planFits,
@@ -144,5 +146,40 @@ describe('accessPricePart', () => {
     expect(accessPricePart(access({ interval: null }), PLANS)).toBeNull();
     expect(accessPricePart(access({ planId: 'team' }), PLANS)).toBeNull();
     expect(accessPricePart(access(), [])).toBeNull();
+  });
+});
+
+describe('plansQueryEnabled', () => {
+  const on = { featureOn: true, profileOpen: true, isDemo: false, offered: true, enabled: true };
+  it('asks only with sync and the hosted flag on, a profile open, outside the demo, where a screen needs it', () => {
+    expect(plansQueryEnabled(on)).toBe(true);
+    for (const off of ['featureOn', 'profileOpen', 'offered', 'enabled'] as const) {
+      expect(plansQueryEnabled({ ...on, [off]: false })).toBe(false);
+    }
+    expect(plansQueryEnabled({ ...on, isDemo: true })).toBe(false);
+  });
+});
+
+describe('paymentWaitArrived', () => {
+  const paid = { source: 'paid', state: 'active' } as const;
+  it('counts only an answer read after the wait began, while waiting', () => {
+    expect(
+      paymentWaitArrived({ waiting: true, startedAt: 100, updatedAt: 100, access: paid })
+    ).toBe(true);
+    expect(paymentWaitArrived({ waiting: true, startedAt: 100, updatedAt: 99, access: paid })).toBe(
+      false
+    );
+    expect(
+      paymentWaitArrived({ waiting: false, startedAt: 100, updatedAt: 200, access: paid })
+    ).toBe(false);
+    expect(
+      paymentWaitArrived({ waiting: true, startedAt: 100, updatedAt: 200, access: null })
+    ).toBe(false);
+  });
+});
+
+describe('formatMinorAmount with three decimals', () => {
+  it('reads a three-decimal currency in thousandths', () => {
+    expect(formatMinorAmount(1000, 'KWD', 'en')).toContain('1.000');
   });
 });

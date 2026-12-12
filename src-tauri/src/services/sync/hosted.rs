@@ -172,6 +172,9 @@ pub fn access_of(status: &AccountStatus, connected: bool) -> Option<SyncHostedAc
         state: billing.state,
         ends_at: billing.ends_at.filter(|at| is_real_end(*at)),
         deletes_at: billing.deletes_at.filter(|at| is_real_end(*at)),
+        interval: billing.interval,
+        renews_at: billing.renews_at.filter(|at| is_real_end(*at)),
+        retry_until: billing.retry_until.filter(|at| is_real_end(*at)),
         quota_bytes: status.usage.and_then(|usage| usage.quota_bytes),
     })
 }

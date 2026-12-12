@@ -295,6 +295,9 @@ async fn the_access_answer_has_the_plan_its_size_and_its_dates() {
             state: SyncAccessState::Active,
             ends_at: Some(end),
             deletes_at: None,
+            interval: None,
+            renews_at: None,
+            retry_until: None,
             quota_bytes: Some(5_368_709_120),
         }
     );
@@ -611,7 +614,10 @@ fn an_end_of_zero_or_less_is_no_end() {
             plan: Some(SyncAccessPlan::Basic),
             plan_id: Some("basic".into()),
             state: SyncAccessState::Active,
+            interval: None,
+            renews_at: None,
             ends_at,
+            retry_until: None,
             deletes_at,
         }),
     };

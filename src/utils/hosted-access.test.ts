@@ -13,6 +13,7 @@ import {
   keptAccountPending,
   planKey,
   planLabel,
+  runs,
   utcDay,
   voucherProblem,
 } from './hosted-access';
@@ -29,6 +30,9 @@ const access = (a: Partial<SyncHostedAccess> = {}): SyncHostedAccess => ({
   state: 'active',
   endsAt: null,
   deletesAt: null,
+  interval: null,
+  renewsAt: null,
+  retryUntil: null,
   quotaBytes: 1_073_741_824,
   ...a,
 });
@@ -114,6 +118,24 @@ describe('accessLine', () => {
     expect(accessLine(access({ source: 'none', plan: null, state: 'none' }))).toEqual([
       { key: 'access.none' },
     ]);
+  });
+});
+
+describe('runs', () => {
+  it('is true for the four running states only', () => {
+    expect(['trialing', 'active', 'pastDue', 'canceling'].every((s) => runs(s as never))).toBe(
+      true
+    );
+    expect(runs('none')).toBe(false);
+    expect(runs('ended')).toBe(false);
+  });
+
+  it('reads every running state like a running access until each has its own line', () => {
+    for (const state of ['trialing', 'pastDue', 'canceling'] as const) {
+      expect(accessLine(access({ state, endsAt: now + D }))).toEqual([
+        { key: 'access.givenUntil', at: now + D },
+      ]);
+    }
   });
 });
 

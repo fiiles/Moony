@@ -4053,10 +4053,11 @@ export type SyncAccessPlan = "basic" | "plus" | "other"
 export type SyncAccessSource = "none" | "gift" | "paid"
 
 /**
- * Whether a Moony cloud account may sync (`billing.state`): it never had access, access runs (the
- * four running states of the wire), or access ended.
+ * Whether a Moony cloud account may sync (`billing.state`): never had access; a paid plan in its
+ * free period; runs; the last payment failed and the provider retries (access runs); cancelled
+ * and running out (access runs); ended.
  */
-export type SyncAccessState = "none" | "active" | "ended"
+export type SyncAccessState = "none" | "trialing" | "active" | "pastDue" | "canceling" | "ended"
 
 /**
  * The sync account as setup shows it: its 16-digit number and whether the relay counts it as
@@ -4152,6 +4153,12 @@ createdAt: number; bytes: number;
  * It holds something found nowhere else: the app never removes it, only the person does.
  */
 kept: boolean }
+
+/**
+ * The billing period of a paid Moony cloud plan (`billing.interval`, and what a checkout asks
+ * for; cloud flows part 2).
+ */
+export type SyncBillingInterval = "monthly" | "yearly"
 
 /**
  * `SyncDevice::check_reason`.
@@ -4251,9 +4258,11 @@ export type SyncFormerReason = "left" | "removed"
  * deletes the copy once access ended (`None` before), and the plan's size in bytes (the server's
  * `quotaBytes`). `connected`: the profile syncs (or is being set up) with this account; `false`:
  * it is the account kept after sync went off on this device. `plan_id` is the plan's id as the
- * server wrote it, shown as it is for a plan this app does not know (`plan: Other`).
+ * server wrote it, shown as it is for a plan this app does not know (`plan: Other`). `interval`,
+ * `renews_at` (the next charge; the end of the free period while trialing) and `retry_until` (the
+ * provider's last retry of a failed payment) come with a paid plan.
  */
-export type SyncHostedAccess = { connected: boolean; source: SyncAccessSource; plan: SyncAccessPlan | null; planId: string | null; state: SyncAccessState; endsAt: number | null; deletesAt: number | null; quotaBytes: number | null }
+export type SyncHostedAccess = { connected: boolean; source: SyncAccessSource; plan: SyncAccessPlan | null; planId: string | null; state: SyncAccessState; endsAt: number | null; deletesAt: number | null; interval: SyncBillingInterval | null; renewsAt: number | null; retryUntil: number | null; quotaBytes: number | null }
 
 /**
  * `SyncDevice::joined_via`.

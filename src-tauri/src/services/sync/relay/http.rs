@@ -24,7 +24,7 @@ use super::{
     MAX_BLOB_PAGE, MAX_KIT_ENVELOPE, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_SLOT_BYTES,
 };
 use crate::error::{AppError, Result};
-use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState};
+use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval};
 use crate::services::http::{no_redirect_client, no_redirect_download_client};
 use crate::services::sync::envelope::blob::MAX_BLOB_SEALED;
 use crate::services::sync::keys::VaultAuth;
@@ -618,8 +618,10 @@ fn read_account_usage(value: Option<&serde_json::Value>) -> Option<AccountUsage>
 }
 
 /// The account's `billing` (Moony cloud, design §3): a string `source` (any but "none" and "gift"
-/// is paid), a documented `state`, a `plan` that is a string or `null`, `endsAt` and `deletesAt`
-/// that are non-negative integers or `null`/absent. Anything else is `None`: the access row is then
+/// is paid), a documented `state` (none, trialing, active, past_due, canceling, ended), a `plan`
+/// that is a string or `null`, an `interval` (monthly or yearly; any other value is no interval),
+/// `renewsAt`, `endsAt`, `retryUntil` and `deletesAt` that are non-negative integers or
+/// `null`/absent. Anything else is `None`: the access row is then
 /// not shown, and the account answer stays readable. An unknown plan keeps its ID in `plan_id`.
 fn read_account_billing(value: Option<&serde_json::Value>) -> Option<AccountBilling> {
     let billing = value?.as_object()?;
@@ -631,19 +633,17 @@ fn read_account_billing(value: Option<&serde_json::Value>) -> Option<AccountBill
     let state = match billing.get("state")?.as_str()? {
         "none" => SyncAccessState::None,
         "ended" => SyncAccessState::Ended,
-        "trialing" | "active" | "past_due" | "canceling" => SyncAccessState::Active,
+        "trialing" => SyncAccessState::Trialing,
+        "active" => SyncAccessState::Active,
+        "past_due" => SyncAccessState::PastDue,
+        "canceling" => SyncAccessState::Canceling,
         _ => return None,
     };
     let (plan, plan_id) = match billing.get("plan") {
         None | Some(serde_json::Value::Null) => (None, None),
         Some(value) => {
             let id = value.as_str()?;
-            let plan = match id {
-                "basic" => SyncAccessPlan::Basic,
-                "plus" => SyncAccessPlan::Plus,
-                _ => SyncAccessPlan::Other,
-            };
-            (Some(plan), Some(id.to_string()))
+            (Some(SyncAccessPlan::from_id(id)), Some(id.to_string()))
         }
     };
     let time = |name: &str| -> Option<Option<i64>> {
@@ -652,12 +652,21 @@ fn read_account_billing(value: Option<&serde_json::Value>) -> Option<AccountBill
             Some(value) => value.as_i64().filter(|at| *at >= 0).map(Some),
         }
     };
+    // Read loosely: a period this app does not know shows no price; it never hides the access.
+    let interval = match billing.get("interval").and_then(serde_json::Value::as_str) {
+        Some("monthly") => Some(SyncBillingInterval::Monthly),
+        Some("yearly") => Some(SyncBillingInterval::Yearly),
+        _ => None,
+    };
     Some(AccountBilling {
         source,
         plan,
         plan_id,
         state,
+        interval,
+        renews_at: time("renewsAt")?,
         ends_at: time("endsAt")?,
+        retry_until: time("retryUntil")?,
         deletes_at: time("deletesAt")?,
     })
 }

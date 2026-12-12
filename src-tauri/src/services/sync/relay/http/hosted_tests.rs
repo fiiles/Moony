@@ -3,7 +3,7 @@
 
 use super::tests::{answer, json_answer, serve_once};
 use super::*;
-use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState};
+use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval};
 
 const ACCOUNT: &str = "1234567890123456";
 const VAULT_ID: &str = "AAECAwQFBgcICQoLDA0ODw";
@@ -32,7 +32,10 @@ fn billing(
         plan: plan.map(|(plan, _)| plan),
         plan_id: plan.map(|(_, id)| id.to_string()),
         state,
+        interval: None,
+        renews_at: None,
         ends_at,
+        retry_until: None,
         deletes_at,
     }
 }
@@ -62,7 +65,7 @@ async fn account_status_reads_the_billing_and_ignores_a_broken_one() {
             Some(billing(
                 S::Paid,
                 Some((P::Basic, "basic")),
-                St::Active,
+                St::Canceling,
                 Some(1_800_000_000),
                 None,
             )),
@@ -105,6 +108,82 @@ async fn account_status_reads_the_billing_and_ignores_a_broken_one() {
         assert_eq!(status.billing, expected, "{field}");
         server.join().expect("server");
     }
+}
+
+#[tokio::test]
+async fn the_whole_billing_is_read_and_an_unknown_interval_only_loses_the_interval() {
+    use SyncAccessPlan as P;
+    use SyncAccessSource as S;
+    use SyncAccessState as St;
+    let full = |state: &str, interval: &str| {
+        format!(
+            r#","billing":{{"source":"card","plan":"basic","interval":{interval},"state":"{state}","renewsAt":1800000000,"endsAt":1810000000,"retryUntil":1805000000,"deletesAt":null}}"#
+        )
+    };
+    for (state, expected) in [
+        ("trialing", St::Trialing),
+        ("active", St::Active),
+        ("past_due", St::PastDue),
+        ("canceling", St::Canceling),
+        ("ended", St::Ended),
+    ] {
+        let (base, server) = serve_once(json_answer(
+            "200 OK",
+            &format!(
+                r#"{{"paidUntil":1800000000,"active":true,"vaults":1{}}}"#,
+                full(state, r#""yearly""#)
+            ),
+        ));
+        let billing = relay(&base)
+            .account_status(ACCOUNT)
+            .await
+            .expect("status")
+            .billing
+            .expect("billing");
+        assert_eq!(billing.source, S::Paid, "{state}");
+        assert_eq!(billing.plan, Some(P::Basic), "{state}");
+        assert_eq!(billing.state, expected, "{state}");
+        assert_eq!(
+            billing.interval,
+            Some(SyncBillingInterval::Yearly),
+            "{state}"
+        );
+        assert_eq!(billing.renews_at, Some(1_800_000_000), "{state}");
+        assert_eq!(billing.retry_until, Some(1_805_000_000), "{state}");
+        assert_eq!(billing.ends_at, Some(1_810_000_000), "{state}");
+        server.join().expect("server");
+    }
+    // A period this app does not know: no interval, the rest stays readable.
+    let (base, server) = serve_once(json_answer(
+        "200 OK",
+        &format!(
+            r#"{{"paidUntil":1800000000,"active":true,"vaults":1{}}}"#,
+            full("active", r#""weekly""#)
+        ),
+    ));
+    let billing = relay(&base)
+        .account_status(ACCOUNT)
+        .await
+        .expect("status")
+        .billing
+        .expect("billing");
+    assert_eq!(billing.interval, None);
+    assert_eq!(billing.state, St::Active);
+    server.join().expect("server");
+    // A renewal that is not a time makes the billing unreadable, as an end does (part 1).
+    let (base, server) = serve_once(json_answer(
+        "200 OK",
+        r#"{"paidUntil":1800000000,"active":true,"vaults":1,"billing":{"source":"card","plan":"basic","state":"active","renewsAt":"soon","endsAt":null,"deletesAt":null}}"#,
+    ));
+    assert_eq!(
+        relay(&base)
+            .account_status(ACCOUNT)
+            .await
+            .expect("status")
+            .billing,
+        None
+    );
+    server.join().expect("server");
 }
 
 #[tokio::test]

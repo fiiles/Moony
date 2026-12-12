@@ -88,6 +88,7 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::models::SyncAccessSource>();
     types.register::<crate::models::SyncAccessState>();
     types.register::<crate::models::SyncAccessPlan>();
+    types.register::<crate::models::SyncBillingInterval>();
     types.register::<crate::models::SyncHostedAccess>();
     types.register::<crate::models::SyncAccessNoticeKind>();
     types.register::<crate::models::SyncAccessNotice>();

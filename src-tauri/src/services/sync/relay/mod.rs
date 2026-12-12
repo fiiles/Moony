@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use super::envelope::blob::{sealed_len, MAX_BLOB_SEALED};
 use super::keys::VaultAuth;
-use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState};
+use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval};
 
 #[cfg(test)]
 pub mod fake;
@@ -48,14 +48,17 @@ pub struct AccountUsage {
 /// §3): where the access comes from, the plan, whether it runs, when it ends (`None`: no end) and,
 /// once it ended, when the server deletes the profile (`deletes_at`). `plan_id` is the plan's ID as
 /// the server wrote it (also for an ID the app does not know, `plan` is then `Other`). The wire's
-/// other fields are not read.
+/// `interval`, `renewsAt` and `retryUntil` are read whole (cloud flows part 2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccountBilling {
     pub source: SyncAccessSource,
     pub plan: Option<SyncAccessPlan>,
     pub plan_id: Option<String>,
     pub state: SyncAccessState,
+    pub interval: Option<SyncBillingInterval>,
+    pub renews_at: Option<i64>,
     pub ends_at: Option<i64>,
+    pub retry_until: Option<i64>,
     pub deletes_at: Option<i64>,
 }
 

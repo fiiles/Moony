@@ -1070,16 +1070,57 @@ pub enum SyncAccessSource {
     Paid,
 }
 
-/// Whether a Moony cloud account may sync (`billing.state`): it never had access, access runs (the
-/// four running states of the wire), or access ended.
+/// The billing period of a paid Moony cloud plan (`billing.interval`, and what a checkout asks
+/// for; cloud flows part 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncBillingInterval {
+    #[serde(rename = "monthly")]
+    Monthly,
+    #[serde(rename = "yearly")]
+    Yearly,
+}
+
+impl SyncBillingInterval {
+    /// Its name on the wire.
+    pub fn as_wire(self) -> &'static str {
+        match self {
+            SyncBillingInterval::Monthly => "monthly",
+            SyncBillingInterval::Yearly => "yearly",
+        }
+    }
+}
+
+/// Whether a Moony cloud account may sync (`billing.state`): never had access; a paid plan in its
+/// free period; runs; the last payment failed and the provider retries (access runs); cancelled
+/// and running out (access runs); ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub enum SyncAccessState {
     #[serde(rename = "none")]
     None,
+    #[serde(rename = "trialing")]
+    Trialing,
     #[serde(rename = "active")]
     Active,
+    #[serde(rename = "pastDue")]
+    PastDue,
+    #[serde(rename = "canceling")]
+    Canceling,
     #[serde(rename = "ended")]
     Ended,
+}
+
+impl SyncAccessState {
+    /// Access runs: a free period, an active plan or gift, a failed payment being retried, or a
+    /// cancelled plan running out.
+    pub fn runs(self) -> bool {
+        matches!(
+            self,
+            SyncAccessState::Trialing
+                | SyncAccessState::Active
+                | SyncAccessState::PastDue
+                | SyncAccessState::Canceling
+        )
+    }
 }
 
 /// The plan of a Moony cloud account (`billing.plan`) as the app names it; `Other` for an ID this
@@ -1094,12 +1135,25 @@ pub enum SyncAccessPlan {
     Other,
 }
 
+impl SyncAccessPlan {
+    /// The plan an id names; `Other` for an id this app does not know.
+    pub fn from_id(id: &str) -> Self {
+        match id {
+            "basic" => SyncAccessPlan::Basic,
+            "plus" => SyncAccessPlan::Plus,
+            _ => SyncAccessPlan::Other,
+        }
+    }
+}
+
 /// What a Moony cloud account may do (`sync_hosted_access`, cloud flows part 1, design §3–4): where
 /// its access comes from, the plan, whether it runs, the end (`None`: no end), the day the server
 /// deletes the copy once access ended (`None` before), and the plan's size in bytes (the server's
 /// `quotaBytes`). `connected`: the profile syncs (or is being set up) with this account; `false`:
 /// it is the account kept after sync went off on this device. `plan_id` is the plan's id as the
-/// server wrote it, shown as it is for a plan this app does not know (`plan: Other`).
+/// server wrote it, shown as it is for a plan this app does not know (`plan: Other`). `interval`,
+/// `renews_at` (the next charge; the end of the free period while trialing) and `retry_until` (the
+/// provider's last retry of a failed payment) come with a paid plan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct SyncHostedAccess {
     #[serde(rename = "connected")]
@@ -1116,8 +1170,42 @@ pub struct SyncHostedAccess {
     pub ends_at: Option<i64>,
     #[serde(rename = "deletesAt")]
     pub deletes_at: Option<i64>,
+    #[serde(rename = "interval")]
+    pub interval: Option<SyncBillingInterval>,
+    #[serde(rename = "renewsAt")]
+    pub renews_at: Option<i64>,
+    #[serde(rename = "retryUntil")]
+    pub retry_until: Option<i64>,
     #[serde(rename = "quotaBytes")]
     pub quota_bytes: Option<u64>,
+}
+
+#[cfg(test)]
+mod access_state_tests {
+    use super::{SyncAccessPlan, SyncAccessState, SyncBillingInterval};
+
+    #[test]
+    fn four_states_run_and_two_do_not() {
+        use SyncAccessState as S;
+        for state in [S::Trialing, S::Active, S::PastDue, S::Canceling] {
+            assert!(state.runs(), "{state:?}");
+        }
+        assert!(!S::None.runs());
+        assert!(!S::Ended.runs());
+        assert_eq!(
+            serde_json::to_string(&S::PastDue).expect("json"),
+            r#""pastDue""#
+        );
+    }
+
+    #[test]
+    fn a_plan_id_names_a_known_plan_or_other() {
+        assert_eq!(SyncAccessPlan::from_id("basic"), SyncAccessPlan::Basic);
+        assert_eq!(SyncAccessPlan::from_id("plus"), SyncAccessPlan::Plus);
+        assert_eq!(SyncAccessPlan::from_id("team"), SyncAccessPlan::Other);
+        assert_eq!(SyncBillingInterval::Monthly.as_wire(), "monthly");
+        assert_eq!(SyncBillingInterval::Yearly.as_wire(), "yearly");
+    }
 }
 
 /// The most characters a voucher code may have as typed (the server's own cap).

@@ -7,6 +7,7 @@
 import type {
   SyncAccessNoticeKind,
   SyncAccessPlan,
+  SyncAccessState,
   SyncHostedAccess,
   SyncStatus,
 } from '@shared/schema';
@@ -76,6 +77,11 @@ export function deletionAt(access: Pick<SyncHostedAccess, 'endsAt' | 'deletesAt'
   return access.endsAt === null ? null : access.endsAt + KEEP_DAYS * DAY_SECONDS;
 }
 
+/** Access runs (Rust `SyncAccessState::runs`): a free period, active, a failed payment being retried, or cancelled and running out. */
+export function runs(state: SyncAccessState): boolean {
+  return state === 'trialing' || state === 'active' || state === 'pastDue' || state === 'canceling';
+}
+
 /** The access row's line (design §5), in parts the caller joins with " · ". */
 export function accessLine(access: SyncHostedAccess): AccessPart[] {
   switch (access.state) {
@@ -88,7 +94,10 @@ export function accessLine(access: SyncHostedAccess): AccessPart[] {
       if (deletes !== null) parts.push({ key: 'access.deletesOn', at: deletes });
       return parts;
     }
+    case 'trialing':
     case 'active':
+    case 'pastDue':
+    case 'canceling':
       if (access.endsAt === null) return [{ key: 'access.noEnd' }];
       return [
         {

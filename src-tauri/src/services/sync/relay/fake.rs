@@ -424,7 +424,10 @@ impl FakeRelay {
                 plan,
                 plan_id,
                 state: SyncAccessState::Ended,
+                interval: None,
+                renews_at: None,
                 ends_at: Some(at),
+                retry_until: None,
                 deletes_at: Some(at + 90 * 86_400),
             },
         );
@@ -439,6 +442,11 @@ impl FakeRelay {
             account.to_string(),
             FakeState::running(SyncAccessSource::Paid, SyncAccessPlan::Basic, Some(ends_at)),
         );
+    }
+
+    /// The access `account` reports from now on (`billing`), as written; `paid_until` is not changed.
+    pub fn set_billing(&self, account: &str, billing: AccountBilling) {
+        self.lock().billing.insert(account.to_string(), billing);
     }
 
     pub fn set_self_delete(&self, allowed: bool) {
@@ -781,7 +789,10 @@ impl FakeState {
             plan: None,
             plan_id: None,
             state: SyncAccessState::None,
+            interval: None,
+            renews_at: None,
             ends_at: None,
+            retry_until: None,
             deletes_at: None,
         }
     }
@@ -797,7 +808,10 @@ impl FakeState {
             plan: Some(plan),
             plan_id: Some(Self::plan_id(plan).to_string()),
             state: SyncAccessState::Active,
+            interval: None,
+            renews_at: None,
             ends_at,
+            retry_until: None,
             deletes_at: None,
         }
     }
@@ -1009,7 +1023,7 @@ impl Relay for FakeRelay {
                 .billing
                 .get(account)
                 .cloned()
-                .filter(|b| b.state == SyncAccessState::Active);
+                .filter(|b| b.state.runs());
             if running
                 .as_ref()
                 .is_some_and(|b| b.source == SyncAccessSource::Paid)
@@ -1058,10 +1072,7 @@ impl Relay for FakeRelay {
             // An account without a profile has no token to prove anything with: the real server
             // deletes it once it has no running access, and refuses while access runs.
             if vaults.is_empty() {
-                let running = state
-                    .billing
-                    .get(account)
-                    .is_some_and(|b| b.state == SyncAccessState::Active);
+                let running = state.billing.get(account).is_some_and(|b| b.state.runs());
                 if running {
                     return Err(RelayError::Unauthorized);
                 }

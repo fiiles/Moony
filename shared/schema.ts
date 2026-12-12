@@ -588,10 +588,12 @@ export interface SyncStorageNotice {
   waiting: number;
 }
 
+/** The billing period of a paid Moony cloud plan. */
+export type SyncBillingInterval = 'monthly' | 'yearly';
 /** Where a Moony cloud account's access comes from. */
 export type SyncAccessSource = 'none' | 'gift' | 'paid';
-/** Whether a Moony cloud account may sync: never had access, runs, or ended. */
-export type SyncAccessState = 'none' | 'active' | 'ended';
+/** Whether a Moony cloud account may sync: never had access, a free period, runs, a failed payment being retried, cancelled and running out, or ended. */
+export type SyncAccessState = 'none' | 'trialing' | 'active' | 'pastDue' | 'canceling' | 'ended';
 /** A Moony cloud plan as the app names it; `other` is shown by its `planId`. */
 export type SyncAccessPlan = 'basic' | 'plus' | 'other';
 
@@ -608,6 +610,12 @@ export interface SyncHostedAccess {
   endsAt: number | null;
   /** Once access ended: the day the server deletes its copy (unix seconds). */
   deletesAt: number | null;
+  /** A paid plan's billing period; `null` for a gift. */
+  interval: SyncBillingInterval | null;
+  /** The next charge (unix seconds); the end of the free period while trialing. */
+  renewsAt: number | null;
+  /** While a payment failed: the provider's last retry (unix seconds). */
+  retryUntil: number | null;
   /** The plan's size in bytes. */
   quotaBytes: number | null;
 }

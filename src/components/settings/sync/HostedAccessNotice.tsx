@@ -4,30 +4,78 @@ import { AlertTriangle, Info } from 'lucide-react';
 import type { SyncStatus } from '@shared/schema';
 import { useAccessText } from '@/hooks/use-access-text';
 import { useHostedAccess, useHostedOffered } from '@/hooks/use-hosted-access';
+import { usePaymentsOffered, usePortal } from '@/hooks/use-hosted-plans';
+import { BuyPlanDialog } from '@/components/settings/sync/BuyPlanDialog';
 import { RedeemVoucherDialog } from '@/components/settings/sync/RedeemVoucherDialog';
 import { TurnOffSyncDialog } from '@/components/settings/sync/TurnOffSyncDialog';
 import { Alert, AlertActions, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { accessNotice } from '@/utils/hosted-access';
+import { accessNotice, accessNoticeActions, canBuy } from '@/utils/hosted-access';
 
-type Open = 'redeem' | 'turnOff' | null;
+type Open = 'redeem' | 'turnOff' | 'subscribe' | 'renew' | null;
 
 /**
- * The notice of a Moony cloud profile on the desktop (design §1 B): access ends soon (quiet), or
- * it ended (red; the server copy stays readable until the deletion date) with what part 1 can do:
- * redeem a voucher (while offered), turn sync off (moving to an own server is: turn off, then set
- * up with that server's code). A deleted server copy is the problem alert's (`vaultGone`). The wording is
- * `useAccessText().notice`. The dialogs live here, outside the box, so a notice that clears does
- * not take an open dialog with it.
+ * The notice of a Moony cloud profile on the desktop (design §1 B, §5): access ends soon (quiet),
+ * it ended (red; the server copy stays readable until the deletion date), a payment failed (quiet,
+ * with the subscription page to fix it), or a cancelled plan runs out (quiet, with the way to
+ * resume it). The actions are `accessNoticeActions`: redeem a voucher (while offered), subscribe or
+ * renew (a dialog, only where buying is possible), manage or resume (the subscription page), turn
+ * sync off (moving to an own server is: turn off, then set up with that server's code). Nothing
+ * that buys or manages shows while the plans are still being asked for. A deleted server copy is
+ * the problem alert's (`vaultGone`). The wording is `useAccessText().notice`. The dialogs live
+ * here, outside the box, so a notice that clears does not take an open dialog with it.
  */
 export function HostedAccessNotice({ status }: { status: SyncStatus }) {
   const { t } = useTranslation('deviceSync');
   const offered = useHostedOffered();
+  const { payments, loading } = usePaymentsOffered(offered);
+  const portal = usePortal();
   const { data: access } = useHostedAccess(!status.ownServer);
   const text = useAccessText();
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const notice = accessNotice(status, access, Math.floor(Date.now() / 1000));
+
+  const actions = notice
+    ? accessNoticeActions(notice, access, { vouchers: offered, payments: payments && !loading })
+    : [];
+  const buttons = (primaryFirst: boolean) =>
+    actions.length > 0 && (
+      <AlertActions className="flex-wrap">
+        {actions.map((action, index) => (
+          <Button
+            key={action}
+            type="button"
+            size="sm"
+            variant={primaryFirst && index === 0 ? undefined : 'outline'}
+            loading={(action === 'manage' || action === 'resume') && portal.pending}
+            onClick={() => {
+              if (action === 'manage' || action === 'resume') void portal.open('manage');
+              else if (
+                action === 'redeem' ||
+                action === 'turnOff' ||
+                action === 'subscribe' ||
+                action === 'renew'
+              ) {
+                setOpen(action);
+              }
+            }}
+          >
+            {
+              {
+                redeem: t('access.redeem'),
+                subscribe: t('access.subscribe'),
+                renew: t('access.renew'),
+                resume: t('access.renew'),
+                manage: t('access.manage'),
+                changePlan: t('access.changePlan'),
+                turnOff: t('turnOff.confirm'),
+              }[action]
+            }
+          </Button>
+        ))}
+      </AlertActions>
+    );
 
   let box: ReactNode = null;
   if (notice?.kind === 'endsSoon') {
@@ -37,13 +85,7 @@ export function HostedAccessNotice({ status }: { status: SyncStatus }) {
         <Info />
         <AlertTitle>{title}</AlertTitle>
         <AlertDescription>{body}</AlertDescription>
-        {offered && (
-          <AlertActions>
-            <Button type="button" size="sm" variant="outline" onClick={() => setOpen('redeem')}>
-              {t('access.redeem')}
-            </Button>
-          </AlertActions>
-        )}
+        {buttons(false)}
       </Alert>
     );
   } else if (notice?.kind === 'ended') {
@@ -53,16 +95,17 @@ export function HostedAccessNotice({ status }: { status: SyncStatus }) {
         <AlertTriangle />
         <AlertTitle>{title}</AlertTitle>
         <AlertDescription>{body}</AlertDescription>
-        <AlertActions className="flex-wrap">
-          {offered && (
-            <Button type="button" size="sm" onClick={() => setOpen('redeem')}>
-              {t('access.redeem')}
-            </Button>
-          )}
-          <Button type="button" size="sm" variant="outline" onClick={() => setOpen('turnOff')}>
-            {t('turnOff.confirm')}
-          </Button>
-        </AlertActions>
+        {buttons(true)}
+      </Alert>
+    );
+  } else if (notice?.kind === 'pastDue' || notice?.kind === 'canceling') {
+    const { title, body } = text.notice(notice);
+    box = (
+      <Alert data-testid={notice.kind === 'pastDue' ? 'access-past-due' : 'access-canceling'}>
+        <Info />
+        <AlertTitle>{title}</AlertTitle>
+        <AlertDescription>{body}</AlertDescription>
+        {buttons(false)}
       </Alert>
     );
   }
@@ -72,6 +115,9 @@ export function HostedAccessNotice({ status }: { status: SyncStatus }) {
       {box}
       {open === 'redeem' && <RedeemVoucherDialog onClose={close} />}
       {open === 'turnOff' && <TurnOffSyncDialog onClose={close} />}
+      {(open === 'subscribe' || open === 'renew') && access && canBuy(access) && (
+        <BuyPlanDialog kind={open} access={access} status={status} onClose={close} />
+      )}
     </>
   );
 }

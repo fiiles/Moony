@@ -379,3 +379,18 @@ export function accessNoticeActions(
     }
   }
 }
+
+/**
+ * The access row's actions beside a visible notice (each action once, design §5): what the notice
+ * already offers leaves the row. Without a notice the row keeps all of `accessRowActions`.
+ */
+export function accessRowActionsBesideNotice(
+  access: SyncHostedAccess,
+  notice: AccessNotice | null,
+  offers: AccessOffers
+): AccessAction[] {
+  const row = accessRowActions(access, notice, offers);
+  if (notice === null) return row;
+  const offered = accessNoticeActions(notice, access, offers);
+  return row.filter((action) => !offered.includes(action));
+}

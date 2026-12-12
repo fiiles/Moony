@@ -11,6 +11,7 @@ import {
   accessNoticeActions,
   accessNoticeKey,
   accessRowActions,
+  accessRowActionsBesideNotice,
   canBuy,
   hasPaidSubscription,
   deletionAt,
@@ -299,6 +300,34 @@ describe('buying and actions', () => {
         offers
       )
     ).toEqual(['redeem']);
+  });
+
+  it('shows each action once: the row drops what the visible notice offers', () => {
+    const soon = { kind: 'endsSoon', endsAt: now + D, deletesAt: now + 91 * D } as const;
+    const gift = access({ source: 'gift', endsAt: now + D });
+    expect(accessRowActionsBesideNotice(gift, soon, offers)).toEqual([]);
+    const ended = { kind: 'ended', deletesAt: now } as const;
+    expect(
+      accessRowActionsBesideNotice(access({ source: 'none', state: 'ended' }), ended, offers)
+    ).toEqual([]);
+    // No notice: the row keeps everything
+    expect(accessRowActionsBesideNotice(gift, null, offers)).toEqual(['redeem', 'subscribe']);
+    // A notice that offers nothing (a deleted copy) takes nothing from the row (and buying stays off)
+    expect(
+      accessRowActionsBesideNotice(
+        access({ source: 'none', state: 'none' }),
+        { kind: 'deleted' },
+        offers
+      )
+    ).toEqual(['redeem']);
+    // Manage on a running paid plan is the row's own: the canceling notice offers resume
+    expect(
+      accessRowActionsBesideNotice(
+        access({ source: 'paid', state: 'canceling', endsAt: now + D }),
+        { kind: 'canceling', endsAt: now + D, deletesAt: now + 91 * D },
+        offers
+      )
+    ).toEqual([]);
   });
 
   it('offers nothing that buys without payments, and part 1 without vouchers either', () => {

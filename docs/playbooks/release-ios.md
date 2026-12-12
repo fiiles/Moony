@@ -22,6 +22,9 @@ first Moony cloud connection code is handed out: a code is accepted with the fla
 checks of `release.md` on the phone as well: accepting the code, the access row and notices, turning
 sync off and on, and deleting the account.
 
+The phone shows paid states as facts and never buys (`src/mobile/no-voucher.test.ts` covers
+payments, ADR 0041); in App Review notes say that the app sells nothing and links to no purchase.
+
 ## One-time setup (the owner)
 
 1. Membership in the Apple Developer Program, and the App ID `com.moonyfinance.mobile` registered

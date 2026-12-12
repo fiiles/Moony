@@ -82,7 +82,13 @@ Then, by hand:
       phone; a voucher creates an account in setup and extends a running one; the access row,
       the "ends soon" and "ended" notices and the one notification each way; turning sync off
       keeps the account and a later setup continues with it; "Delete data in Moony cloud"
-      removes the account on the server. Check that `PRIVACY.md` (it already describes vouchers) and the
+      removes the account on the server. With payments (ADR 0041): the service lists `checkout`
+      only with its payments configured; check by hand on a test profile against the service in
+      test mode: the plan step with real plans, the payment page opens on the provider's domain,
+      the wait ends by itself, the trial, the renewal, a failed payment, a cancellation and
+      "Obnovit…", "Změnit tarif…" and "Spravovat…" open the subscription page, deleting a paid
+      account cancels it; remove "nothing can be bought in this version" from `PRIVACY.md` and move
+      the subscriptions entry of the changelog to the release. Check that `PRIVACY.md` (it already describes vouchers) and the
       *Unreleased* entry for the voucher and the sign-up still match what the switch turns on.
 
 ## Version bump

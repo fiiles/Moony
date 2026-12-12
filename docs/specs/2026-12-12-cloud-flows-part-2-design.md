@@ -1,8 +1,7 @@
 # Moony cloud in the app, part 2: plans and payments — design
 
-Date: 2026-12-12. Status: **built from the owner's approved product design; the decisions below
-that are not marked (owner) were made for the build and await his ruling** (the open questions are
-at the end of the plan, `docs/plans/2026-12-12-cloud-flows-part-2-plan.md`). Builds on part 1
+Date: 2026-12-12. Status: **built; the decisions not marked (owner) await his ruling** (the open
+questions are at the end of the plan, `docs/plans/2026-12-12-cloud-flows-part-2-plan.md`). Builds on part 1
 (`docs/specs/2026-12-11-cloud-flows-part-1-design.md` with its "As built", ADR 0040).
 
 Part 1 let people use Moony cloud with given accounts and vouchers. Part 2 lets a person **buy and
@@ -179,4 +178,36 @@ sentences on the delete row. No plan, page, price or action that buys. Part 1's 
 
 ## As built
 
-(Empty until the build; differences decided during the build go here.)
+What was decided during the build and differs from, or adds to, the text above. ADR 0041 is the
+record that stands; where this document and the code disagree, the code wins.
+
+- **The address that opens is the one that was checked.** `payments::checked_pay_page` refuses
+  input with whitespace or control characters and returns the parser's own serialisation; the
+  debug-only stand-in origin is honoured only for a loopback host (ruling U14).
+- **Bad plan entries.** A plan entry whose size or amounts exceed JavaScript's largest safe
+  integer is dropped like other bad entries.
+- **More and fewer commands.** The sync command scan stands at 57 commands, 17 demo-gated: three
+  commands were added (`sync_hosted_plans`, `sync_hosted_checkout`, `sync_hosted_portal`) and the
+  old checkout command was removed.
+- **The "ended" notice.** While the fresh access answer says the access runs, the stored end being
+  past does not raise it; only a refused round does (ruling U16).
+- **"Ends soon" is a gift's notice only;** the cancelled notice uses the server's deletion date.
+- **Setup after a payment.** An answer other than "still being set up" is final for that wait
+  (shown once, with "try again"; when the profile already exists, the join offer; ruling U15).
+  The free period is promised only for a known new account or an account whose access was read and
+  has no source; an account whose access could not be read gets no promise.
+- **The buy dialog is gated when it opens, not while it is open** (`mayOpenBuyDialog`), so the
+  payment's arrival closes it, starts a sync round and refreshes the storage figure. One rule
+  (`canPayFor`) keeps both dialogs from buying a plan the data do not fit.
+- **The wait** keeps asking while the window is in the background (ruling U18) and starts a fresh
+  15 minutes when it starts again.
+- **Each action once.** The access row leaves out what the visible notice offers
+  (`accessRowActionsBesideNotice`); a cancelled plan without an end date offers "manage" on the row.
+- **The plan choice** announces each card's size, price and, when disabled, its reason through
+  `aria-describedby` on `ChoiceCard`.
+- **The fake relay of the tests** refuses the payment routes while payments are off, as the
+  service does.
+- **The phone gate** over `src/mobile` checks direct imports; shared hooks import the price
+  formatter themselves, and no phone screen shows a price.
+- **The service announces `checkout` and sends `trialDays`;** both were "being added" when this
+  design was written.

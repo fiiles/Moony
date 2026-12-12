@@ -140,6 +140,16 @@ cloud" in the app deletes the account and its data at once, for every device, an
 on your devices. Turning sync off on one device keeps your account number on that device, so you
 can turn sync on again later; the account on the server stays until you delete it.
 
+**Paying for Moony cloud** (on a computer, once the app offers it; nothing can be bought in this
+version). The app asks Moony cloud for a payment page and opens it in your browser. The payment is
+handled by Stripe: your e-mail address and card are entered on Stripe's page and never reach the
+app. Moony cloud keeps for your account the plan, the billing period, the subscription's state and
+dates, and the Stripe customer and subscription identifiers that link the payment to the account;
+it keeps no card data. "Manage" opens Stripe's subscription page the same way. While a payment
+page is open, the app asks Moony cloud every few seconds whether the payment arrived. Deleting your
+data in Moony cloud cancels a running subscription at once; the period already paid is not
+refunded. The phone apps never offer a purchase.
+
 ## What Moony does not do
 
 - No account, login or registration in the app, and no server the app needs: device sync goes

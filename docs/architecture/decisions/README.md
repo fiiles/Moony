@@ -48,6 +48,7 @@ and what it costs. ADRs are dated point-in-time records — facts in them
 | [0038](0038-balance-history-from-statement-balances.md) | Balance history from a statement's own balances | 2026-12-06 | Accepted; adds a write path and a precedence rule to 0016 |
 | [0039](0039-storage-overview-usage-on-demand.md) | Storage overview: the server's usage on demand, notices once per device | 2026-12-10 | Accepted; builds on 0030 |
 | [0040](0040-hosted-sync-part-1.md) | Moony cloud, part 1: hosted accounts before payments | 2026-12-11 | Accepted; builds on 0029, 0039 |
+| [0041](0041-hosted-sync-part-2-payments.md) | Moony cloud, part 2: plans and payments in the desktop app | 2026-12-12 | Accepted; builds on 0040, 0039 |
 
 ## Rules
 
@@ -55,7 +56,7 @@ and what it costs. ADRs are dated point-in-time records — facts in them
   different. To change a decision, write a **new ADR** with the next number
   that links back to the one it supersedes. The only edit ever made to an old
   ADR is flipping its `## Status` to `Superseded by [NNNN](NNNN-....md)`.
-- Numbering is sequential and zero-padded; the next free number is `0040`.
+- Numbering is sequential and zero-padded; the next free number is `0042`.
 - Filename: `NNNN-short-kebab-title.md`. Add every new ADR to the index table
   above.
 - Keep each ADR to one page or less.

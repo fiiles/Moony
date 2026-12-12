@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import type { RecoveryKit, SyncAccount } from '@shared/schema';
+import type { RecoveryKit, SyncAccount, SyncBillingInterval } from '@shared/schema';
 import { useDeviceSyncAccount, useDeviceSyncStatus } from '@/hooks/use-device-sync';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
-import { useHostedOffered, useKeptHostedAccount } from '@/hooks/use-hosted-access';
+import { useHostedAccess, useHostedOffered, useKeptHostedAccount } from '@/hooks/use-hosted-access';
+import { useHostedPlans, usePaymentWait, usePaymentsOffered } from '@/hooks/use-hosted-plans';
+import { useStorageOverview } from '@/hooks/use-storage';
 import { translateApiError } from '@/lib/translate-api-error';
 import { useServerChoice } from '@/hooks/use-server-choice';
 import { NewKitDialog } from '@/components/settings/sync/NewKitDialog';
 import { RecoveryKitPanel } from '@/components/settings/sync/RecoveryKitPanel';
+import { HostedPlanPicker } from '@/components/settings/sync/HostedPlanPicker';
+import { PaymentWaitPanel } from '@/components/settings/sync/PaymentWaitPanel';
 import { InsecureNotice, ServerChoice } from '@/components/settings/sync/ServerChoice';
 import { SyncPasswordDialog } from '@/components/settings/sync/SyncPasswordDialog';
 import {
@@ -24,16 +28,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { defaultDeviceKey } from '@/utils/sync-devices';
 import { afterSetup } from '@/utils/sync-kit';
+import { dataEstimateBytes, defaultPlanId, planFits } from '@/utils/hosted-plans';
 import {
-  SETUP_STEPS,
   accountQueryEnabled,
+  afterPaymentOutcome,
   errorKeyOf,
   hostOf,
+  planStepAfterRefusal,
   serverStepSubmittable,
+  setupSteps,
   showJoinOffer,
+  type DesktopSetupStep,
   type HostedMode,
   type ServerKind,
-  type SetupStep,
 } from '@/utils/sync-setup';
 
 interface SyncSetupDialogProps {
@@ -50,7 +57,8 @@ interface SyncSetupDialogProps {
  * flag, Moony cloud by a voucher or its connection code; a kept or half-set-up Moony cloud account
  * is offered as "continue"), the recovery kit (print, save or copy it before "Sadu mám,
  * pokračovat"), then this device's name; then "Synchronizace je zapnutá". When the sync server
- * already held another kit, the person goes straight to "Vytvořit novou sadu". Nothing here pays.
+ * already held another kit, the person goes straight to "Vytvořit novou sadu". Buying Moony cloud adds
+ * a plan step and a payment step (payment happens in the browser; this window waits).
  */
 export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialogProps) {
   const { t } = useTranslation('deviceSync');
@@ -60,13 +68,38 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
   // Moony cloud is chosen first while it is offered, until the person picks
   const [chosenKind, setKind] = useState<ServerKind | null>(null);
   const kind: ServerKind = chosenKind ?? (offered ? 'cloud' : 'own');
-  const [hostedMode, setHostedMode] = useState<HostedMode>('voucher');
+  const { payments, plans, loading: plansLoading } = usePaymentsOffered(true);
+  const plansQuery = useHostedPlans(true);
+  // Moony cloud is bought by default while buying is offered; part 1's voucher otherwise
+  const [chosenMode, setHostedMode] = useState<HostedMode | null>(null);
+  const hostedMode: HostedMode = chosenMode ?? (payments ? 'buy' : 'voucher');
   // The voucher lives only here: not in storage, a URL or a query key, and it leaves with the dialog
   const [voucher, setVoucher] = useState('');
-  const [step, setStep] = useState<SetupStep>(SETUP_STEPS[0]);
+  const [step, setStep] = useState<DesktopSetupStep>('server');
+  /** The plan step was entered: the step count includes the plan and the payment. */
+  const [buying, setBuying] = useState(false);
+  const [interval, setPlanInterval] = useState<SyncBillingInterval>('monthly');
+  const [chosenPlan, setChosenPlan] = useState<string | null>(null);
+  const { data: overview } = useStorageOverview();
+  const usedBytes = dataEstimateBytes(overview);
+  const planId = chosenPlan ?? defaultPlanId(plans, usedBytes);
+  const planChosen = plans.find((plan) => plan.planId === planId) ?? null;
+  // The account the free period is promised for: the one this profile knows, or none yet (a new one)
+  const { data: trialFor, isLoading: trialLoading } = useHostedAccess(step === 'plan');
+  /** Why the plan or payment step could not go on, translated. */
+  const [stepError, setStepError] = useState<string | null>(null);
+  /** An answer of the setup after a payment that is not "still being set up": shown once, not retried. */
+  const terminalAnswer = useRef<{ key: string | null } | null>(null);
+  const wait = usePaymentWait(step === 'pay');
   const accountQuery = useDeviceSyncAccount({ enabled: accountQueryEnabled(step) });
-  const { connectOwnServer, hostedSetup, prepareRecoveryKit, prepareKitWithPassword, finishSetup } =
-    useDeviceSyncMutations();
+  const {
+    connectOwnServer,
+    hostedSetup,
+    hostedCheckout,
+    prepareRecoveryKit,
+    prepareKitWithPassword,
+    finishSetup,
+  } = useDeviceSyncMutations();
 
   const choice = useServerChoice('connectionCode', 'setup');
   /** Setup was started with this server before (the dialog was closed): continue with it. */
@@ -136,7 +169,11 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
     setCreatedNumber(account.accountNumber);
   };
 
-  const busy = connectOwnServer.isPending || hostedSetup.isPending || finishSetup.isPending;
+  const busy =
+    connectOwnServer.isPending ||
+    hostedSetup.isPending ||
+    hostedCheckout.isPending ||
+    finishSetup.isPending;
   const serverState = {
     kept: keptShown,
     resuming,
@@ -146,8 +183,18 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
     hostedMode,
     voucher,
     codeReady: choice.ready,
+    plansReady: payments,
   };
-  const serverSubmittable = serverStepSubmittable(serverState, { keptLoading, busy });
+  const serverSubmittable = serverStepSubmittable(serverState, {
+    keptLoading: keptLoading || plansLoading,
+    busy,
+  });
+
+  const goToPlans = () => {
+    setBuying(true);
+    setStepError(null);
+    setStep('plan');
+  };
 
   const handleServer = async () => {
     // Enter and Space reach a loading button too: one request at a time
@@ -166,6 +213,9 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
           setConnectError(tc('validation.syncAccountBlocked'));
           return;
         }
+      } else if (kind === 'cloud' && hostedMode === 'buy') {
+        goToPlans();
+        return;
       } else if (kind === 'cloud' && hostedMode === 'voucher') {
         adopt(await hostedSetup.mutateAsync(voucher.trim()));
         // The voucher is spent: it does not stay in the field
@@ -179,11 +229,73 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
       }
       setStep('kit');
     } catch (error) {
+      const key = errorKeyOf(error);
+      // A kept or half-set-up account without access is bought for, not refused (design §5)
+      if ((keptShown || (resuming && resumeHosted)) && planStepAfterRefusal(key, payments)) {
+        goToPlans();
+        return;
+      }
       // The typed code stays in its field: a wrong one can be corrected and tried again
       setConnectError(translateApiError(error as Error, tc));
-      setConnectErrorKey(errorKeyOf(error));
+      setConnectErrorKey(key);
     }
   };
+
+  /** The person acts on the payment step: whatever it said before is void and the wait goes on. */
+  const forgetPaymentAnswer = () => {
+    terminalAnswer.current = null;
+    setStepError(null);
+    setConnectErrorKey(null);
+  };
+
+  const handlePay = async () => {
+    if (planId === null || hostedCheckout.isPending) return;
+    forgetPaymentAnswer();
+    try {
+      await hostedCheckout.mutateAsync({ planId, interval });
+      setStep('pay');
+      wait.restart();
+    } catch (error) {
+      setStepError(translateApiError(error as Error, tc));
+    }
+  };
+
+  const checkAgain = () => {
+    forgetPaymentAnswer();
+    wait.restart();
+  };
+
+  const backToPlans = () => {
+    forgetPaymentAnswer();
+    setStep('plan');
+  };
+
+  // Once the payment counts, setup continues with the account (part 1's `hostedSetup` without a
+  // voucher). "Still being set up" waits for the next read; any other answer is final for this
+  // wait: said once, and not asked again until the person acts.
+  const triedAt = useRef<number | null>(null);
+  const finishAfterPayment = useEffectEvent((updatedAt: number) => {
+    if (hostedSetup.isPending || terminalAnswer.current !== null || triedAt.current === updatedAt) {
+      return;
+    }
+    triedAt.current = updatedAt;
+    hostedSetup
+      .mutateAsync(undefined)
+      .then((account) => {
+        adopt(account);
+        setStep('kit');
+      })
+      .catch((error: unknown) => {
+        const key = errorKeyOf(error);
+        if (afterPaymentOutcome(key) === 'retry') return;
+        terminalAnswer.current = { key };
+        setStepError(translateApiError(error as Error, tc));
+        setConnectErrorKey(key);
+      });
+  });
+  useEffect(() => {
+    if (step === 'pay' && wait.arrived) finishAfterPayment(wait.updatedAt);
+  }, [step, wait.arrived, wait.updatedAt]);
 
   const handleFinish = async () => {
     if (busy) return;
@@ -196,8 +308,14 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
     }
   };
 
-  const stepNumber = SETUP_STEPS.indexOf(step) + 1;
+  const steps = setupSteps(
+    buying ||
+      (step === 'server' && kind === 'cloud' && hostedMode === 'buy' && !keptShown && !resuming)
+  );
+  const stepNumber = steps.indexOf(step) + 1;
+  const plansUnusable = plansLoading || trialLoading || plansQuery.isError || plans.length === 0;
   let primary: { label: string; onClick: () => void; disabled?: boolean; loading?: boolean };
+  let secondary: { label: string; onClick: () => void } | undefined;
   switch (step) {
     case 'server':
       primary = {
@@ -209,6 +327,27 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
           (resuming && !resumeHosted && accountQuery.isFetching),
         disabled: !serverSubmittable,
       };
+      break;
+    case 'plan':
+      primary = {
+        label: t('cloudPlan.continue'),
+        onClick: handlePay,
+        loading: hostedCheckout.isPending,
+        disabled: plansUnusable || planChosen === null || !planFits(planChosen, usedBytes),
+      };
+      secondary = {
+        label: tc('buttons.back'),
+        onClick: () => {
+          setStepError(null);
+          setStep('server');
+        },
+      };
+      break;
+    case 'pay':
+      primary = wait.timedOut
+        ? { label: t('cloudPay.checkAgain'), onClick: checkAgain }
+        : { label: t('cloudPay.openAgain'), onClick: handlePay, loading: hostedCheckout.isPending };
+      secondary = { label: t('cloudPay.backToPlans'), onClick: backToPlans };
       break;
     case 'kit':
       primary = {
@@ -265,14 +404,18 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
           <DialogHeader>
             <DialogTitle>{t('setup.title')}</DialogTitle>
             <DialogDescription>
-              {t('setup.step', { current: stepNumber, total: SETUP_STEPS.length })}
+              {t('setup.step', { current: stepNumber, total: steps.length })}
               {' · '}
               {t(
                 step === 'server'
                   ? 'setup.server.title'
-                  : step === 'kit'
-                    ? 'setup.kit.stepTitle'
-                    : 'setup.device.description'
+                  : step === 'plan'
+                    ? 'cloudPlan.title'
+                    : step === 'pay'
+                      ? 'cloudPay.title'
+                      : step === 'kit'
+                        ? 'setup.kit.stepTitle'
+                        : 'setup.device.description'
               )}
             </DialogDescription>
           </DialogHeader>
@@ -327,9 +470,11 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
                               setConnectError(null);
                             },
                             mode: hostedMode,
+                            payments,
                             onMode: (next) => {
                               setHostedMode(next);
                               setConnectError(null);
+                              setConnectErrorKey(null);
                             },
                             voucher,
                             errorId: connectError ? 'sync-server-error' : undefined,
@@ -362,6 +507,55 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
                   </Button>
                 )}
               </form>
+            )}
+
+            {step === 'plan' && (
+              <div className="grid gap-3">
+                {plansLoading || trialLoading ? (
+                  <p className="m-0 text-micro font-500 text-ink-3">{t('setup.server.checking')}</p>
+                ) : plansQuery.isError || plans.length === 0 ? (
+                  <div className="grid justify-items-start gap-2">
+                    <p className="m-0 text-body text-ink-2">
+                      {tc('validation.syncCheckoutUnavailable')}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      loading={plansQuery.isFetching}
+                      onClick={() => void plansQuery.refetch()}
+                    >
+                      {t('pairing.tryAgain')}
+                    </Button>
+                  </div>
+                ) : (
+                  <HostedPlanPicker
+                    id="sync-setup-plan"
+                    plans={plans}
+                    interval={interval}
+                    onInterval={setPlanInterval}
+                    planId={planId}
+                    onPlan={setChosenPlan}
+                    usedBytes={usedBytes}
+                    trialFor={trialFor ?? null}
+                  />
+                )}
+                {stepError && (
+                  <p className="m-0 text-micro font-500 text-loss" role="alert">
+                    {stepError}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {step === 'pay' && (
+              <div className="grid justify-items-start gap-3">
+                <PaymentWaitPanel timedOut={wait.timedOut} error={stepError} />
+                {stepError && showJoinOffer(connectErrorKey) && (
+                  <Button type="button" variant="outline" onClick={onJoin}>
+                    {t('intro.joinButton')}
+                  </Button>
+                )}
+              </div>
             )}
 
             {step === 'kit' &&
@@ -407,6 +601,11 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
               {t('setup.cancel')}
             </Button>
+            {secondary && (
+              <Button type="button" variant="ghost" onClick={secondary.onClick} disabled={busy}>
+                {secondary.label}
+              </Button>
+            )}
             <Button
               type="button"
               className="h-auto min-h-control whitespace-normal py-1.5"

@@ -73,9 +73,8 @@ export function usePaymentsOffered(enabled: boolean): {
 
 /**
  * The payment wait (design §2.7): while `waiting`, the access is asked every `PAY_POLL_MS`, for at
- * most `PAY_WAIT_MS` from the last `restart()`; `arrived` only from an answer read after it. Like
- * part 1's access hook it does not ask while the window is hidden: the window regaining focus
- * reads the access at once.
+ * most `PAY_WAIT_MS` from the last `restart()`; `arrived` only from an answer read after it. It keeps
+ * asking while the window is in the background (the person is paying in the browser).
  */
 export function usePaymentWait(waiting: boolean): {
   arrived: boolean;
@@ -112,6 +111,8 @@ export function usePaymentWait(waiting: boolean): {
     queryFn: () => deviceSyncApi.hostedAccess(),
     enabled: featureOn && profileOpen && !isDemo && waiting && !timedOut,
     refetchInterval: PAY_POLL_MS,
+    // The person is in the browser while the dialog waits: the wait moves on by itself
+    refetchIntervalInBackground: true,
     staleTime: 0,
   });
   const arrived = paymentWaitArrived({

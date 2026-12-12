@@ -156,6 +156,8 @@ export interface CloudChoice {
   onVoucher: (voucher: string) => void;
   /** The id of the paragraph showing a refusal, while there is one (ties it to the voucher field). */
   errorId?: string;
+  /** Buying is offered: the card leads to the plan step, and the other ways offer it back. */
+  payments: boolean;
 }
 
 interface ServerChoiceProps {
@@ -184,6 +186,7 @@ export function ServerChoice({ state, id, showCloud, cloud }: ServerChoiceProps)
   useEffect(() => {
     if (mode === previousMode.current) return;
     previousMode.current = mode;
+    if (mode === 'buy') return;
     document.getElementById(mode === 'voucher' ? `${id}-voucher` : `${id}-cloud-code`)?.focus();
   }, [mode, id]);
   return (
@@ -214,7 +217,26 @@ export function ServerChoice({ state, id, showCloud, cloud }: ServerChoiceProps)
             description={t('setup.server.cloudHint')}
           >
             {kind === 'cloud' &&
-              (cloud.mode === 'voucher' ? (
+              (cloud.mode === 'buy' ? (
+                <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => cloud.onMode('voucher')}
+                  >
+                    {t('setup.server.haveVoucher')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => cloud.onMode('code')}
+                  >
+                    {t('setup.server.haveCode')}
+                  </Button>
+                </div>
+              ) : cloud.mode === 'voucher' ? (
                 <div className="mt-3.5">
                   <VoucherField
                     id={`${id}-voucher`}
@@ -222,30 +244,53 @@ export function ServerChoice({ state, id, showCloud, cloud }: ServerChoiceProps)
                     onChange={cloud.onVoucher}
                     errorId={cloud.errorId}
                     after={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="justify-self-start"
-                        onClick={() => cloud.onMode('code')}
-                      >
-                        {t('setup.server.haveCode')}
-                      </Button>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="justify-self-start"
+                          onClick={() => cloud.onMode('code')}
+                        >
+                          {t('setup.server.haveCode')}
+                        </Button>
+                        {cloud.payments && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => cloud.onMode('buy')}
+                          >
+                            {t('setup.server.choosePlan')}
+                          </Button>
+                        )}
+                      </div>
                     }
                   />
                 </div>
               ) : (
                 <>
                   <CodeField state={state} id={`${id}-cloud`} />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="mt-1.5"
-                    onClick={() => cloud.onMode('voucher')}
-                  >
-                    {t('setup.server.haveVoucher')}
-                  </Button>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => cloud.onMode('voucher')}
+                    >
+                      {t('setup.server.haveVoucher')}
+                    </Button>
+                    {cloud.payments && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => cloud.onMode('buy')}
+                      >
+                        {t('setup.server.choosePlan')}
+                      </Button>
+                    )}
+                  </div>
                 </>
               ))}
           </ChoiceCard>

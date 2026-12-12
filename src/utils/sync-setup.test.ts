@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { SyncServerCheck } from '@shared/schema';
 import {
+  BUYING_STEPS,
+  NOT_READY_KEY,
   SETUP_STEPS,
+  afterPaymentOutcome,
+  planStepAfterRefusal,
+  setupSteps,
   accountQueryEnabled,
   acknowledgedAfterEdit,
   PROFILE_EXISTS_KEY,
@@ -66,6 +71,7 @@ describe('serverStepReady', () => {
     hostedMode: 'voucher',
     voucher: '',
     codeReady: false,
+    plansReady: false,
   };
 
   it('goes on with a kept or half-set-up Moony cloud account at once', () => {
@@ -98,6 +104,7 @@ describe('serverStepSubmittable', () => {
     hostedMode: 'voucher',
     voucher: 'MOONY-AB23-CD45',
     codeReady: false,
+    plansReady: false,
   };
 
   it('is the ready state, but never while a kept account is still being looked for or a request runs', () => {
@@ -207,5 +214,64 @@ describe('showJoinOffer', () => {
     expect(errorKeyOf({ key: 'validation.syncHostedProfileExists' })).toBe(PROFILE_EXISTS_KEY);
     expect(errorKeyOf(new Error('plain'))).toBeNull();
     expect(errorKeyOf(null)).toBeNull();
+  });
+});
+
+describe('setupSteps', () => {
+  it('adds the plan and the payment only when buying', () => {
+    expect(setupSteps(false)).toEqual(['server', 'kit', 'device']);
+    expect(setupSteps(true)).toEqual(['server', 'plan', 'pay', 'kit', 'device']);
+    expect(BUYING_STEPS).toEqual(setupSteps(true));
+  });
+});
+
+describe('accountQueryEnabled on the buying steps', () => {
+  it('never asks the account while a plan is chosen or paid', () => {
+    expect(accountQueryEnabled('plan')).toBe(false);
+    expect(accountQueryEnabled('pay')).toBe(false);
+    expect(accountQueryEnabled('kit')).toBe(true);
+  });
+});
+
+describe('the buy mode of the Moony cloud card', () => {
+  it('goes on once the plans are known', () => {
+    const buy: ServerStepState = {
+      kept: false,
+      resuming: false,
+      resumeHosted: false,
+      resumeBlocked: false,
+      kind: 'cloud',
+      hostedMode: 'buy',
+      voucher: '',
+      codeReady: false,
+      plansReady: false,
+    };
+    expect(serverStepReady(buy)).toBe(false);
+    expect(serverStepReady({ ...buy, plansReady: true })).toBe(true);
+  });
+});
+
+describe('planStepAfterRefusal', () => {
+  it('turns no access or ended access into the plan step while payments are offered', () => {
+    expect(planStepAfterRefusal('validation.syncHostedNoAccess', true)).toBe(true);
+    expect(planStepAfterRefusal('validation.syncHostedAccessEnded', true)).toBe(true);
+    expect(planStepAfterRefusal('validation.syncHostedNoAccess', false)).toBe(false);
+    expect(planStepAfterRefusal('validation.syncHostedProfileExists', true)).toBe(false);
+    expect(planStepAfterRefusal(null, true)).toBe(false);
+    expect(NOT_READY_KEY).toBe('validation.syncHostedNotReady');
+  });
+});
+
+describe('afterPaymentOutcome', () => {
+  it('retries only while the account is still being set up', () => {
+    expect(afterPaymentOutcome(NOT_READY_KEY)).toBe('retry');
+  });
+  it('leads a profile that exists to joining it', () => {
+    expect(afterPaymentOutcome(PROFILE_EXISTS_KEY)).toBe('join');
+  });
+  it('stops on any other answer, so the wait never loops on an error', () => {
+    expect(afterPaymentOutcome('validation.syncHostedNoAccess')).toBe('stop');
+    expect(afterPaymentOutcome('validation.somethingElse')).toBe('stop');
+    expect(afterPaymentOutcome(null)).toBe('stop');
   });
 });

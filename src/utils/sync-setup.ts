@@ -22,16 +22,38 @@ export function serverContinue(check: SyncServerCheck | undefined, acknowledged:
   return !check.insecure || acknowledged;
 }
 
+/** The desktop's steps: setup's, plus a plan and a payment when Moony cloud is bought (part 2). */
+export type DesktopSetupStep = SetupStep | 'plan' | 'pay';
+export const BUYING_STEPS: readonly DesktopSetupStep[] = ['server', 'plan', 'pay', 'kit', 'device'];
+
+export function setupSteps(buying: boolean): readonly DesktopSetupStep[] {
+  return buying ? BUYING_STEPS : SETUP_STEPS;
+}
+
+/** Access is still being written to the sync server (part 1): the payment wait tries again. */
+export const NOT_READY_KEY = 'validation.syncHostedNotReady';
+const NO_ACCESS_KEY = 'validation.syncHostedNoAccess';
+const ACCESS_ENDED_KEY = 'validation.syncHostedAccessEnded';
+
 /**
- * Whether setup may read the sync account now: never on the server step, where a resumed setup
- * would otherwise contact a stored plain-http server before the warning is acknowledged.
+ * A kept or half-set-up account without access goes to the plan step instead of the refusal, while
+ * payments are offered.
  */
-export function accountQueryEnabled(step: SetupStep): boolean {
-  return step !== 'server';
+export function planStepAfterRefusal(errorKey: string | null, payments: boolean): boolean {
+  return payments && (errorKey === NO_ACCESS_KEY || errorKey === ACCESS_ENDED_KEY);
+}
+
+/**
+ * Whether setup may read the sync account now: only on the kit and device steps, never on the
+ * server step (a resumed setup would contact a stored plain-http server before the warning is
+ * acknowledged), nor while a plan is chosen or paid.
+ */
+export function accountQueryEnabled(step: DesktopSetupStep): boolean {
+  return step === 'kit' || step === 'device';
 }
 
 /** How the Moony cloud card takes the account: a voucher, or a connection code. */
-export type HostedMode = 'voucher' | 'code';
+export type HostedMode = 'buy' | 'voucher' | 'code';
 
 export interface ServerStepState {
   /** A Moony cloud account kept when sync went off is offered ("continue"). */
@@ -47,12 +69,15 @@ export interface ServerStepState {
   voucher: string;
   /** The code field names a server that answered (and, for plain http, was acknowledged). */
   codeReady: boolean;
+  /** The plans on sale are known (buy mode). */
+  plansReady: boolean;
 }
 
 /** Whether the server step's button may go on (design §5). */
 export function serverStepReady(s: ServerStepState): boolean {
   if (s.kept || (s.resuming && s.resumeHosted)) return true;
   if (s.resuming) return !s.resumeBlocked;
+  if (s.kind === 'cloud' && s.hostedMode === 'buy') return s.plansReady;
   if (s.kind === 'cloud' && s.hostedMode === 'voucher') {
     return s.voucher.trim() !== '' && voucherProblem(s.voucher) === null;
   }
@@ -161,4 +186,16 @@ export function errorKeyOf(error: unknown): string | null {
  */
 export function showJoinOffer(errorKey: string | null | undefined): boolean {
   return errorKey === PROFILE_EXISTS_KEY;
+}
+
+/**
+ * What the payment wait does with the answer of the setup call made once the payment counts: the
+ * account is still being set up (`retry` on the next read), its profile exists (`join`, never a
+ * first-device setup), or anything else is said once and not asked again until the person acts
+ * (`stop`).
+ */
+export function afterPaymentOutcome(errorKey: string | null): 'retry' | 'join' | 'stop' {
+  if (errorKey === NOT_READY_KEY) return 'retry';
+  if (showJoinOffer(errorKey)) return 'join';
+  return 'stop';
 }

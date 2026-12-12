@@ -42,6 +42,14 @@ export function planFits(plan: Pick<SyncHostedPlan, 'bytes'>, usedBytes: number 
   return usedBytes === null || usedBytes <= plan.bytes;
 }
 
+/** A plan may be bought: one is chosen and the data fit it (unknown data fit any). One rule for both dialogs. */
+export function canPayFor(
+  plan: Pick<SyncHostedPlan, 'bytes'> | null | undefined,
+  usedBytes: number | null
+): boolean {
+  return plan !== null && plan !== undefined && planFits(plan, usedBytes);
+}
+
 /** The smallest plan the data fit, else the largest; `null` without plans. */
 export function defaultPlanId(
   plans: readonly SyncHostedPlan[],

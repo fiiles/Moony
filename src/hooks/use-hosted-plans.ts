@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -141,8 +141,11 @@ export function usePortal(): {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
   const { hostedPortal } = useDeviceSyncMutations();
+  // A second activation before the render shows `isPending` must not open a second page
+  const opening = useRef(false);
   const open = async (flow: SyncPortalFlow): Promise<boolean> => {
-    if (hostedPortal.isPending) return false;
+    if (opening.current || hostedPortal.isPending) return false;
+    opening.current = true;
     try {
       await hostedPortal.mutateAsync(flow);
       toast(t('cloudPay.portalOpened'));
@@ -150,6 +153,8 @@ export function usePortal(): {
     } catch (error) {
       toast.error(tc('status.error'), { description: translateApiError(error as Error, tc) });
       return false;
+    } finally {
+      opening.current = false;
     }
   };
   return { open, pending: hostedPortal.isPending };

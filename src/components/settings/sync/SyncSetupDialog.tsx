@@ -28,7 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { defaultDeviceKey } from '@/utils/sync-devices';
 import { afterSetup } from '@/utils/sync-kit';
-import { dataEstimateBytes, defaultPlanId, planFits } from '@/utils/hosted-plans';
+import { canPayFor, dataEstimateBytes, defaultPlanId } from '@/utils/hosted-plans';
 import {
   accountQueryEnabled,
   afterPaymentOutcome,
@@ -363,7 +363,7 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
         label: t('cloudPlan.continue'),
         onClick: handlePay,
         loading: hostedCheckout.isPending,
-        disabled: plansUnusable || planChosen === null || !planFits(planChosen, usedBytes),
+        disabled: plansUnusable || !canPayFor(planChosen, usedBytes),
       };
       secondary = {
         label: tc('buttons.back'),

@@ -14,6 +14,7 @@ import {
   accessRowActionsBesideNotice,
   canBuy,
   hasPaidSubscription,
+  mayOpenBuyDialog,
   deletionAt,
   keptAccountPending,
   planKey,
@@ -262,6 +263,31 @@ describe('buying and actions', () => {
     for (const state of ['trialing', 'active', 'pastDue', 'canceling'] as const) {
       expect(canBuy(access({ source: 'paid', state }))).toBe(false);
     }
+  });
+
+  it('may open the buy dialog exactly where buying is possible and the access is known', () => {
+    expect(mayOpenBuyDialog(undefined)).toBe(false);
+    expect(mayOpenBuyDialog(null)).toBe(false);
+    // the three payments that turn this very answer false stay the dialog's business, not the gate's
+    expect(mayOpenBuyDialog(access({ source: 'gift', state: 'active', endsAt: now + D }))).toBe(
+      true
+    );
+    expect(mayOpenBuyDialog(access({ source: 'none', state: 'none' }))).toBe(true);
+    expect(mayOpenBuyDialog(access({ source: 'paid', state: 'ended' }))).toBe(true);
+    expect(mayOpenBuyDialog(access({ source: 'paid', state: 'trialing' }))).toBe(false);
+    expect(mayOpenBuyDialog(access({ source: 'paid', state: 'active' }))).toBe(false);
+  });
+
+  it('lets a cancelled plan without an end date be managed from the row', () => {
+    expect(
+      accessRowActions(access({ source: 'paid', state: 'canceling', endsAt: null }), null, offers)
+    ).toEqual(['manage']);
+    expect(
+      accessRowActions(access({ source: 'paid', state: 'canceling', endsAt: null }), null, {
+        vouchers: true,
+        payments: false,
+      })
+    ).toEqual([]);
   });
 
   it('knows a paid subscription that runs', () => {

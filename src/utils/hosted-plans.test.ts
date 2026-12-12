@@ -16,6 +16,7 @@ import {
   waitStartedAt,
   planAmount,
   planFits,
+  canPayFor,
   sortedPlans,
   trialDaysShown,
 } from './hosted-plans';
@@ -82,6 +83,10 @@ describe('plans', () => {
     expect(planFits(plan(), 1_000_000)).toBe(true);
     expect(planFits(plan(), 1_000_001)).toBe(false);
     expect(planFits(plan(), null)).toBe(true);
+    expect(canPayFor(plan(), 1_000_000)).toBe(true);
+    expect(canPayFor(plan(), 1_000_001)).toBe(false);
+    expect(canPayFor(plan(), null)).toBe(true);
+    expect(canPayFor(null, null)).toBe(false);
     expect(largerPlanExists(PLANS, 1_000_000)).toBe(true);
     expect(largerPlanExists(PLANS, 5_000_000)).toBe(false);
     expect(largerPlanExists(PLANS, null)).toBe(false);

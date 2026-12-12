@@ -312,6 +312,16 @@ export function canBuy(access: Pick<SyncHostedAccess, 'source' | 'state' | 'ends
   return access.source === 'gift' && access.state === 'active' && access.endsAt !== null;
 }
 
+/**
+ * The buy dialog may OPEN (the gate is on opening, not on rendering): the access is known and
+ * buying is possible. Once open the dialog stays mounted until it closes itself, because the payment
+ * it waits for turns exactly this answer false (gift with an end to paid, no access to a free
+ * period, ended to active).
+ */
+export function mayOpenBuyDialog(access: SyncHostedAccess | null | undefined): boolean {
+  return access !== null && access !== undefined && canBuy(access);
+}
+
 /** A paid subscription that runs: deleting the account cancels it; turning sync off keeps it running. */
 export function hasPaidSubscription(
   access: Pick<SyncHostedAccess, 'source' | 'state'> | null | undefined
@@ -342,6 +352,8 @@ export function accessRowActions(
   if (offers.payments && paid && (access.state === 'trialing' || access.state === 'active')) {
     out.push('changePlan', 'manage');
   }
+  // A cancelled plan without an end date has no notice: the row is the way to manage it
+  if (offers.payments && paid && access.state === 'canceling') out.push('manage');
   if (offers.vouchers && !(paid && runs(access.state))) out.push('redeem');
   if (offers.payments && notice === null && canBuy(access)) out.push('subscribe');
   return out;
@@ -392,5 +404,7 @@ export function accessRowActionsBesideNotice(
   const row = accessRowActions(access, notice, offers);
   if (notice === null) return row;
   const offered = accessNoticeActions(notice, access, offers);
-  return row.filter((action) => !offered.includes(action));
+  // "Resume" and "manage" open the same subscription page: the notice's resume covers the row's manage
+  const covered = offered.includes('resume') ? [...offered, 'manage' as const] : offered;
+  return row.filter((action) => !covered.includes(action));
 }

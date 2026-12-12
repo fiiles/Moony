@@ -10,7 +10,7 @@ import { RedeemVoucherDialog } from '@/components/settings/sync/RedeemVoucherDia
 import { TurnOffSyncDialog } from '@/components/settings/sync/TurnOffSyncDialog';
 import { Alert, AlertActions, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { accessNotice, accessNoticeActions, canBuy } from '@/utils/hosted-access';
+import { accessNotice, accessNoticeActions, mayOpenBuyDialog } from '@/utils/hosted-access';
 
 type Open = 'redeem' | 'turnOff' | 'subscribe' | 'renew' | null;
 
@@ -39,43 +39,50 @@ export function HostedAccessNotice({ status }: { status: SyncStatus }) {
   const actions = notice
     ? accessNoticeActions(notice, access, { vouchers: offered, payments: payments && !loading })
     : [];
-  const buttons = (primaryFirst: boolean) =>
-    actions.length > 0 && (
-      <AlertActions className="flex-wrap">
-        {actions.map((action, index) => (
-          <Button
-            key={action}
-            type="button"
-            size="sm"
-            variant={primaryFirst && index === 0 ? undefined : 'outline'}
-            loading={(action === 'manage' || action === 'resume') && portal.pending}
-            onClick={() => {
-              if (action === 'manage' || action === 'resume') void portal.open('manage');
-              else if (
-                action === 'redeem' ||
-                action === 'turnOff' ||
-                action === 'subscribe' ||
-                action === 'renew'
-              ) {
-                setOpen(action);
-              }
-            }}
-          >
-            {
+  const buttons = (primaryFirst: boolean) => {
+    // "Turn off" is never the solid button (part 1): the primary style goes to the first other action
+    const primary = primaryFirst ? actions.findIndex((action) => action !== 'turnOff') : -1;
+    return (
+      actions.length > 0 && (
+        <AlertActions className="flex-wrap">
+          {actions.map((action, index) => (
+            <Button
+              key={action}
+              type="button"
+              size="sm"
+              variant={index === primary ? undefined : 'outline'}
+              loading={(action === 'manage' || action === 'resume') && portal.pending}
+              onClick={() => {
+                if (action === 'manage' || action === 'resume') void portal.open('manage');
+                else if (
+                  action === 'redeem' ||
+                  action === 'turnOff' ||
+                  action === 'subscribe' ||
+                  action === 'renew'
+                ) {
+                  if ((action === 'subscribe' || action === 'renew') && !mayOpenBuyDialog(access))
+                    return;
+                  setOpen(action);
+                }
+              }}
+            >
               {
-                redeem: t('access.redeem'),
-                subscribe: t('access.subscribe'),
-                renew: t('access.renew'),
-                resume: t('access.renew'),
-                manage: t('access.manage'),
-                changePlan: t('access.changePlan'),
-                turnOff: t('turnOff.confirm'),
-              }[action]
-            }
-          </Button>
-        ))}
-      </AlertActions>
+                {
+                  redeem: t('access.redeem'),
+                  subscribe: t('access.subscribe'),
+                  renew: t('access.renew'),
+                  resume: t('access.renew'),
+                  manage: t('access.manage'),
+                  changePlan: t('access.changePlan'),
+                  turnOff: t('turnOff.confirm'),
+                }[action]
+              }
+            </Button>
+          ))}
+        </AlertActions>
+      )
     );
+  };
 
   let box: ReactNode = null;
   if (notice?.kind === 'endsSoon') {
@@ -115,7 +122,7 @@ export function HostedAccessNotice({ status }: { status: SyncStatus }) {
       {box}
       {open === 'redeem' && <RedeemVoucherDialog onClose={close} />}
       {open === 'turnOff' && <TurnOffSyncDialog onClose={close} />}
-      {(open === 'subscribe' || open === 'renew') && access && canBuy(access) && (
+      {(open === 'subscribe' || open === 'renew') && access && (
         <BuyPlanDialog kind={open} access={access} status={status} onClose={close} />
       )}
     </>

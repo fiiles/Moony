@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import {
   accessNotice,
   accessRowActionsBesideNotice,
-  canBuy,
+  mayOpenBuyDialog,
   type AccessAction,
 } from '@/utils/hosted-access';
 import { accessPricePart } from '@/utils/hosted-plans';
@@ -48,8 +48,9 @@ export function HostedAccessRow({ status }: { status: SyncStatus }) {
   const close = () => setOpen(null);
   const run = (action: AccessAction) => {
     if (action === 'redeem') setOpen('redeem');
-    else if (action === 'subscribe') setOpen('subscribe');
-    else if (action === 'changePlan') setOpen('change');
+    else if (action === 'subscribe') {
+      if (mayOpenBuyDialog(access)) setOpen('subscribe');
+    } else if (action === 'changePlan') setOpen('change');
     else if (action === 'manage') void portal.open('manage');
   };
   const label: Partial<Record<AccessAction, string>> = {
@@ -81,7 +82,7 @@ export function HostedAccessRow({ status }: { status: SyncStatus }) {
         )}
       </SettingsRow>
       {open === 'redeem' && <RedeemVoucherDialog onClose={close} />}
-      {open === 'subscribe' && canBuy(access) && (
+      {open === 'subscribe' && (
         <BuyPlanDialog kind="subscribe" access={access} status={status} onClose={close} />
       )}
       {open === 'change' && <ChangePlanDialog access={access} status={status} onClose={close} />}

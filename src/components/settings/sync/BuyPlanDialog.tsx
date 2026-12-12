@@ -17,12 +17,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { defaultPlanId } from '@/utils/hosted-plans';
+import { canPayFor, defaultPlanId } from '@/utils/hosted-plans';
 
 /**
  * Buying Moony cloud after setup (design §5): "Předplatit…" for no access or a gift, "Obnovit…"
  * for an ended paid plan. The plan choice, the payment page in the browser, the same wait as setup;
  * when the payment counts the dialog closes and a sync round starts. Closing loses nothing.
+ *
+ * The host gates OPENING (`mayOpenBuyDialog`), not rendering: the payment turns that very answer
+ * false, so the dialog keeps the access as it was when it opened and stays until it closes itself.
  */
 export function BuyPlanDialog({
   kind,
@@ -37,10 +40,11 @@ export function BuyPlanDialog({
 }) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
+  const [opened] = useState(access);
   const { plans } = usePaymentsOffered(true);
   const { data: usage } = useSyncServerUsage(status);
   const usedBytes = usage?.usedBytes ?? null;
-  const [interval, setPlanInterval] = useState<SyncBillingInterval>(access.interval ?? 'monthly');
+  const [interval, setPlanInterval] = useState<SyncBillingInterval>(opened.interval ?? 'monthly');
   const [chosenPlan, setChosenPlan] = useState<string | null>(null);
   const planId = chosenPlan ?? defaultPlanId(plans, usedBytes);
   const [step, setStep] = useState<'plans' | 'pay'>('plans');
@@ -48,8 +52,12 @@ export function BuyPlanDialog({
   const { hostedCheckout, syncNow } = useDeviceSyncMutations();
   const wait = usePaymentWait(step === 'pay');
 
+  const chosen = plans.find((plan) => plan.planId === planId) ?? null;
+  // A second activation before the render shows `isPending` must not start a second checkout
+  const paying = useRef(false);
   const pay = async () => {
-    if (planId === null || hostedCheckout.isPending) return;
+    if (planId === null || paying.current || hostedCheckout.isPending) return;
+    paying.current = true;
     setError(null);
     try {
       await hostedCheckout.mutateAsync({ planId, interval });
@@ -57,6 +65,8 @@ export function BuyPlanDialog({
       wait.restart();
     } catch (failure) {
       setError(translateApiError(failure as Error, tc));
+    } finally {
+      paying.current = false;
     }
   };
 
@@ -80,7 +90,10 @@ export function BuyPlanDialog({
           <DialogTitle>
             {t(kind === 'renew' ? 'cloudPlan.renewTitle' : 'cloudPlan.subscribeTitle')}
           </DialogTitle>
-          <DialogDescription>{`${t('cloudPlan.title')} ${t('cloudPlan.afterPay')}`}</DialogDescription>
+          <DialogDescription>
+            <span className="block">{t('cloudPlan.title')}</span>
+            <span className="mt-1 block">{t('cloudPlan.afterPay')}</span>
+          </DialogDescription>
         </DialogHeader>
         {step === 'plans' ? (
           <div className="grid gap-3">
@@ -92,7 +105,7 @@ export function BuyPlanDialog({
               planId={planId}
               onPlan={setChosenPlan}
               usedBytes={usedBytes}
-              trialFor={access}
+              trialFor={opened}
             />
             {error && (
               <p className="m-0 text-micro font-500 text-loss" role="alert">
@@ -118,14 +131,21 @@ export function BuyPlanDialog({
                 type="button"
                 onClick={pay}
                 loading={hostedCheckout.isPending}
-                disabled={planId === null}
+                disabled={!canPayFor(chosen, usedBytes)}
               >
                 {t('cloudPlan.continue')}
               </Button>
             </>
           ) : (
             <>
-              <Button type="button" variant="ghost" onClick={() => setStep('plans')}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setError(null);
+                  setStep('plans');
+                }}
+              >
                 {t('cloudPay.backToPlans')}
               </Button>
               {wait.timedOut ? (

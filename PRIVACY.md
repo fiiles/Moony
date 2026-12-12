@@ -141,11 +141,17 @@ on your devices. Turning sync off on one device keeps your account number on tha
 can turn sync on again later; the account on the server stays until you delete it.
 
 **Paying for Moony cloud** (on a computer, once the app offers it; nothing can be bought in this
-version). The app asks Moony cloud for a payment page and opens it in your browser. The payment is
+version). When the computer shows Moony cloud's plans (the sync setup, the sync screen, the
+storage card) it asks Moony cloud for the plan list, without an account number. To open a payment
+page the app sends your account number with the chosen plan and billing period (for a new person it
+first creates the account, as a voucher does), and to open the subscription page it sends the
+account number. The app opens the page it gets in your browser. The payment is
 handled by Stripe: your e-mail address and card are entered on Stripe's page and never reach the
 app. Moony cloud keeps for your account the plan, the billing period, the subscription's state and
 dates, and the Stripe customer and subscription identifiers that link the payment to the account;
-it keeps no card data. "Manage" opens Stripe's subscription page the same way. While a payment
+it keeps no card data, and it keeps each payment attempt (account, plan, billing period and
+Stripe's session identifier) for a limited time. "Manage" opens Stripe's subscription page the same
+way. While a payment
 page is open, the app asks Moony cloud every few seconds whether the payment arrived. Deleting your
 data in Moony cloud cancels a running subscription at once; the period already paid is not
 refunded. The phone apps never offer a purchase.

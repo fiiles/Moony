@@ -88,7 +88,7 @@ of the top bar, turning `HOSTED_RELEASED` on.
 ## 3. The wire contract of part 2
 
 Every route below is Moony cloud's, at its address, with the header `Moony-Account`. Times are unix
-seconds, sizes bytes, amounts integers in the currency's minor unit with tax included, every error
+seconds, sizes bytes, amounts integers in the currency's minor unit, every error
 `{"error":"<code>"}`. Fields and features the app does not know are ignored.
 
 - **`GET /v1/server`**: `features` contains `"checkout"` while payments are configured.

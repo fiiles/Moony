@@ -38,6 +38,7 @@ pub mod local_network;
 pub mod merge;
 pub mod natural_id;
 pub mod pairing;
+pub mod payments;
 pub mod recovery;
 pub mod registry;
 pub mod rekey;

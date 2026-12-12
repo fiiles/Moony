@@ -105,6 +105,7 @@ jobs:
           MOONY_RELAY_URL: "http://127.0.0.1:8787"
           MOONY_DEV_HOSTED: "1"
           MOONY_HOSTED_URL: "http://127.0.0.1:8788"
+          MOONY_HOSTED_PAY_ORIGIN: "http://127.0.0.1:8789"
           CARGO_PROFILE_RELEASE_LTO: "off"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: cargo test --release --lib services::sync::feature

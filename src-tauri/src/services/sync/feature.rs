@@ -15,7 +15,10 @@
 //! `HOSTED_RELEASED` is a second flag, for Moony cloud's sign-up (cloud flows part 1): off in
 //! release builds until the owner switches it; `MOONY_DEV_HOSTED=0` turns it off in a debug build
 //! and `MOONY_HOSTED_URL` points a debug build at a development Moony cloud.
-//! CI runs `cargo test --release --lib services::sync::feature` with the four variables set (`MOONY_DEV_SYNC`, `MOONY_RELAY_URL`, `MOONY_DEV_HOSTED`, `MOONY_HOSTED_URL`).
+//! `MOONY_HOSTED_PAY_ORIGIN` lets a debug build open a stand-in payment page (cloud flows part 2).
+//! CI runs `cargo test --release --lib services::sync::feature` with the five variables set
+//! (`MOONY_DEV_SYNC`, `MOONY_RELAY_URL`, `MOONY_DEV_HOSTED`, `MOONY_HOSTED_URL`,
+//! `MOONY_HOSTED_PAY_ORIGIN`).
 
 /// Device sync is released to everyone (owner's call, 2026-11-22: own servers only; the Moony
 /// cloud stays a disabled choice in the setup until it runs).
@@ -35,6 +38,16 @@ pub const HOSTED_DEV_VARIABLE: &str = "MOONY_DEV_HOSTED";
 
 /// The environment variable that points a debug build at a development Moony cloud.
 pub const HOSTED_URL_VARIABLE: &str = "MOONY_HOSTED_URL";
+
+/// The environment variable that lets a debug build open one more payment origin (a stand-in
+/// payment page of a development stack on `http://127.0.0.1:<port>`; `payments::pay_page_allowed`).
+pub const PAY_ORIGIN_VARIABLE: &str = "MOONY_HOSTED_PAY_ORIGIN";
+
+/// `MOONY_HOSTED_PAY_ORIGIN` as it was when this debug binary was built.
+#[cfg(debug_assertions)]
+const BUILT_PAY_ORIGIN: Option<&str> = option_env!("MOONY_HOSTED_PAY_ORIGIN");
+#[cfg(not(debug_assertions))]
+const BUILT_PAY_ORIGIN: Option<&str> = None;
 
 /// `MOONY_DEV_HOSTED` as it was when this debug binary was built.
 #[cfg(debug_assertions)]
@@ -113,6 +126,18 @@ pub fn dev_hosted_base() -> Option<String> {
     pick_dev_base(
         std::env::var(HOSTED_URL_VARIABLE).ok().as_deref(),
         BUILT_HOSTED_URL,
+    )
+}
+
+/// The extra payment origin of a debug build: the run-time `MOONY_HOSTED_PAY_ORIGIN`, else the one
+/// the binary was built with. `None` in a release build, which never reads either.
+pub fn dev_pay_origin() -> Option<String> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    pick_dev_base(
+        std::env::var(PAY_ORIGIN_VARIABLE).ok().as_deref(),
+        BUILT_PAY_ORIGIN,
     )
 }
 
@@ -217,8 +242,8 @@ mod tests {
         }
     }
 
-    /// A release build offers no hosted sign-up and reads neither hosted variable (run with
-    /// `MOONY_DEV_HOSTED=1 MOONY_HOSTED_URL=... cargo test --release`).
+    /// A release build offers no hosted sign-up and reads no hosted variable (run with
+    /// `MOONY_DEV_HOSTED=1 MOONY_HOSTED_URL=... MOONY_HOSTED_PAY_ORIGIN=... cargo test --release`).
     #[cfg(not(debug_assertions))]
     #[test]
     fn a_release_build_offers_no_hosted_sign_up() {
@@ -228,5 +253,17 @@ mod tests {
             crate::services::sync::relay::http::hosted_base_url(),
             crate::services::sync::relay::http::DEFAULT_RELAY_URL
         );
+        assert_eq!(dev_pay_origin(), None);
+        assert!(!crate::services::sync::payments::pay_page_allowed(
+            "http://127.0.0.1:8789/pay"
+        ));
+    }
+
+    #[test]
+    fn the_pay_origin_variable_has_its_own_name() {
+        assert_eq!(PAY_ORIGIN_VARIABLE, "MOONY_HOSTED_PAY_ORIGIN");
+        if std::env::var(PAY_ORIGIN_VARIABLE).is_err() && BUILT_PAY_ORIGIN.is_none() {
+            assert_eq!(dev_pay_origin(), None);
+        }
     }
 }

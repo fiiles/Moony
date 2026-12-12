@@ -8,7 +8,11 @@ import {
   accessLine,
   accessLineBesideNotice,
   accessNotice,
+  accessNoticeActions,
   accessNoticeKey,
+  accessRowActions,
+  canBuy,
+  hasPaidSubscription,
   deletionAt,
   keptAccountPending,
   planKey,
@@ -129,13 +133,215 @@ describe('runs', () => {
     expect(runs('none')).toBe(false);
     expect(runs('ended')).toBe(false);
   });
+});
 
-  it('reads every running state like a running access until each has its own line', () => {
-    for (const state of ['trialing', 'pastDue', 'canceling'] as const) {
-      expect(accessLine(access({ state, endsAt: now + D }))).toEqual([
-        { key: 'access.givenUntil', at: now + D },
-      ]);
+describe('accessLine of a paid plan', () => {
+  const paid = (a: Partial<SyncHostedAccess>) =>
+    access({ source: 'paid', interval: 'monthly', ...a });
+  it('words each state with its own date', () => {
+    expect(accessLine(paid({ state: 'trialing', renewsAt: now + D }))).toEqual([
+      { key: 'access.trialUntil', at: now + D },
+    ]);
+    expect(accessLine(paid({ state: 'active', renewsAt: now + D }))).toEqual([
+      { key: 'access.renewsOn', at: now + D },
+    ]);
+    expect(accessLine(paid({ state: 'pastDue', retryUntil: now + D }))).toEqual([
+      { key: 'access.paymentFailed' },
+      { key: 'access.retryUntil', at: now + D },
+    ]);
+    expect(accessLine(paid({ state: 'pastDue' }))).toEqual([{ key: 'access.paymentFailed' }]);
+    expect(accessLine(paid({ state: 'canceling', endsAt: now + D }))).toEqual([
+      { key: 'access.cancelled' },
+      { key: 'access.runsUntil', at: now + D },
+    ]);
+  });
+
+  it('falls back to part 1 wording without a renewal date, and a gift keeps it', () => {
+    expect(accessLine(paid({ state: 'active', renewsAt: null, endsAt: now + D }))).toEqual([
+      { key: 'access.paidUntil', at: now + D },
+    ]);
+    expect(accessLine(paid({ state: 'trialing', renewsAt: null }))).toEqual([
+      { key: 'access.noEnd' },
+    ]);
+    expect(accessLine(access({ state: 'active', endsAt: now + D }))).toEqual([
+      { key: 'access.givenUntil', at: now + D },
+    ]);
+  });
+});
+
+describe('accessNotice of a paid plan', () => {
+  it('states a failed payment and a cancelled plan, whatever their dates', () => {
+    expect(
+      accessNotice(status(), access({ source: 'paid', state: 'pastDue', retryUntil: now + D }), now)
+    ).toEqual({
+      kind: 'pastDue',
+      retryUntil: now + D,
+    });
+    expect(
+      accessNotice(
+        status(),
+        access({ source: 'paid', state: 'canceling', endsAt: now + 100 * D }),
+        now
+      )
+    ).toEqual({
+      kind: 'canceling',
+      endsAt: now + 100 * D,
+      deletesAt: now + (100 + KEEP_DAYS) * D,
+    });
+  });
+
+  it('keeps the precedence: deleted, ended, then the paid states, then ends soon', () => {
+    const pastDue = access({ source: 'paid', state: 'pastDue' });
+    expect(accessNotice(status({ problem: 'vaultGone' }), pastDue, now)).toEqual({
+      kind: 'deleted',
+    });
+    expect(accessNotice(status({ problem: 'lapsed' }), pastDue, now)?.kind).toBe('ended');
+    expect(
+      accessNotice(status(), access({ source: 'paid', state: 'canceling', endsAt: null }), now)
+    ).toBeNull();
+    expect(accessNotice(status({ ownServer: true }), pastDue, now)).toBeNull();
+  });
+
+  // Ruling U16: the row and the notice never contradict each other
+  it('does not call a running access ended because the stored end is past', () => {
+    const stale = status({ paidUntil: now - D });
+    expect(
+      accessNotice(stale, access({ source: 'paid', state: 'pastDue', retryUntil: now + D }), now)
+    ).toEqual({ kind: 'pastDue', retryUntil: now + D });
+    expect(
+      accessNotice(stale, access({ source: 'paid', state: 'canceling', endsAt: now + D }), now)
+    ).toEqual({ kind: 'canceling', endsAt: now + D, deletesAt: now + (1 + KEEP_DAYS) * D });
+    expect(accessNotice(stale, access({ source: 'gift', state: 'active' }), now)).toBeNull();
+    expect(
+      accessNotice(stale, access({ source: 'gift', state: 'active', endsAt: now + 5 * D }), now)
+        ?.kind
+    ).toBe('endsSoon');
+    expect(
+      accessNotice(stale, access({ source: 'paid', state: 'active', renewsAt: now + D }), now)
+    ).toBeNull();
+  });
+
+  it('still ends on a refused round, or on a past stored end without an access answer', () => {
+    const lapsed = status({ problem: 'lapsed' });
+    expect(accessNotice(lapsed, access({ source: 'gift', state: 'active' }), now)?.kind).toBe(
+      'ended'
+    );
+    expect(accessNotice(status({ paidUntil: now - D }), null, now)?.kind).toBe('ended');
+    expect(accessNotice(status({ paidUntil: now - D }), undefined, now)?.kind).toBe('ended');
+    expect(
+      accessNotice(status({ paidUntil: now - D }), access({ state: 'ended', endsAt: now - D }), now)
+        ?.kind
+    ).toBe('ended');
+  });
+
+  it('leaves the row the facts the notice does not state', () => {
+    const due = access({ source: 'paid', state: 'pastDue', retryUntil: now + D });
+    expect(accessLineBesideNotice(due, { kind: 'pastDue', retryUntil: now + D })).toEqual([
+      { key: 'access.paymentFailed' },
+    ]);
+    const cancelled = access({ source: 'paid', state: 'canceling', endsAt: now + D });
+    expect(
+      accessLineBesideNotice(cancelled, {
+        kind: 'canceling',
+        endsAt: now + D,
+        deletesAt: now + 91 * D,
+      })
+    ).toEqual([{ key: 'access.cancelled' }]);
+  });
+});
+
+describe('buying and actions', () => {
+  const offers = { vouchers: true, payments: true };
+  it('buys only where the server lets it', () => {
+    expect(canBuy(access({ source: 'none', state: 'none' }))).toBe(true);
+    expect(canBuy(access({ source: 'gift', state: 'active', endsAt: now + D }))).toBe(true);
+    expect(canBuy(access({ source: 'gift', state: 'active', endsAt: null }))).toBe(false);
+    expect(canBuy(access({ source: 'gift', state: 'ended', endsAt: now - D }))).toBe(true);
+    expect(canBuy(access({ source: 'paid', state: 'ended' }))).toBe(true);
+    for (const state of ['trialing', 'active', 'pastDue', 'canceling'] as const) {
+      expect(canBuy(access({ source: 'paid', state }))).toBe(false);
     }
+  });
+
+  it('knows a paid subscription that runs', () => {
+    expect(hasPaidSubscription(access({ source: 'paid', state: 'canceling' }))).toBe(true);
+    expect(hasPaidSubscription(access({ source: 'paid', state: 'ended' }))).toBe(false);
+    expect(hasPaidSubscription(access({ source: 'gift' }))).toBe(false);
+    expect(hasPaidSubscription(undefined)).toBe(false);
+  });
+
+  it('puts change plan and manage on a running paid row, and buying where nothing else offers it', () => {
+    expect(accessRowActions(access({ source: 'paid', state: 'active' }), null, offers)).toEqual([
+      'changePlan',
+      'manage',
+    ]);
+    expect(
+      accessRowActions(
+        access({ source: 'paid', state: 'pastDue' }),
+        { kind: 'pastDue', retryUntil: null },
+        offers
+      )
+    ).toEqual([]);
+    expect(
+      accessRowActions(access({ source: 'gift', endsAt: now + 100 * D }), null, offers)
+    ).toEqual(['redeem', 'subscribe']);
+    expect(accessRowActions(access({ source: 'gift', endsAt: null }), null, offers)).toEqual([
+      'redeem',
+    ]);
+    expect(accessRowActions(access({ source: 'none', state: 'none' }), null, offers)).toEqual([
+      'redeem',
+      'subscribe',
+    ]);
+    expect(
+      accessRowActions(
+        access({ source: 'gift', endsAt: now + D }),
+        { kind: 'endsSoon', endsAt: now + D, deletesAt: now + 91 * D },
+        offers
+      )
+    ).toEqual(['redeem']);
+  });
+
+  it('offers nothing that buys without payments, and part 1 without vouchers either', () => {
+    const none = { vouchers: false, payments: false };
+    expect(
+      accessRowActions(access({ source: 'paid', state: 'active' }), null, {
+        vouchers: true,
+        payments: false,
+      })
+    ).toEqual([]);
+    expect(accessRowActions(access({ source: 'none', state: 'none' }), null, none)).toEqual([]);
+    expect(
+      accessNoticeActions({ kind: 'ended', deletesAt: null }, access({ state: 'ended' }), none)
+    ).toEqual(['turnOff']);
+  });
+
+  it('gives each notice its way on', () => {
+    const ended = { kind: 'ended', deletesAt: now } as const;
+    expect(accessNoticeActions(ended, access({ source: 'paid', state: 'ended' }), offers)).toEqual([
+      'renew',
+      'redeem',
+      'turnOff',
+    ]);
+    expect(accessNoticeActions(ended, access({ source: 'gift', state: 'ended' }), offers)).toEqual([
+      'subscribe',
+      'redeem',
+      'turnOff',
+    ]);
+    expect(accessNoticeActions(ended, undefined, offers)).toEqual(['redeem', 'turnOff']);
+    expect(accessNoticeActions({ kind: 'pastDue', retryUntil: null }, undefined, offers)).toEqual([
+      'manage',
+    ]);
+    expect(
+      accessNoticeActions({ kind: 'canceling', endsAt: now, deletesAt: now }, undefined, offers)
+    ).toEqual(['resume']);
+    expect(
+      accessNoticeActions(
+        { kind: 'endsSoon', endsAt: now + D, deletesAt: now },
+        access({ source: 'gift', endsAt: now + D }),
+        offers
+      )
+    ).toEqual(['redeem', 'subscribe']);
+    expect(accessNoticeActions({ kind: 'deleted' }, undefined, offers)).toEqual([]);
   });
 });
 

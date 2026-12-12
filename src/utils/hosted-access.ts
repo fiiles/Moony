@@ -66,10 +66,18 @@ export function utcDay(seconds: number): UtcDay | null {
 /** One part of the access row's line: a `deviceSync` key, with its date (unix seconds) when it has one. */
 export type AccessPart =
   | {
-      key: 'access.givenUntil' | 'access.paidUntil' | 'access.endedOn' | 'access.deletesOn';
+      key:
+        | 'access.givenUntil'
+        | 'access.paidUntil'
+        | 'access.endedOn'
+        | 'access.deletesOn'
+        | 'access.trialUntil'
+        | 'access.renewsOn'
+        | 'access.retryUntil'
+        | 'access.runsUntil';
       at: number;
     }
-  | { key: 'access.noEnd' | 'access.none' };
+  | { key: 'access.noEnd' | 'access.none' | 'access.paymentFailed' | 'access.cancelled' };
 
 /** When the server deletes the copy: its own date once access ended, else the end plus `KEEP_DAYS`; `null` without an end. */
 export function deletionAt(access: Pick<SyncHostedAccess, 'endsAt' | 'deletesAt'>): number | null {
@@ -80,6 +88,14 @@ export function deletionAt(access: Pick<SyncHostedAccess, 'endsAt' | 'deletesAt'
 /** Access runs (Rust `SyncAccessState::runs`): a free period, active, a failed payment being retried, or cancelled and running out. */
 export function runs(state: SyncAccessState): boolean {
   return state === 'trialing' || state === 'active' || state === 'pastDue' || state === 'canceling';
+}
+
+/** Part 1's line of an access that runs: no end, given until, or valid until. */
+function runningLine(access: SyncHostedAccess): AccessPart[] {
+  if (access.endsAt === null) return [{ key: 'access.noEnd' }];
+  return [
+    { key: access.source === 'gift' ? 'access.givenUntil' : 'access.paidUntil', at: access.endsAt },
+  ];
 }
 
 /** The access row's line (design §5), in parts the caller joins with " · ". */
@@ -95,15 +111,26 @@ export function accessLine(access: SyncHostedAccess): AccessPart[] {
       return parts;
     }
     case 'trialing':
+      return access.renewsAt !== null
+        ? [{ key: 'access.trialUntil', at: access.renewsAt }]
+        : runningLine(access);
     case 'active':
+      return access.source === 'paid' && access.renewsAt !== null
+        ? [{ key: 'access.renewsOn', at: access.renewsAt }]
+        : runningLine(access);
     case 'pastDue':
-    case 'canceling':
-      if (access.endsAt === null) return [{ key: 'access.noEnd' }];
       return [
-        {
-          key: access.source === 'gift' ? 'access.givenUntil' : 'access.paidUntil',
-          at: access.endsAt,
-        },
+        { key: 'access.paymentFailed' },
+        ...(access.retryUntil !== null
+          ? [{ key: 'access.retryUntil' as const, at: access.retryUntil }]
+          : []),
+      ];
+    case 'canceling':
+      return [
+        { key: 'access.cancelled' },
+        ...(access.endsAt !== null
+          ? [{ key: 'access.runsUntil' as const, at: access.endsAt }]
+          : []),
       ];
     default: {
       // An unknown state from a newer server must not throw at run time
@@ -117,6 +144,8 @@ export function accessLine(access: SyncHostedAccess): AccessPart[] {
 export type AccessNotice =
   | { kind: 'endsSoon'; endsAt: number; deletesAt: number }
   | { kind: 'ended'; deletesAt: number | null }
+  | { kind: 'pastDue'; retryUntil: number | null }
+  | { kind: 'canceling'; endsAt: number; deletesAt: number }
   | { kind: 'deleted' };
 
 /**
@@ -135,7 +164,11 @@ export function accessLineBesideNotice(
       ? ['access.givenUntil', 'access.paidUntil', 'access.deletesOn']
       : notice?.kind === 'ended' && notice.deletesAt !== null
         ? ['access.deletesOn']
-        : [];
+        : notice?.kind === 'pastDue' && notice.retryUntil !== null
+          ? ['access.retryUntil']
+          : notice?.kind === 'canceling'
+            ? ['access.runsUntil', 'access.deletesOn']
+            : [];
   return accessLine(access).filter((p) => !dropped.includes(p.key));
 }
 
@@ -163,8 +196,16 @@ export function accessEnded(
 /**
  * The notice of a Moony cloud profile (design §1 B), by precedence: the server copy was deleted
  * (the engine's `vaultGone`); access ended (`accessEnded`, or the on-demand answer says so; the
- * deletion date from that answer, else the status's, else the vault end plus `KEEP_DAYS`); access
- * ends within `ENDS_SOON_DAYS` (from the on-demand answer); else `null`. An own server, sync off or
+ * deletion date from that answer, else the status's, else the vault end plus `KEEP_DAYS`); the paid
+ * states: a failed payment (`pastDue`), a cancelled plan running out (`canceling`, whatever its
+ * date); access ends within `ENDS_SOON_DAYS` (a gift's, from the on-demand answer); else `null`.
+ *
+ * While the on-demand answer is present and says the access runs (any source), a past stored end
+ * (`status.paidUntil`) does not raise "ended"; only a refused round (`problem === 'lapsed'`) does
+ * (ruling U16). The stored end is as old as the last round, the answer is at most a minute old,
+ * and the service writes the stored end from the same state, so the newer answer wins and the
+ * row and the notice never contradict each other. Without an answer (loading, a failed read) the
+ * part 1 rule stands. An own server, sync off or
  * being set up: `null`.
  */
 export function accessNotice(
@@ -176,7 +217,9 @@ export function accessNotice(
     return null;
   }
   if (status.problem === 'vaultGone') return { kind: 'deleted' };
-  if (accessEnded(status, now) || access?.state === 'ended') {
+  const runningNow = access !== null && access !== undefined && runs(access.state);
+  const ended = runningNow ? status.problem === 'lapsed' : accessEnded(status, now);
+  if (ended || access?.state === 'ended') {
     const fromVault =
       status.paidUntil !== null && status.paidUntil > 0
         ? status.paidUntil + KEEP_DAYS * DAY_SECONDS
@@ -185,6 +228,14 @@ export function accessNotice(
     // then the status's own, then the vault's end plus `KEEP_DAYS`
     const fromAccess = access ? deletionAt(access) : null;
     return { kind: 'ended', deletesAt: fromAccess ?? status.deletesAt ?? fromVault };
+  }
+  if (access?.state === 'pastDue') return { kind: 'pastDue', retryUntil: access.retryUntil };
+  if (access?.state === 'canceling' && access.endsAt !== null) {
+    return {
+      kind: 'canceling',
+      endsAt: access.endsAt,
+      deletesAt: access.endsAt + KEEP_DAYS * DAY_SECONDS,
+    };
   }
   if (
     access &&
@@ -252,4 +303,78 @@ export function keptAccountPending(state: {
   isFetchedAfterMount: boolean;
 }): boolean {
   return state.off && (state.isLoading || (state.isFetching && !state.isFetchedAfterMount));
+}
+
+/** Buying is possible (the service's rule): no access yet, an ended access, or a gift with an end. A gift without an end and a running paid plan cannot buy. */
+export function canBuy(access: Pick<SyncHostedAccess, 'source' | 'state' | 'endsAt'>): boolean {
+  if (access.state === 'none' || access.state === 'ended') return true;
+  return access.source === 'gift' && access.state === 'active' && access.endsAt !== null;
+}
+
+/** A paid subscription that runs: deleting the account cancels it; turning sync off keeps it running. */
+export function hasPaidSubscription(
+  access: Pick<SyncHostedAccess, 'source' | 'state'> | null | undefined
+): boolean {
+  return access !== null && access !== undefined && access.source === 'paid' && runs(access.state);
+}
+
+export type AccessAction =
+  'redeem' | 'subscribe' | 'renew' | 'resume' | 'manage' | 'changePlan' | 'turnOff';
+
+/** What this desktop may offer: vouchers (the hosted flag) and payments (the flag and the server's `checkout`). */
+export interface AccessOffers {
+  vouchers: boolean;
+  payments: boolean;
+}
+
+/**
+ * The access row's actions (design §5): change plan and manage on a trial or an active paid plan;
+ * a voucher unless a paid plan runs; subscribe where buying is possible and no notice offers it.
+ */
+export function accessRowActions(
+  access: SyncHostedAccess,
+  notice: AccessNotice | null,
+  offers: AccessOffers
+): AccessAction[] {
+  const out: AccessAction[] = [];
+  const paid = access.source === 'paid';
+  if (offers.payments && paid && (access.state === 'trialing' || access.state === 'active')) {
+    out.push('changePlan', 'manage');
+  }
+  if (offers.vouchers && !(paid && runs(access.state))) out.push('redeem');
+  if (offers.payments && notice === null && canBuy(access)) out.push('subscribe');
+  return out;
+}
+
+/** A notice's actions (design §5); the first of an ended notice is its primary one. */
+export function accessNoticeActions(
+  notice: AccessNotice,
+  access: SyncHostedAccess | null | undefined,
+  offers: AccessOffers
+): AccessAction[] {
+  const buy = offers.payments && access !== null && access !== undefined && canBuy(access);
+  switch (notice.kind) {
+    case 'endsSoon':
+      return [
+        ...(offers.vouchers ? ['redeem' as const] : []),
+        ...(buy ? ['subscribe' as const] : []),
+      ];
+    case 'ended':
+      return [
+        ...(buy ? [access?.source === 'paid' ? ('renew' as const) : ('subscribe' as const)] : []),
+        ...(offers.vouchers ? ['redeem' as const] : []),
+        'turnOff',
+      ];
+    case 'pastDue':
+      return offers.payments ? ['manage'] : [];
+    case 'canceling':
+      return offers.payments ? ['resume'] : [];
+    case 'deleted':
+      return [];
+    default: {
+      const unhandled: never = notice;
+      void unhandled;
+      return [];
+    }
+  }
 }

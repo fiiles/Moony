@@ -10,6 +10,7 @@ import {
   type AccessNotice,
   type AccessPart,
 } from '@/utils/hosted-access';
+import { formatMinorAmount, type AccessPricePart } from '@/utils/hosted-plans';
 import { secondsToDate } from '@/utils/sync-status';
 
 /**
@@ -47,11 +48,23 @@ export function useAccessText() {
   /**
    * "Given until 10 December 2027", or "Ended … · The server copy is deleted …". `notice`: a
    * notice shows on the same screen and states dates, so the line leaves out those it states (ruling H11, `accessLineBesideNotice`); it may then be empty.
+   * `price`: the desktop's price part (`accessPricePart`); the phone never passes one.
    */
-  const line = (access: SyncHostedAccess, options?: { notice?: AccessNotice | null }): string =>
-    (options?.notice ? accessLineBesideNotice(access, options.notice) : accessLine(access))
-      .map(part)
-      .join(' · ');
+  const line = (
+    access: SyncHostedAccess,
+    options?: { notice?: AccessNotice | null; price?: AccessPricePart | null }
+  ): string => {
+    const parts = (
+      options?.notice ? accessLineBesideNotice(access, options.notice) : accessLine(access)
+    ).map(part);
+    const price = options?.price;
+    if (price) {
+      parts.push(
+        t(price.key, { price: formatMinorAmount(price.minor, price.currency, fmt.locale) })
+      );
+    }
+    return parts.join(' · ');
+  };
 
   /** The title and body of an access notice, written once for the desktop and the phone. */
   const notice = (n: AccessNotice): { title: string; body: string } => {
@@ -68,6 +81,19 @@ export function useAccessText() {
           body: deletes ? t('access.ended.body', { date: deletes }) : t('access.ended.bodyNoDate'),
         };
       }
+      case 'pastDue':
+        return {
+          title: t('access.pastDue.title'),
+          body:
+            n.retryUntil === null
+              ? t('access.pastDue.bodyNoDate')
+              : t('access.pastDue.body', { date: day(n.retryUntil) }),
+        };
+      case 'canceling':
+        return {
+          title: t('access.canceling.title', { date: day(n.endsAt) }),
+          body: t('access.endsSoon.body', { deletes: day(n.deletesAt) }),
+        };
       case 'deleted':
         return { title: t('access.deleted.title'), body: t('access.deleted.body') };
       default: {

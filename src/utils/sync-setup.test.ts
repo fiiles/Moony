@@ -5,6 +5,9 @@ import {
   NOT_READY_KEY,
   SETUP_STEPS,
   afterPaymentOutcome,
+  ALREADY_SUBSCRIBED_KEY,
+  paymentStartOutcome,
+  payStepPrimary,
   planStepAfterRefusal,
   setupSteps,
   accountQueryEnabled,
@@ -278,5 +281,30 @@ describe('afterPaymentOutcome', () => {
     expect(afterPaymentOutcome('validation.syncHostedNoAccess')).toBe('stop');
     expect(afterPaymentOutcome('validation.somethingElse')).toBe('stop');
     expect(afterPaymentOutcome(null)).toBe('stop');
+  });
+});
+
+describe('paymentStartOutcome', () => {
+  it('goes to the wait when the account already has a plan (paid on an earlier page)', () => {
+    expect(paymentStartOutcome(ALREADY_SUBSCRIBED_KEY)).toBe('wait');
+  });
+  it('shows every other answer', () => {
+    expect(paymentStartOutcome('validation.syncCheckoutUnavailable')).toBe('show');
+    expect(paymentStartOutcome(null)).toBe('show');
+  });
+});
+
+describe('payStepPrimary', () => {
+  it('offers the join first when the profile already exists', () => {
+    expect(payStepPrimary({ payOutcome: 'join', timedOut: false })).toBe('join');
+    expect(payStepPrimary({ payOutcome: 'join', timedOut: true })).toBe('join');
+  });
+  it('asks the setup again after another final answer, unless the wait ran out', () => {
+    expect(payStepPrimary({ payOutcome: 'stop', timedOut: false })).toBe('tryAgain');
+    expect(payStepPrimary({ payOutcome: 'stop', timedOut: true })).toBe('checkAgain');
+  });
+  it('checks again after a timeout and otherwise opens the page again', () => {
+    expect(payStepPrimary({ payOutcome: null, timedOut: true })).toBe('checkAgain');
+    expect(payStepPrimary({ payOutcome: null, timedOut: false })).toBe('openAgain');
   });
 });

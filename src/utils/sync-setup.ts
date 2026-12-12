@@ -201,3 +201,29 @@ export function afterPaymentOutcome(errorKey: string | null): 'retry' | 'join' |
   if (showJoinOffer(errorKey)) return 'join';
   return 'stop';
 }
+
+/** The checkout's refusal when the account already has a plan (paid on an earlier page). */
+export const ALREADY_SUBSCRIBED_KEY = 'validation.syncHostedAlreadySubscribed';
+
+/**
+ * What "continue to payment" does with a refused checkout: an account that already has a plan was
+ * paid for on an earlier page and the service applied it, so the wait (which sees the paid plan and
+ * moves on) is where the person goes; any other answer is shown.
+ */
+export function paymentStartOutcome(errorKey: string | null): 'wait' | 'show' {
+  return errorKey === ALREADY_SUBSCRIBED_KEY ? 'wait' : 'show';
+}
+
+/**
+ * The payment step's primary button: the join offer once the profile is known to exist (opening
+ * the payment page again would invite a second payment), "check again" after the wait ran out,
+ * "try again" after another final answer, else "open the payment page again".
+ */
+export function payStepPrimary(s: {
+  payOutcome: 'join' | 'stop' | null;
+  timedOut: boolean;
+}): 'join' | 'checkAgain' | 'tryAgain' | 'openAgain' {
+  if (s.payOutcome === 'join') return 'join';
+  if (s.timedOut) return 'checkAgain';
+  return s.payOutcome === 'stop' ? 'tryAgain' : 'openAgain';
+}

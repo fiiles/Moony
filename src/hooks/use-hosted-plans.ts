@@ -16,6 +16,7 @@ import {
 import { SERVER_USAGE_KEY } from '@/hooks/use-storage';
 import {
   PAY_POLL_MS,
+  finalReadDue,
   paymentWaitArrived,
   payWaitOver,
   paymentsOfferedNow,
@@ -106,6 +107,21 @@ export function usePaymentWait(waiting: boolean): {
     const id = window.setInterval(() => setNow(Date.now()), PAY_POLL_MS);
     return () => window.clearInterval(id);
   }, [waiting, timedOut]);
+  // The timers may have been throttled while the window sat behind the browser: one last read
+  // when the wait runs out, so a payment that arrived is not shown as missing. It lands in the same
+  // cache entry, so `arrived` below sees it.
+  const lastFinalFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (!finalReadDue({ waiting, timedOut, startedAt, lastFinalFor: lastFinalFor.current })) return;
+    lastFinalFor.current = startedAt;
+    queryClient
+      .fetchQuery({
+        queryKey: HOSTED_ACCESS_KEY,
+        queryFn: () => deviceSyncApi.hostedAccess(),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+  }, [waiting, timedOut, startedAt, queryClient]);
   const { data, dataUpdatedAt } = useQuery({
     queryKey: HOSTED_ACCESS_KEY,
     queryFn: () => deviceSyncApi.hostedAccess(),

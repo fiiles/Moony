@@ -1,9 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SyncHostedAccess, SyncStatus } from '@shared/schema';
 import { deviceSyncApi } from '@/lib/tauri-api';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncFeature } from '@/hooks/use-device-sync';
 import { keptAccountPending } from '@/utils/hosted-access';
+import { takePageReturn } from '@/utils/hosted-plans';
 
 export const HOSTED_ACCESS_KEY = ['sync-hosted-access'] as const;
 export const HOSTED_OFFERED_KEY = ['sync-hosted-offered'] as const;
@@ -29,6 +31,30 @@ export function useHostedOfferedState(): { offered: boolean; loading: boolean } 
 }
 
 /**
+ * After a payment or subscription page was opened from this window, the next time the window gets
+ * focus (or becomes visible) the access is read once more, so a cancellation, a renewal or a new
+ * plan shows at once (the global refetch on focus stays off). Armed only by `markPaymentPageOpened`.
+ */
+function useAccessReadOnReturn(): void {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const onReturn = (event: 'focus' | 'visibilitychange') => {
+      if (takePageReturn(event, document.visibilityState)) {
+        void queryClient.invalidateQueries({ queryKey: HOSTED_ACCESS_KEY });
+      }
+    };
+    const onFocus = () => onReturn('focus');
+    const onVisible = () => onReturn('visibilitychange');
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [queryClient]);
+}
+
+/**
  * The Moony cloud account this profile knows (`sync_hosted_access`), asked while `enabled`: the
  * sync screens of a Moony cloud profile and the setup (the kept account). Never in the demo. A
  * minute old is fresh; every five minutes while shown (ADR 0039's rhythm).
@@ -36,6 +62,7 @@ export function useHostedOfferedState(): { offered: boolean; loading: boolean } 
 export function useHostedAccess(enabled: boolean) {
   const featureOn = useDeviceSyncFeature();
   const { profileOpen, isDemo } = useAuth();
+  useAccessReadOnReturn();
   return useQuery({
     queryKey: HOSTED_ACCESS_KEY,
     queryFn: () => deviceSyncApi.hostedAccess(),

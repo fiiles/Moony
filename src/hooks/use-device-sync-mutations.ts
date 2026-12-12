@@ -4,6 +4,7 @@ import { deviceSyncApi, portfolioApi } from '@/lib/tauri-api';
 import { refreshAfterRemoteChanges } from '@/lib/device-sync-refresh';
 import { HOSTED_ACCESS_KEY } from '@/hooks/use-hosted-access';
 import { SERVER_USAGE_KEY } from '@/hooks/use-storage';
+import { markPaymentPageOpened } from '@/utils/hosted-plans';
 import type {
   KitCheck,
   RecoveryKit,
@@ -79,12 +80,14 @@ export function useDeviceSyncMutations() {
   const hostedCheckout = useMutation({
     mutationFn: (choice: { planId: string; interval: SyncBillingInterval }) =>
       deviceSyncApi.hostedCheckout(choice.planId, choice.interval),
+    onSuccess: () => markPaymentPageOpened(),
     onSettled: async () => {
       await Promise.all([refreshSyncState(), refreshHostedAccess()]);
     },
   });
   const hostedPortal = useMutation({
     mutationFn: (flow: SyncPortalFlow) => deviceSyncApi.hostedPortal(flow),
+    onSuccess: () => markPaymentPageOpened(),
     onSettled: async () => {
       await refreshHostedAccess();
     },

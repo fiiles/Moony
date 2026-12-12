@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { canPayFor, defaultPlanId } from '@/utils/hosted-plans';
+import { errorKeyOf, paymentStartOutcome } from '@/utils/sync-setup';
 
 /**
  * Buying Moony cloud after setup (design §5): "Předplatit…" for no access or a gift, "Obnovit…"
@@ -41,7 +42,7 @@ export function BuyPlanDialog({
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
   const [opened] = useState(access);
-  const { plans } = usePaymentsOffered(true);
+  const { plans, loading: plansLoading } = usePaymentsOffered(true);
   const { data: usage } = useSyncServerUsage(status);
   const usedBytes = usage?.usedBytes ?? null;
   const [interval, setPlanInterval] = useState<SyncBillingInterval>(opened.interval ?? 'monthly');
@@ -64,7 +65,13 @@ export function BuyPlanDialog({
       setStep('pay');
       wait.restart();
     } catch (failure) {
-      setError(translateApiError(failure as Error, tc));
+      // Paid on an earlier page and applied by the service: the wait sees the paid plan
+      if (paymentStartOutcome(errorKeyOf(failure)) === 'wait') {
+        setStep('pay');
+        wait.restart();
+      } else {
+        setError(translateApiError(failure as Error, tc));
+      }
     } finally {
       paying.current = false;
     }
@@ -107,6 +114,11 @@ export function BuyPlanDialog({
               usedBytes={usedBytes}
               trialFor={opened}
             />
+            {!plansLoading && plans.length === 0 && (
+              <p className="m-0 text-body text-ink-2" role="status">
+                {tc('validation.syncCheckoutUnavailable')}
+              </p>
+            )}
             {error && (
               <p className="m-0 text-micro font-500 text-loss" role="alert">
                 {error}

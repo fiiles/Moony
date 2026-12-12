@@ -34,6 +34,8 @@ import {
   afterPaymentOutcome,
   errorKeyOf,
   hostOf,
+  payStepPrimary,
+  paymentStartOutcome,
   planStepAfterRefusal,
   serverStepSubmittable,
   setupSteps,
@@ -268,7 +270,13 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
       setStep('pay');
       wait.restart();
     } catch (error) {
-      setStepError(translateApiError(error as Error, tc));
+      // Paid on an earlier page and applied by the service: the wait sees the paid plan
+      if (paymentStartOutcome(errorKeyOf(error)) === 'wait') {
+        setStep('pay');
+        wait.restart();
+      } else {
+        setStepError(translateApiError(error as Error, tc));
+      }
     } finally {
       payingNow.current = false;
     }
@@ -374,17 +382,25 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
         },
       };
       break;
-    case 'pay':
-      primary = wait.timedOut
-        ? { label: t('cloudPay.checkAgain'), onClick: checkAgain }
-        : { label: t('cloudPay.openAgain'), onClick: handlePay, loading: hostedCheckout.isPending };
-      // A final answer other than "the profile exists": the person may have paid already, so the
-      // primary asks the setup again instead of opening a second checkout
-      if (payOutcome === 'stop' && !wait.timedOut) {
+    case 'pay': {
+      const which = payStepPrimary({ payOutcome, timedOut: wait.timedOut });
+      // "Try again" asks the setup again instead of opening a second checkout: the person may
+      // have paid already. "Join" comes first once the profile is known to exist.
+      if (which === 'join') primary = { label: t('intro.joinButton'), onClick: onJoin };
+      else if (which === 'checkAgain') {
+        primary = { label: t('cloudPay.checkAgain'), onClick: checkAgain };
+      } else if (which === 'tryAgain') {
         primary = { label: t('pairing.tryAgain'), onClick: checkAgain };
+      } else {
+        primary = {
+          label: t('cloudPay.openAgain'),
+          onClick: handlePay,
+          loading: hostedCheckout.isPending,
+        };
       }
       secondary = { label: t('cloudPay.backToPlans'), onClick: backToPlans };
       break;
+    }
     case 'kit':
       primary = {
         label: t('setup.kit.continue'),
@@ -586,11 +602,6 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
             {step === 'pay' && (
               <div className="grid justify-items-start gap-3">
                 <PaymentWaitPanel timedOut={wait.timedOut} error={stepError} />
-                {payOutcome === 'join' && (
-                  <Button type="button" variant="outline" onClick={onJoin}>
-                    {t('intro.joinButton')}
-                  </Button>
-                )}
               </div>
             )}
 

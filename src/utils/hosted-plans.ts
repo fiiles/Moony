@@ -181,3 +181,50 @@ export function waitStartedAt(
 ): number {
   return waiting && !wasWaiting ? nowMs : startedAtMs;
 }
+
+/**
+ * Whether the one last read of the wait is due: the wait just ran out, and none was made for this
+ * start yet. A person returning after throttled timers must not see "nothing arrived" for a payment
+ * that did.
+ */
+export function finalReadDue(s: {
+  waiting: boolean;
+  timedOut: boolean;
+  startedAt: number;
+  lastFinalFor: number | null;
+}): boolean {
+  return s.waiting && s.timedOut && s.lastFinalFor !== s.startedAt;
+}
+
+/**
+ * The window's return after a payment or subscription page was opened from it: the next focus (or
+ * the window becoming visible) reads the access once, then rests until another page is opened.
+ */
+export function pageReturnStep(
+  pending: boolean,
+  event: 'focus' | 'visibilitychange',
+  visibility: 'visible' | 'hidden' | 'prerender'
+): { pending: boolean; refresh: boolean } {
+  if (!pending) return { pending: false, refresh: false };
+  if (event === 'visibilitychange' && visibility !== 'visible') {
+    return { pending: true, refresh: false };
+  }
+  return { pending: false, refresh: true };
+}
+
+let pagePending = false;
+
+/** A payment or subscription page was opened from this window. */
+export function markPaymentPageOpened(): void {
+  pagePending = true;
+}
+
+/** Feeds a focus or visibility event to the one-shot return rule; true when the access is to be read. */
+export function takePageReturn(
+  event: 'focus' | 'visibilitychange',
+  visibility: 'visible' | 'hidden' | 'prerender'
+): boolean {
+  const step = pageReturnStep(pagePending, event, visibility);
+  pagePending = step.pending;
+  return step.refresh;
+}

@@ -14,6 +14,8 @@ import {
   payWaitOver,
   paymentsOfferedNow,
   waitStartedAt,
+  finalReadDue,
+  pageReturnStep,
   planAmount,
   planFits,
   canPayFor,
@@ -215,5 +217,47 @@ describe('waitStartedAt', () => {
     expect(waitStartedAt(true, true, 5, 99)).toBe(5);
     expect(waitStartedAt(true, false, 5, 99)).toBe(5);
     expect(waitStartedAt(false, false, 5, 99)).toBe(5);
+  });
+});
+
+describe('finalReadDue', () => {
+  it('is due once when a wait runs out, for that start only', () => {
+    const base = { waiting: true, timedOut: true, startedAt: 10, lastFinalFor: null };
+    expect(finalReadDue(base)).toBe(true);
+    expect(finalReadDue({ ...base, lastFinalFor: 10 })).toBe(false);
+    expect(finalReadDue({ ...base, startedAt: 20, lastFinalFor: 10 })).toBe(true);
+  });
+  it('is not due while the wait runs or after it was left', () => {
+    expect(finalReadDue({ waiting: true, timedOut: false, startedAt: 1, lastFinalFor: null })).toBe(
+      false
+    );
+    expect(finalReadDue({ waiting: false, timedOut: true, startedAt: 1, lastFinalFor: null })).toBe(
+      false
+    );
+  });
+});
+
+describe('pageReturnStep', () => {
+  it('does nothing while no page was opened', () => {
+    expect(pageReturnStep(false, 'focus', 'visible')).toEqual({ pending: false, refresh: false });
+    expect(pageReturnStep(false, 'visibilitychange', 'visible')).toEqual({
+      pending: false,
+      refresh: false,
+    });
+  });
+  it('refreshes once on the next focus and then rests', () => {
+    const first = pageReturnStep(true, 'focus', 'visible');
+    expect(first).toEqual({ pending: false, refresh: true });
+    expect(pageReturnStep(first.pending, 'focus', 'visible').refresh).toBe(false);
+  });
+  it('refreshes on becoming visible, never on becoming hidden', () => {
+    expect(pageReturnStep(true, 'visibilitychange', 'hidden')).toEqual({
+      pending: true,
+      refresh: false,
+    });
+    expect(pageReturnStep(true, 'visibilitychange', 'visible')).toEqual({
+      pending: false,
+      refresh: true,
+    });
   });
 });

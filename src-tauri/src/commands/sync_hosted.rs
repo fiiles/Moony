@@ -3,6 +3,9 @@
 //! checks the sync flag first (`every_sync_command_checks_the_flag_first` in `sync.rs`); the
 //! voucher commands also need the hosted flag (`feature::hosted_offered`). No command logs its
 //! arguments (a voucher code is a secret until it is spent).
+//!
+//! Part 2 (ADR 0041): the plans, the checkout and the subscription page, desktop only, with the
+//! hosted flag; Rust opens the page itself and never returns its address.
 
 use tauri::{AppHandle, State};
 use zeroize::Zeroizing;
@@ -14,9 +17,12 @@ use super::sync::{
 };
 use crate::db::Database;
 use crate::error::{AppError, Result};
-use crate::models::sync::{InsertVoucher, SyncAccessNotice, SyncAccount, SyncHostedAccess};
+use crate::models::sync::{
+    InsertCheckout, InsertVoucher, SyncAccessNotice, SyncAccount, SyncBillingInterval,
+    SyncHostedAccess, SyncHostedPlans, SyncPortalFlow,
+};
 use crate::services::sync::relay::http::{hosted_base_url, HttpRelay};
-use crate::services::sync::{access_notice, feature, hosted};
+use crate::services::sync::{access_notice, feature, hosted, payments};
 
 /// The hosted flag is off in this build: no voucher and no Moony cloud sign-up.
 const HOSTED_UNAVAILABLE: &str = "validation.syncHostedUnavailable";
@@ -27,6 +33,85 @@ fn require_hosted_offer() -> Result<()> {
     } else {
         Err(AppError::Validation(HOSTED_UNAVAILABLE.into()))
     }
+}
+
+/// The phone never buys, manages or changes a plan (store rules; ADR 0041): refused before
+/// anything runs.
+fn require_desktop(on_a_phone: bool) -> Result<()> {
+    if on_a_phone {
+        Err(AppError::Validation(HOSTED_UNAVAILABLE.into()))
+    } else {
+        Ok(())
+    }
+}
+
+/// Hands a checked payment or subscription page to the system browser. The address is never
+/// logged or put into the error.
+fn open_pay_page(app: &AppHandle, url: &str) -> Result<()> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|_| AppError::Internal("Failed to open the payment page in the browser".into()))
+}
+
+/// Whether Moony cloud sells plans now, and which (`payments::hosted_plans`). Asked when a desktop
+/// screen shows plans or offers buying, never in a sync round.
+#[tauri::command]
+pub async fn sync_hosted_plans() -> Result<SyncHostedPlans> {
+    require_feature_outside_demo()?;
+    require_desktop(cfg!(mobile))?;
+    require_hosted_offer()?;
+    let relay = HttpRelay::new(&hosted_base_url())?;
+    payments::hosted_plans(&relay).await.map_err(app_error)
+}
+
+/// Opens Moony cloud's payment page for a plan in the browser (`payments::checkout_page`): on the
+/// account this profile knows, or a new one kept for setup. The plan is validated before any
+/// network call.
+#[tauri::command]
+pub async fn sync_hosted_checkout(
+    app: AppHandle,
+    db: State<'_, Database>,
+    plan_id: String,
+    interval: SyncBillingInterval,
+) -> Result<()> {
+    require_feature_outside_demo()?;
+    let checkout = InsertCheckout { plan_id, interval };
+    checkout.validate()?;
+    require_desktop(cfg!(mobile))?;
+    require_hosted_offer()?;
+    let session = db.current_session()?;
+    let base = hosted_base_url();
+    let relay = HttpRelay::new(&base)?;
+    let url = payments::checkout_page(
+        &relay,
+        &session,
+        &base,
+        &checkout.plan_id,
+        checkout.interval,
+    )
+    .await
+    .map_err(app_error)?;
+    open_pay_page(&app, &url)
+}
+
+/// Opens Moony cloud's subscription page in the browser (`payments::portal_page`): managing the
+/// subscription, or changing its plan.
+#[tauri::command]
+pub async fn sync_hosted_portal(
+    app: AppHandle,
+    db: State<'_, Database>,
+    flow: SyncPortalFlow,
+) -> Result<()> {
+    require_feature_outside_demo()?;
+    require_desktop(cfg!(mobile))?;
+    require_hosted_offer()?;
+    let session = db.current_session()?;
+    let relay = HttpRelay::new(&hosted_base_url())?;
+    let url = payments::portal_page(&relay, &session, flow)
+        .await
+        .map_err(app_error)?;
+    open_pay_page(&app, &url)
 }
 
 /// A voucher as typed: checked before any network or database work, then trimmed.
@@ -140,4 +225,18 @@ pub async fn sync_access_notice(
     let now = chrono::Utc::now().timestamp();
     let kind = db.with_conn(|conn| access_notice::access_edge(conn, &status, now))?;
     Ok(kind.map(|kind| SyncAccessNotice { kind }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_phone_is_refused_before_anything_runs() {
+        match require_desktop(true).expect_err("phone") {
+            AppError::Validation(key) => assert_eq!(key, HOSTED_UNAVAILABLE),
+            other => panic!("{other:?}"),
+        }
+        assert!(require_desktop(false).is_ok());
+    }
 }

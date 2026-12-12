@@ -610,6 +610,28 @@ export interface SyncHostedAccess {
   quotaBytes: number | null;
 }
 
+/** Which subscription page a person goes to: manage the subscription, or change its plan. */
+export type SyncPortalFlow = 'manage' | 'changePlan';
+
+/** A plan Moony cloud sells; amounts in the currency's minor unit. */
+export interface SyncHostedPlan {
+  plan: SyncAccessPlan;
+  /** The plan's id as the server wrote it; shown as it is for `plan: 'other'`. */
+  planId: string;
+  bytes: number;
+  monthly: number;
+  yearly: number;
+  currency: string;
+  /** Free days before the first charge; 0: none. */
+  trialDays: number;
+}
+
+/** `sync_hosted_plans`: whether Moony cloud sells plans now, and which. */
+export interface SyncHostedPlans {
+  checkout: boolean;
+  plans: SyncHostedPlan[];
+}
+
 export type SyncAccessNoticeKind = 'ended' | 'restored';
 
 /** `sync_access_notice`: one system notification to show now, once per episode and device. */

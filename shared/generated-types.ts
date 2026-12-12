@@ -4250,6 +4250,19 @@ export type SyncFormerReason = "left" | "removed"
 export type SyncHostedAccess = { connected: boolean; source: SyncAccessSource; plan: SyncAccessPlan | null; planId: string | null; state: SyncAccessState; endsAt: number | null; deletesAt: number | null; interval: SyncBillingInterval | null; renewsAt: number | null; retryUntil: number | null; quotaBytes: number | null }
 
 /**
+ * A plan Moony cloud sells (`sync_hosted_plans`, cloud flows part 2): the plan as the app names it
+ * and its id, its size, its prices in the currency's minor unit and the free days before the
+ * first charge.
+ */
+export type SyncHostedPlan = { plan: SyncAccessPlan; planId: string; bytes: number; monthly: number; yearly: number; currency: string; trialDays: number }
+
+/**
+ * `sync_hosted_plans`: whether Moony cloud sells plans now (`checkout`, the server's feature), and
+ * which; no plans when it does not.
+ */
+export type SyncHostedPlans = { checkout: boolean; plans: SyncHostedPlan[] }
+
+/**
  * `SyncDevice::joined_via`.
  */
 export type SyncJoinedVia = 
@@ -4365,6 +4378,12 @@ export type SyncPhase =
  * Stopped on something that needs a look.
  */
 "error"
+
+/**
+ * Which page of Moony cloud's subscription page a person goes to (cloud flows part 2): managing
+ * the subscription (card, invoices, cancelling or undoing a cancellation), or changing the plan.
+ */
+export type SyncPortalFlow = "manage" | "changePlan"
 
 /**
  * Why sync is paused or stopped.

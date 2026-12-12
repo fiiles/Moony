@@ -198,7 +198,10 @@ import type {
   SyncServerUsage,
   SyncStorageNotice,
   SyncAccessNotice,
+  SyncBillingInterval,
   SyncHostedAccess,
+  SyncHostedPlans,
+  SyncPortalFlow,
 } from '../../shared/schema';
 
 // Backend error keys (`validation.*`, `auth.*`) and the generic `errors.*` messages live in common.json.
@@ -558,6 +561,16 @@ export const deviceSyncApi = {
 
   /** The access notice to show now, once per episode on this device; usually `null`. */
   accessNotice: () => tauriInvoke<SyncAccessNotice | null>('sync_access_notice'),
+
+  /** Whether Moony cloud sells plans now, and which (desktop; refused on the phone and in the demo). */
+  hostedPlans: () => tauriInvoke<SyncHostedPlans>('sync_hosted_plans'),
+
+  /** Opens the payment page for a plan in the browser (desktop). Its address never reaches the web view. */
+  hostedCheckout: (planId: string, interval: SyncBillingInterval) =>
+    tauriInvoke<void>('sync_hosted_checkout', { planId, interval }),
+
+  /** Opens the subscription page in the browser (desktop): manage it, or change its plan. */
+  hostedPortal: (flow: SyncPortalFlow) => tauriInvoke<void>('sync_hosted_portal', { flow }),
 
   /** Deletes a listed sync backup for good (confirm first). */
   deleteBackup: (path: string) => tauriInvoke<void>('sync_delete_backup', { path }),

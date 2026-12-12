@@ -154,6 +154,14 @@ async fn a_kept_account_pays_without_being_stored() {
     .await
     .expect("page");
     assert_eq!(made(&fake), before, "no second account made");
+    assert_eq!(
+        fake.calls()
+            .iter()
+            .filter(|r| **r == Route::Checkout)
+            .count(),
+        1,
+        "the checkout was asked once, for the kept account (the fake knows no other)"
+    );
     assert_eq!(keys::account(&device.lock()).expect("account"), None);
 }
 
@@ -223,6 +231,72 @@ async fn a_gone_account_is_forgotten_while_sync_is_off() {
         hosted::ACCOUNT_GONE
     );
     assert_eq!(hosted::known_account(&device.lock()).expect("known"), None);
+}
+
+#[tokio::test]
+async fn a_first_checkout_that_fails_keeps_the_new_account_for_the_next_try() {
+    let fake = on_sale();
+    let device = fresh();
+    let at = hosted_base_url();
+    fake.fail_next(Route::Checkout, RelayError::CheckoutUnavailable);
+    assert_eq!(
+        key_of(checkout_page(&fake, &device, &at, "basic", SyncBillingInterval::Monthly).await),
+        "validation.syncCheckoutUnavailable"
+    );
+    let account = keys::account(&device.lock())
+        .expect("account")
+        .expect("stored")
+        .1;
+    checkout_page(&fake, &device, &at, "basic", SyncBillingInterval::Monthly)
+        .await
+        .expect("second try");
+    assert_eq!(
+        fake.calls()
+            .iter()
+            .filter(|r| **r == Route::CreateAccount)
+            .count(),
+        1,
+        "one account in total"
+    );
+    assert_eq!(
+        keys::account(&device.lock())
+            .expect("account")
+            .expect("stored")
+            .1,
+        account
+    );
+}
+
+#[tokio::test]
+async fn a_gone_account_is_not_forgotten_while_sync_is_on() {
+    let fake = on_sale();
+    let device = fresh();
+    let dir = tempfile::tempdir().expect("dir");
+    let account = fake.add_given_account(
+        SyncAccessPlan::Basic,
+        Some(chrono::Utc::now().timestamp() + 30 * 86_400),
+    );
+    connected(&fake, &device, &account, dir.path()).await;
+    fake.remove_account(&account);
+    assert_eq!(
+        key_of(
+            checkout_page(
+                &fake,
+                &device,
+                &hosted_base_url(),
+                "basic",
+                SyncBillingInterval::Monthly
+            )
+            .await
+        ),
+        hosted::ACCOUNT_GONE
+    );
+    assert!(hosted::known_account(&device.lock())
+        .expect("known")
+        .is_some());
+    assert!(crate::services::sync::state::load(&device.lock())
+        .expect("state")
+        .is_some_and(|sync| sync.enabled));
 }
 
 #[tokio::test]

@@ -607,7 +607,11 @@ export function SyncSetupDialog({ onClose, onAddDevice, onJoin }: SyncSetupDialo
 
             {step === 'pay' && (
               <div className="grid justify-items-start gap-3">
-                <PaymentWaitPanel timedOut={wait.timedOut} error={stepError} />
+                <PaymentWaitPanel
+                  timedOut={wait.timedOut}
+                  error={stepError}
+                  answered={payOutcome !== null}
+                />
               </div>
             )}
 

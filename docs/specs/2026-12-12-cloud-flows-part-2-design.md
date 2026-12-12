@@ -227,3 +227,7 @@ record that stands; where this document and the code disagree, the code wins.
   "payment is not available right now" line, as setup does.
 - **The arrival message** ("Your subscription is active. Sync is running.") holds for a first
   charge and for a free period that just started.
+- **The pay step shows only the final answer once it has one.** After the payment arrived and
+  setup gave its final answer (for example "this account already has its profile: join it"), the
+  sentence about the open payment page is gone and only that answer shows with its button (found
+  in the live walk).

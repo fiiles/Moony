@@ -481,39 +481,6 @@ async fn put_snapshot_sends_raw_bytes_with_the_sequence() {
 }
 
 #[tokio::test]
-async fn checkout_posts_the_plan_and_returns_the_url() {
-    let (base, server) = serve_once(json_answer(
-        "200 OK",
-        r#"{"url":"https://buy.polar.sh/checkout/abc"}"#,
-    ));
-    let url = relay(&base)
-        .checkout(ACCOUNT, CheckoutPlan::Yearly)
-        .await
-        .expect("checkout");
-    assert_eq!(url, "https://buy.polar.sh/checkout/abc");
-    let request = server.join().expect("server");
-    assert_eq!(
-        request.request_line(),
-        "POST /v1/accounts/me/checkout HTTP/1.1"
-    );
-    assert_eq!(request.header("moony-account").as_deref(), Some(ACCOUNT));
-    assert_eq!(request.header("authorization"), None);
-    let body: serde_json::Value = serde_json::from_slice(&request.body).expect("json body");
-    assert_eq!(body, serde_json::json!({"plan": "yearly"}));
-
-    // 502 / 503 of the checkout route: the payment provider is unavailable.
-    for status in ["502 Bad Gateway", "503 Service Unavailable"] {
-        let (base, server) = serve_once(json_answer(status, r#"{"error":"checkout_failed"}"#));
-        let error = relay(&base)
-            .checkout(ACCOUNT, CheckoutPlan::Monthly)
-            .await
-            .expect_err(status);
-        assert_eq!(error, RelayError::CheckoutUnavailable, "{status}");
-        server.join().expect("server");
-    }
-}
-
-#[tokio::test]
 async fn account_calls_send_and_read_the_documented_shapes() {
     let (base, server) = serve_once(json_answer(
         "201 Created",
@@ -673,47 +640,6 @@ fn push_and_pull_get_the_longer_ops_timeout() {
     assert_eq!(info.timeout(), None);
 }
 
-#[tokio::test]
-async fn checkout_accepts_only_an_https_url() {
-    for url in [
-        "http://buy.polar.sh/checkout/abc",
-        "file:///etc/passwd",
-        "javascript:alert(1)",
-        "moony://open",
-        "not a url",
-        "",
-    ] {
-        let body = serde_json::json!({ "url": url }).to_string();
-        let (base, server) = serve_once(json_answer("200 OK", &body));
-        let error = relay(&base)
-            .checkout(ACCOUNT, CheckoutPlan::Monthly)
-            .await
-            .expect_err(url);
-        assert_eq!(
-            error,
-            RelayError::Protocol("unexpected answer".into()),
-            "{url}"
-        );
-        assert!(!error.to_string().contains(url) || url.is_empty(), "{url}");
-        server.join().expect("server");
-    }
-}
-
-#[tokio::test]
-async fn a_self_hosted_relay_answers_checkout_without_a_url() {
-    let (base, server) = serve_once(json_answer("409 Conflict", r#"{"error":"self_hosted"}"#));
-    let error = relay(&base)
-        .checkout(ACCOUNT, CheckoutPlan::Monthly)
-        .await
-        .expect_err("a self-hosted relay takes no payments");
-    assert_eq!(error, RelayError::SelfHosted);
-    let request = server.join().expect("server");
-    assert_eq!(
-        request.request_line(),
-        "POST /v1/accounts/me/checkout HTTP/1.1"
-    );
-}
-
 #[test]
 fn base_urls_are_normalized_to_their_origin() {
     for (given, normal) in [
@@ -823,6 +749,7 @@ async fn server_info_reads_the_documented_answer() {
             blobs: false,
             kit: false,
             usage: false,
+            checkout: false,
         }
     );
     let request = server.join().expect("server");
@@ -874,6 +801,7 @@ async fn server_info_refuses_what_is_not_a_moony_server() {
             blobs: false,
             kit: false,
             usage: false,
+            checkout: false,
         })
     );
     assert_eq!(

@@ -82,6 +82,7 @@ impl From<RelayError> for SyncError {
             | RelayError::VoucherNotFound
             | RelayError::VoucherSpent
             | RelayError::AlreadySubscribed
+            | RelayError::NoSubscription
             | RelayError::ManagedByOperator
             | RelayError::OtherProfilesExist
             | RelayError::SlotTaken
@@ -137,6 +138,7 @@ impl SyncError {
             SyncError::Refused(RelayError::AlreadySubscribed) => {
                 "validation.syncVoucherAlreadySubscribed"
             }
+            SyncError::Refused(RelayError::NoSubscription) => "validation.syncHostedNoSubscription",
             SyncError::Refused(RelayError::ManagedByOperator) => {
                 "validation.syncHostedDeleteManaged"
             }
@@ -280,7 +282,7 @@ mod tests {
                 "validation.syncCheckoutUnavailable",
             ),
             (
-                // Setup turns it into `CheckoutTarget::SelfHosted` before it is an error.
+                // Only an own server's checkout answered it; the app no longer asks one.
                 E::SelfHosted,
                 "Refused(SelfHosted)",
                 false,
@@ -309,6 +311,12 @@ mod tests {
                 "Refused(AlreadySubscribed)",
                 false,
                 "validation.syncVoucherAlreadySubscribed",
+            ),
+            (
+                E::NoSubscription,
+                "Refused(NoSubscription)",
+                false,
+                "validation.syncHostedNoSubscription",
             ),
             (
                 E::ManagedByOperator,

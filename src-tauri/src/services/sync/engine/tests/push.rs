@@ -18,8 +18,7 @@ use crate::services::sync::journal::Refused;
 use crate::services::sync::keys::VaultAuth;
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::{
-    AccountStatus, CheckoutPlan, PullPage, PushReceipt, RelayError, RelayResult, SnapshotBlob,
-    VaultInfo,
+    AccountStatus, PullPage, PushReceipt, RelayError, RelayResult, SnapshotBlob, VaultInfo,
 };
 use crate::services::sync::test_support::noise;
 
@@ -555,9 +554,6 @@ impl Relay for Inflated {
         unreachable!("not a push call")
     }
     async fn account_status(&self, _: &str) -> RelayResult<AccountStatus> {
-        unreachable!("not a push call")
-    }
-    async fn checkout(&self, _: &str, _: CheckoutPlan) -> RelayResult<String> {
         unreachable!("not a push call")
     }
     async fn redeem_voucher(&self, _: &str, _: &str) -> RelayResult<AccountStatus> {

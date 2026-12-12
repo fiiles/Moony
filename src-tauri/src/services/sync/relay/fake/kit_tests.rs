@@ -546,6 +546,7 @@ async fn the_server_says_whether_it_has_the_kit() {
         blobs: true,
         kit: false,
         usage: false,
+        checkout: false,
     }));
     assert!(!relay.server_info().await.expect("info").kit);
 }

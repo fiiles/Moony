@@ -18,13 +18,16 @@ use zeroize::Zeroizing;
 
 use super::{
     check_blob_page, check_rekey_page, is_blob_size, AccountBilling, AccountStatus, AccountUsage,
-    BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, KitInfo, KitRead, KitRotation, Mailbox,
-    OutgoingOp, PullPage, PulledOp, PushReceipt, Rekey, RekeyPage, Relay, RelayError, RelayResult,
-    RemoteBlob, Rotated, ServerInfo, ServerMode, SinkFlow, SnapshotBlob, VaultInfo, VaultUsage,
-    MAX_BLOB_PAGE, MAX_KIT_ENVELOPE, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_SLOT_BYTES,
+    BlobBody, BlobPage, BlobSink, Delivery, KitInfo, KitRead, KitRotation, Mailbox, OutgoingOp,
+    PaymentRelay, PlanOffer, PullPage, PulledOp, PushReceipt, Rekey, RekeyPage, Relay, RelayError,
+    RelayResult, RemoteBlob, Rotated, ServerInfo, ServerMode, SinkFlow, SnapshotBlob, VaultInfo,
+    VaultUsage, MAX_BLOB_PAGE, MAX_KIT_ENVELOPE, MAX_PLANS, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE,
+    MAX_SLOT_BYTES,
 };
 use crate::error::{AppError, Result};
-use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval};
+use crate::models::sync::{
+    SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval, SyncPortalFlow,
+};
 use crate::services::http::{no_redirect_client, no_redirect_download_client};
 use crate::services::sync::envelope::blob::MAX_BLOB_SEALED;
 use crate::services::sync::keys::VaultAuth;
@@ -578,6 +581,8 @@ const BLOBS_FEATURE: &str = "blobs";
 const KIT_FEATURE: &str = "kit";
 /// The feature a server lists when the account and the vault report what they store.
 const USAGE_FEATURE: &str = "usage";
+/// The feature a server lists when it sells plans (Moony cloud, cloud flows part 2).
+const CHECKOUT_FEATURE: &str = "checkout";
 
 /// What `GET /v1/server` answers as `name`.
 const SERVER_NAME: &str = "moony-sync";
@@ -699,16 +704,73 @@ fn read_vault_usage(
     })
 }
 
+/// The longest payment or subscription page address accepted.
+const MAX_PAY_URL_CHARS: usize = 2048;
+
 #[derive(Serialize)]
-struct CheckoutWire {
+struct CheckoutWire<'a> {
     #[serde(rename = "plan")]
-    plan: &'static str,
+    plan: &'a str,
+    #[serde(rename = "interval")]
+    interval: &'static str,
+}
+
+#[derive(Serialize)]
+struct PortalWire {
+    #[serde(rename = "flow")]
+    flow: &'static str,
 }
 
 #[derive(Deserialize)]
-struct CheckoutAnswerWire {
+struct PayPageWire {
     #[serde(rename = "url")]
     url: String,
+}
+
+/// One entry of `GET /v1/plans`, or `None` outside the contract (design §3): an id of 1–32
+/// characters of `a-z 0-9 _ -`, a size above 0, two non-negative amounts, a currency of three
+/// capital letters, and `trialDays` absent, `null` or 0–366.
+fn read_plan(value: &serde_json::Value) -> Option<PlanOffer> {
+    let plan = value.as_object()?;
+    let id = plan.get("id")?.as_str()?;
+    let id_ok = (1..=32).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-');
+    let currency = plan.get("currency")?.as_str()?;
+    let currency_ok = currency.len() == 3 && currency.bytes().all(|b| b.is_ascii_uppercase());
+    let bytes = plan.get("bytes")?.as_u64().filter(|bytes| *bytes > 0)?;
+    let monthly = plan.get("monthly")?.as_u64()?;
+    let yearly = plan.get("yearly")?.as_u64()?;
+    let trial_days = match plan.get("trialDays") {
+        None | Some(serde_json::Value::Null) => 0,
+        Some(days) => u32::try_from(days.as_u64()?)
+            .ok()
+            .filter(|days| *days <= 366)?,
+    };
+    (id_ok && currency_ok).then(|| PlanOffer {
+        id: id.to_string(),
+        bytes,
+        monthly,
+        yearly,
+        currency: currency.to_string(),
+        trial_days,
+    })
+}
+
+/// The answer of the checkout and portal routes: `{"url"}`, returned as written (1 to
+/// `MAX_PAY_URL_CHARS` characters; `payments::pay_page_allowed` decides whether it opens). A `502`
+/// or `503` of these routes is `CheckoutUnavailable`: payments cannot be reached now.
+async fn pay_page_answer(response: Response) -> RelayResult<String> {
+    if matches!(response.status().as_u16(), 502 | 503) {
+        return Err(RelayError::CheckoutUnavailable);
+    }
+    let response = expect_status(response, &[200]).await?;
+    let answer: PayPageWire = read_json(response, MAX_JSON_BODY).await?;
+    if answer.url.is_empty() || answer.url.chars().count() > MAX_PAY_URL_CHARS {
+        return Err(RelayError::Protocol("unexpected answer".into()));
+    }
+    Ok(answer.url)
 }
 
 #[derive(Deserialize)]
@@ -926,6 +988,7 @@ impl Relay for HttpRelay {
         let blobs = has_feature(BLOBS_FEATURE);
         let kit = has_feature(KIT_FEATURE);
         let usage = has_feature(USAGE_FEATURE);
+        let checkout = has_feature(CHECKOUT_FEATURE);
         Ok(ServerInfo {
             version: answer.version,
             protocol: answer.protocol,
@@ -933,6 +996,7 @@ impl Relay for HttpRelay {
             blobs,
             kit,
             usage,
+            checkout,
         })
     }
 
@@ -968,27 +1032,6 @@ impl Relay for HttpRelay {
             .header(AUTHORIZATION, bearer(vault)?);
         expect_status(send(request).await?, &[204]).await?;
         Ok(())
-    }
-
-    async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
-        let request = self
-            .account_request(Method::POST, "v1/accounts/me/checkout", account)?
-            .json(&CheckoutWire {
-                plan: plan.as_wire(),
-            });
-        let response = send(request).await?;
-        // The relay answers 503 when checkout is not configured and 502 when the payment
-        // provider failed; on this route alone both mean "try paying later".
-        if matches!(response.status().as_u16(), 502 | 503) {
-            return Err(RelayError::CheckoutUnavailable);
-        }
-        let response = expect_status(response, &[200]).await?;
-        let answer: CheckoutAnswerWire = read_json(response, MAX_JSON_BODY).await?;
-        // The URL is handed to the system opener: only an https page, never another scheme.
-        match Url::parse(&answer.url) {
-            Ok(url) if url.scheme() == "https" => Ok(answer.url),
-            _ => Err(RelayError::Protocol("unexpected answer".into())),
-        }
     }
 
     async fn create_vault(&self, account: &str, vault: &VaultAuth) -> RelayResult<bool> {
@@ -1342,6 +1385,46 @@ impl Relay for HttpRelay {
     }
 }
 
+impl PaymentRelay for HttpRelay {
+    async fn plans(&self) -> RelayResult<Vec<PlanOffer>> {
+        let request = no_redirect_client().get(self.url("v1/plans")?);
+        let response = expect_status(send(request).await?, &[200]).await?;
+        let answer: serde_json::Value = read_json(response, MAX_JSON_BODY).await?;
+        let entries = answer
+            .as_array()
+            .ok_or_else(|| RelayError::Protocol("unexpected answer".into()))?;
+        Ok(entries
+            .iter()
+            .filter_map(read_plan)
+            .take(MAX_PLANS)
+            .collect())
+    }
+
+    async fn checkout(
+        &self,
+        account: &str,
+        plan: &str,
+        interval: SyncBillingInterval,
+    ) -> RelayResult<String> {
+        let request = self
+            .account_request(Method::POST, "v1/accounts/me/checkout", account)?
+            .json(&CheckoutWire {
+                plan,
+                interval: interval.as_wire(),
+            });
+        pay_page_answer(send(request).await?).await
+    }
+
+    async fn portal(&self, account: &str, flow: SyncPortalFlow) -> RelayResult<String> {
+        let request = self
+            .account_request(Method::POST, "v1/accounts/me/portal", account)?
+            .json(&PortalWire {
+                flow: flow.as_wire(),
+            });
+        pay_page_answer(send(request).await?).await
+    }
+}
+
 impl Mailbox for HttpRelay {
     async fn put_slot(&self, mailbox: &str, slot: u8, bytes: &[u8]) -> RelayResult<()> {
         let url = self.pairing_url(mailbox, Some(slot))?;
@@ -1393,6 +1476,8 @@ mod hosted_tests;
 mod kit_tests;
 #[cfg(all(test, debug_assertions))]
 mod mailbox_tests;
+#[cfg(all(test, debug_assertions))]
+mod payment_tests;
 #[cfg(test)]
 mod scheme_tests;
 #[cfg(all(test, debug_assertions))]

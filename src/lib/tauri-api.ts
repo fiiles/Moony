@@ -179,8 +179,6 @@ import type {
   SyncServerCheck,
   SyncStatus,
   SyncAccount,
-  SyncPlan,
-  CheckoutTarget,
   RecoveryKit,
   KitFileKind,
   KitSaveOutcome,
@@ -436,9 +434,6 @@ export const deviceSyncApi = {
   },
 
   getAccount: () => tauriInvoke<SyncAccount>('sync_get_account'),
-
-  /** `open`: a payment page to open with the opener plugin; `selfHosted`: no payment page. */
-  startCheckout: (plan: SyncPlan) => tauriInvoke<CheckoutTarget>('sync_start_checkout', { plan }),
 
   /**
    * The kit during setup only, behind the device password every time (an empty one is

@@ -416,21 +416,6 @@ export type CategoryUsage = { categoryId: string; transactions: number; rules: n
 export type ChangedRow = { id: string; previousCategoryId: string | null; previousSource: string | null }
 
 /**
- * Where paying for the account happens.
- */
-export type CheckoutTarget = 
-/**
- * The payment page to open in the browser (https, on polar.sh).
- */
-{ kind: "open"; url: string } | 
-/**
- * An own sync server takes no payments: its operator adds people in the server's admin
- * interface and the account is active as long as the person is not blocked. Only the Moony
- * cloud checkout (not reachable yet) answers `Open`.
- */
-{ kind: "selfHosted" }
-
-/**
  * What a converted response could not (or only approximately) convert.
  */
 export type ConversionQuality = { missingCurrencies: string[]; missingCount: number; estimated: boolean }
@@ -4380,11 +4365,6 @@ export type SyncPhase =
  * Stopped on something that needs a look.
  */
 "error"
-
-/**
- * The subscription a checkout is for.
- */
-export type SyncPlan = "monthly" | "yearly"
 
 /**
  * Why sync is paused or stopped.

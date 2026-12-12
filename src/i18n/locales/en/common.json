@@ -412,6 +412,7 @@
     "syncHostedNotReady": "Access is still being set up on the server. Try again in a minute.",
     "syncHostedProfileExists": "This Moony cloud account already has its synced profile. Join it with your Recovery Kit or with a code from another device.",
     "syncHostedAccountGone": "This Moony cloud account no longer exists.",
+    "syncHostedNoSubscription": "This Moony cloud account has no subscription to manage.",
     "syncHostedUnavailable": "Moony cloud is not available here yet.",
     "syncHostedDeleteManaged": "This server does not let you delete your synced data from the app.",
     "syncHostedDeleteOtherProfiles": "Another profile is also synced to this server. Delete that profile's synced data from its devices first.",

@@ -379,7 +379,6 @@ async fn run_app() {
             commands::sync::sync_allow_local_network,
             commands::sync::sync_connect_own_server,
             commands::sync::sync_get_account,
-            commands::sync::sync_start_checkout,
             commands::sync::sync_prepare_recovery_kit,
             commands::sync::sync_copy_recovery_code,
             commands::sync_kit::sync_save_recovery_kit,

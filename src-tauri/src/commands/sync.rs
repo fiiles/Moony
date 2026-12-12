@@ -28,8 +28,8 @@ use crate::commands::auth::get_db_path;
 use crate::db::Database;
 use crate::error::{AppError, Result};
 use crate::models::sync::{
-    CheckoutTarget, RecoveryKit, ReplaceConsentView, ReplaceOutcomeView, SyncAccount, SyncPlan,
-    SyncProfileState, SyncServerCheck, SyncServerUsage, SyncStatus, SyncStorageNotice,
+    RecoveryKit, ReplaceConsentView, ReplaceOutcomeView, SyncAccount, SyncProfileState,
+    SyncServerCheck, SyncServerUsage, SyncStatus, SyncStorageNotice,
 };
 use crate::services::auth;
 use crate::services::profile_dir;
@@ -978,20 +978,6 @@ pub async fn sync_get_account(db: State<'_, Database>) -> Result<SyncAccount> {
         .map_err(app_error)
 }
 
-/// Where to pay: a page the frontend opens with the opener plugin, or `selfHosted`.
-#[tauri::command]
-pub async fn sync_start_checkout(
-    db: State<'_, Database>,
-    plan: SyncPlan,
-) -> Result<CheckoutTarget> {
-    require_feature_outside_demo()?;
-    let session = db.current_session()?;
-    let relay = profile_relay(&session)?;
-    setup::checkout_url(&relay, &session, plan)
-        .await
-        .map_err(app_error)
-}
-
 /// The Kit during setup, every time behind the device password (the first showing included,
 /// audit M11): makes the Kit draft, or shows the one still open for this vault again (revision
 /// §2.2), and opens `KIT_COPY_WINDOW` for copying, printing, saving and finishing setup with it.
@@ -1806,7 +1792,7 @@ mod tests {
             .map(|name| name.trim_end_matches(','))
             .collect();
         assert_eq!(found, registered);
-        assert_eq!(found.len(), 55);
+        assert_eq!(found.len(), 54);
         for (name, first_three) in &commands {
             // The flag itself, a read-only question, and the way out of an enabled profile.
             if [
@@ -1832,14 +1818,13 @@ mod tests {
     }
 
     /// The sync commands the demo profile refuses (`require_feature_outside_demo`).
-    const DEMO_GATED: [&str; 15] = [
+    const DEMO_GATED: [&str; 14] = [
         "sync_create_account",
         "sync_check_server",
         "sync_allow_local_network",
         "sync_connect_own_server",
         "sync_hosted_setup",
         "sync_redeem_voucher",
-        "sync_start_checkout",
         "sync_prepare_recovery_kit",
         "sync_save_recovery_kit",
         "sync_finish_setup",

@@ -155,6 +155,7 @@ mod tests {
             blobs: true,
             kit: true,
             usage,
+            checkout: false,
         }
     }
 

@@ -73,10 +73,6 @@ export function useDeviceSyncMutations() {
     },
     gcTime: 0,
   });
-  const startCheckout = useMutation({
-    mutationFn: deviceSyncApi.startCheckout,
-    onSuccess: refreshSyncState,
-  });
   // gcTime 0: the kit holds its seed, so its result leaves the mutation cache with the screen.
   // The device password is required every time (audit M11) and TanStack Query keeps a mutation's
   // variables in its state, so the kit mutation takes none: the password travels in a ref that
@@ -275,7 +271,6 @@ export function useDeviceSyncMutations() {
     hostedSetup,
     redeemVoucher,
     deleteHostedAccount,
-    startCheckout,
     prepareRecoveryKit,
     prepareKitWithPassword,
     copyRecoveryCode,

@@ -140,3 +140,57 @@ async fn a_hosted_account_holds_one_profile() {
         1
     );
 }
+
+fn paid_billing(state: SyncAccessState) -> AccountBilling {
+    AccountBilling {
+        source: SyncAccessSource::Paid,
+        plan: Some(SyncAccessPlan::Basic),
+        plan_id: Some("basic".into()),
+        state,
+        interval: None,
+        renews_at: None,
+        ends_at: None,
+        retry_until: None,
+        deletes_at: None,
+    }
+}
+
+#[tokio::test]
+async fn a_voucher_is_refused_while_a_paid_subscription_runs_in_any_running_state() {
+    for state in [SyncAccessState::PastDue, SyncAccessState::Canceling] {
+        let fake = FakeRelay::new();
+        fake.set_hosted();
+        fake.add_voucher("MOONY-AB23-CD45", SyncAccessPlan::Basic, 30);
+        let account = fake.add_person();
+        fake.set_billing(&account, paid_billing(state));
+        assert_eq!(
+            fake.redeem_voucher(&account, "MOONY-AB23-CD45").await,
+            Err(RelayError::AlreadySubscribed),
+            "{state:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_account_without_a_profile_is_deleted_only_once_its_access_no_longer_runs() {
+    for state in [SyncAccessState::PastDue, SyncAccessState::Canceling] {
+        let fake = FakeRelay::new();
+        fake.set_hosted();
+        let account = fake.add_person();
+        fake.set_billing(&account, paid_billing(state));
+        assert_eq!(
+            fake.delete_account(&account, &auth()).await,
+            Err(RelayError::Unauthorized),
+            "{state:?}"
+        );
+        assert!(fake.has_account(&account), "{state:?}");
+    }
+    let fake = FakeRelay::new();
+    fake.set_hosted();
+    let account = fake.add_person();
+    fake.set_billing(&account, paid_billing(SyncAccessState::Ended));
+    fake.delete_account(&account, &auth())
+        .await
+        .expect("deleted");
+    assert!(!fake.has_account(&account));
+}

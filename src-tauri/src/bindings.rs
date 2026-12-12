@@ -45,11 +45,9 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::models::SyncAfterKitJoin>();
     types.register::<crate::models::SyncNoticeKind>();
 
-    // Device sync setup (first device, checkout, Recovery Kit)
-    types.register::<crate::models::SyncPlan>();
+    // Device sync setup (first device, Recovery Kit)
     types.register::<crate::models::SyncAccount>();
     types.register::<crate::models::SyncServerCheck>();
-    types.register::<crate::models::CheckoutTarget>();
     types.register::<crate::models::RecoveryKit>();
     types.register::<crate::models::KitFileKind>();
     types.register::<crate::models::KitSaveOutcome>();

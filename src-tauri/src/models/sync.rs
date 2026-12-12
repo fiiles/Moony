@@ -439,15 +439,6 @@ pub enum SyncNoticeKind {
     KitUsed,
 }
 
-/// The subscription a checkout is for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-pub enum SyncPlan {
-    #[serde(rename = "monthly")]
-    Monthly,
-    #[serde(rename = "yearly")]
-    Yearly,
-}
-
 /// The sync account as setup shows it: its 16-digit number and whether the relay counts it as
 /// paid.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -476,23 +467,6 @@ pub struct SyncServerCheck {
     /// The server is Moony cloud (cloud flows part 1): setup names it so instead of its version.
     #[serde(rename = "hosted")]
     pub hosted: bool,
-}
-
-/// Where paying for the account happens.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(tag = "kind")]
-pub enum CheckoutTarget {
-    /// The payment page to open in the browser (https, on polar.sh).
-    #[serde(rename = "open")]
-    Open {
-        #[serde(rename = "url")]
-        url: String,
-    },
-    /// An own sync server takes no payments: its operator adds people in the server's admin
-    /// interface and the account is active as long as the person is not blocked. Only the Moony
-    /// cloud checkout (not reachable yet) answers `Open`.
-    #[serde(rename = "selfHosted")]
-    SelfHosted,
 }
 
 /// The Sync Recovery Kit (revision §2.1, §2.2): what brings the synced data back when every
@@ -1086,6 +1060,26 @@ impl SyncBillingInterval {
         match self {
             SyncBillingInterval::Monthly => "monthly",
             SyncBillingInterval::Yearly => "yearly",
+        }
+    }
+}
+
+/// Which page of Moony cloud's subscription page a person goes to (cloud flows part 2): managing
+/// the subscription (card, invoices, cancelling or undoing a cancellation), or changing the plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncPortalFlow {
+    #[serde(rename = "manage")]
+    Manage,
+    #[serde(rename = "changePlan")]
+    ChangePlan,
+}
+
+impl SyncPortalFlow {
+    /// Its name on the wire (`POST /v1/accounts/me/portal {"flow"}`).
+    pub fn as_wire(self) -> &'static str {
+        match self {
+            SyncPortalFlow::Manage => "manage",
+            SyncPortalFlow::ChangePlan => "change_plan",
         }
     }
 }

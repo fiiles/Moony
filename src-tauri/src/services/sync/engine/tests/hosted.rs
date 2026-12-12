@@ -637,6 +637,7 @@ async fn an_unknown_server_mode_is_refused_at_an_own_address_and_at_the_hosted_o
         blobs: true,
         kit: true,
         usage: true,
+        checkout: false,
     }));
     for address in [OWN.to_string(), hosted_base_url()] {
         assert_eq!(

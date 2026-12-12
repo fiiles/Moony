@@ -27,9 +27,8 @@ use crate::services::sync::keys::VaultAuth;
 use crate::services::sync::registry;
 use crate::services::sync::relay::fake::{FakeRelay, Route};
 use crate::services::sync::relay::{
-    AccountStatus, BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, OutgoingOp, PullPage,
-    PushReceipt, Relay, RelayError, RelayResult, ServerInfo, SnapshotBlob, VaultInfo,
-    MIN_BLOB_SEALED,
+    AccountStatus, BlobBody, BlobPage, BlobSink, Delivery, OutgoingOp, PullPage, PushReceipt,
+    Relay, RelayError, RelayResult, ServerInfo, SnapshotBlob, VaultInfo, MIN_BLOB_SEALED,
 };
 use crate::services::sync::state;
 
@@ -1103,13 +1102,6 @@ impl Relay for Hooked {
         account: &str,
     ) -> impl Future<Output = RelayResult<AccountStatus>> + Send {
         self.relay.account_status(account)
-    }
-    fn checkout(
-        &self,
-        account: &str,
-        plan: CheckoutPlan,
-    ) -> impl Future<Output = RelayResult<String>> + Send {
-        self.relay.checkout(account, plan)
     }
     fn redeem_voucher(
         &self,

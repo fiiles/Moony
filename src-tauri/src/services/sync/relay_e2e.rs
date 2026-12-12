@@ -35,8 +35,8 @@ use super::keys::VaultAuth;
 use super::keys::{self, Credentials};
 use super::relay::http::HttpRelay;
 use super::relay::{
-    AccountStatus, CheckoutPlan, OutgoingOp, PullPage, PushReceipt, Relay, RelayError, RelayResult,
-    ServerMode, SnapshotBlob, VaultInfo,
+    AccountStatus, OutgoingOp, PullPage, PushReceipt, Relay, RelayError, RelayResult, ServerMode,
+    SnapshotBlob, VaultInfo,
 };
 use super::relay_e2e_admin::{admin, Person};
 use super::server::change_server_address;
@@ -187,9 +187,6 @@ impl Relay for Counting<'_> {
         self.relay.account_status(account).await
     }
 
-    async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
-        self.relay.checkout(account, plan).await
-    }
     async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
         self.relay.redeem_voucher(account, code).await
     }

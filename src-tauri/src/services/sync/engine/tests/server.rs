@@ -58,6 +58,7 @@ async fn what_is_not_an_own_moony_server_is_refused_before_any_account_call() {
             blobs: true,
             kit: true,
             usage: false,
+            checkout: false,
         })
     };
     type Prepare = Box<dyn Fn(&FakeRelay)>;

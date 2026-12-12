@@ -9,7 +9,7 @@ use zeroize::Zeroizing;
 
 use super::join::{validation_key, XorNative};
 use super::*;
-use crate::models::sync::{CheckoutTarget, SyncAccount, SyncPlan};
+use crate::models::sync::SyncAccount;
 use crate::services::sync::binding::{
     startup_check, write_rejoin_marker, StartupCheck, BINDING_FILE, REJOIN_MARKER,
 };
@@ -28,7 +28,7 @@ use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::http::DEFAULT_RELAY_URL;
 use crate::services::sync::relay::RelayError;
 use crate::services::sync::setup::{
-    account_status, checkout_url, connect_own_server, create_account, delete_synced_data,
+    account_status, connect_own_server, create_account, delete_synced_data,
     delete_vault_best_effort, finish_setup, kit_view, note_kit_storage, note_phone_kit_saved,
     prepare_kit, turn_off_between_rounds, KitDraft,
 };
@@ -557,71 +557,13 @@ async fn a_failed_first_upload_is_retried_by_the_policy() {
 }
 
 #[tokio::test]
-async fn the_checkout_url_must_be_polar_https() {
+async fn an_own_servers_blocked_account_sets_up_once_unblocked() {
     let relay = FakeRelay::new();
-    let device = fresh();
-    assert_eq!(
-        key_of(checkout_url(&relay, &device, SyncPlan::Monthly).await),
-        "validation.syncSetupIncomplete"
-    );
-    create_account(&relay, &device, RELAY)
-        .await
-        .expect("account");
-
-    for (base, plan, url) in [
-        (
-            "https://buy.polar.sh/checkout/",
-            SyncPlan::Yearly,
-            "https://buy.polar.sh/checkout/yearly",
-        ),
-        (
-            "https://polar.sh/checkout/",
-            SyncPlan::Monthly,
-            "https://polar.sh/checkout/monthly",
-        ),
-        (
-            "https://sandbox.api.polar.sh/c/",
-            SyncPlan::Monthly,
-            "https://sandbox.api.polar.sh/c/monthly",
-        ),
-    ] {
-        relay.set_checkout_base(base);
-        assert_eq!(
-            checkout_url(&relay, &device, plan).await.expect(base),
-            CheckoutTarget::Open { url: url.into() }
-        );
-    }
-    for base in [
-        "https://checkout.example.test/",
-        "http://buy.polar.sh/",
-        "https://polar.sh.evil.example/",
-        "https://evilpolar.sh/",
-        "https://user@buy.polar.sh/",
-        "https://buy.polar.sh:8443/",
-        "moony://polar.sh/",
-        "not a url ",
-    ] {
-        relay.set_checkout_base(base);
-        let refused = checkout_url(&relay, &device, SyncPlan::Monthly).await;
-        assert_eq!(key_of(refused), "validation.syncRelayError", "{base}");
-    }
-}
-
-#[tokio::test]
-async fn a_self_hosted_relay_answers_checkout_without_a_url() {
-    let relay = FakeRelay::new();
-    relay.set_self_hosted(true);
     let device = fresh();
     let account = create_account(&relay, &device, "https://sync.example.org")
         .await
         .expect("account");
 
-    assert_eq!(
-        checkout_url(&relay, &device, SyncPlan::Yearly)
-            .await
-            .expect("checkout"),
-        CheckoutTarget::SelfHosted
-    );
     assert!(
         !account_status(&relay, &device)
             .await
@@ -1493,6 +1435,7 @@ async fn a_server_without_the_kit_refuses_setup() {
         blobs: true,
         kit: false,
         usage: false,
+        checkout: false,
     }));
 
     let refused = finish(&relay, &device, dir.path()).await;
@@ -1516,6 +1459,7 @@ async fn a_server_of_protocol_2_is_refused_at_setup() {
         blobs: true,
         kit: true,
         usage: false,
+        checkout: false,
     }));
 
     let refused = connect_own_server(&relay, &device, &code_for(&person)).await;

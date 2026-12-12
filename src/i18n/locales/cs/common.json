@@ -412,6 +412,7 @@
     "syncHostedNotReady": "Přístup se na serveru ještě nastavuje. Zkuste to za minutu.",
     "syncHostedProfileExists": "Tento účet v Moony cloudu už má svůj synchronizovaný profil. Připojte se k němu Záchrannou sadou nebo kódem z jiného zařízení.",
     "syncHostedAccountGone": "Tento účet v Moony cloudu už neexistuje.",
+    "syncHostedNoSubscription": "Tento účet v Moony cloudu nemá předplatné, které by šlo spravovat.",
     "syncHostedUnavailable": "Moony cloud tu zatím není dostupný.",
     "syncHostedDeleteManaged": "Tento server nedovoluje smazat synchronizovaná data z aplikace.",
     "syncHostedDeleteOtherProfiles": "Na tento server se synchronizuje ještě jiný profil. Nejdřív smažte synchronizovaná data toho profilu z jeho zařízení.",

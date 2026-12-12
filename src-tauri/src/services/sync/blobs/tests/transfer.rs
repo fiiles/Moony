@@ -25,9 +25,9 @@ use crate::services::sync::engine::tests::{vault, TestConn, Vault, NOW};
 use crate::services::sync::keys::{VaultAuth, VaultKeys};
 use crate::services::sync::relay::fake::{FakeRelay, Route};
 use crate::services::sync::relay::{
-    AccountStatus, BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, OutgoingOp, PullPage,
-    PushReceipt, Relay, RelayError, RelayResult, ServerInfo, ServerMode, SinkFlow, SnapshotBlob,
-    VaultInfo, MIN_BLOB_SEALED,
+    AccountStatus, BlobBody, BlobPage, BlobSink, Delivery, OutgoingOp, PullPage, PushReceipt,
+    Relay, RelayError, RelayResult, ServerInfo, ServerMode, SinkFlow, SnapshotBlob, VaultInfo,
+    MIN_BLOB_SEALED,
 };
 
 /// The blob routes of the fake's call log.
@@ -239,6 +239,7 @@ fn server_with_blobs(blobs: bool) -> ServerInfo {
         blobs,
         kit: true,
         usage: false,
+        checkout: false,
     }
 }
 
@@ -515,6 +516,7 @@ async fn a_server_without_blobs_transfers_nothing() {
         blobs: false,
         kit: true,
         usage: false,
+        checkout: false,
     }));
     let policy = BlobPolicy::default();
 
@@ -551,6 +553,7 @@ async fn a_server_without_blobs_transfers_nothing() {
         blobs: true,
         kit: true,
         usage: false,
+        checkout: false,
     }));
     policy.try_again();
     let up = uploads(&vault, &vault.a, &policy).await;
@@ -1348,13 +1351,6 @@ impl Relay for Meddling {
         account: &str,
     ) -> impl Future<Output = RelayResult<AccountStatus>> + Send {
         self.relay.account_status(account)
-    }
-    fn checkout(
-        &self,
-        account: &str,
-        plan: CheckoutPlan,
-    ) -> impl Future<Output = RelayResult<String>> + Send {
-        self.relay.checkout(account, plan)
     }
     fn redeem_voucher(
         &self,

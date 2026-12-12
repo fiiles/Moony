@@ -10,26 +10,28 @@ use uuid::Uuid;
 
 use super::envelope::blob::{sealed_len, MAX_BLOB_SEALED};
 use super::keys::VaultAuth;
-use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval};
+use crate::models::sync::{
+    SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval, SyncPortalFlow,
+};
 
 #[cfg(test)]
 pub mod fake;
 pub mod http;
 
-/// The subscription a checkout is for; `"monthly"` / `"yearly"` on the wire.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CheckoutPlan {
-    Monthly,
-    Yearly,
-}
+/// The most plans `GET /v1/plans` is read for; further entries are ignored.
+pub const MAX_PLANS: usize = 16;
 
-impl CheckoutPlan {
-    pub fn as_wire(self) -> &'static str {
-        match self {
-            CheckoutPlan::Monthly => "monthly",
-            CheckoutPlan::Yearly => "yearly",
-        }
-    }
+/// One plan of `GET /v1/plans` (Moony cloud, cloud flows part 2): its id, its size, its prices in
+/// the currency's minor unit and the free days before the first charge (0: none).
+/// The app holds none of these itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlanOffer {
+    pub id: String,
+    pub bytes: u64,
+    pub monthly: u64,
+    pub yearly: u64,
+    pub currency: String,
+    pub trial_days: u32,
 }
 
 /// `GET /v1/accounts/me` → `usage` (sync server 1.1 §2.1, feature `usage`): what the person's
@@ -242,6 +244,8 @@ pub struct ServerInfo {
     pub blobs: bool,
     pub kit: bool,
     pub usage: bool,
+    /// Moony cloud sells plans now (feature `checkout`; cloud flows part 2).
+    pub checkout: bool,
 }
 
 /// One blob of a listing (`GET /v1/vaults/:id/blobs`): its ID, its stored (sealed) size and when
@@ -430,6 +434,10 @@ pub enum RelayError {
     /// `409 already_subscribed`: the account pays; a voucher cannot be put on it.
     #[error("already subscribed")]
     AlreadySubscribed,
+    /// `409 no_subscription`: nothing to manage (never paid), or no running subscription whose plan
+    /// could change.
+    #[error("no subscription")]
+    NoSubscription,
     /// `403 managed_by_operator`: the server does not let people delete their own account.
     #[error("managed by operator")]
     ManagedByOperator,
@@ -509,7 +517,7 @@ impl RelayError {
     /// of its `{"error": "<code>"}` body. Rate limits, redirects, `408`, `507` and 5xx go by
     /// status alone (an edge or proxy may answer them with HTML); everything else needs the
     /// documented code for its status, and an unknown code or a body that is not that JSON shape
-    /// is `Protocol`. A `502` / `503` of the checkout route is `CheckoutUnavailable`, decided by
+    /// is `Protocol`. A `502` / `503` of the checkout or the portal route is `CheckoutUnavailable`, decided by
     /// the caller, which knows the route.
     pub fn from_response(status: u16, body: &[u8]) -> Self {
         if let Some(error) = Self::by_status(status) {
@@ -568,6 +576,7 @@ impl RelayError {
             (404, "voucher_not_found") => RelayError::VoucherNotFound,
             (410, "voucher_spent") => RelayError::VoucherSpent,
             (409, "already_subscribed") => RelayError::AlreadySubscribed,
+            (409, "no_subscription") => RelayError::NoSubscription,
             (409, "other_profiles_exist") => RelayError::OtherProfilesExist,
             (404, "account_not_found") => RelayError::AccountNotFound,
             (404, "vault_not_found") => RelayError::VaultNotFound,
@@ -611,13 +620,6 @@ pub trait Relay: Send + Sync {
         &self,
         account: &str,
     ) -> impl Future<Output = RelayResult<AccountStatus>> + Send;
-    /// `POST /v1/accounts/me/checkout` → the payment page URL (`SelfHosted` from a relay that
-    /// takes no payments).
-    fn checkout(
-        &self,
-        account: &str,
-        plan: CheckoutPlan,
-    ) -> impl Future<Output = RelayResult<String>> + Send;
     /// `POST /v1/accounts/me/redeem {"code"}` (Moony cloud): the account answer after the voucher
     /// (the same body as `account_status`). `VoucherNotFound`, `VoucherSpent`, `AlreadySubscribed`,
     /// `AccountNotFound`, `RateLimited`.
@@ -762,6 +764,31 @@ pub trait Relay: Send + Sync {
     ) -> impl Future<Output = RelayResult<()>> + Send;
 }
 
+/// Moony cloud's payment routes (cloud flows part 2, design §3). Only `HttpRelay` and the fake
+/// speak them; the sync engine never does. An address they answer is opened only after
+/// `payments::pay_page_allowed`.
+pub trait PaymentRelay: Send + Sync {
+    /// `GET /v1/plans` (no account): the plans on sale, entries outside the contract left out, at
+    /// most `MAX_PLANS`.
+    fn plans(&self) -> impl Future<Output = RelayResult<Vec<PlanOffer>>> + Send;
+    /// `POST /v1/accounts/me/checkout {"plan","interval"}` → the payment page's address, as
+    /// written. `BadRequest("invalid_plan")`, `AlreadySubscribed`, `AccountNotFound`, `RateLimited`,
+    /// `CheckoutUnavailable` (`502` / `503`).
+    fn checkout(
+        &self,
+        account: &str,
+        plan: &str,
+        interval: SyncBillingInterval,
+    ) -> impl Future<Output = RelayResult<String>> + Send;
+    /// `POST /v1/accounts/me/portal {"flow"}` → the subscription page's address, as written.
+    /// `NoSubscription`, `AccountNotFound`, `RateLimited`, `CheckoutUnavailable` (`502` / `503`).
+    fn portal(
+        &self,
+        account: &str,
+        flow: SyncPortalFlow,
+    ) -> impl Future<Output = RelayResult<String>> + Send;
+}
+
 /// The most a pairing slot holds (Moony-relay `MAX_MAILBOX_SLOT_BYTES`).
 pub const MAX_SLOT_BYTES: usize = 64 * 1024;
 
@@ -836,6 +863,7 @@ mod tests {
             (404, "voucher_not_found", E::VoucherNotFound),
             (410, "voucher_spent", E::VoucherSpent),
             (409, "already_subscribed", E::AlreadySubscribed),
+            (409, "no_subscription", E::NoSubscription),
             (409, "other_profiles_exist", E::OtherProfilesExist),
             (404, "vault_not_found", E::VaultNotFound),
             (404, "no_snapshot", E::NoSnapshot),
@@ -1039,11 +1067,5 @@ mod tests {
             E::from_response(413, &body("kit_too_large")),
             bad("kit_too_large")
         );
-    }
-
-    #[test]
-    fn checkout_plans_have_their_wire_names() {
-        assert_eq!(CheckoutPlan::Monthly.as_wire(), "monthly");
-        assert_eq!(CheckoutPlan::Yearly.as_wire(), "yearly");
     }
 }

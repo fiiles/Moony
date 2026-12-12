@@ -2,8 +2,8 @@
 //! on the relay the person chose (ruling SH-2: the default relay or a self-hosted one).
 //!
 //! Setup runs in steps the UI drives: `create_account` (stores the relay address and the account
-//! number), `account_status` and `checkout_url` until the account is paid, `prepare_kit` (makes
-//! the vault's ID and key once and a Recovery Kit draft, revision §2.2, shown by `kit_view`),
+//! number), `account_status`, `prepare_kit` (makes the vault's ID and key once and a Recovery Kit
+//! draft, revision §2.2, shown by `kit_view`),
 //! then `finish_setup` once the person printed, copied or saved the Kit (`note_kit_storage`).
 //! Every step can be repeated after a restart: what is stored is reused, never made again.
 //!
@@ -27,7 +27,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use reqwest::Url;
 use rusqlite::Connection;
 use zeroize::Zeroizing;
 
@@ -56,18 +55,17 @@ use super::rekey::kit::{self as rekey_kit, KitStorage, NewKit};
 use super::relay::http::{
     is_default_relay, is_hosted_address, normalize_base_url, validate_base_url,
 };
-use super::relay::{CheckoutPlan, Relay, RelayError};
+use super::relay::{Relay, RelayError};
 use super::server::check_server;
 use super::state;
 use crate::db::files_schema;
 use crate::error::{AppError, Result};
-use crate::models::sync::{CheckoutTarget, RecoveryKit, SyncAccount, SyncPlan, SyncProblem};
+use crate::models::sync::{RecoveryKit, SyncAccount, SyncProblem};
 use crate::services::attachment_store;
 
 const KIT_NOT_CONFIRMED: &str = "validation.syncRecoveryKitNotConfirmed";
 const SETUP_INCOMPLETE: &str = "validation.syncSetupIncomplete";
 const ALREADY_ENABLED: &str = "validation.syncAlreadyEnabled";
-const RELAY_ERROR: &str = "validation.syncRelayError";
 const SERVER_NEEDS_UPDATE: &str = "validation.syncServerNeedsUpdate";
 
 /// How long Delete Account waits for the relay to delete the vault.
@@ -222,31 +220,6 @@ pub async fn connect_own_server<R: Relay, D: ConnAccess>(
 pub async fn account_status<R: Relay, D: ConnAccess>(relay: &R, db: &D) -> SyncResult<SyncAccount> {
     let account = stored_account(db).await?;
     status_of(relay, account).await
-}
-
-/// Where to pay for the stored account. The default relay answers a payment page, which must be
-/// `https` on `polar.sh` or one of its subdomains (anything else is `validation.syncRelayError`:
-/// the URL goes to the system opener). A self-hosted relay takes no payments and answers
-/// `CheckoutTarget::SelfHosted`, which is not an error: there is nothing to pay, and an own server
-/// is set up from a connection code (`connect_own_server`) instead.
-pub async fn checkout_url<R: Relay, D: ConnAccess>(
-    relay: &R,
-    db: &D,
-    plan: SyncPlan,
-) -> SyncResult<CheckoutTarget> {
-    let account = stored_account(db).await?;
-    match relay.checkout(&account, checkout_plan(plan)).await {
-        Ok(url) if is_polar_checkout(&url) => Ok(CheckoutTarget::Open { url }),
-        Ok(_) => {
-            log::warn!("[SYNC] The relay offered a payment page outside polar.sh: refused");
-            Err(refused(RELAY_ERROR))
-        }
-        Err(RelayError::SelfHosted) => {
-            log::info!("[SYNC] The relay is self-hosted: no payment page");
-            Ok(CheckoutTarget::SelfHosted)
-        }
-        Err(error) => Err(error.into()),
-    }
 }
 
 /// The Recovery Kit while a flow shows it (revision §2.2): its seed, never stored, the vault it
@@ -1016,28 +989,6 @@ async fn status_of<R: Relay>(relay: &R, account: String) -> SyncResult<SyncAccou
         active: status.active,
         paid_until: status.paid_until,
     })
-}
-
-fn checkout_plan(plan: SyncPlan) -> CheckoutPlan {
-    match plan {
-        SyncPlan::Monthly => CheckoutPlan::Monthly,
-        SyncPlan::Yearly => CheckoutPlan::Yearly,
-    }
-}
-
-/// An `https` page on `polar.sh` or a subdomain of it, on the default port, without user info.
-fn is_polar_checkout(url: &str) -> bool {
-    let Ok(parsed) = Url::parse(url) else {
-        return false;
-    };
-    let polar = parsed
-        .host_str()
-        .is_some_and(|host| host == "polar.sh" || host.ends_with(".polar.sh"));
-    parsed.scheme() == "https"
-        && polar
-        && parsed.port().is_none()
-        && parsed.username().is_empty()
-        && parsed.password().is_none()
 }
 
 #[cfg(test)]

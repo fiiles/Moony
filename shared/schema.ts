@@ -314,9 +314,6 @@ export interface SyncProfileState {
   pendingChanges: number;
 }
 
-/** The subscription a checkout is for. */
-export type SyncPlan = 'monthly' | 'yearly';
-
 /** The sync account as setup shows it. */
 export interface SyncAccount {
   /** The 16-digit account number. */
@@ -325,13 +322,6 @@ export interface SyncAccount {
   /** The subscription's end (unix seconds); `null` while the account has never been paid. */
   paidUntil: number | null;
 }
-
-/**
- * Where paying for the account happens: a payment page to open (https, on polar.sh), or a
- * own sync server that takes no payments (its operator adds people in the server's admin
- * interface; an account is active until the person is blocked).
- */
-export type CheckoutTarget = { kind: 'open'; url: string } | { kind: 'selfHosted' };
 
 /** The Sync Recovery Kit. Holds the kit's seed: never log it or keep it longer than shown. */
 export interface RecoveryKit {

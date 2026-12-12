@@ -12,13 +12,15 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use uuid::Uuid;
 
 use super::{
-    AccountBilling, AccountStatus, AccountUsage, BlobBody, BlobPage, BlobSink, CheckoutPlan,
-    Delivery, KitInfo, KitRead, KitRotation, OutgoingOp, PullPage, PulledOp, PushReceipt, Rekey,
-    RekeyPage, Relay, RelayError, RelayResult, Rotated, ServerInfo, ServerMode, SnapshotBlob,
-    VaultInfo, VaultUsage, MAX_KIT_ENVELOPE, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE,
+    AccountBilling, AccountStatus, AccountUsage, BlobBody, BlobPage, BlobSink, Delivery, KitInfo,
+    KitRead, KitRotation, OutgoingOp, PaymentRelay, PlanOffer, PullPage, PulledOp, PushReceipt,
+    Rekey, RekeyPage, Relay, RelayError, RelayResult, Rotated, ServerInfo, ServerMode,
+    SnapshotBlob, VaultInfo, VaultUsage, MAX_KIT_ENVELOPE, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE,
     MAX_REKEY_PAGE_BYTES,
 };
-use crate::models::sync::{SyncAccessPlan, SyncAccessSource, SyncAccessState};
+use crate::models::sync::{
+    SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval, SyncPortalFlow,
+};
 use crate::services::sync::keys::VaultAuth;
 
 const MAX_OP_BYTES: usize = 192 * 1024;
@@ -73,6 +75,8 @@ pub enum Route {
     DeleteBlob,
     RedeemVoucher,
     DeleteAccount,
+    Plans,
+    Portal,
 }
 
 fn now() -> i64 {
@@ -155,10 +159,12 @@ struct FakeState {
     pushed_ids: Vec<Vec<String>>,
     /// Every push answers success and stores nothing (`set_swallow_pushes`).
     swallow_pushes: bool,
-    /// What a checkout answers: this base followed by the plan (`set_checkout_base`).
+    /// What a checkout answers: this base followed by `<plan>/<interval>` (`set_checkout_base`).
     checkout_base: Option<String>,
-    /// A self-hosted relay (`SELF_HOSTED=1`): checkout answers `SelfHosted`.
-    self_hosted: bool,
+    /// What the portal answers: this base followed by the flow's wire name (`set_portal_base`).
+    portal_base: Option<String>,
+    /// The plans `GET /v1/plans` lists (`set_hosted_payments`).
+    plans: Vec<PlanOffer>,
     /// Only mailboxes that were written to: reads, burns and expiry of other IDs store nothing.
     mailboxes: HashMap<String, mailbox::PairingBox>,
     lose_take_answer: bool,
@@ -224,7 +230,8 @@ impl Default for FakeState {
             pushed_ids: Vec::new(),
             swallow_pushes: false,
             checkout_base: None,
-            self_hosted: false,
+            portal_base: None,
+            plans: Vec::new(),
             mailboxes: HashMap::new(),
             lose_take_answer: false,
             lose_put_answer: false,
@@ -237,6 +244,7 @@ impl Default for FakeState {
                 blobs: true,
                 kit: true,
                 usage: false,
+                checkout: false,
             }),
             registration_closed: false,
             blob_quota: blobs::DEFAULT_BLOB_QUOTA,
@@ -333,17 +341,59 @@ impl FakeRelay {
         };
     }
 
-    /// The payment page checkout answers: `base` followed by the plan's wire name (default
-    /// `https://checkout.example.test/`).
+    /// What a checkout answers: this base followed by `<plan>/<interval>` (default: a page on
+    /// `payments::PAY_HOSTS[0]`).
     pub fn set_checkout_base(&self, base: &str) {
         self.lock().checkout_base = Some(base.to_string());
     }
 
-    /// A self-hosted relay (Moony-relay `SELF_HOSTED=1`, ruling SH-1): checkout answers
-    /// `409 self_hosted`, and an account is paid only once the test says so (`set_paid`, standing
-    /// for an operator who added or unblocked the person).
-    pub fn set_self_hosted(&self, self_hosted: bool) {
-        self.lock().self_hosted = self_hosted;
+    /// What the portal answers: this base followed by the flow's wire name.
+    pub fn set_portal_base(&self, base: &str) {
+        self.lock().portal_base = Some(base.to_string());
+    }
+
+    /// Plays Moony cloud with payments configured (`set_hosted`, plus the feature `checkout` and
+    /// these plans).
+    pub fn set_hosted_payments(&self, plans: Vec<PlanOffer>) {
+        self.set_hosted();
+        let mut state = self.lock();
+        if let Some(info) = state.server_info.as_mut() {
+            info.checkout = true;
+        }
+        state.plans = plans;
+    }
+
+    /// The provider confirmed a payment for `account` (what the service applies from its
+    /// notification): a paid plan that runs, in its free period when `trial`, renewing in 30 days;
+    /// writes are allowed.
+    pub fn pay(
+        &self,
+        account: &str,
+        plan: SyncAccessPlan,
+        interval: SyncBillingInterval,
+        trial: bool,
+    ) {
+        let mut state = self.lock();
+        let renews = now() + 30 * 86_400;
+        state.set_paid_until_of(account, renews);
+        state.billing.insert(
+            account.to_string(),
+            AccountBilling {
+                source: SyncAccessSource::Paid,
+                plan: Some(plan),
+                plan_id: Some(FakeState::plan_id(plan).to_string()),
+                state: if trial {
+                    SyncAccessState::Trialing
+                } else {
+                    SyncAccessState::Active
+                },
+                interval: Some(interval),
+                renews_at: Some(renews),
+                ends_at: None,
+                retry_until: None,
+                deletes_at: None,
+            },
+        );
     }
 
     /// What `server_info` answers from now on; `None` is an old relay that does not know the
@@ -387,6 +437,7 @@ impl FakeRelay {
             blobs: true,
             kit: true,
             usage: true,
+            checkout: false,
         });
     }
 
@@ -1103,30 +1154,6 @@ impl Relay for FakeRelay {
         async move { result }
     }
 
-    fn checkout(
-        &self,
-        account: &str,
-        plan: CheckoutPlan,
-    ) -> impl Future<Output = RelayResult<String>> + Send {
-        let result = (|| {
-            check_account(account)?;
-            let mut state = self.lock();
-            state.enter(Route::Checkout)?;
-            if state.self_hosted {
-                return Err(RelayError::SelfHosted);
-            }
-            if !state.accounts.contains_key(account) {
-                return Err(RelayError::AccountNotFound);
-            }
-            let base = state
-                .checkout_base
-                .as_deref()
-                .unwrap_or("https://checkout.example.test/");
-            Ok(format!("{base}{}", plan.as_wire()))
-        })();
-        async move { result }
-    }
-
     fn create_vault(
         &self,
         account: &str,
@@ -1801,6 +1828,95 @@ impl FakeRelay {
             return Err(RelayError::Server(503));
         }
         Ok(Rotated { rotation, head })
+    }
+}
+
+/// The fake's payment and subscription pages: on the provider's domain, so they pass
+/// `payments::pay_page_allowed`.
+fn default_checkout_base() -> String {
+    format!(
+        "https://checkout.{}/c/pay/",
+        crate::services::sync::payments::PAY_HOSTS[0]
+    )
+}
+
+fn default_portal_base() -> String {
+    format!(
+        "https://billing.{}/p/session/",
+        crate::services::sync::payments::PAY_HOSTS[0]
+    )
+}
+
+impl PaymentRelay for FakeRelay {
+    fn plans(&self) -> impl Future<Output = RelayResult<Vec<PlanOffer>>> + Send {
+        let result = (|| {
+            let mut state = self.lock();
+            state.enter(Route::Plans)?;
+            Ok(state.plans.clone())
+        })();
+        async move { result }
+    }
+
+    fn checkout(
+        &self,
+        account: &str,
+        plan: &str,
+        interval: SyncBillingInterval,
+    ) -> impl Future<Output = RelayResult<String>> + Send {
+        let result = (|| {
+            check_account(account)?;
+            let mut state = self.lock();
+            state.enter(Route::Checkout)?;
+            if !state.accounts.contains_key(account) {
+                return Err(RelayError::AccountNotFound);
+            }
+            if !state.plans.iter().any(|offer| offer.id == plan) {
+                return Err(RelayError::BadRequest("invalid_plan".into()));
+            }
+            if let Some(billing) = state.billing.get(account) {
+                let paid = billing.source == SyncAccessSource::Paid && billing.state.runs();
+                let endless_gift = billing.source == SyncAccessSource::Gift
+                    && billing.state.runs()
+                    && billing.ends_at.is_none();
+                if paid || endless_gift {
+                    return Err(RelayError::AlreadySubscribed);
+                }
+            }
+            let base = state
+                .checkout_base
+                .clone()
+                .unwrap_or_else(default_checkout_base);
+            Ok(format!("{base}{plan}/{}", interval.as_wire()))
+        })();
+        async move { result }
+    }
+
+    fn portal(
+        &self,
+        account: &str,
+        flow: SyncPortalFlow,
+    ) -> impl Future<Output = RelayResult<String>> + Send {
+        let result = (|| {
+            check_account(account)?;
+            let mut state = self.lock();
+            state.enter(Route::Portal)?;
+            if !state.accounts.contains_key(account) {
+                return Err(RelayError::AccountNotFound);
+            }
+            let billing = state.billing.get(account);
+            let customer = billing.is_some_and(|b| b.source == SyncAccessSource::Paid);
+            let running =
+                billing.is_some_and(|b| b.source == SyncAccessSource::Paid && b.state.runs());
+            if !customer || (flow == SyncPortalFlow::ChangePlan && !running) {
+                return Err(RelayError::NoSubscription);
+            }
+            let base = state
+                .portal_base
+                .clone()
+                .unwrap_or_else(default_portal_base);
+            Ok(format!("{base}{}", flow.as_wire()))
+        })();
+        async move { result }
     }
 }
 

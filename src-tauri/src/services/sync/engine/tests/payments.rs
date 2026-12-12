@@ -40,8 +40,8 @@ fn offer(id: &str, bytes: u64, monthly: u64, yearly: u64, trial_days: u32) -> Pl
 fn on_sale() -> FakeRelay {
     let fake = FakeRelay::new();
     fake.set_hosted_payments(vec![
-        offer("basic", 1_000_000, 100, 1000, 14),
-        offer("plus", 5_000_000, 200, 2000, 14),
+        offer("basic", 1_000_000, 100, 1000, 7),
+        offer("plus", 5_000_000, 200, 2000, 7),
     ]);
     fake
 }
@@ -78,7 +78,7 @@ async fn plans_are_offered_only_while_the_server_sells_them() {
     );
 
     fake.set_hosted_payments(vec![
-        offer("basic", 1_000_000, 100, 1000, 14),
+        offer("basic", 1_000_000, 100, 1000, 7),
         offer("team", 9_000_000, 300, 3000, 0),
     ]);
     let sold = hosted_plans(&fake).await.expect("plans");

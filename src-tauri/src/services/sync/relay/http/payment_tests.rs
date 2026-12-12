@@ -14,7 +14,7 @@ fn relay(base: &str) -> HttpRelay {
 #[tokio::test]
 async fn the_plans_are_read_and_entries_outside_the_contract_left_out() {
     let body = r#"[
-        {"id":"basic","bytes":1000000,"monthly":100,"yearly":1000,"currency":"EUR","trialDays":14},
+        {"id":"basic","bytes":1000000,"monthly":100,"yearly":1000,"currency":"EUR","trialDays":7},
         {"id":"plus","bytes":5000000,"monthly":200,"yearly":2000,"currency":"EUR"},
         {"id":"Bad Id","bytes":1,"monthly":1,"yearly":1,"currency":"EUR"},
         {"id":"zero","bytes":0,"monthly":1,"yearly":1,"currency":"EUR"},
@@ -34,7 +34,7 @@ async fn the_plans_are_read_and_entries_outside_the_contract_left_out() {
                 monthly: 100,
                 yearly: 1000,
                 currency: "EUR".into(),
-                trial_days: 14
+                trial_days: 7
             },
             PlanOffer {
                 id: "plus".into(),

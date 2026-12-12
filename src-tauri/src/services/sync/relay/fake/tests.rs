@@ -1551,7 +1551,7 @@ async fn the_fake_plays_moony_clouds_payments() {
         monthly: 100,
         yearly: 1000,
         currency: "EUR".into(),
-        trial_days: 14,
+        trial_days: 7,
     };
     fake.set_hosted_payments(vec![offer.clone()]);
     assert!(fake.server_info().await.expect("info").checkout);

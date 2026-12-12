@@ -30,7 +30,7 @@ const plan = (p: Partial<SyncHostedPlan> = {}): SyncHostedPlan => ({
   monthly: 100,
   yearly: 1000,
   currency: 'EUR',
-  trialDays: 14,
+  trialDays: 7,
   ...p,
 });
 const PLANS = [
@@ -106,8 +106,8 @@ describe('plans', () => {
   });
 
   it('promise the free period only for a known new account', () => {
-    expect(trialDaysShown(plan(), null)).toBe(14);
-    expect(trialDaysShown(plan(), { source: 'none' })).toBe(14);
+    expect(trialDaysShown(plan(), null)).toBe(7);
+    expect(trialDaysShown(plan(), { source: 'none' })).toBe(7);
     expect(trialDaysShown(plan(), { source: 'gift' })).toBeNull();
     expect(trialDaysShown(plan(), { source: 'paid' })).toBeNull();
     // Unknown (loading, or the read failed): no promise

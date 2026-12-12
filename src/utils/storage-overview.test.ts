@@ -235,7 +235,7 @@ describe('storageActions', () => {
       monthly: 100,
       yearly: 1000,
       currency: 'EUR',
-      trialDays: 14,
+      trialDays: 7,
     },
     {
       plan: 'plus',
@@ -244,7 +244,7 @@ describe('storageActions', () => {
       monthly: 200,
       yearly: 2000,
       currency: 'EUR',
-      trialDays: 14,
+      trialDays: 7,
     },
   ] as const;
   const access = (a: Partial<SyncHostedAccess>): SyncHostedAccess => ({

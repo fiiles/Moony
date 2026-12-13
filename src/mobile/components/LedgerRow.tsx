@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRightLeft, Info, Tag, Trash2 } from 'lucide-react';
 import type {
@@ -26,11 +26,11 @@ interface LedgerRowProps {
   flow: EffectiveTransactionFlow | undefined;
   /** The spending plan the payment is tagged with, when the list shows it (the account detail). */
   plan?: Pick<SpendingPlan, 'name' | 'color'>;
-  /** Tap and swipe right: the transaction sheet. */
-  onOpen: () => void;
+  /** Tap and swipe right: the transaction sheet. Stable callbacks keep the row from re-rendering. */
+  onOpen: (tx: BankTransaction) => void;
   /** Swipe left: the category picker, directly. */
-  onCategorize: () => void;
-  onDelete: () => void;
+  onCategorize: (tx: BankTransaction) => void;
+  onDelete: (tx: BankTransaction) => void;
 }
 
 /**
@@ -41,16 +41,22 @@ interface LedgerRowProps {
  * amount in its own currency (a credit in `gain` with "+"). The bank's note is the sheet's. Tap
  * and swipe right open the details, swipe left the category picker (README §13, Gestures); a long
  * press is the row menu, whose `···` stays for screen readers: the tap's sheet has all of it.
+ *
+ * Memoized: a ledger a year long holds a thousand rows, and the next page must not re-render the
+ * ones already shown (give it stable callbacks).
  */
-export function LedgerRow({
+export const LedgerRow = memo(function LedgerRow({
   tx,
   category,
   flow,
   plan,
-  onOpen,
-  onCategorize,
-  onDelete,
+  onOpen: onOpenTx,
+  onCategorize: onCategorizeTx,
+  onDelete: onDeleteTx,
 }: LedgerRowProps) {
+  const onOpen = () => onOpenTx(tx);
+  const onCategorize = () => onCategorizeTx(tx);
+  const onDelete = () => onDeleteTx(tx);
   const { t } = useTranslation('mobile');
   const { t: tc } = useTranslation('common');
   const moneyText = useMoneyText();
@@ -133,4 +139,4 @@ export function LedgerRow({
       }}
     />
   );
-}
+});

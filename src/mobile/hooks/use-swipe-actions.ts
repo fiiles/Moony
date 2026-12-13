@@ -5,6 +5,8 @@ import { swipeAction, swipeOffset } from '@/mobile/lib/swipe';
 const SLOP_PX = 8;
 /** Holding this long without moving is a long press (the context menu). */
 const LONG_PRESS_MS = 500;
+/** The row's snap back (`duration-base`, 180 ms) with room to spare: the panels go after it. */
+const HIDE_PANELS_MS = 300;
 
 interface SwipeOptions {
   /** Swipe towards the left edge (the panel on the right). */
@@ -34,6 +36,12 @@ interface Gesture {
 export function useSwipeActions({ onSwipeLeft, onSwipeRight, onLongPress }: SwipeOptions) {
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
+  // The panels under the row exist only from a sideways drag until the snap back has ended: drawn
+  // under every row, their light material showed through at the row's edge where it fell on a
+  // fraction of a pixel (thin light lines in the dark ledger), and a ledger a year long held two
+  // thousand of them.
+  const [revealed, setRevealed] = useState(false);
+  const hideTimer = useRef<number | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const offsetRef = useRef(0);
   const timer = useRef<number | null>(null);
@@ -46,11 +54,28 @@ export function useSwipeActions({ onSwipeLeft, onSwipeRight, onLongPress }: Swip
       timer.current = null;
     }
   };
-  useEffect(() => clearTimer, []);
+  const clearHideTimer = () => {
+    if (hideTimer.current !== null) {
+      window.clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+  };
+  useEffect(
+    () => () => {
+      clearTimer();
+      clearHideTimer();
+    },
+    []
+  );
 
   const moveTo = (next: number) => {
     offsetRef.current = next;
     setOffset(next);
+    // The row leaves its place: the panels under it come first
+    if (next !== 0) {
+      clearHideTimer();
+      setRevealed(true);
+    }
   };
 
   const longPress = () => {
@@ -70,6 +95,11 @@ export function useSwipeActions({ onSwipeLeft, onSwipeRight, onLongPress }: Swip
     const action = release ? swipeAction(offsetRef.current) : null;
     setDragging(false);
     moveTo(0);
+    clearHideTimer();
+    hideTimer.current = window.setTimeout(() => {
+      hideTimer.current = null;
+      setRevealed(false);
+    }, HIDE_PANELS_MS);
     if (action === 'left') onSwipeLeft?.();
     else if (action === 'right') onSwipeRight?.();
   };
@@ -113,6 +143,8 @@ export function useSwipeActions({ onSwipeLeft, onSwipeRight, onLongPress }: Swip
     offset,
     /** The finger holds the row: no snap transition. */
     dragging,
+    /** The panels under the row are drawn: from a sideways drag until the snap back has ended. */
+    revealed,
     bind: {
       onPointerDown,
       onPointerMove,

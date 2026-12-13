@@ -15,3 +15,31 @@ export function DayHead({ children }: { children: ReactNode }) {
     </h3>
   );
 }
+
+/** The estimate of a skipped day before it was drawn once: head, 60 px rows with dividers, gap. */
+const DAY_HEAD_PX = 33;
+const ROW_PX = 61;
+const CARD_GAP_PX = 16;
+
+/**
+ * One day of a long list of payments: its `DayHead` and its rows. A day off screen is not drawn
+ * (`content-visibility: auto`): a ledger scrolled a year back holds hundreds of days, and every
+ * head's backdrop blur is a layer of its own, so drawing them all made the scroll stutter in
+ * WKWebView. A skipped day keeps the height it last had (`contain-intrinsic-size: auto`), or until
+ * then an estimate from its row count, so the scroll position holds. The block reaches the screen
+ * edges (`-mx-4 px-4`) because its paint containment clips: the head's edge-to-edge material and
+ * the card's shadow stay inside it.
+ */
+export function DayBlock({ rows, children }: { rows: number; children: ReactNode }) {
+  return (
+    <div
+      className="-mx-4 px-4"
+      style={{
+        contentVisibility: 'auto',
+        containIntrinsicSize: `auto ${DAY_HEAD_PX + rows * ROW_PX + CARD_GAP_PX}px`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}

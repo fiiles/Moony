@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRoute } from 'wouter';
@@ -37,7 +37,7 @@ import { MissingOrFailed } from '@/mobile/components/LoadError';
 import { CashflowHero } from '@/mobile/components/cashflow/CashflowHero';
 import { CategoryChip } from '@/mobile/components/cashflow/CategoryChip';
 import { ProgressBar } from '@/mobile/components/cashflow/ProgressBar';
-import { DayHead } from '@/mobile/components/DayHead';
+import { DayBlock, DayHead } from '@/mobile/components/DayHead';
 import { EntityRow, EntityRows } from '@/mobile/components/EntityRow';
 import { InlineAlert } from '@/mobile/components/InlineAlert';
 import { LedgerRow } from '@/mobile/components/LedgerRow';
@@ -294,6 +294,10 @@ function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
   const recentIds = useRecentCategoryIds(pickerRow?.bankAccountId);
   const [pendingDelete, setPendingDelete] = useState<BankTransaction | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const askDelete = useCallback((tx: BankTransaction) => {
+    setPendingDelete(tx);
+    setDeleteOpen(true);
+  }, []);
 
   const monthLabel = month === null ? null : planMonthLabel(month, plan.year, fmt.month);
   const categoryLabel = (() => {
@@ -431,7 +435,7 @@ function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
         ) : (
           groups.map((group) => (
             // One block per day: its head sticks while the day's rows pass under it
-            <div key={group.day}>
+            <DayBlock key={group.day} rows={group.rows.length}>
               <DayHead>{dayText(group.day)}</DayHead>
               <EntityRows>
                 {group.rows.map((tx) => (
@@ -440,16 +444,13 @@ function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
                     tx={tx}
                     category={tx.categoryId ? categoryById.get(tx.categoryId) : undefined}
                     flow={flowById.get(tx.id)}
-                    onOpen={() => setOpenTx(tx)}
-                    onCategorize={() => setPickFor(tx)}
-                    onDelete={() => {
-                      setPendingDelete(tx);
-                      setDeleteOpen(true);
-                    }}
+                    onOpen={setOpenTx}
+                    onCategorize={setPickFor}
+                    onDelete={askDelete}
                   />
                 ))}
               </EntityRows>
-            </div>
+            </DayBlock>
           ))
         )}
       </section>

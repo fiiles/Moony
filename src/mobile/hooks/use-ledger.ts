@@ -8,6 +8,15 @@ import { ledgerFilters, nextOffset, type LedgerState } from '@/mobile/lib/ledger
 /** Rows per ledger page (the desktop's page size). */
 const PAGE_SIZE = 100;
 
+/** The meanings of every loaded page by transaction id (module level: `combine` stays stable). */
+function flowsById(
+  results: readonly { data?: EffectiveTransactionFlow[] }[]
+): Map<string, EffectiveTransactionFlow> {
+  const byId = new Map<string, EffectiveTransactionFlow>();
+  for (const result of results) for (const flow of result.data ?? []) byId.set(flow.id, flow);
+  return byId;
+}
+
 export interface Ledger {
   /** The loaded rows of every page, newest first. */
   rows: BankTransaction[];
@@ -76,11 +85,7 @@ export function useLedger(accountId: string | undefined, state: LedgerState): Le
       // A refreshed page keeps its badges while its meanings reload
       placeholderData: (previous: EffectiveTransactionFlow[] | undefined) => previous,
     })),
-    combine: (results) => {
-      const byId = new Map<string, EffectiveTransactionFlow>();
-      for (const result of results) for (const flow of result.data ?? []) byId.set(flow.id, flow);
-      return byId;
-    },
+    combine: flowsById,
   });
 
   // Stable, so the page's scroll observer is not rebuilt on every render. Never while a refetch

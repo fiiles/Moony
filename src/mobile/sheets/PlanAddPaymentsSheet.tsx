@@ -190,6 +190,8 @@ export function PlanAddPaymentsSheet({ open, onOpenChange, plan }: PlanAddPaymen
         description={t('plans.add.description', { name: plan.name })}
         full
         fill
+        // While the payments are being added, the sheet stays until the write is done
+        locked={isPending}
         footer={
           <div className="flex w-full flex-col gap-2">
             {picked.length > 0 && notes.length > 0 && (
@@ -202,6 +204,7 @@ export function PlanAddPaymentsSheet({ open, onOpenChange, plan }: PlanAddPaymen
               <Button
                 variant="ghost"
                 className="h-auto min-h-12 whitespace-normal rounded-[10px] px-[18px] py-2 text-center text-m-row"
+                disabled={isPending}
                 onClick={() => onOpenChange(false)}
               >
                 {tc('buttons.cancel')}

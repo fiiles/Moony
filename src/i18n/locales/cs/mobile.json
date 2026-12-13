@@ -1024,7 +1024,7 @@
     "detail": {
       "back": "Plány {{year}}",
       "months": "Útrata po měsících",
-      "paymentsEmpty": "Platby přidáte v detailu platby (Výdajový plán) nebo na počítači."
+      "paymentsEmpty": "Zatím tu nejsou žádné platby. Přidejte je tlačítkem „Přidat platby“, nebo vyberte plán v detailu platby."
     },
     "form": {
       "newDescription": "Kolik chcete za rok utratit za jednu věc. Platby do plánu přidáte v detailu platby."
@@ -1032,6 +1032,21 @@
     "empty": {
       "takeOver": "Převezměte plány z roku {{year}} a jen upravte částky, nebo založte nový plán.",
       "again": "Založte plán na tento rok: třeba dovolenou, dárky nebo pravidelnou péči."
+    },
+    "add": {
+      "title": "Přidat platby do plánu",
+      "description": "{{name}} · platby ze všech účtů",
+      "onlyUnassigned": "Jen bez plánu",
+      "allPeriodsSub": "I platby z jiných let",
+      "selectAll": "Vybrat vše ({{count}})",
+      "deselectAll": "Odznačit vše ({{count}})",
+      "showOthers": "Ukázat platby z jiných plánů",
+      "listNote": "Platby, které už v plánu jsou, se tu nenabízejí.",
+      "listLabel": "Platby k výběru",
+      "hint": "Klepnutím na platbu ji vyberete. Výběr zůstane i při změně filtrů.",
+      "outside_one": "{{count}} vybraná je mimo filtr",
+      "outside_few": "{{count}} vybrané jsou mimo filtr",
+      "outside_other": "{{count}} vybraných je mimo filtr"
     }
   },
   "gettingStarted": {

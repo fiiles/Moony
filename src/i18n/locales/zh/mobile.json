@@ -934,7 +934,7 @@
     "detail": {
       "back": "{{year}} 年计划",
       "months": "按月支出",
-      "paymentsEmpty": "可在付款详情（支出计划）中或在电脑上添加付款。"
+      "paymentsEmpty": "还没有付款。使用“添加付款”添加，或在付款详情中选择计划。"
     },
     "form": {
       "newDescription": "一年中打算在某一项上花多少钱。在付款详情中将付款加入计划。"
@@ -942,6 +942,19 @@
     "empty": {
       "takeOver": "沿用 {{year}} 年的计划，只需调整金额，或创建新计划。",
       "again": "为今年创建一个计划，例如度假、礼物或日常护理。"
+    },
+    "add": {
+      "title": "向计划添加付款",
+      "description": "{{name}} · 所有账户的付款",
+      "onlyUnassigned": "仅无计划",
+      "allPeriodsSub": "也包括其他年份的付款",
+      "selectAll": "全选（{{count}}）",
+      "deselectAll": "取消全选（{{count}}）",
+      "showOthers": "显示其他计划中的付款",
+      "listNote": "已在此计划中的付款不会在这里列出。",
+      "listLabel": "可选择的付款",
+      "hint": "点按付款即可选中。更改筛选条件后，选择仍会保留。",
+      "outside_other": "已选的 {{count}} 笔不在筛选范围内"
     }
   },
   "gettingStarted": {

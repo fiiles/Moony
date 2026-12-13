@@ -1016,7 +1016,7 @@
     "detail": {
       "back": "Planes {{year}}",
       "months": "Gasto por mes",
-      "paymentsEmpty": "Añade pagos desde el detalle de un pago (Plan de gasto) o en el ordenador."
+      "paymentsEmpty": "Aún no hay pagos. Añádelos con «Añadir pagos» o elige el plan en el detalle de un pago."
     },
     "form": {
       "newDescription": "Cuánto quieres gastar en un año en una sola cosa. Añades pagos al plan desde el detalle del pago."
@@ -1024,6 +1024,21 @@
     "empty": {
       "takeOver": "Recupera los planes de {{year}} y solo ajusta los importes, o crea un plan nuevo.",
       "again": "Crea un plan para este año: unas vacaciones, regalos o un cuidado periódico, por ejemplo."
+    },
+    "add": {
+      "title": "Añadir pagos al plan",
+      "description": "{{name}} · pagos de todas las cuentas",
+      "onlyUnassigned": "Solo sin plan",
+      "allPeriodsSub": "También pagos de otros años",
+      "selectAll": "Seleccionar todo ({{count}})",
+      "deselectAll": "Deseleccionar todo ({{count}})",
+      "showOthers": "Mostrar pagos de otros planes",
+      "listNote": "Los pagos que ya están en el plan no se ofrecen aquí.",
+      "listLabel": "Pagos para elegir",
+      "hint": "Toca un pago para seleccionarlo. La selección se mantiene al cambiar los filtros.",
+      "outside_one": "{{count}} seleccionado está fuera del filtro",
+      "outside_many": "{{count}} seleccionados están fuera del filtro",
+      "outside_other": "{{count}} seleccionados están fuera del filtro"
     }
   },
   "gettingStarted": {

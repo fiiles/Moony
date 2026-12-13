@@ -975,7 +975,7 @@
     "detail": {
       "back": "Plans {{year}}",
       "months": "Spending by month",
-      "paymentsEmpty": "Add payments from a payment’s details (Spending plan) or on your computer."
+      "paymentsEmpty": "No payments yet. Add them with “Add payments”, or choose the plan in a payment’s details."
     },
     "form": {
       "newDescription": "How much you want to spend on one thing in a year. You add payments to the plan in a payment’s details."
@@ -983,6 +983,20 @@
     "empty": {
       "takeOver": "Take over the plans from {{year}} and just adjust the amounts, or create a new plan.",
       "again": "Create a plan for this year: a holiday, gifts or regular care, for example."
+    },
+    "add": {
+      "title": "Add payments to the plan",
+      "description": "{{name}} · payments from all accounts",
+      "onlyUnassigned": "Only without a plan",
+      "allPeriodsSub": "Payments from other years too",
+      "selectAll": "Select all ({{count}})",
+      "deselectAll": "Deselect all ({{count}})",
+      "showOthers": "Show payments in other plans",
+      "listNote": "Payments already in the plan are not offered.",
+      "listLabel": "Payments to choose from",
+      "hint": "Tap a payment to select it. The selection stays when you change filters.",
+      "outside_one": "{{count}} selected is outside the filter",
+      "outside_other": "{{count}} selected are outside the filter"
     }
   },
   "gettingStarted": {

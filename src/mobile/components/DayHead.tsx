@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
 /**
@@ -8,9 +9,23 @@ import type { ReactNode } from 'react';
  * flat band over it, and a row sliding under it stays visible, blurred, instead of being cut off
  * by an opaque edge (the system bars' material).
  */
-export function DayHead({ children }: { children: ReactNode }) {
+export function DayHead({
+  surface = 'canvas',
+  children,
+}: {
+  /** What the list lies on: the screen's canvas, or a sheet's paper (the material is paper then). */
+  surface?: 'canvas' | 'paper';
+  children: ReactNode;
+}) {
   return (
-    <h3 className="sticky top-0 z-[3] -mx-4 bg-[color-mix(in_srgb,var(--canvas)_78%,transparent)] px-[18px] pb-1.5 pt-3 text-m-caption font-semibold uppercase tracking-[0.06em] text-ink-3 backdrop-blur-md backdrop-saturate-150">
+    <h3
+      className={cn(
+        'sticky top-0 z-[3] -mx-4 px-[18px] pb-1.5 pt-3 text-m-caption font-semibold uppercase tracking-[0.06em] text-ink-3 backdrop-blur-md backdrop-saturate-150',
+        surface === 'paper'
+          ? 'bg-[color-mix(in_srgb,var(--paper)_84%,transparent)]'
+          : 'bg-[color-mix(in_srgb,var(--canvas)_78%,transparent)]'
+      )}
+    >
       {children}
     </h3>
   );

@@ -1016,7 +1016,7 @@
     "detail": {
       "back": "Piani {{year}}",
       "months": "Spesa per mese",
-      "paymentsEmpty": "Aggiungi i pagamenti dal dettaglio di un pagamento (Piano di spesa) o dal computer."
+      "paymentsEmpty": "Ancora nessun pagamento. Aggiungili con «Aggiungi pagamenti» o scegli il piano nel dettaglio di un pagamento."
     },
     "form": {
       "newDescription": "Quanto vuoi spendere in un anno per una singola cosa. Aggiungi i pagamenti al piano dal dettaglio del pagamento."
@@ -1024,6 +1024,21 @@
     "empty": {
       "takeOver": "Riprendi i piani del {{year}} e modifica solo gli importi, oppure crea un nuovo piano.",
       "again": "Crea un piano per quest'anno: una vacanza, i regali o una spesa periodica, per esempio."
+    },
+    "add": {
+      "title": "Aggiungi pagamenti al piano",
+      "description": "{{name}} · pagamenti da tutti i conti",
+      "onlyUnassigned": "Solo senza piano",
+      "allPeriodsSub": "Anche pagamenti di altri anni",
+      "selectAll": "Seleziona tutto ({{count}})",
+      "deselectAll": "Deseleziona tutto ({{count}})",
+      "showOthers": "Mostra i pagamenti di altri piani",
+      "listNote": "I pagamenti già nel piano non vengono proposti qui.",
+      "listLabel": "Pagamenti da scegliere",
+      "hint": "Tocca un pagamento per selezionarlo. La selezione resta anche cambiando i filtri.",
+      "outside_one": "{{count}} selezionato è fuori dal filtro",
+      "outside_many": "{{count}} selezionati sono fuori dal filtro",
+      "outside_other": "{{count}} selezionati sono fuori dal filtro"
     }
   },
   "gettingStarted": {

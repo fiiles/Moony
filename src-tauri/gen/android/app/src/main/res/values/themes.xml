@@ -4,5 +4,12 @@
     <style name="Theme.moony" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/moony_canvas</item>
         <item name="android:colorBackground">@color/moony_canvas</item>
+        <item name="colorPrimary">@color/moony_ink</item>
+        <item name="colorOnPrimary">@color/moony_on_ink</item>
+        <item name="colorSecondary">@color/moony_ink</item>
+        <item name="colorOnSecondary">@color/moony_on_ink</item>
+        <item name="colorSurface">@color/moony_paper</item>
+        <item name="colorOnSurface">@color/moony_ink</item>
+        <item name="android:colorAccent">@color/moony_ink</item>
     </style>
 </resources>

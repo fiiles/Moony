@@ -1,0 +1,6 @@
+<resources>
+    <string name="webview_outdated_title">Moony 需要更新 Android System WebView</string>
+    <string name="webview_outdated_message">此手机上用于显示 Moony 的组件版本过旧，因此应用无法启动。请在 Google Play 中更新该组件，然后重新打开 Moony。您的数据不受影响。</string>
+    <string name="webview_outdated_update">更新</string>
+    <string name="webview_outdated_close">关闭</string>
+</resources>

@@ -2,4 +2,9 @@
 <resources>
     <!-- The canvas token of the dark theme (src/index.css) -->
     <color name="moony_canvas">#1A1917</color>
+    <!-- The ink token and what stands on it: the system's date picker and dialogs -->
+    <color name="moony_ink">#ECEAE4</color>
+    <color name="moony_on_ink">#1A1917</color>
+    <!-- The paper token: the surface of those dialogs -->
+    <color name="moony_paper">#292826</color>
 </resources>

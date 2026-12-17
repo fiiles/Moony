@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "Verhältnis von Vermögen zu Verbindlichkeiten",
     "assetClassTrend": "Nettovermögen nach Anlageklasse",
     "noHistoricalData": "Keine historischen Daten vorhanden",
-    "estimatedBackfilled": "geschätzt (nachgetragen)",
-    "estimatedLegend": "Gestrichelt: geschätzte Tage. Bankkonten, Anleihen, Immobilien und Kredite werden vom nächstgelegenen erfassten Tag übernommen."
+    "estimatedBackfilled": "geschätzt (nachgetragen)"
   },
   "tooltips": {
     "netWorth": "Nettovermögen",

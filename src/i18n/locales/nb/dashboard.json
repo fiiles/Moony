@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "Forholdet mellom eiendeler og gjeld",
     "assetClassTrend": "Nettoformue per aktivaklasse",
     "noHistoricalData": "Ingen historiske data tilgjengelig",
-    "estimatedBackfilled": "estimert (etterfylt)",
-    "estimatedLegend": "Stiplet: estimerte dager. Bankkontoer, obligasjoner, eiendom og lån videreføres fra nærmeste registrerte dag."
+    "estimatedBackfilled": "estimert (etterfylt)"
   },
   "tooltips": {
     "netWorth": "Nettoformue",

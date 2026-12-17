@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "資産負債比率",
     "assetClassTrend": "資産クラス別の純資産",
     "noHistoricalData": "履歴データがありません",
-    "estimatedBackfilled": "推定値（補完）",
-    "estimatedLegend": "破線は推定の日です。銀行口座、債券、不動産、ローンは、記録のある直近の日の値を引き継いでいます。"
+    "estimatedBackfilled": "推定値（補完）"
   },
   "tooltips": {
     "netWorth": "純資産",

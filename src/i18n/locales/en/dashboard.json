@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "Assets to Liabilities ratio",
     "assetClassTrend": "Net Worth by Asset Class",
     "noHistoricalData": "No historical data available",
-    "estimatedBackfilled": "estimated (backfilled)",
-    "estimatedLegend": "Dashed: estimated days. Bank accounts, bonds, real estate and loans are carried over from the nearest recorded day."
+    "estimatedBackfilled": "estimated (backfilled)"
   },
   "tooltips": {
     "netWorth": "Net Worth",

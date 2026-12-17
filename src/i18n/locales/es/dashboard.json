@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "Relación activos/pasivos",
     "assetClassTrend": "Patrimonio neto por clase de activo",
     "noHistoricalData": "No hay datos históricos",
-    "estimatedBackfilled": "estimado (rellenado)",
-    "estimatedLegend": "Línea discontinua: días estimados. Las cuentas bancarias, los bonos, los inmuebles y los préstamos se arrastran desde el día registrado más cercano."
+    "estimatedBackfilled": "estimado (rellenado)"
   },
   "tooltips": {
     "netWorth": "Patrimonio neto",

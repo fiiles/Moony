@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "Rapporto attività/passività",
     "assetClassTrend": "Patrimonio netto per classe di attività",
     "noHistoricalData": "Nessun dato storico disponibile",
-    "estimatedBackfilled": "stimato (ricostruito)",
-    "estimatedLegend": "Tratteggio: giorni stimati. Conti bancari, obbligazioni, immobili e prestiti sono riportati dal giorno registrato più vicino."
+    "estimatedBackfilled": "stimato (ricostruito)"
   },
   "tooltips": {
     "netWorth": "Patrimonio netto",

@@ -41,9 +41,9 @@ Numbered, no step optional. Skipping a step ships silent drift or a runtime fail
   `shared/schema.ts`, and (via regeneration) in `shared/generated-types.ts`.
 - Never widen a type in `shared/schema.ts` beyond what Rust actually serializes
   (no optimistic `| null`, no extra optional fields "for later").
-- `shared/types/extended-types.ts` and the inline interfaces in
-  `src/lib/tauri-api.ts` are deprecated (see `docs/DEPRECATED.md`) — do not extend
-  them; migrate types you touch into `shared/schema.ts` opportunistically.
+- The inline interfaces in `src/lib/tauri-api.ts` are deprecated (see
+  `docs/DEPRECATED.md`) — do not extend them; migrate types you touch into
+  `shared/schema.ts` opportunistically.
 - If `shared/schema.ts` and Rust disagree, Rust is the truth and schema.ts is the bug:
   fix schema.ts (and the frontend code relying on the wrong shape), never bend Rust to
   match a schema.ts mistake.

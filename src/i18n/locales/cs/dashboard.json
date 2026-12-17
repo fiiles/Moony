@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "Poměr aktiv k závazkům",
     "assetClassTrend": "Čisté jmění dle tříd aktiv",
     "noHistoricalData": "Žádná historická data k dispozici",
-    "estimatedBackfilled": "odhad (dopočteno)",
-    "estimatedLegend": "Čárkovaně: odhadované dny. Bankovní účty, dluhopisy, nemovitosti a závazky jsou převzaty z nejbližšího zaznamenaného dne."
+    "estimatedBackfilled": "odhad (dopočteno)"
   },
   "tooltips": {
     "netWorth": "Čisté jmění",

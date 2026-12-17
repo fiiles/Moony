@@ -8,7 +8,6 @@ examples. Before reusing any pattern, check this list.
 | Path | Why it's dead | Use instead |
 |---|---|---|
 | Any shadcn primitive in `src/components/ui/` without importers | Never imported — harmless, but do **not** take their presence as evidence the codebase uses them | Check actual imports before citing a component as "used" |
-| `src/utils/estimated-series.ts` (+ its test), `src/components/dashboard/EstimatedLegend.tsx` | 0 importers. They drew `source === 'backfill'` days dashed, a convention from when backfill rows carried static classes from a live row; backfill rows are now derived from dated facts (ADR 0016) and every history day is drawn alike | Nothing; do not wire them back in without a new decision |
 
 ## Removed from the frontend (do not re-add)
 
@@ -26,6 +25,9 @@ listed so nobody resurrects them from git history or copies them as examples.
 | `src/components/common/ThemeToggle.tsx` | Imported nowhere | — |
 | Savings page: `src/pages/Accounts.tsx` (route `/accounts`), `src/hooks/use-savings-accounts.ts`, `src/hooks/use-savings-account-mutations.ts`, `src/components/savings/{SavingsAccountCard,SavingsAccountFormDialog,SavingsAccountsSummary,SavingsAccountsTable,SavingsAccountZonesModal,DeleteSavingsAccountDialog}.tsx` | Parallel implementation of `BankAccounts` over the same tables; only reachable by typing the URL | `src/pages/BankAccounts.tsx`, `use-bank-account*.ts` hooks, `components/bank-accounts/` |
 | `src/components/bank-accounts/ZonesInfoModal.tsx` | Unused since the zones moved to the detail page; replaced by the Úročení modal | `src/components/bank-accounts/InterestDialog.tsx` |
+| `src/utils/estimated-series.ts` (+ its test), `src/components/dashboard/EstimatedLegend.tsx` | 0 importers. They drew `source === 'backfill'` days dashed, a convention from when backfill rows carried static classes from a live row; backfill rows are now derived from dated facts (ADR 0016) and every history day is drawn alike | Nothing; do not wire them back in without a new decision |
+| `src/components/common/ChartStates.tsx`, `src/hooks/use-media-query.ts`, `src/hooks/use-zoned-effective-rate.ts`, `src/utils/sankey-grouping.ts` (+ its test) | Imported nowhere | — |
+| `shared/types/` (`extended-types.ts`, `index.ts`) | Imported nowhere; conflicting redefinitions of canonical types | `shared/schema.ts` (the wire contract — ADR 0002) |
 
 ## Removed in the redesign sweep (do not re-add)
 
@@ -217,7 +219,6 @@ vault like every other synced row.
 
 | Path | Why deprecated | Use instead |
 |---|---|---|
-| `shared/types/extended-types.ts` | Conflicting redefinitions of canonical types | `shared/schema.ts` (the wire contract — ADR 0002) |
 | Inline interfaces in `src/lib/tauri-api.ts` | Types belong in the shared contract; migrate opportunistically when touching a method | `shared/schema.ts` (ADR 0002) |
 
 ## Retired integration surfaces

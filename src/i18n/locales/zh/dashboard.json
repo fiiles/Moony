@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "资产负债比",
     "assetClassTrend": "按资产类别的净资产",
     "noHistoricalData": "暂无历史数据",
-    "estimatedBackfilled": "估算值（回填）",
-    "estimatedLegend": "虚线：估算的日期。银行账户、债券、房产和贷款沿用最近一个有记录日的数值。"
+    "estimatedBackfilled": "估算值（回填）"
   },
   "tooltips": {
     "netWorth": "净资产",

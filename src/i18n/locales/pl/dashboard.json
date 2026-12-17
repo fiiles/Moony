@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "Stosunek aktywów do zobowiązań",
     "assetClassTrend": "Majątek netto wg klas aktywów",
     "noHistoricalData": "Brak danych historycznych",
-    "estimatedBackfilled": "szacunek (uzupełnione wstecz)",
-    "estimatedLegend": "Linia przerywana: dni szacowane. Konta bankowe, obligacje, nieruchomości i kredyty są przenoszone z najbliższego zapisanego dnia."
+    "estimatedBackfilled": "szacunek (uzupełnione wstecz)"
   },
   "tooltips": {
     "netWorth": "Majątek netto",

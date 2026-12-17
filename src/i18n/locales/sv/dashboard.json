@@ -113,8 +113,7 @@
     "assetsToLiabilitiesRatio": "Förhållande mellan tillgångar och skulder",
     "assetClassTrend": "Nettoförmögenhet per tillgångsslag",
     "noHistoricalData": "Ingen historisk data tillgänglig",
-    "estimatedBackfilled": "uppskattat (ifyllt i efterhand)",
-    "estimatedLegend": "Streckat: uppskattade dagar. Bankkonton, obligationer, fastigheter och lån förs över från närmaste registrerade dag."
+    "estimatedBackfilled": "uppskattat (ifyllt i efterhand)"
   },
   "tooltips": {
     "netWorth": "Nettoförmögenhet",

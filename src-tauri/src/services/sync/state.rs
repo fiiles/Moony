@@ -302,6 +302,8 @@ pub fn disable(conn: &Connection) -> Result<()> {
             AFTER_KIT_JOIN_KEY,
             KIT_EPOCH_FLOOR_KEY,
             super::identity::trust::NEW_DEVICES_KEY,
+            super::storage_notice::STORAGE_FULL_KEY,
+            super::access_notice::ACCESS_ENDED_KEY,
         ]
         .into_iter()
         .chain(REVIEW_KEYS)
@@ -1272,6 +1274,44 @@ mod tests {
             count(&conn, "SELECT COUNT(*) FROM sync_state"),
             0,
             "the row and its new columns go"
+        );
+    }
+
+    #[test]
+    fn disable_forgets_the_storage_full_mark() {
+        let conn = migrated();
+        enable(&conn, DEVICE).unwrap();
+        conn.execute(
+            "INSERT INTO app_config (key, value) VALUES (?1, '1800000000')",
+            [super::super::storage_notice::STORAGE_FULL_KEY],
+        )
+        .unwrap();
+        disable(&conn).unwrap();
+        assert_eq!(
+            count(
+                &conn,
+                "SELECT COUNT(*) FROM app_config WHERE key = 'sync.storage_full_since'"
+            ),
+            0
+        );
+    }
+
+    #[test]
+    fn disable_forgets_the_access_ended_mark() {
+        let conn = migrated();
+        enable(&conn, DEVICE).unwrap();
+        conn.execute(
+            "INSERT INTO app_config (key, value) VALUES (?1, '1800000000')",
+            [super::super::access_notice::ACCESS_ENDED_KEY],
+        )
+        .unwrap();
+        disable(&conn).unwrap();
+        assert_eq!(
+            count(
+                &conn,
+                "SELECT COUNT(*) FROM app_config WHERE key = 'sync.access_ended_since'"
+            ),
+            0
         );
     }
 

@@ -22,6 +22,7 @@ async fn an_own_server_passes_the_check() {
             host: "relay.example.org".into(),
             version: "1.0.0".into(),
             insecure: false,
+            hosted: false,
         }
     );
 
@@ -56,6 +57,8 @@ async fn what_is_not_an_own_moony_server_is_refused_before_any_account_call() {
             mode,
             blobs: true,
             kit: true,
+            usage: false,
+            checkout: false,
         })
     };
     type Prepare = Box<dyn Fn(&FakeRelay)>;
@@ -119,4 +122,25 @@ async fn what_is_not_an_own_moony_server_is_refused_before_any_account_call() {
     assert!(matches!(error, SyncError::RateLimited), "{error:?}");
     assert!(error.to_app_error().to_string().contains("syncRateLimited"));
     assert_eq!(fake.calls(), [Route::ServerInfo]);
+}
+
+#[test]
+fn the_stored_address_decides_own_server_or_moony_cloud() {
+    use crate::services::sync::engine::status::{status_at, Runtime};
+    use crate::services::sync::keys;
+    use crate::services::sync::relay::http::DEFAULT_RELAY_URL;
+
+    let conn = crate::services::sync::test_support::migrated();
+    keys::save_account(&conn, DEFAULT_RELAY_URL, "4000000000000001").expect("account");
+    assert!(
+        !status_at(&conn, &Runtime::default(), NOW)
+            .expect("status")
+            .own_server
+    );
+    keys::save_account(&conn, "https://relay.example.org", "4000000000000001").expect("account");
+    assert!(
+        status_at(&conn, &Runtime::default(), NOW)
+            .expect("status")
+            .own_server
+    );
 }

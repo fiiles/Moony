@@ -28,8 +28,8 @@ use crate::commands::auth::get_db_path;
 use crate::db::Database;
 use crate::error::{AppError, Result};
 use crate::models::sync::{
-    CheckoutTarget, RecoveryKit, ReplaceConsentView, ReplaceOutcomeView, SyncAccount, SyncPlan,
-    SyncProfileState, SyncServerCheck, SyncStatus,
+    RecoveryKit, ReplaceConsentView, ReplaceOutcomeView, SyncAccount, SyncProfileState,
+    SyncServerCheck, SyncServerUsage, SyncStatus, SyncStorageNotice,
 };
 use crate::services::auth;
 use crate::services::profile_dir;
@@ -41,8 +41,8 @@ use crate::services::sync::engine::{status, ConnAccess, EngineEvents};
 use crate::services::sync::error::{SyncError, SyncResult, ACCOUNT_BLOCKED};
 use crate::services::sync::merge::DATA_CHANGED_EVENT;
 use crate::services::sync::rekey::kit::KitStorage;
-use crate::services::sync::relay::http::{default_base_url, is_default_relay, HttpRelay};
-use crate::services::sync::{feature, join, keys, server, setup, state};
+use crate::services::sync::relay::http::{default_base_url, is_hosted_address, HttpRelay};
+use crate::services::sync::{feature, join, keys, server, setup, state, storage_notice, usage};
 
 use super::sync_backups::{consent_of, outcome_view};
 
@@ -385,7 +385,7 @@ pub(super) fn app_error(error: SyncError) -> AppError {
 /// `syncAccountNotFound`: no connection code is involved in these changes).
 pub(super) fn app_error_for(relay_url: &str, error: SyncError) -> AppError {
     match error {
-        SyncError::Lapsed if !is_default_relay(relay_url) => {
+        SyncError::Lapsed if !is_hosted_address(relay_url) => {
             AppError::Validation(ACCOUNT_BLOCKED.into())
         }
         other => other.to_app_error(),
@@ -409,7 +409,7 @@ async fn mapped_for_setup<T>(
     work: impl Future<Output = SyncResult<T>>,
 ) -> SyncResult<T> {
     work.await.map_err(|error| {
-        SyncError::Local(if is_default_relay(&relay_url) {
+        SyncError::Local(if is_hosted_address(&relay_url) {
             error.to_app_error()
         } else {
             error.to_own_server_app_error()
@@ -814,6 +814,46 @@ pub async fn get_sync_status(app: AppHandle, db: State<'_, Database>) -> Result<
     current_status(&app, &db)
 }
 
+/// The sync server's part of the storage card (`usage::fetch_server_usage`): `None` while sync is
+/// off, and from a server without the `usage` feature. The credentials are read in one hold and
+/// released before the server is asked.
+#[tauri::command]
+pub async fn sync_server_usage(db: State<'_, Database>) -> Result<Option<SyncServerUsage>> {
+    require_feature()?;
+    let session = db.current_session()?;
+    let creds = session.with_conn(|conn| {
+        if !state::load(conn)?.is_some_and(|sync| sync.enabled) {
+            return Ok(None);
+        }
+        keys::credentials(conn)
+    })?;
+    let Some(creds) = creds else {
+        return Ok(None);
+    };
+    let relay = HttpRelay::new(&creds.relay_url)?;
+    usage::fetch_server_usage(&relay, &creds.account, &creds.auth())
+        .await
+        .map_err(app_error)
+}
+
+/// Whether documents and photos just started or stopped waiting for room on the sync server,
+/// once per episode on this device (`storage_notice::storage_edge`); the shells show the system
+/// notification.
+#[tauri::command]
+pub async fn sync_storage_notice(
+    app: AppHandle,
+    db: State<'_, Database>,
+) -> Result<Option<SyncStorageNotice>> {
+    require_feature()?;
+    let status = current_status(&app, &db)?;
+    let now = chrono::Utc::now().timestamp();
+    let kind = db.with_conn(|conn| storage_notice::storage_edge(conn, &status, now))?;
+    Ok(kind.map(|kind| SyncStorageNotice {
+        kind,
+        waiting: status.attachments.waiting_upload,
+    }))
+}
+
 /// Creates the sync account at `relay_url` (`None` or empty: the default relay), or returns the
 /// one already stored at that address.
 #[tauri::command]
@@ -897,7 +937,7 @@ pub async fn sync_allow_local_network(
     }
 }
 
-/// Asks the server at an address, or in a connection code, what it is (`server::check_own_server`).
+/// Asks the server at an address, or in a connection code, what it is (`server::check_server`: an own server or Moony cloud).
 /// The input is never logged. Android's local network question is not asked in here: the check
 /// runs while the person types, and the phone asks through `sync_allow_local_network` first.
 #[tauri::command]
@@ -905,7 +945,7 @@ pub async fn sync_check_server(input: String) -> Result<SyncServerCheck> {
     require_feature_outside_demo()?;
     let address = server_address_from_input(&input)?;
     let relay = HttpRelay::new(&address)?;
-    server::check_own_server(&relay, &address)
+    server::check_server(&relay, &address)
         .await
         .map_err(app_error)
 }
@@ -934,20 +974,6 @@ pub async fn sync_get_account(db: State<'_, Database>) -> Result<SyncAccount> {
     let session = db.current_session()?;
     let relay = profile_relay(&session)?;
     setup::account_status(&relay, &session)
-        .await
-        .map_err(app_error)
-}
-
-/// Where to pay: a page the frontend opens with the opener plugin, or `selfHosted`.
-#[tauri::command]
-pub async fn sync_start_checkout(
-    db: State<'_, Database>,
-    plan: SyncPlan,
-) -> Result<CheckoutTarget> {
-    require_feature_outside_demo()?;
-    let session = db.current_session()?;
-    let relay = profile_relay(&session)?;
-    setup::checkout_url(&relay, &session, plan)
         .await
         .map_err(app_error)
 }
@@ -1147,7 +1173,7 @@ pub(crate) fn wake_transfers(app: &AppHandle) {
 /// Whether turning sync off (or deleting the synced data) ends a running pairing. A holder's
 /// session needs sync on; with sync off only a joiner's can exist, and cancelling a half-finished
 /// setup must keep it, so that the join which the setup refused can be tried again.
-fn forgets_pairing_on_turn_off(sync_was_on: bool) -> bool {
+pub(super) fn forgets_pairing_on_turn_off(sync_was_on: bool) -> bool {
     sync_was_on
 }
 
@@ -1697,7 +1723,7 @@ mod tests {
 
     /// The sync commands (name → body up to its third statement), read from the sources of this
     /// file, `sync_pairing.rs`, `sync_backups.rs`, `sync_kit.rs`, `sync_gaps.rs`, `sync_attachments.rs` and
-    /// `sync_devices.rs`.
+    /// `sync_devices.rs` and `sync_hosted.rs`.
     fn commands_and_their_first_statements() -> Vec<(String, String)> {
         [
             include_str!("sync.rs"),
@@ -1707,6 +1733,7 @@ mod tests {
             include_str!("sync_gaps.rs"),
             include_str!("sync_attachments.rs"),
             include_str!("sync_devices.rs"),
+            include_str!("sync_hosted.rs"),
         ]
         .into_iter()
         .flat_map(commands_of)
@@ -1760,11 +1787,12 @@ mod tests {
                     .or_else(|| line.strip_prefix("commands::sync_gaps::"))
                     .or_else(|| line.strip_prefix("commands::sync_attachments::"))
                     .or_else(|| line.strip_prefix("commands::sync_devices::"))
+                    .or_else(|| line.strip_prefix("commands::sync_hosted::"))
             })
             .map(|name| name.trim_end_matches(','))
             .collect();
         assert_eq!(found, registered);
-        assert_eq!(found.len(), 47);
+        assert_eq!(found.len(), 57);
         for (name, first_three) in &commands {
             // The flag itself, a read-only question, and the way out of an enabled profile.
             if [
@@ -1790,12 +1818,16 @@ mod tests {
     }
 
     /// The sync commands the demo profile refuses (`require_feature_outside_demo`).
-    const DEMO_GATED: [&str; 13] = [
+    const DEMO_GATED: [&str; 17] = [
         "sync_create_account",
         "sync_check_server",
         "sync_allow_local_network",
         "sync_connect_own_server",
-        "sync_start_checkout",
+        "sync_hosted_setup",
+        "sync_redeem_voucher",
+        "sync_hosted_plans",
+        "sync_hosted_checkout",
+        "sync_hosted_portal",
         "sync_prepare_recovery_kit",
         "sync_save_recovery_kit",
         "sync_finish_setup",
@@ -1835,6 +1867,7 @@ mod tests {
             (include_str!("sync.rs"), "sync_change_server_address"),
             (include_str!("sync_gaps.rs"), "sync_skip_missing_change"),
             (include_str!("sync_devices.rs"), "sync_remove_devices"),
+            (include_str!("sync_hosted.rs"), "sync_delete_hosted_account"),
         ] {
             let body = command_body_in(source, name);
             let given = body

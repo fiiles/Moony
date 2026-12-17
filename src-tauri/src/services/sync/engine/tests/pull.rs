@@ -14,8 +14,8 @@ use crate::services::sync::error::SyncError;
 use crate::services::sync::keys::VaultAuth;
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::{
-    AccountStatus, CheckoutPlan, PullPage, PulledOp, PushReceipt, RelayError, RelayResult,
-    SnapshotBlob, VaultInfo,
+    AccountStatus, PullPage, PulledOp, PushReceipt, RelayError, RelayResult, SnapshotBlob,
+    VaultInfo,
 };
 
 async fn pull(vault: &Vault, device: &TestConn) -> PullReport {
@@ -601,7 +601,10 @@ impl<F: Fn(u64, PullPage) -> PullPage + Send + Sync> Relay for Mangled<F> {
     async fn account_status(&self, _: &str) -> RelayResult<AccountStatus> {
         unreachable!("not a pull call")
     }
-    async fn checkout(&self, _: &str, _: CheckoutPlan) -> RelayResult<String> {
+    async fn redeem_voucher(&self, _: &str, _: &str) -> RelayResult<AccountStatus> {
+        unreachable!("not a pull call")
+    }
+    async fn delete_account(&self, _: &str, _: &VaultAuth) -> RelayResult<()> {
         unreachable!("not a pull call")
     }
     async fn create_vault(&self, _: &str, _: &VaultAuth) -> RelayResult<bool> {

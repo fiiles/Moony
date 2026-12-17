@@ -38,9 +38,8 @@ use super::envelope::blob::{sealed_len, BlobSealer};
 use super::keys::{Credentials, VaultAuth};
 use super::relay::http::HttpRelay;
 use super::relay::{
-    AccountStatus, BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, OutgoingOp, PullPage,
-    PushReceipt, Relay, RelayError, RelayResult, ServerInfo, SinkFlow, SnapshotBlob, VaultInfo,
-    MIN_BLOB_SEALED,
+    AccountStatus, BlobBody, BlobPage, BlobSink, Delivery, OutgoingOp, PullPage, PushReceipt,
+    Relay, RelayError, RelayResult, ServerInfo, SinkFlow, SnapshotBlob, VaultInfo, MIN_BLOB_SEALED,
 };
 use super::relay_e2e::{first_device, now, relay_at, relay_url, until_allowed, Device};
 use super::relay_e2e_admin::admin;
@@ -415,8 +414,11 @@ impl Relay for CountingBlobs<'_> {
     async fn account_status(&self, account: &str) -> RelayResult<AccountStatus> {
         self.relay.account_status(account).await
     }
-    async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
-        self.relay.checkout(account, plan).await
+    async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
+        self.relay.redeem_voucher(account, code).await
+    }
+    async fn delete_account(&self, account: &str, vault: &VaultAuth) -> RelayResult<()> {
+        self.relay.delete_account(account, vault).await
     }
     async fn create_vault(&self, account: &str, vault: &VaultAuth) -> RelayResult<bool> {
         self.relay.create_vault(account, vault).await

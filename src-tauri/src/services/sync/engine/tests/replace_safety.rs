@@ -22,8 +22,7 @@ use crate::services::sync::join::{
 use crate::services::sync::keys::VaultAuth;
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::{
-    AccountStatus, CheckoutPlan, PullPage, PushReceipt, RelayError, RelayResult, SnapshotBlob,
-    VaultInfo,
+    AccountStatus, PullPage, PushReceipt, RelayError, RelayResult, SnapshotBlob, VaultInfo,
 };
 
 const DAY: i64 = 86_400;
@@ -149,12 +148,19 @@ impl Relay for WritesBeforeSnapshot {
     ) -> impl std::future::Future<Output = RelayResult<AccountStatus>> + Send {
         self.relay.account_status(account)
     }
-    fn checkout(
+    fn redeem_voucher(
         &self,
         account: &str,
-        plan: CheckoutPlan,
-    ) -> impl std::future::Future<Output = RelayResult<String>> + Send {
-        self.relay.checkout(account, plan)
+        code: &str,
+    ) -> impl std::future::Future<Output = RelayResult<AccountStatus>> + Send {
+        self.relay.redeem_voucher(account, code)
+    }
+    fn delete_account(
+        &self,
+        account: &str,
+        vault: &VaultAuth,
+    ) -> impl std::future::Future<Output = RelayResult<()>> + Send {
+        self.relay.delete_account(account, vault)
     }
     fn create_vault(
         &self,

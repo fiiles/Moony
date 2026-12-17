@@ -102,12 +102,13 @@ export type SyncProblem =
   | 'serverWentBack'
   | 'internal';
 
-/** What a server answered to the check: a Moony sync server of the person's own. */
+/** What a server answered to the check: an own server or Moony cloud. */
 export interface SyncServerCheck {
   address: string;
   host: string;
   version: string;
   insecure: boolean;
+  hosted: boolean;
 }
 
 /** The `sync-status-changed` payload. */
@@ -313,9 +314,6 @@ export interface SyncProfileState {
   pendingChanges: number;
 }
 
-/** The subscription a checkout is for. */
-export type SyncPlan = 'monthly' | 'yearly';
-
 /** The sync account as setup shows it. */
 export interface SyncAccount {
   /** The 16-digit account number. */
@@ -324,13 +322,6 @@ export interface SyncAccount {
   /** The subscription's end (unix seconds); `null` while the account has never been paid. */
   paidUntil: number | null;
 }
-
-/**
- * Where paying for the account happens: a payment page to open (https, on polar.sh), or a
- * own sync server that takes no payments (its operator adds people in the server's admin
- * interface; an account is active until the person is blocked).
- */
-export type CheckoutTarget = { kind: 'open'; url: string } | { kind: 'selfHosted' };
 
 /** The Sync Recovery Kit. Holds the kit's seed: never log it or keep it longer than shown. */
 export interface RecoveryKit {
@@ -561,6 +552,91 @@ export interface SyncBackupEntry {
   bytes: number;
   /** It holds something found nowhere else: the app never removes it, only the person does. */
   kept: boolean;
+}
+
+/**
+ * What `SyncServerUsage.usedBytes` is measured against (storage spec §2): the person's own limit
+ * (`person`: everything the person stores on the sync server) or the server's limit per profile
+ * (`profileAttachments`: this profile's documents and photos).
+ */
+export type SyncLimitScope = 'person' | 'profileAttachments';
+
+/** The sync server's part of the storage card; `limitBytes` null: the server reports no limit. */
+export interface SyncServerUsage {
+  usedBytes: number;
+  limitBytes: number | null;
+  limitScope: SyncLimitScope;
+}
+
+/** `filled`: documents and photos started waiting for room; `cleared`: nothing waits any more. */
+export type SyncStorageNoticeKind = 'filled' | 'cleared';
+
+/** One system notification to show now, once per episode and device. */
+export interface SyncStorageNotice {
+  kind: SyncStorageNoticeKind;
+  /** Documents and photos waiting to upload on this device. */
+  waiting: number;
+}
+
+/** The billing period of a paid Moony cloud plan. */
+export type SyncBillingInterval = 'monthly' | 'yearly';
+/** Where a Moony cloud account's access comes from. */
+export type SyncAccessSource = 'none' | 'gift' | 'paid';
+/** Whether a Moony cloud account may sync: never had access, a free period, runs, a failed payment being retried, cancelled and running out, or ended. */
+export type SyncAccessState = 'none' | 'trialing' | 'active' | 'pastDue' | 'canceling' | 'ended';
+/** A Moony cloud plan as the app names it; `other` is shown by its `planId`. */
+export type SyncAccessPlan = 'basic' | 'plus' | 'other';
+
+/** `sync_hosted_access`: what the Moony cloud account this profile knows may do. */
+export interface SyncHostedAccess {
+  /** The profile syncs (or is set up) with it; `false`: kept after sync went off. */
+  connected: boolean;
+  source: SyncAccessSource;
+  plan: SyncAccessPlan | null;
+  /** The plan's id as the server wrote it; `null` exactly when `plan` is. */
+  planId: string | null;
+  state: SyncAccessState;
+  /** The end of access (unix seconds); `null`: no end. */
+  endsAt: number | null;
+  /** Once access ended: the day the server deletes its copy (unix seconds). */
+  deletesAt: number | null;
+  /** A paid plan's billing period; `null` for a gift. */
+  interval: SyncBillingInterval | null;
+  /** The next charge (unix seconds); the end of the free period while trialing. */
+  renewsAt: number | null;
+  /** While a payment failed: the provider's last retry (unix seconds). */
+  retryUntil: number | null;
+  /** The plan's size in bytes. */
+  quotaBytes: number | null;
+}
+
+/** Which subscription page a person goes to: manage the subscription, or change its plan. */
+export type SyncPortalFlow = 'manage' | 'changePlan';
+
+/** A plan Moony cloud sells; amounts in the currency's minor unit. */
+export interface SyncHostedPlan {
+  plan: SyncAccessPlan;
+  /** The plan's id as the server wrote it; shown as it is for `plan: 'other'`. */
+  planId: string;
+  bytes: number;
+  monthly: number;
+  yearly: number;
+  currency: string;
+  /** Free days before the first charge; 0: none. */
+  trialDays: number;
+}
+
+/** `sync_hosted_plans`: whether Moony cloud sells plans now, and which. */
+export interface SyncHostedPlans {
+  checkout: boolean;
+  plans: SyncHostedPlan[];
+}
+
+export type SyncAccessNoticeKind = 'ended' | 'restored';
+
+/** `sync_access_notice`: one system notification to show now, once per episode and device. */
+export interface SyncAccessNotice {
+  kind: SyncAccessNoticeKind;
 }
 
 /**
@@ -3130,6 +3206,58 @@ export interface DataLocation {
   dataDir: string;
   dbPath: string;
   totalBytes: number;
+}
+
+/** One kind of attachment on this device (storage spec §1). */
+export interface StorageKindTotal {
+  bytes: number;
+  /** Photos, or documents, held here. */
+  items: number;
+  /** Photo groups with a photo held here; 0 for documents. */
+  groups: number;
+}
+
+/** Why Moony made a backup by itself: before sync replaced data, before an update, a restore's copy. */
+export type StoredBackupKind = 'sync' | 'update' | 'restore';
+
+export interface StoredBackup {
+  kind: StoredBackupKind;
+  /** Unix seconds. */
+  createdAt: number;
+  bytes: number;
+  /** A sync backup holding something found nowhere else. */
+  kept: boolean;
+}
+
+/** What the open profile takes on this device; `totalBytes` is the sum of the other figures. */
+export interface StorageOverview {
+  totalBytes: number;
+  databaseBytes: number;
+  photos: StorageKindTotal;
+  realEstateDocuments: StorageKindTotal;
+  insuranceDocuments: StorageKindTotal;
+  backupBytes: number;
+  /** Newest first. */
+  backups: StoredBackup[];
+}
+
+export type SpaceTakerKind = 'photos' | 'realEstateDocument' | 'insuranceDocument';
+
+/** One row of "Co zabírá místo": content this device holds, with the place it belongs to. */
+export interface SpaceTaker {
+  /** The photo group's id or the document's. */
+  id: string;
+  kind: SpaceTakerKind;
+  /** The document's name or the photo group's description. */
+  name: string | null;
+  /** The photo group's day (UTC midnight) or when the document was added (unix seconds). */
+  date: number;
+  bytes: number;
+  /** Photos of the group held here; 0 for a document. */
+  photos: number;
+  /** The property's or the policy's id. */
+  ownerId: string;
+  ownerName: string;
 }
 
 export interface ExportSummary {

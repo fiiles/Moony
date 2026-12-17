@@ -166,7 +166,6 @@
     "description": "Gdzie leżą twoje dane i jak zachować ich kopię.",
     "syncOffer": "Twoje dane są na razie tylko na tym komputerze. Synchronizacja trzyma kopię także na twoich pozostałych urządzeniach; na razie potrzebuje własnego serwera synchronizacji, a Moony Cloud jest w drodze.",
     "location": "Folder danych",
-    "size": "{{size}} na dysku",
     "openFolder": "Otwórz folder",
     "backupNow": "Zrób kopię teraz",
     "backupSaved": "Kopia zapasowa zapisana",
@@ -225,6 +224,96 @@
     "notInBackup_few": "{{count}} dokumenty i zdjęcia nie są jeszcze na tym komputerze, więc kopia zapasowa wykonana teraz ich nie zawiera.",
     "notInBackup_many": "{{count}} dokumentów i zdjęć nie ma jeszcze na tym komputerze, więc kopia zapasowa wykonana teraz ich nie zawiera.",
     "notInBackup_other": "{{count}} dokumentów i zdjęć nie ma jeszcze na tym komputerze, więc kopia zapasowa wykonana teraz ich nie zawiera."
+  },
+  "storage": {
+    "title": "Miejsce na dane",
+    "description": "Ile miejsca zajmują Twoje dane, załączniki i kopie zapasowe.",
+    "onThisComputer": "na tym komputerze",
+    "onThisPhone": "na tym telefonie",
+    "meterLabel": "Miejsce na tym urządzeniu według rodzaju",
+    "kind": {
+      "photos": "Zdjęcia nieruchomości",
+      "realEstateDocuments": "Dokumenty nieruchomości",
+      "insuranceDocuments": "Dokumenty ubezpieczeń"
+    },
+    "database": "Baza danych",
+    "databaseHint": "Konta, transakcje, historia i ustawienia. Zaszyfrowana.",
+    "photos_one": "{{count}} zdjęcie",
+    "photos_few": "{{count}} zdjęcia",
+    "photos_many": "{{count}} zdjęć",
+    "photos_other": "{{count}} zdjęcia",
+    "groups_one": "{{count}} grupa",
+    "groups_few": "{{count}} grupy",
+    "groups_many": "{{count}} grup",
+    "groups_other": "{{count}} grupy",
+    "documents_one": "{{count}} dokument",
+    "documents_few": "{{count}} dokumenty",
+    "documents_many": "{{count}} dokumentów",
+    "documents_other": "{{count}} dokumentu",
+    "none": "Brak",
+    "backups": "Kopie zapasowe przechowywane w Moony",
+    "backupCount_one": "{{count}} kopia",
+    "backupCount_few": "{{count}} kopie",
+    "backupCount_many": "{{count}} kopii",
+    "backupCount_other": "{{count}} kopii",
+    "backupsNone": "Brak. Moony tworzy je sama, zanim coś zastąpi.",
+    "outsideNote": "Kopie zapisane przyciskiem „Zrób kopię teraz” leżą poza Moony i nie są tu liczone.",
+    "whatTakesSpace": "Co zajmuje miejsce",
+    "loadError": "Nie udało się wczytać danych o miejscu na dane.",
+    "retry": "Spróbuj ponownie",
+    "server": {
+      "title": "Serwer synchronizacji · {{host}}",
+      "used": "{{used}} z {{limit}} · {{percent}}",
+      "full": "{{used}} z {{limit}} · pełne",
+      "noLimit": "{{used}} na serwerze",
+      "meterLabel": "Wykorzystanie limitu serwera synchronizacji",
+      "personNote": "Do limitu liczą się Twoje dokumenty i zdjęcia oraz zaszyfrowana kopia danych. Kopie zapasowe zostają na Twoich urządzeniach.",
+      "profileNote": "Limit serwera dotyczy dokumentów i zdjęć tego profilu. Kopie zapasowe zostają na Twoich urządzeniach."
+    },
+    "near": {
+      "title": "Miejsce na serwerze synchronizacji jest zajęte w {{percent}}",
+      "body": "Zostało {{left}}. Gdy się skończy, nowe dokumenty i zdjęcia poczekają na urządzeniu, na którym je dodano. Wszystko inne nadal się synchronizuje."
+    },
+    "full": {
+      "title": "Miejsce na serwerze synchronizacji się skończyło",
+      "body_one": "{{count}} nowy dokument lub zdjęcie ({{size}}) czeka na tym urządzeniu i nie ma go jeszcze na innych urządzeniach. Wszystko inne nadal się synchronizuje.",
+      "body_few": "{{count}} nowe dokumenty i zdjęcia ({{size}}) czekają na tym urządzeniu i nie ma ich jeszcze na innych urządzeniach. Wszystko inne nadal się synchronizuje.",
+      "body_many": "{{count}} nowych dokumentów i zdjęć ({{size}}) czeka na tym urządzeniu i nie ma ich jeszcze na innych urządzeniach. Wszystko inne nadal się synchronizuje.",
+      "body_other": "{{count}} nowych dokumentów i zdjęć ({{size}}) czeka na tym urządzeniu i nie ma ich jeszcze na innych urządzeniach. Wszystko inne nadal się synchronizuje.",
+      "freeProfile": "Zwolnij co najmniej {{size}} albo poproś administratora serwera synchronizacji o więcej miejsca.",
+      "freePerson": "Zwolnij co najmniej {{size}}.",
+      "whenBack": "Miejsce na serwerze wraca podczas codziennego porządkowania, które wykonuje jedno z Twoich urządzeń, zwykle w ciągu 24 godzin. Dokumenty i zdjęcia przesłane w ostatnich 7 dniach zwalniają miejsce dopiero 7 dni po przesłaniu."
+    },
+    "what": {
+      "description": "Dokumenty i zdjęcia na tym urządzeniu, od największych. Usuniesz je jak zwykle tam, gdzie są.",
+      "all": "Wszystko",
+      "photos": "Zdjęcia",
+      "batch": "Zdjęcia z {{date}}",
+      "open": "Otwórz",
+      "empty": "Na tym urządzeniu nie ma dokumentów ani zdjęć."
+    },
+    "backupsDialog": {
+      "description": "Kopie, które Moony zrobiła sama, zanim coś zastąpiła. Leżą w folderze danych i nigdy nie trafiają na serwer synchronizacji.",
+      "update": "Przed aktualizacją",
+      "updateHint": "Tylko baza danych. Moony trzyma najnowszą kopię na wypadek nieudanej aktualizacji.",
+      "restore": "Przed przywróceniem kopii zapasowej",
+      "restoreHint": "Twoje dane sprzed przywrócenia kopii zapasowej.",
+      "total": "Łącznie {{size}}",
+      "empty": "Brak kopii zapasowych przechowywanych w Moony."
+    },
+    "notice": {
+      "filledBody_one": "{{count}} dokument lub zdjęcie czeka na tym urządzeniu. Wszystko inne nadal się synchronizuje.",
+      "filledBody_few": "{{count}} dokumenty i zdjęcia czekają na tym urządzeniu. Wszystko inne nadal się synchronizuje.",
+      "filledBody_many": "{{count}} dokumentów i zdjęć czeka na tym urządzeniu. Wszystko inne nadal się synchronizuje.",
+      "filledBody_other": "{{count}} dokumentów i zdjęć czeka na tym urządzeniu. Wszystko inne nadal się synchronizuje.",
+      "clearedTitle": "Dokumenty i zdjęcia znów się synchronizują",
+      "clearedBody": "Nic już nie czeka na miejsce na serwerze synchronizacji."
+    },
+    "hosted": {
+      "more": "Zwolnij miejsce albo zrealizuj voucher na większy plan.",
+      "larger": "Zwolnij miejsce albo przejdź na większy plan.",
+      "free": "Zwolnij miejsce na nowe dokumenty i zdjęcia."
+    }
   },
   "autoLock": {
     "title": "Automatyczna blokada",

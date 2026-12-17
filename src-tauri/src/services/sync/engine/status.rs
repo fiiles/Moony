@@ -17,7 +17,7 @@ use crate::services::sync::error::{SyncError, TooLarge, Transient};
 use crate::services::sync::hlc::{now_ms, unpack, FUTURE_WARNING_MS};
 use crate::services::sync::identity::CertKind;
 use crate::services::sync::relay::http::{
-    is_default_relay, is_insecure_address, normalize_base_url,
+    is_hosted_address, is_insecure_address, normalize_base_url,
 };
 use crate::services::sync::{devices, keys, snapshot, state, view};
 
@@ -25,6 +25,12 @@ use crate::services::sync::{devices, keys, snapshot, state, view};
 pub const DELETE_AFTER_LAPSE: i64 = 90 * 86_400;
 /// The last second of year 9999: the latest instant the UI can show as a date.
 pub(crate) const MAX_DISPLAY_SECS: i64 = 253_402_300_799;
+
+/// Whether a server-sent end or deletion date is a real date: after the epoch (a server writes 0
+/// or less for "no end") and one the UI can show.
+pub(crate) fn is_real_end(at: i64) -> bool {
+    at > 0 && at <= MAX_DISPLAY_SECS
+}
 
 /// The key a snapshot from a newer app version is refused with (`snapshots::restore_after_410`).
 const NEWER_SCHEMA_KEY: &str = "validation.syncSnapshotNewerSchema";
@@ -79,7 +85,9 @@ pub fn status(conn: &Connection, runtime: &Runtime) -> Result<SyncStatus> {
 /// `status` at `now` (unix seconds): what the key-change fields judge their ages against.
 pub fn status_at(conn: &Connection, runtime: &Runtime, now: i64) -> Result<SyncStatus> {
     let address = keys::account(conn)?.map(|(url, _)| url);
-    let own_server = address.as_deref().is_some_and(|url| !is_default_relay(url));
+    let own_server = address
+        .as_deref()
+        .is_some_and(|url| !is_hosted_address(url));
     let server_insecure = address
         .as_deref()
         .and_then(|url| normalize_base_url(url).ok())

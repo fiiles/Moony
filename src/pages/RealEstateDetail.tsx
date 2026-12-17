@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link, useLocation, useRoute } from 'wouter';
+import { Link, useLocation, useRoute, useSearch } from 'wouter';
+import { realEstateTabFromSearch } from '@/utils/real-estate-tab';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -98,6 +99,7 @@ interface TraceEvent extends ChartEvent {
 export default function RealEstateDetail() {
   const [, params] = useRoute('/real-estate/:id');
   const [, setLocation] = useLocation();
+  const search = useSearch();
   const queryClient = useQueryClient();
   const id = params?.id;
   const { currencyCode, fxReady } = useCurrency();
@@ -749,7 +751,7 @@ export default function RealEstateDetail() {
         />
       </Stats>
 
-      <Tabs defaultValue="financials">
+      <Tabs defaultValue={realEstateTabFromSearch(search)}>
         <TabsList variant="underline">
           <TabsTrigger value="financials">{t('detail.tabs.financials')}</TabsTrigger>
           <TabsTrigger value="costs">{t('detail.tabs.costs')}</TabsTrigger>

@@ -818,7 +818,7 @@ pub fn data_location(data_dir: &Path, db_path: &Path) -> Result<DataLocation> {
     })
 }
 
-fn dir_size(dir: &Path) -> u64 {
+pub(crate) fn dir_size(dir: &Path) -> u64 {
     let Ok(entries) = fs::read_dir(dir) else {
         return 0;
     };

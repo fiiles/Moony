@@ -16,7 +16,6 @@ vi.mock('@/hooks/use-device-sync', () => ({ useHeldGaps: () => ({ data: undefine
 vi.mock('@/hooks/use-device-sync-mutations', () => ({
   useDeviceSyncMutations: () => ({ syncNow: { mutateAsync: vi.fn(), isPending: false } }),
 }));
-vi.mock('@/components/settings/sync/SyncRenewDialog', () => ({ SyncRenewDialog: () => null }));
 vi.mock('@/components/settings/sync/SyncRepairDialogs', () => ({
   RepairDeviceDialog: () => null,
   ResyncDeviceDialog: () => null,

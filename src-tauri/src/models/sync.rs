@@ -201,7 +201,8 @@ pub struct SyncStatus {
     /// elsewhere before it. `None` otherwise, and for a date past year 9999 (audit M6).
     #[serde(rename = "clockAheadUntil")]
     pub clock_ahead_until: Option<i64>,
-    /// The stored server is not the Moony cloud: a person's own sync server.
+    /// The stored server is not Moony cloud (`relay::http::is_hosted_address`): a person's own sync
+    /// server.
     #[serde(rename = "ownServer")]
     pub own_server: bool,
     /// The stored server's address, in every phase that has one.
@@ -438,15 +439,6 @@ pub enum SyncNoticeKind {
     KitUsed,
 }
 
-/// The subscription a checkout is for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-pub enum SyncPlan {
-    #[serde(rename = "monthly")]
-    Monthly,
-    #[serde(rename = "yearly")]
-    Yearly,
-}
-
 /// The sync account as setup shows it: its 16-digit number and whether the relay counts it as
 /// paid.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -472,23 +464,9 @@ pub struct SyncServerCheck {
     pub version: String,
     #[serde(rename = "insecure")]
     pub insecure: bool,
-}
-
-/// Where paying for the account happens.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(tag = "kind")]
-pub enum CheckoutTarget {
-    /// The payment page to open in the browser (https, on polar.sh).
-    #[serde(rename = "open")]
-    Open {
-        #[serde(rename = "url")]
-        url: String,
-    },
-    /// An own sync server takes no payments: its operator adds people in the server's admin
-    /// interface and the account is active as long as the person is not blocked. Only the Moony
-    /// cloud checkout (not reachable yet) answers `Open`.
-    #[serde(rename = "selfHosted")]
-    SelfHosted,
+    /// The server is Moony cloud (cloud flows part 1): setup names it so instead of its version.
+    #[serde(rename = "hosted")]
+    pub hosted: bool,
 }
 
 /// The Sync Recovery Kit (revision §2.1, §2.2): what brings the synced data back when every
@@ -1007,4 +985,378 @@ pub struct HeldGapView {
     /// kinds and for a date past year 9999.
     #[serde(rename = "datedAt")]
     pub dated_at: Option<i64>,
+}
+
+/// What `SyncServerUsage::used_bytes` is measured against (storage spec §2): the person's own limit
+/// (`person`: everything the person stores on the server, every profile, attachments and data), or
+/// the server's limit per profile (`profileAttachments`: this profile's documents and photos).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncLimitScope {
+    #[serde(rename = "person")]
+    Person,
+    #[serde(rename = "profileAttachments")]
+    ProfileAttachments,
+}
+
+/// The sync server's part of the storage card (`sync_server_usage`): what counts against the limit,
+/// and the limit (`None`: the server reports no limit, the card shows the bytes without a bar).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncServerUsage {
+    #[serde(rename = "usedBytes")]
+    pub used_bytes: u64,
+    #[serde(rename = "limitBytes")]
+    pub limit_bytes: Option<u64>,
+    #[serde(rename = "limitScope")]
+    pub limit_scope: SyncLimitScope,
+}
+
+/// Which edge of a storage episode `sync_storage_notice` reports (storage spec §3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncStorageNoticeKind {
+    /// Documents and photos started waiting for room on the sync server.
+    #[serde(rename = "filled")]
+    Filled,
+    /// Nothing waits to upload any more.
+    #[serde(rename = "cleared")]
+    Cleared,
+}
+
+/// One system notification to show now (`sync_storage_notice`): the edge, and how many documents
+/// and photos wait to upload on this device at that moment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncStorageNotice {
+    #[serde(rename = "kind")]
+    pub kind: SyncStorageNoticeKind,
+    #[serde(rename = "waiting")]
+    pub waiting: u32,
+}
+
+/// Where a Moony cloud account's access comes from (`billing.source`, cloud flows part 1): none
+/// yet, given (by the operator or a voucher), or paid. Any source but "none" and "gift" reads as
+/// paid.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncAccessSource {
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "gift")]
+    Gift,
+    #[serde(rename = "paid")]
+    Paid,
+}
+
+/// The billing period of a paid Moony cloud plan (`billing.interval`, and what a checkout asks
+/// for; cloud flows part 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncBillingInterval {
+    #[serde(rename = "monthly")]
+    Monthly,
+    #[serde(rename = "yearly")]
+    Yearly,
+}
+
+impl SyncBillingInterval {
+    /// Its name on the wire.
+    pub fn as_wire(self) -> &'static str {
+        match self {
+            SyncBillingInterval::Monthly => "monthly",
+            SyncBillingInterval::Yearly => "yearly",
+        }
+    }
+}
+
+/// Which page of Moony cloud's subscription page a person goes to (cloud flows part 2): managing
+/// the subscription (card, invoices, cancelling or undoing a cancellation), or changing the plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncPortalFlow {
+    #[serde(rename = "manage")]
+    Manage,
+    #[serde(rename = "changePlan")]
+    ChangePlan,
+}
+
+impl SyncPortalFlow {
+    /// Its name on the wire (`POST /v1/accounts/me/portal {"flow"}`).
+    pub fn as_wire(self) -> &'static str {
+        match self {
+            SyncPortalFlow::Manage => "manage",
+            SyncPortalFlow::ChangePlan => "change_plan",
+        }
+    }
+}
+
+/// Whether a Moony cloud account may sync (`billing.state`): never had access; a paid plan in its
+/// free period; runs; the last payment failed and the provider retries (access runs); cancelled
+/// and running out (access runs); ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncAccessState {
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "trialing")]
+    Trialing,
+    #[serde(rename = "active")]
+    Active,
+    #[serde(rename = "pastDue")]
+    PastDue,
+    #[serde(rename = "canceling")]
+    Canceling,
+    #[serde(rename = "ended")]
+    Ended,
+}
+
+impl SyncAccessState {
+    /// Access runs: a free period, an active plan or gift, a failed payment being retried, or a
+    /// cancelled plan running out.
+    pub fn runs(self) -> bool {
+        matches!(
+            self,
+            SyncAccessState::Trialing
+                | SyncAccessState::Active
+                | SyncAccessState::PastDue
+                | SyncAccessState::Canceling
+        )
+    }
+}
+
+/// The plan of a Moony cloud account (`billing.plan`) as the app names it; `Other` for an ID this
+/// app does not know (the ID itself travels next to it as text and is shown as it is).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncAccessPlan {
+    #[serde(rename = "basic")]
+    Basic,
+    #[serde(rename = "plus")]
+    Plus,
+    #[serde(rename = "other")]
+    Other,
+}
+
+impl SyncAccessPlan {
+    /// The plan an id names; `Other` for an id this app does not know.
+    pub fn from_id(id: &str) -> Self {
+        match id {
+            "basic" => SyncAccessPlan::Basic,
+            "plus" => SyncAccessPlan::Plus,
+            _ => SyncAccessPlan::Other,
+        }
+    }
+}
+
+/// What a Moony cloud account may do (`sync_hosted_access`, cloud flows part 1, design §3–4): where
+/// its access comes from, the plan, whether it runs, the end (`None`: no end), the day the server
+/// deletes the copy once access ended (`None` before), and the plan's size in bytes (the server's
+/// `quotaBytes`). `connected`: the profile syncs (or is being set up) with this account; `false`:
+/// it is the account kept after sync went off on this device. `plan_id` is the plan's id as the
+/// server wrote it, shown as it is for a plan this app does not know (`plan: Other`). `interval`,
+/// `renews_at` (the next charge; the end of the free period while trialing) and `retry_until` (the
+/// provider's last retry of a failed payment) come with a paid plan.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncHostedAccess {
+    #[serde(rename = "connected")]
+    pub connected: bool,
+    #[serde(rename = "source")]
+    pub source: SyncAccessSource,
+    #[serde(rename = "plan")]
+    pub plan: Option<SyncAccessPlan>,
+    #[serde(rename = "planId")]
+    pub plan_id: Option<String>,
+    #[serde(rename = "state")]
+    pub state: SyncAccessState,
+    #[serde(rename = "endsAt")]
+    pub ends_at: Option<i64>,
+    #[serde(rename = "deletesAt")]
+    pub deletes_at: Option<i64>,
+    #[serde(rename = "interval")]
+    pub interval: Option<SyncBillingInterval>,
+    #[serde(rename = "renewsAt")]
+    pub renews_at: Option<i64>,
+    #[serde(rename = "retryUntil")]
+    pub retry_until: Option<i64>,
+    #[serde(rename = "quotaBytes")]
+    pub quota_bytes: Option<u64>,
+}
+
+/// A plan Moony cloud sells (`sync_hosted_plans`, cloud flows part 2): the plan as the app names it
+/// and its id, its size, its prices in the currency's minor unit and the free days before the
+/// first charge.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncHostedPlan {
+    #[serde(rename = "plan")]
+    pub plan: SyncAccessPlan,
+    #[serde(rename = "planId")]
+    pub plan_id: String,
+    #[serde(rename = "bytes")]
+    pub bytes: u64,
+    #[serde(rename = "monthly")]
+    pub monthly: u64,
+    #[serde(rename = "yearly")]
+    pub yearly: u64,
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "trialDays")]
+    pub trial_days: u32,
+}
+
+/// `sync_hosted_plans`: whether Moony cloud sells plans now (`checkout`, the server's feature), and
+/// which; no plans when it does not.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncHostedPlans {
+    #[serde(rename = "checkout")]
+    pub checkout: bool,
+    #[serde(rename = "plans")]
+    pub plans: Vec<SyncHostedPlan>,
+}
+
+/// The plan a checkout asks for (`sync_hosted_checkout`); not a wire type. The server lists the
+/// plans, so only an id it could list passes: 1-32 characters of `a-z 0-9 _ -`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InsertCheckout {
+    pub plan_id: String,
+    pub interval: SyncBillingInterval,
+}
+
+impl InsertCheckout {
+    /// `validation.syncPlanUnknown` for an id no server could list.
+    pub fn validate(&self) -> crate::error::Result<()> {
+        let id = self.plan_id.as_str();
+        let fine = (1..=32).contains(&id.len())
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-');
+        if fine {
+            Ok(())
+        } else {
+            Err(crate::error::AppError::Validation(
+                "validation.syncPlanUnknown".into(),
+            ))
+        }
+    }
+}
+
+#[cfg(test)]
+mod access_state_tests {
+    use super::{SyncAccessPlan, SyncAccessState, SyncBillingInterval};
+
+    #[test]
+    fn four_states_run_and_two_do_not() {
+        use SyncAccessState as S;
+        for state in [S::Trialing, S::Active, S::PastDue, S::Canceling] {
+            assert!(state.runs(), "{state:?}");
+        }
+        assert!(!S::None.runs());
+        assert!(!S::Ended.runs());
+        assert_eq!(
+            serde_json::to_string(&S::PastDue).expect("json"),
+            r#""pastDue""#
+        );
+    }
+
+    #[test]
+    fn a_plan_id_names_a_known_plan_or_other() {
+        assert_eq!(SyncAccessPlan::from_id("basic"), SyncAccessPlan::Basic);
+        assert_eq!(SyncAccessPlan::from_id("plus"), SyncAccessPlan::Plus);
+        assert_eq!(SyncAccessPlan::from_id("team"), SyncAccessPlan::Other);
+        assert_eq!(SyncBillingInterval::Monthly.as_wire(), "monthly");
+        assert_eq!(SyncBillingInterval::Yearly.as_wire(), "yearly");
+    }
+}
+
+/// The most characters a voucher code may have as typed (the server's own cap).
+pub const MAX_VOUCHER_CHARS: usize = 64;
+
+/// A voucher code as typed (`sync_hosted_setup`, `sync_redeem_voucher`); not a wire type. The
+/// server reads the code without regard to case, spaces or dashes and answers
+/// `voucher_not_found` for anything it does not know, so only the obvious is refused here.
+#[derive(Clone, PartialEq, Eq)]
+pub struct InsertVoucher {
+    pub code: String,
+}
+
+/// Never prints the code: a voucher is a secret until it is spent.
+impl std::fmt::Debug for InsertVoucher {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InsertVoucher")
+            .field("code", &"<hidden>")
+            .finish()
+    }
+}
+
+impl InsertVoucher {
+    /// `validation.syncVoucherInvalid` when the trimmed code is empty, longer than
+    /// `MAX_VOUCHER_CHARS`, or holds anything but ASCII letters, digits, spaces and dashes.
+    pub fn validate(&self) -> crate::error::Result<()> {
+        let code = self.trimmed();
+        let fine = !code.is_empty()
+            && code.chars().count() <= MAX_VOUCHER_CHARS
+            && code
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == ' ');
+        if fine {
+            Ok(())
+        } else {
+            Err(crate::error::AppError::Validation(
+                "validation.syncVoucherInvalid".into(),
+            ))
+        }
+    }
+
+    pub fn trimmed(&self) -> &str {
+        self.code.trim()
+    }
+}
+
+#[cfg(test)]
+mod voucher_tests {
+    use super::InsertVoucher;
+
+    #[test]
+    fn a_voucher_is_refused_only_when_it_cannot_be_one() {
+        for good in ["MOONY-AB23-CD45", " moony ab23 cd45 ", "MOONYAB23CD45"] {
+            assert!(
+                InsertVoucher { code: good.into() }.validate().is_ok(),
+                "{good}"
+            );
+        }
+        for bad in ["", "   ", "MOONY-AB23-CD45!", &"A".repeat(65), "MOONY–AB23"] {
+            assert!(
+                InsertVoucher { code: bad.into() }.validate().is_err(),
+                "{bad}"
+            );
+        }
+        assert_eq!(
+            InsertVoucher {
+                code: " X-1 ".into()
+            }
+            .trimmed(),
+            "X-1"
+        );
+    }
+
+    #[test]
+    fn a_voucher_never_prints_its_code() {
+        let shown = format!(
+            "{:?}",
+            InsertVoucher {
+                code: "MOONY-AB23-CD45".into()
+            }
+        );
+        assert!(!shown.contains("AB23"), "{shown}");
+    }
+}
+
+/// Which edge of a Moony cloud access episode `sync_access_notice` reports (design §1 B).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SyncAccessNoticeKind {
+    /// Access ended (`access_notice::access_ended`).
+    #[serde(rename = "ended")]
+    Ended,
+    /// A round succeeded again after access had ended, and access runs.
+    #[serde(rename = "restored")]
+    Restored,
+}
+
+/// One system notification to show now (`sync_access_notice`): the edge. The notification says
+/// no date; the sync screen does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncAccessNotice {
+    #[serde(rename = "kind")]
+    pub kind: SyncAccessNoticeKind,
 }

@@ -2,12 +2,17 @@ import { useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deviceSyncApi, portfolioApi } from '@/lib/tauri-api';
 import { refreshAfterRemoteChanges } from '@/lib/device-sync-refresh';
+import { HOSTED_ACCESS_KEY } from '@/hooks/use-hosted-access';
+import { SERVER_USAGE_KEY } from '@/hooks/use-storage';
+import { markPaymentPageOpened } from '@/utils/hosted-plans';
 import type {
   KitCheck,
   RecoveryKit,
   RemovalOutcome,
   ReplaceConsentView,
+  SyncBillingInterval,
   SyncNoticeKind,
+  SyncPortalFlow,
 } from '@shared/schema';
 
 type KitJoin = Parameters<typeof deviceSyncApi.joinWithRecoveryKit>[0] & {
@@ -52,9 +57,40 @@ export function useDeviceSyncMutations() {
     onSuccess: refreshSyncState,
     gcTime: 0,
   });
-  const startCheckout = useMutation({
-    mutationFn: deviceSyncApi.startCheckout,
-    onSuccess: refreshSyncState,
+  const refreshHostedAccess = () => queryClient.invalidateQueries({ queryKey: HOSTED_ACCESS_KEY });
+  const refreshServerUsage = () => queryClient.invalidateQueries({ queryKey: SERVER_USAGE_KEY });
+  // gcTime 0: a voucher code is in the variables; setup also `reset()`s it when it closes.
+  const hostedSetup = useMutation({
+    mutationFn: (voucher?: string) => deviceSyncApi.hostedSetup(voucher),
+    onSuccess: async () => {
+      await Promise.all([refreshSyncState(), refreshHostedAccess(), refreshServerUsage()]);
+    },
+    gcTime: 0,
+  });
+  // Not finance data (rule 7 does not apply): redeeming re-reads the access, the sync status and
+  // the server usage (a larger plan changes the storage card's limit).
+  const redeemVoucher = useMutation({
+    mutationFn: (code: string) => deviceSyncApi.redeemVoucher(code),
+    onSuccess: async () => {
+      await Promise.all([refreshSyncState(), refreshHostedAccess(), refreshServerUsage()]);
+    },
+    gcTime: 0,
+  });
+  // The checkout may make and store a Moony cloud account for setup; both pages may change the access
+  const hostedCheckout = useMutation({
+    mutationFn: (choice: { planId: string; interval: SyncBillingInterval }) =>
+      deviceSyncApi.hostedCheckout(choice.planId, choice.interval),
+    onSuccess: () => markPaymentPageOpened(),
+    onSettled: async () => {
+      await Promise.all([refreshSyncState(), refreshHostedAccess()]);
+    },
+  });
+  const hostedPortal = useMutation({
+    mutationFn: (flow: SyncPortalFlow) => deviceSyncApi.hostedPortal(flow),
+    onSuccess: () => markPaymentPageOpened(),
+    onSettled: async () => {
+      await refreshHostedAccess();
+    },
   });
   // gcTime 0: the kit holds its seed, so its result leaves the mutation cache with the screen.
   // The device password is required every time (audit M11) and TanStack Query keeps a mutation's
@@ -97,12 +133,25 @@ export function useDeviceSyncMutations() {
     mutationFn: (password: string | void) =>
       deviceSyncApi.turnOff(typeof password === 'string' ? password : undefined),
     gcTime: 0,
-    onSuccess: refreshLocalData,
+    onSuccess: () => {
+      // The answer taken while sync was on ("connected") must not outlive it: the setup asks anew
+      queryClient.removeQueries({ queryKey: HOSTED_ACCESS_KEY });
+      return refreshLocalData();
+    },
   });
   const deleteSyncedData = useMutation({
     mutationFn: deviceSyncApi.deleteSyncedData,
     gcTime: 0,
     onSuccess: refreshLocalData,
+  });
+  // Sync goes off here and the account is gone: the rule-7 refresh, as deleting the synced data does
+  const deleteHostedAccount = useMutation({
+    mutationFn: (password: string) => deviceSyncApi.deleteHostedAccount(password),
+    gcTime: 0,
+    onSuccess: async () => {
+      await refreshLocalData();
+      await Promise.all([refreshHostedAccess(), refreshServerUsage()]);
+    },
   });
   const repairDevice = useMutation({
     mutationKey: REPLACE_DEVICE_MUTATION_KEY,
@@ -140,7 +189,10 @@ export function useDeviceSyncMutations() {
   const deleteBackup = useMutation({
     mutationFn: deviceSyncApi.deleteBackup,
     gcTime: 0,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['device-sync-backups'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['device-sync-backups'] });
+      void queryClient.invalidateQueries({ queryKey: ['storage-overview'] });
+    },
   });
   // Skipping a held change moves where this device is in the synced history; the round it asks
   // for brings the changes after it, and their refresh comes with `sync-data-changed`.
@@ -235,7 +287,11 @@ export function useDeviceSyncMutations() {
     kitJoinDecided,
     createAccount,
     connectOwnServer,
-    startCheckout,
+    hostedSetup,
+    redeemVoucher,
+    hostedCheckout,
+    hostedPortal,
+    deleteHostedAccount,
     prepareRecoveryKit,
     prepareKitWithPassword,
     copyRecoveryCode,

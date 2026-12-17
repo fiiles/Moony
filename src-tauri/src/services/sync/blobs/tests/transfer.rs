@@ -25,9 +25,9 @@ use crate::services::sync::engine::tests::{vault, TestConn, Vault, NOW};
 use crate::services::sync::keys::{VaultAuth, VaultKeys};
 use crate::services::sync::relay::fake::{FakeRelay, Route};
 use crate::services::sync::relay::{
-    AccountStatus, BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, OutgoingOp, PullPage,
-    PushReceipt, Relay, RelayError, RelayResult, ServerInfo, ServerMode, SinkFlow, SnapshotBlob,
-    VaultInfo, MIN_BLOB_SEALED,
+    AccountStatus, BlobBody, BlobPage, BlobSink, Delivery, OutgoingOp, PullPage, PushReceipt,
+    Relay, RelayError, RelayResult, ServerInfo, ServerMode, SinkFlow, SnapshotBlob, VaultInfo,
+    MIN_BLOB_SEALED,
 };
 
 /// The blob routes of the fake's call log.
@@ -238,6 +238,8 @@ fn server_with_blobs(blobs: bool) -> ServerInfo {
         mode: ServerMode::SelfHosted,
         blobs,
         kit: true,
+        usage: false,
+        checkout: false,
     }
 }
 
@@ -513,6 +515,8 @@ async fn a_server_without_blobs_transfers_nothing() {
         mode: ServerMode::SelfHosted,
         blobs: false,
         kit: true,
+        usage: false,
+        checkout: false,
     }));
     let policy = BlobPolicy::default();
 
@@ -548,6 +552,8 @@ async fn a_server_without_blobs_transfers_nothing() {
         mode: ServerMode::SelfHosted,
         blobs: true,
         kit: true,
+        usage: false,
+        checkout: false,
     }));
     policy.try_again();
     let up = uploads(&vault, &vault.a, &policy).await;
@@ -1346,12 +1352,19 @@ impl Relay for Meddling {
     ) -> impl Future<Output = RelayResult<AccountStatus>> + Send {
         self.relay.account_status(account)
     }
-    fn checkout(
+    fn redeem_voucher(
         &self,
         account: &str,
-        plan: CheckoutPlan,
-    ) -> impl Future<Output = RelayResult<String>> + Send {
-        self.relay.checkout(account, plan)
+        code: &str,
+    ) -> impl Future<Output = RelayResult<AccountStatus>> + Send {
+        self.relay.redeem_voucher(account, code)
+    }
+    fn delete_account(
+        &self,
+        account: &str,
+        vault: &VaultAuth,
+    ) -> impl Future<Output = RelayResult<()>> + Send {
+        self.relay.delete_account(account, vault)
     }
     fn create_vault(
         &self,

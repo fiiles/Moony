@@ -1,6 +1,7 @@
 import type { SyncProblem, SyncStatus } from '@shared/schema';
+import { accessEnded } from '@/utils/hosted-access';
 import { daysBetween } from '@/utils/milestones';
-import { uploadsKeepUnsynced } from '@/utils/sync-attachments';
+import { shownProblem, uploadsKeepUnsynced } from '@/utils/sync-attachments';
 
 /** Whole UTC days without a success after which the person is asked to look (Rust: `SYNC_STALE_DAYS`). */
 export const SYNC_STALE_DAYS = 7;
@@ -22,6 +23,7 @@ export type SyncStateKind =
   | 'unreachable'
   | 'unreachableLong'
   | 'waiting'
+  | 'accessEnded'
   | 'paused'
   | 'error';
 
@@ -54,6 +56,7 @@ const TONES: Record<SyncStateKind, SyncTone> = {
   unreachable: 'stale',
   unreachableLong: 'stale',
   waiting: 'stale',
+  accessEnded: 'stale',
   paused: 'stale',
   error: 'stale',
 };
@@ -111,12 +114,24 @@ function syncingKind(status: SyncStatus, now: number): SyncStateKind {
   return 'syncing';
 }
 
+/** Problems whose own state outranks the ended access (they need an act here, or say more). */
+function outranksAccessEnded(problem: SyncProblem | null): boolean {
+  return (
+    problem !== null &&
+    (REJOIN_PROBLEMS.includes(problem) ||
+      problem === 'vaultGone' ||
+      problem === 'newerSchema' ||
+      problem === 'captureBroken')
+  );
+}
+
 /**
  * `now` in unix seconds. `null` while sync is off or being set up (no indicator). Precedence: the
  * server out of reach (stale from the first failed round, `unreachableLong` after 7 days; a retry
- * round keeps it, so the label never flickers back to "syncing"), then a round running, then a
- * problem phase, then uploading (idle while documents and photos wait), then synchronised. An
- * attachments problem never changes the label (`shownProblem` adds its own line elsewhere).
+ * round keeps it, so the label never flickers back to "syncing"), then the states that need this device (vault gone, rejoin, newer schema, broken capture) show through, then Moony cloud's ended access, then a round running, then a
+ * problem phase, then uploading (idle while documents and photos wait), then synchronised. While
+ * every waiting upload waits for room on the sync server the label stays "synchronised" (storage
+ * spec §3): the line under it and the top bar say what waits.
  */
 export function syncState(status: SyncStatus | undefined, now: number): SyncStateView | null {
   if (!status || status.phase === 'off' || status.phase === 'settingUp') return null;
@@ -125,6 +140,13 @@ export function syncState(status: SyncStatus | undefined, now: number): SyncStat
     return days >= SYNC_STALE_DAYS
       ? view('unreachableLong', status, days)
       : view('unreachable', status);
+  }
+  // Moony cloud's access ended (a write met 402, or the vault's end is past): its own words on
+  // every surface, the top bar included. An own server that blocked the person stays "paused".
+  // (ruling H10) not over what needs the person on this device or says more: vault gone, a
+  // rejoin, a newer schema, a broken capture show their own state instead.
+  if (accessEnded(status, now) && !outranksAccessEnded(status.problem)) {
+    return view('accessEnded', status);
   }
   if (status.phase === 'syncing') return view(syncingKind(status, now), status);
   // The first copy goes up while the rest of the sync is idle: say so instead of "synchronised"
@@ -135,7 +157,12 @@ export function syncState(status: SyncStatus | undefined, now: number): SyncStat
   }
   switch (status.phase) {
     case 'idle':
-      return view(uploadsKeepUnsynced(status) ? 'uploading' : 'synced', status);
+      return view(
+        uploadsKeepUnsynced(status) && shownProblem(status.attachments) !== 'noRoom'
+          ? 'uploading'
+          : 'synced',
+        status
+      );
     // Held (stale) here, while the Rust reminder is not raised for `waiting` without a problem:
     // a held change with no named problem gives the person nothing to do.
     case 'waiting':

@@ -81,6 +81,8 @@ export interface UpkeepInput {
    * with sync on; `null` or absent otherwise. A quiet row, never a reminder.
    */
   attachmentsProblem?: SyncAttachmentsProblem | null;
+  /** Documents and photos waiting to upload; the "waits for room" row counts them. Default 0. */
+  attachmentsWaiting?: number;
   /**
    * Sync is on (`syncIsOn`): the backup row names the newest safe copy (a backup or a complete
    * sync) and both ways out. Default false: the row reads as before.
@@ -218,7 +220,15 @@ export function buildUpkeepRows(input: UpkeepInput): UpkeepRow[] {
     rows.push({
       id: 'sync_attachments',
       kind: 'sync_attachments',
-      title: { key: `deviceSync:attachments.problem.${input.attachmentsProblem}`, params: {} },
+      // No room is the person's storage as often as a server's limit: it says how many wait, and
+      // never advises asking anyone
+      title:
+        input.attachmentsProblem === 'noRoom'
+          ? {
+              key: 'deviceSync:attachments.waitingForRoom',
+              params: { count: input.attachmentsWaiting ?? 0 },
+            }
+          : { key: `deviceSync:attachments.problem.${input.attachmentsProblem}`, params: {} },
     });
   }
 

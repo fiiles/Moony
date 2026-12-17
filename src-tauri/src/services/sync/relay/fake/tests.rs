@@ -1479,3 +1479,139 @@ async fn a_lost_rotation_answer_keeps_the_rotation() {
         Err(RelayError::TokenReadOnly)
     );
 }
+
+fn usage_server() -> ServerInfo {
+    ServerInfo {
+        version: "1.1.0".into(),
+        protocol: 3,
+        mode: ServerMode::SelfHosted,
+        blobs: true,
+        kit: true,
+        usage: true,
+        checkout: false,
+    }
+}
+
+#[tokio::test]
+async fn usage_is_reported_only_by_a_server_with_the_feature() {
+    let (relay, account) = relay_with_vault().await;
+    assert_eq!(
+        relay.account_status(&account).await.expect("status").usage,
+        None
+    );
+    assert_eq!(relay.vault_info(&auth()).await.expect("info").usage, None);
+
+    relay.set_server_info(Some(usage_server()));
+    put(&relay, &auth(), blob_id(1), &sealed(7, 100))
+        .await
+        .expect("blob");
+    let usage = relay
+        .account_status(&account)
+        .await
+        .expect("status")
+        .usage
+        .expect("usage");
+    assert_eq!(usage.attachment_bytes, 100);
+    assert_eq!(usage.used_bytes, usage.attachment_bytes + usage.data_bytes);
+    assert_eq!(usage.quota_bytes, None);
+    assert_eq!(
+        relay.vault_info(&auth()).await.expect("info").usage,
+        Some(VaultUsage {
+            attachment_bytes: 100,
+            attachment_quota_bytes: Some(10 * 1024 * 1024 * 1024),
+        })
+    );
+}
+
+#[tokio::test]
+async fn usage_of_a_person_with_a_limit_of_their_own_has_no_limit_per_profile() {
+    let (relay, account) = relay_with_vault().await;
+    relay.set_server_info(Some(usage_server()));
+    relay.set_person_quota(&account, Some(1_073_741_824));
+    let usage = relay.account_status(&account).await.expect("status").usage;
+    assert_eq!(usage.and_then(|u| u.quota_bytes), Some(1_073_741_824));
+    let vault = relay.vault_info(&auth()).await.expect("info").usage;
+    assert_eq!(vault.map(|v| v.attachment_quota_bytes), Some(None));
+
+    relay.set_person_quota(&account, None);
+    let vault = relay.vault_info(&auth()).await.expect("info").usage;
+    assert_eq!(
+        vault.and_then(|v| v.attachment_quota_bytes),
+        Some(10 * 1024 * 1024 * 1024)
+    );
+}
+
+#[tokio::test]
+async fn the_fake_plays_moony_clouds_payments() {
+    use crate::models::sync::{SyncAccessPlan, SyncBillingInterval, SyncPortalFlow};
+    let fake = FakeRelay::new();
+    let offer = PlanOffer {
+        id: "basic".into(),
+        bytes: 1_000_000,
+        monthly: 100,
+        yearly: 1000,
+        currency: "EUR".into(),
+        trial_days: 7,
+    };
+    fake.set_hosted_payments(vec![offer.clone()]);
+    assert!(fake.server_info().await.expect("info").checkout);
+    assert_eq!(fake.plans().await.expect("plans"), vec![offer]);
+    let account = fake.create_account().await.expect("account");
+    let url = fake
+        .checkout(&account, "basic", SyncBillingInterval::Monthly)
+        .await
+        .expect("page");
+    assert!(
+        crate::services::sync::payments::pay_page_allowed(&url),
+        "{url}"
+    );
+    assert!(url.ends_with("basic/monthly"), "{url}");
+    assert_eq!(
+        fake.checkout(&account, "team", SyncBillingInterval::Monthly)
+            .await,
+        Err(RelayError::BadRequest("invalid_plan".into()))
+    );
+    assert_eq!(
+        fake.portal(&account, SyncPortalFlow::Manage).await,
+        Err(RelayError::NoSubscription)
+    );
+
+    fake.pay(
+        &account,
+        SyncAccessPlan::Basic,
+        SyncBillingInterval::Monthly,
+        true,
+    );
+    let status = fake.account_status(&account).await.expect("status");
+    assert!(status.active);
+    assert_eq!(
+        status.billing.expect("billing").state,
+        crate::models::sync::SyncAccessState::Trialing
+    );
+    assert_eq!(
+        fake.checkout(&account, "basic", SyncBillingInterval::Yearly)
+            .await,
+        Err(RelayError::AlreadySubscribed)
+    );
+    let portal = fake
+        .portal(&account, SyncPortalFlow::ChangePlan)
+        .await
+        .expect("portal");
+    assert!(
+        crate::services::sync::payments::pay_page_allowed(&portal),
+        "{portal}"
+    );
+
+    let gift = fake.add_given_account(SyncAccessPlan::Plus, None);
+    assert_eq!(
+        fake.checkout(&gift, "basic", SyncBillingInterval::Monthly)
+            .await,
+        Err(RelayError::AlreadySubscribed),
+        "a gift without an end cannot buy"
+    );
+    assert_eq!(
+        fake.checkout("4999999999999999", "basic", SyncBillingInterval::Monthly)
+            .await,
+        Err(RelayError::AccountNotFound)
+    );
+}

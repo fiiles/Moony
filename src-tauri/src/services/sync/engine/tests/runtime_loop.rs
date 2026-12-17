@@ -18,8 +18,7 @@ use crate::services::sync::engine::{run_round, EngineEvents, RoundMode};
 use crate::services::sync::keys::VaultAuth;
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::{
-    AccountStatus, CheckoutPlan, PullPage, PushReceipt, RelayError, RelayResult, SnapshotBlob,
-    VaultInfo,
+    AccountStatus, PullPage, PushReceipt, RelayError, RelayResult, SnapshotBlob, VaultInfo,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -82,8 +81,11 @@ impl Relay for Probe {
     async fn account_status(&self, account: &str) -> RelayResult<AccountStatus> {
         self.around(self.inner.account_status(account)).await
     }
-    async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
-        self.around(self.inner.checkout(account, plan)).await
+    async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
+        self.around(self.inner.redeem_voucher(account, code)).await
+    }
+    async fn delete_account(&self, account: &str, vault: &VaultAuth) -> RelayResult<()> {
+        self.around(self.inner.delete_account(account, vault)).await
     }
     async fn create_vault(&self, account: &str, vault: &VaultAuth) -> RelayResult<bool> {
         self.around(self.inner.create_vault(account, vault)).await

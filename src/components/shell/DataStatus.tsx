@@ -15,6 +15,7 @@ import { useHistoryStatus } from '@/hooks/use-history-status';
 import { FX_HISTORY_KEY, FX_SNAPSHOT_KEY } from '@/hooks/use-fx';
 import { cn } from '@/lib/utils';
 import { dataStatus } from '@/utils/data-status';
+import { shownProblem } from '@/utils/sync-attachments';
 import { syncState } from '@/utils/sync-state';
 import type { ShellStatus, ShellStatusTone } from '@/components/shell/shell-context';
 
@@ -107,6 +108,8 @@ export function DataStatus({ override }: { override?: ShellStatus }) {
     loadingHistory,
     recalculating,
     historyUnsettled,
+    attachmentsWaitForRoom:
+      syncView !== null && !!deviceSync && shownProblem(deviceSync.attachments) === 'noRoom',
   });
 
   let text: string;
@@ -119,6 +122,9 @@ export function DataStatus({ override }: { override?: ShellStatus }) {
       break;
     case 'sync':
       text = tSync(label.sync.labelKey, { count: label.sync.days });
+      break;
+    case 'attachmentsWaitForRoom':
+      text = tSync('indicator.noRoom');
       break;
     case 'page':
       text = label.text;

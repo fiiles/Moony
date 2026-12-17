@@ -14,7 +14,9 @@
     "unreachableLong_other": "Nesynchronizováno {{count}} dní",
     "syncingLong": "Synchronizace trvá déle než obvykle",
     "firstUpload": "Nahrávám první kopii",
-    "removing": "Dokončuji odebrání zařízení…"
+    "removing": "Dokončuji odebrání zařízení…",
+    "noRoom": "Přílohy čekají na místo",
+    "accessEnded": "Přístup skončil"
   },
   "age": {
     "justNow": "právě teď",
@@ -103,7 +105,7 @@
     "cancelSetup": "Zrušit nastavení",
     "cancelConfirm": {
       "title": "Zrušit nastavení?",
-      "description": "Toto zařízení zapomene synchronizaci vytvořenou při tomto nastavení a už uhrazená platba se nepřenese. Nastavení synchronizace pak začne od začátku.",
+      "description": "Toto zařízení zapomene dosud nastavenou synchronizaci. Účet Moony cloud, pokud nějaký máte, zůstane zachován. Nastavení synchronizace pak začne od začátku.",
       "keep": "Ponechat nastavení"
     },
     "startTitle": "Nastavit jako první zařízení",
@@ -194,7 +196,16 @@
       "insecureAck": "Rozumím, přesto pokračovat",
       "resume": "Nastavení začalo se serverem {{host}}",
       "other": "Použít jiný připojovací kód",
-      "scan": "Naskenovat kód"
+      "scan": "Naskenovat kód",
+      "hostedFound": "Moony cloud nalezen",
+      "haveVoucher": "Mám poukaz",
+      "haveCode": "Mám připojovací kód",
+      "voucherLabel": "Kód poukazu",
+      "voucherHint": "Poukaz platí jednou a dává přístup na dobu, kterou uvádí.",
+      "hostedResume": "Nastavení začalo s Moony cloudem",
+      "hostedKept": "Váš dřívější účet v Moony cloudu stále existuje. Pokračováním se k němu znovu připojíte.",
+      "otherServer": "Zvolit jiný server",
+      "choosePlan": "Raději vybrat tarif"
     },
     "done": {
       "title": "Synchronizace je zapnutá",
@@ -287,7 +298,9 @@
     "pendingChanges_one": "{{count}} změna odsud se ještě neodeslala. Po vypnutí už se neodešle.",
     "pendingChanges_few": "{{count}} změny odsud se ještě neodeslaly. Po vypnutí už se neodešlou.",
     "pendingChanges_many": "{{count}} změny odsud se ještě neodeslaly. Po vypnutí už se neodešlou.",
-    "pendingChanges_other": "{{count}} změn odsud se ještě neodeslalo. Po vypnutí už se neodešlou."
+    "pendingChanges_other": "{{count}} změn odsud se ještě neodeslalo. Po vypnutí už se neodešlou.",
+    "hintHosted": "Místní data zůstanou. Ostatní zařízení se synchronizují dál a účet v Moony cloudu zůstává.",
+    "hintPaid": "Místní data zůstanou. Ostatní zařízení se synchronizují dál a předplatné běží dál."
   },
   "delete": {
     "button": "Smazat synchronizovaná data na serveru",
@@ -472,7 +485,8 @@
       "error": "Zastaveno",
       "syncingLong": "Trvá déle než obvykle",
       "firstUpload": "Nahrává se první kopie",
-      "removing": "Odebírá se zařízení…"
+      "removing": "Odebírá se zařízení…",
+      "accessEnded": "Přístup skončil"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -548,6 +562,10 @@
     "waiting_few": "{{count}} dokumenty a fotky čekají na nahrání · {{size}}",
     "waiting_other": "{{count}} dokumentů a fotek čeká na nahrání · {{size}}",
     "uploading": "Nahrávám dokumenty a fotky",
+    "waitingForRoom_one": "{{count}} dokument nebo fotka čeká na místo na synchronizačním serveru.",
+    "waitingForRoom_few": "{{count}} dokumenty a fotky čekají na místo na synchronizačním serveru.",
+    "waitingForRoom_other": "{{count}} dokumentů a fotek čeká na místo na synchronizačním serveru.",
+    "roomDetails": "Podrobnosti: {{place}}",
     "onOtherDevices_one": "{{count}} dokument nebo fotka je na vašich dalších zařízeních",
     "onOtherDevices_few": "{{count}} dokumenty a fotky jsou na vašich dalších zařízeních",
     "onOtherDevices_other": "{{count}} dokumentů a fotek je na vašich dalších zařízeních",
@@ -558,7 +576,6 @@
     "downloadEverything": "Stáhnout vše do tohoto telefonu",
     "downloadEverythingStarted": "Stahuji, dokud je Moony otevřené",
     "problem": {
-      "noRoom": "Dokumenty a fotky čekají: na synchronizačním serveru došlo místo. Požádejte jeho správce o víc místa.",
       "serverNeedsUpdate": "Dokumenty a fotky potřebují novější synchronizační server. Vše ostatní se synchronizuje."
     }
   },
@@ -721,5 +738,112 @@
     "remove": "Odebrat je",
     "keep": "Mám je",
     "pending": "Odebrání ještě probíhá."
+  },
+  "access": {
+    "plan": {
+      "basic": "Základní",
+      "plus": "Pokročilý"
+    },
+    "givenUntil": "Darováno do {{date}}",
+    "paidUntil": "Platí do {{date}}",
+    "noEnd": "Bez data konce",
+    "endedOn": "Skončilo {{date}}",
+    "deletesOn": "Kopie na serveru se smaže {{date}}",
+    "none": "Zatím bez přístupu",
+    "redeem": "Uplatnit poukaz…",
+    "endsSoon": {
+      "title": "Přístup k Moony cloudu končí {{date}}",
+      "body": "Do té doby se synchronizuje jako dosud. Potom se synchronizace zastaví; data zůstanou ve vašich zařízeních a server svou kopii smaže {{deletes}}."
+    },
+    "ended": {
+      "title": "Přístup k Moony cloudu skončil, synchronizace stojí",
+      "body": "Data jsou dál celá ve všech zařízeních, jen se mezi nimi nepřenášejí změny. Server svou kopii smaže {{date}}.",
+      "bodyNoDate": "Data jsou dál celá ve všech zařízeních, jen se mezi nimi nepřenášejí změny."
+    },
+    "deleted": {
+      "title": "Kopie v Moony cloudu byla smazána",
+      "body": "Data v tomto zařízení jsou celá. Synchronizaci můžete vypnout a později zapnout znovu."
+    },
+    "notice": {
+      "endedTitle": "Synchronizace se zastavila",
+      "endedBody": "Přístup k Moony cloudu skončil. Data v tomto zařízení zůstávají.",
+      "restoredTitle": "Synchronizace znovu běží",
+      "restoredBody": "Změny se zase přenášejí mezi vašimi zařízeními."
+    },
+    "trialUntil": "Zkušební doba do {{date}}",
+    "renewsOn": "Obnoví se {{date}}",
+    "paymentFailed": "Platba neprošla",
+    "retryUntil": "Zkoušíme ji znovu do {{date}}",
+    "cancelled": "Zrušeno",
+    "runsUntil": "Běží do {{date}}",
+    "price": {
+      "monthly": "{{price}} měsíčně",
+      "yearly": "{{price}} ročně",
+      "thenMonthly": "Potom {{price}} měsíčně",
+      "thenYearly": "Potom {{price}} ročně"
+    },
+    "pastDue": {
+      "title": "Platba za Moony cloud neprošla",
+      "body": "Synchronizace zatím běží dál. Když se platbu nepodaří strhnout do {{date}}, předplatné skončí a synchronizace se zastaví.",
+      "bodyNoDate": "Synchronizace zatím běží dál. Když se platbu nepodaří strhnout, předplatné skončí a synchronizace se zastaví."
+    },
+    "canceling": {
+      "title": "Předplatné skončí {{date}}"
+    },
+    "changePlan": "Změnit tarif…",
+    "manage": "Spravovat…",
+    "renew": "Obnovit…",
+    "subscribe": "Předplatit…"
+  },
+  "voucher": {
+    "title": "Uplatnit poukaz",
+    "description": "Poukaz prodlouží přístup k Moony cloudu, případně ho převede na větší tarif.",
+    "confirm": "Uplatnit",
+    "successUntil": "Poukaz uplatněn. Přístup platí do {{date}}.",
+    "successNoEnd": "Poukaz uplatněn. Přístup platí bez data konce."
+  },
+  "hostedDelete": {
+    "button": "Smazat data v Moony cloudu",
+    "hint": "Smaže účet a synchronizovaná data na serveru pro všechna zařízení. Data v zařízeních zůstanou.",
+    "title": "Smazat data v Moony cloudu?",
+    "description": "Smaže se váš účet v Moony cloudu a s ním synchronizovaná data pro všechna zařízení. Místní data na každém zařízení zůstanou. Synchronizace se tu vypne a ostatní zařízení přestanou synchronizovat.",
+    "confirm": "Smazat účet a data",
+    "success": "Data v Moony cloudu smazána",
+    "paidNote": "Předplatné se tím zruší; peníze za už zaplacené období se nevracejí."
+  },
+  "cloudPlan": {
+    "title": "Vyberte tarif. Změnit ho můžete kdykoli.",
+    "monthly": "Měsíčně",
+    "yearly": "Ročně",
+    "interval": "Období platby",
+    "usage": "Vaše data teď zabírají {{size}}.",
+    "tooSmall": "Na vaše data nestačí",
+    "trial_one": "První {{count}} den zdarma.",
+    "trial_few": "První {{count}} dny zdarma.",
+    "trial_many": "Prvních {{count}} dne zdarma.",
+    "trial_other": "Prvních {{count}} dní zdarma.",
+    "payNote": "Platíte v prohlížeči na platební stránce. E-mail a kartu zadáte tam; Moony je nedostane.",
+    "devicesFree": "Telefon a další zařízení připojíte bez dalšího placení.",
+    "continue": "Pokračovat k platbě",
+    "subscribeTitle": "Předplatit Moony cloud",
+    "renewTitle": "Obnovit předplatné",
+    "afterPay": "Po zaplacení se synchronizace sama rozběhne.",
+    "current": "Současný tarif"
+  },
+  "cloudChange": {
+    "title": "Změnit tarif",
+    "rule": "Větší tarif platí hned. Menší začne platit od dalšího období, a jen když se do něj vaše data vejdou.",
+    "confirmNote": "Změnu potvrdíte na platební stránce, kde máte uloženou kartu.",
+    "continue": "Pokračovat na platební stránce"
+  },
+  "cloudPay": {
+    "title": "Dokončete platbu v prohlížeči",
+    "body": "Otevřeli jsme platební stránku. Až bude platba potvrzená, toto okno se samo posune dál. Může to trvat pár minut.",
+    "openAgain": "Otevřít platební stránku znovu",
+    "backToPlans": "Zpět na tarify",
+    "stopped": "Platba zatím nedorazila. Pokud jste zaplatili, zkontrolujte to za chvíli znovu.",
+    "checkAgain": "Zkontrolovat znovu",
+    "arrived": "Předplatné je aktivní. Synchronizace běží.",
+    "portalOpened": "Správa předplatného se otevřela v prohlížeči."
   }
 }

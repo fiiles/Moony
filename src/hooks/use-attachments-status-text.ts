@@ -25,7 +25,7 @@ const NONE: SyncAttachments = {
  * The lines sync adds about documents and photos, shared by every surface, each `null` when there
  * is nothing to say (they are data like any other: no row of their own, the one sync status covers
  * them): `waiting` what waits to upload, with its size; `failedUpload` uploads that cannot go by
- * themselves; `problem` what keeps them from moving while the rest of sync goes on (`shownProblem`).
+ * themselves; `problem` what keeps them from moving while the rest of sync goes on (`shownProblem`; waiting for room says how many wait).
  */
 export function useAttachmentsStatusText(status: SyncAttachments | undefined): {
   waiting: string | null;
@@ -38,9 +38,12 @@ export function useAttachmentsStatusText(status: SyncAttachments | undefined): {
   const line = waitingUploadLine(a);
   const problem = shownProblem(a);
   const stuck = failedUploadLine(a);
+  // Waiting for room is one sentence with its count (storage spec §3), not "waiting to upload"
+  // beside a problem
+  const forRoom = problem === 'noRoom';
   return {
     waiting:
-      line === null
+      line === null || forRoom
         ? null
         : withoutDanglingSize(
             t('attachments.waiting', {
@@ -48,7 +51,11 @@ export function useAttachmentsStatusText(status: SyncAttachments | undefined): {
               size: line.bytes > 0 ? fileSizeText(line.bytes, fmt) : '',
             })
           ),
-    problem: problem ? t(`attachments.problem.${problem}`) : null,
+    problem: forRoom
+      ? t('attachments.waitingForRoom', { count: a.waitingUpload })
+      : problem
+        ? t(`attachments.problem.${problem}`)
+        : null,
     failedUpload: stuck === null ? null : t('attachments.failedUpload', { count: stuck }),
   };
 }

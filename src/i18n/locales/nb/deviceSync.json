@@ -12,7 +12,9 @@
     "unreachableLong_other": "Ikke synkronisert på {{count}} dager",
     "syncingLong": "Synkroniseringen tar lengre tid enn vanlig",
     "firstUpload": "Laster opp første kopi",
-    "removing": "Fullfører fjerning av en enhet…"
+    "removing": "Fullfører fjerning av en enhet…",
+    "noRoom": "Vedlegg venter på plass",
+    "accessEnded": "Tilgang avsluttet"
   },
   "age": {
     "justNow": "akkurat nå",
@@ -95,7 +97,7 @@
     "cancelSetup": "Avbryt oppsettet",
     "cancelConfirm": {
       "title": "Avbryte oppsettet?",
-      "description": "Denne enheten glemmer synkroniseringen som ble opprettet i dette oppsettet, og en betaling som allerede er gjort, overføres ikke. Oppsettet starter da på nytt.",
+      "description": "Denne enheten glemmer synkroniseringen som er satt opp så langt. En Moony cloud-konto, hvis det finnes en, blir værende. Oppsettet starter da på nytt.",
       "keep": "Behold oppsettet"
     },
     "startTitle": "Konfigurer som første enhet",
@@ -186,7 +188,16 @@
       "insecureAck": "Jeg forstår, fortsett likevel",
       "resume": "Oppsettet startet med {{host}}",
       "other": "Bruk en annen tilkoblingskode",
-      "scan": "Skann kode"
+      "scan": "Skann kode",
+      "hostedFound": "Moony cloud funnet",
+      "haveVoucher": "Jeg har et gavekort",
+      "haveCode": "Jeg har en tilkoblingskode",
+      "voucherLabel": "Gavekortkode",
+      "voucherHint": "Et gavekort gjelder én gang og gir tilgang i tiden det oppgir.",
+      "hostedResume": "Oppsettet startet med Moony cloud",
+      "hostedKept": "Den tidligere Moony cloud-kontoen din finnes fortsatt. Fortsett for å koble til den igjen.",
+      "otherServer": "Velg en annen server",
+      "choosePlan": "Velg en plan i stedet"
     },
     "done": {
       "title": "Synkronisering er på",
@@ -267,7 +278,9 @@
     "success": "Synkronisering slått av",
     "noCutOff": "De andre enhetene ser at denne har koblet seg fra.",
     "pendingChanges_one": "{{count}} endring herfra er ikke sendt ennå. Etter at du slår av synkroniseringen, blir den ikke sendt.",
-    "pendingChanges_other": "{{count}} endringer herfra er ikke sendt ennå. Etter at du slår av synkroniseringen, blir de ikke sendt."
+    "pendingChanges_other": "{{count}} endringer herfra er ikke sendt ennå. Etter at du slår av synkroniseringen, blir de ikke sendt.",
+    "hintHosted": "Lokale data blir værende. Andre enheter fortsetter å synkronisere, og Moony cloud-kontoen din blir værende.",
+    "hintPaid": "Lokale data blir værende. Andre enheter fortsetter å synkronisere, og abonnementet ditt løper videre."
   },
   "delete": {
     "button": "Slett synkroniserte data på serveren",
@@ -448,7 +461,8 @@
       "error": "Stoppet",
       "syncingLong": "Tar lengre tid enn vanlig",
       "firstUpload": "Laster opp første kopi",
-      "removing": "Fjerner en enhet…"
+      "removing": "Fjerner en enhet…",
+      "accessEnded": "Tilgang avsluttet"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -523,6 +537,9 @@
     "waiting_one": "{{count}} dokument eller bilde venter på å lastes opp · {{size}}",
     "waiting_other": "{{count}} dokumenter og bilder venter på å lastes opp · {{size}}",
     "uploading": "Laster opp dokumenter og bilder",
+    "waitingForRoom_one": "{{count}} dokument eller bilde venter på plass på synkroniseringsserveren.",
+    "waitingForRoom_other": "{{count}} dokumenter og bilder venter på plass på synkroniseringsserveren.",
+    "roomDetails": "Detaljer under {{place}}",
     "onOtherDevices_one": "{{count}} dokument eller bilde er på de andre enhetene dine",
     "onOtherDevices_other": "{{count}} dokumenter og bilder er på de andre enhetene dine",
     "failedUpload_one": "{{count}} dokument eller bilde kunne ikke lastes opp og finnes bare på denne enheten.",
@@ -530,7 +547,6 @@
     "downloadEverything": "Last ned alt til denne telefonen",
     "downloadEverythingStarted": "Laster ned mens Moony er åpen",
     "problem": {
-      "noRoom": "Dokumenter og bilder venter: synkroniseringsserveren har ikke mer plass. Be den som drifter den om mer plass.",
       "serverNeedsUpdate": "Dokumenter og bilder trenger en nyere synkroniseringsserver. Alt annet synkroniseres."
     }
   },
@@ -689,5 +705,110 @@
     "remove": "Fjern dem",
     "keep": "Jeg har dem",
     "pending": "Fjerningen pågår fortsatt."
+  },
+  "access": {
+    "plan": {
+      "basic": "Basis",
+      "plus": "Plus"
+    },
+    "givenUntil": "Gitt til {{date}}",
+    "paidUntil": "Gyldig til {{date}}",
+    "noEnd": "Uten sluttdato",
+    "endedOn": "Avsluttet {{date}}",
+    "deletesOn": "Kopien på serveren slettes {{date}}",
+    "none": "Ingen tilgang ennå",
+    "redeem": "Løs inn et gavekort…",
+    "endsSoon": {
+      "title": "Tilgangen til Moony cloud slutter {{date}}",
+      "body": "Fram til da synkroniseres alt som før. Deretter stopper synkroniseringen; dataene blir på enhetene dine, og serveren sletter kopien sin {{deletes}}."
+    },
+    "ended": {
+      "title": "Tilgangen til Moony cloud er avsluttet, synkroniseringen er satt på pause",
+      "body": "Dataene er fortsatt fullstendige på alle enheter; bare endringer flyttes ikke lenger mellom dem. Serveren sletter kopien sin {{date}}.",
+      "bodyNoDate": "Dataene er fortsatt fullstendige på alle enheter; bare endringer flyttes ikke lenger mellom dem."
+    },
+    "deleted": {
+      "title": "Kopien i Moony cloud ble slettet",
+      "body": "Dataene på denne enheten er fullstendige. Du kan slå av synkroniseringen og slå den på igjen senere."
+    },
+    "notice": {
+      "endedTitle": "Synkroniseringen har stoppet",
+      "endedBody": "Tilgangen til Moony cloud er avsluttet. Dataene på denne enheten blir værende.",
+      "restoredTitle": "Synkroniseringen går igjen",
+      "restoredBody": "Endringer flyttes igjen mellom enhetene dine."
+    },
+    "trialUntil": "Gratis prøveperiode til {{date}}",
+    "renewsOn": "Fornyes {{date}}",
+    "paymentFailed": "Betalingen mislyktes",
+    "retryUntil": "Prøver igjen til {{date}}",
+    "cancelled": "Sagt opp",
+    "runsUntil": "Løper til {{date}}",
+    "price": {
+      "monthly": "{{price}} per måned",
+      "yearly": "{{price}} per år",
+      "thenMonthly": "Deretter {{price}} per måned",
+      "thenYearly": "Deretter {{price}} per år"
+    },
+    "pastDue": {
+      "title": "Betalingen for Moony cloud mislyktes",
+      "body": "Synkroniseringen fortsetter inntil videre. Hvis betalingen ikke går gjennom innen {{date}}, avsluttes abonnementet og synkroniseringen stopper.",
+      "bodyNoDate": "Synkroniseringen fortsetter inntil videre. Hvis betalingen ikke går gjennom, avsluttes abonnementet og synkroniseringen stopper."
+    },
+    "canceling": {
+      "title": "Abonnementet slutter {{date}}"
+    },
+    "changePlan": "Bytt plan…",
+    "manage": "Administrer…",
+    "renew": "Forny…",
+    "subscribe": "Abonner…"
+  },
+  "voucher": {
+    "title": "Løs inn et gavekort",
+    "description": "Et gavekort forlenger tilgangen til Moony cloud eller flytter den til en større plan.",
+    "confirm": "Løs inn",
+    "successUntil": "Gavekortet er løst inn. Tilgangen gjelder til {{date}}.",
+    "successNoEnd": "Gavekortet er løst inn. Tilgangen har ingen sluttdato."
+  },
+  "hostedDelete": {
+    "button": "Slett data i Moony cloud",
+    "hint": "Sletter kontoen og de synkroniserte dataene på serveren for alle enheter. Dataene på enhetene dine blir værende.",
+    "title": "Slette dataene dine i Moony cloud?",
+    "description": "Dette sletter Moony cloud-kontoen din og med den de synkroniserte dataene for alle enheter. Lokale data på hver enhet blir værende. Synkroniseringen slås av her; de andre enhetene dine slutter å synkronisere.",
+    "confirm": "Slett konto og data",
+    "success": "Data i Moony cloud slettet",
+    "paidNote": "Abonnementet avsluttes samtidig; perioden som allerede er betalt, refunderes ikke."
+  },
+  "cloudPlan": {
+    "title": "Velg en plan. Du kan bytte når som helst.",
+    "monthly": "Månedlig",
+    "yearly": "Årlig",
+    "interval": "Betalingsperiode",
+    "usage": "Dataene dine tar nå opp {{size}}.",
+    "tooSmall": "For liten for dataene dine",
+    "trial_one": "Gratis den første {{count}} dagen.",
+    "trial_other": "Gratis de første {{count}} dagene.",
+    "payNote": "Du betaler i nettleseren, på betalingssiden. Der oppgir du e-post og kort; Moony får dem aldri.",
+    "devicesFree": "Telefonen og andre enheter kobles til uten å betale på nytt.",
+    "continue": "Fortsett til betaling",
+    "subscribeTitle": "Abonner på Moony cloud",
+    "renewTitle": "Forny abonnementet",
+    "afterPay": "Når du har betalt, starter synkroniseringen av seg selv.",
+    "current": "Nåværende plan"
+  },
+  "cloudChange": {
+    "title": "Bytt plan",
+    "rule": "En større plan gjelder med en gang. En mindre starter fra neste periode, og bare hvis dataene dine får plass.",
+    "confirmNote": "Du bekrefter endringen på betalingssiden, der kortet ditt er lagret.",
+    "continue": "Fortsett på betalingssiden"
+  },
+  "cloudPay": {
+    "title": "Fullfør betalingen i nettleseren",
+    "body": "Vi har åpnet betalingssiden. Når betalingen er bekreftet, går dette vinduet videre av seg selv. Det kan ta noen minutter.",
+    "openAgain": "Åpne betalingssiden igjen",
+    "backToPlans": "Tilbake til planene",
+    "stopped": "Ingen betaling har kommet ennå. Hvis du har betalt, sjekk igjen om litt.",
+    "checkAgain": "Sjekk igjen",
+    "arrived": "Abonnementet er aktivt. Synkroniseringen kjører.",
+    "portalOpened": "Abonnementsinnstillingene ble åpnet i nettleseren."
   }
 }

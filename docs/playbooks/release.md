@@ -72,6 +72,24 @@ Then, by hand:
       by that release (`docs/playbooks/add-db-migration.md`).
 - [ ] Refresh the built-in demo prices: `cd src-tauri && cargo test --lib refresh_demo_prices
       -- --ignored` (network), then commit `src/services/demo/prices_data.rs`.
+- [ ] A release that switches `feature::HOSTED_RELEASED` on (Moony cloud's sign-up: the setup card
+      and vouchers, ADR 0040) needs, before the tag: the production address final in
+      `relay::http::DEFAULT_RELAY_URL` (it is a placeholder until then, and a Recovery Kit made on
+      Moony cloud does not carry it); it must in fact be final before the first Moony cloud
+      connection code is handed out, because every build accepts a code with the flag off; the same switch in the phone's store build
+      (`release-ios.md`); and these checks by hand against the running service with a demo-free
+      test profile, never a real one: a connection code is accepted on the computer and the
+      phone; a voucher creates an account in setup and extends a running one; the access row,
+      the "ends soon" and "ended" notices and the one notification each way; turning sync off
+      keeps the account and a later setup continues with it; "Delete data in Moony cloud"
+      removes the account on the server. With payments (ADR 0041): the service lists `checkout`
+      only with its payments configured; check by hand on a test profile against the service in
+      test mode: the plan step with real plans, the payment page opens on the provider's domain,
+      the wait ends by itself, the trial, the renewal, a failed payment, a cancellation and
+      "Obnovit…", "Změnit tarif…" and "Spravovat…" open the subscription page, deleting a paid
+      account cancels it; remove "nothing can be bought in this version" from `PRIVACY.md` and move
+      the subscriptions entry of the changelog to the release. Check that `PRIVACY.md` (it already describes vouchers) and the
+      *Unreleased* entry for the voucher and the sign-up still match what the switch turns on.
 
 ## Version bump
 

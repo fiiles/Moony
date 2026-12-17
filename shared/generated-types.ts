@@ -416,21 +416,6 @@ export type CategoryUsage = { categoryId: string; transactions: number; rules: n
 export type ChangedRow = { id: string; previousCategoryId: string | null; previousSource: string | null }
 
 /**
- * Where paying for the account happens.
- */
-export type CheckoutTarget = 
-/**
- * The payment page to open in the browser (https, on polar.sh).
- */
-{ kind: "open"; url: string } | 
-/**
- * An own sync server takes no payments: its operator adds people in the server's admin
- * interface and the account is active as long as the person is not blocked. Only the Moony
- * cloud checkout (not reachable yet) answers `Open`.
- */
-{ kind: "selfHosted" }
-
-/**
  * What a converted response could not (or only approximately) convert.
  */
 export type ConversionQuality = { missingCurrencies: string[]; missingCount: number; estimated: boolean }
@@ -2645,6 +2630,45 @@ export type SourceCount = {
  */
 source: string; count: number }
 
+/**
+ * One row of "Co zabírá místo" (`get_space_takers`): content this device holds, with the place it
+ * belongs to.
+ */
+export type SpaceTaker = { 
+/**
+ * The photo group's id, or the document's.
+ */
+id: string; kind: SpaceTakerKind; 
+/**
+ * The document's name, or the photo group's description (`None` when it has none).
+ */
+name: string | null; 
+/**
+ * The photo group's date (UTC midnight) or when the document was added (unix seconds).
+ */
+date: number; bytes: number; 
+/**
+ * Photos of the group held here; 0 for a document.
+ */
+photos: number; 
+/**
+ * The property's or the policy's id.
+ */
+ownerId: string; 
+/**
+ * The property's name or the policy's name; empty when the owner row is missing.
+ */
+ownerName: string }
+
+/**
+ * What a "Co zabírá místo" row is.
+ */
+export type SpaceTakerKind = 
+/**
+ * A group of a property's photos (one `real_estate_photo_batches` row).
+ */
+"photos" | "realEstateDocument" | "insuranceDocument"
+
 export type SpendingPlan = { id: string; name: string; year: number; 
 /**
  * Planned amount in `currency` (TEXT money).
@@ -3904,6 +3928,63 @@ suggested: TypeValueAction }
 export type StocksAnalysis = { currency: string; fxQuality: ConversionQuality; items: StockInvestmentWithTags[] }
 
 /**
+ * One kind of attachment on this device.
+ */
+export type StorageKindTotal = { 
+/**
+ * The bytes this device holds.
+ */
+bytes: number; 
+/**
+ * Photos, or documents, held here.
+ */
+items: number; 
+/**
+ * Photo groups with a photo held here; 0 for documents.
+ */
+groups: number }
+
+/**
+ * What this profile takes on this device (`get_storage_overview`). `totalBytes` is the sum of the
+ * other figures.
+ */
+export type StorageOverview = { totalBytes: number; databaseBytes: number; photos: StorageKindTotal; realEstateDocuments: StorageKindTotal; insuranceDocuments: StorageKindTotal; backupBytes: number; 
+/**
+ * Newest first.
+ */
+backups: StoredBackup[] }
+
+/**
+ * A backup Moony made by itself, in the data folder.
+ */
+export type StoredBackup = { kind: StoredBackupKind; 
+/**
+ * When it was made (unix seconds).
+ */
+createdAt: number; bytes: number; 
+/**
+ * A sync backup holding something found nowhere else.
+ */
+kept: boolean }
+
+/**
+ * Why Moony made a backup by itself.
+ */
+export type StoredBackupKind = 
+/**
+ * Before a join, repair or re-sync replaced the data (`sync-repair-*.zip`).
+ */
+"sync" | 
+/**
+ * Before a migration (`moony.db.bak-*`, `attachments.db.bak-*`).
+ */
+"update" | 
+/**
+ * The data a restore moved aside (the `pre-restore` folders).
+ */
+"restore"
+
+/**
  * Where a suggested category comes from (the pill's sub-label on the phone).
  */
 export type SuggestionSource = 
@@ -3923,6 +4004,45 @@ export type SuggestionSource =
  * A rule of an enabled locale pack.
  */
 "pack"
+
+/**
+ * One system notification to show now (`sync_access_notice`): the edge. The notification says
+ * no date; the sync screen does.
+ */
+export type SyncAccessNotice = { kind: SyncAccessNoticeKind }
+
+/**
+ * Which edge of a Moony cloud access episode `sync_access_notice` reports (design §1 B).
+ */
+export type SyncAccessNoticeKind = 
+/**
+ * Access ended (`access_notice::access_ended`).
+ */
+"ended" | 
+/**
+ * A round succeeded again after access had ended, and access runs.
+ */
+"restored"
+
+/**
+ * The plan of a Moony cloud account (`billing.plan`) as the app names it; `Other` for an ID this
+ * app does not know (the ID itself travels next to it as text and is shown as it is).
+ */
+export type SyncAccessPlan = "basic" | "plus" | "other"
+
+/**
+ * Where a Moony cloud account's access comes from (`billing.source`, cloud flows part 1): none
+ * yet, given (by the operator or a voucher), or paid. Any source but "none" and "gift" reads as
+ * paid.
+ */
+export type SyncAccessSource = "none" | "gift" | "paid"
+
+/**
+ * Whether a Moony cloud account may sync (`billing.state`): never had access; a paid plan in its
+ * free period; runs; the last payment failed and the provider retries (access runs); cancelled
+ * and running out (access runs); ended.
+ */
+export type SyncAccessState = "none" | "trialing" | "active" | "pastDue" | "canceling" | "ended"
 
 /**
  * The sync account as setup shows it: its 16-digit number and whether the relay counts it as
@@ -4020,6 +4140,12 @@ createdAt: number; bytes: number;
 kept: boolean }
 
 /**
+ * The billing period of a paid Moony cloud plan (`billing.interval`, and what a checkout asks
+ * for; cloud flows part 2).
+ */
+export type SyncBillingInterval = "monthly" | "yearly"
+
+/**
  * `SyncDevice::check_reason`.
  */
 export type SyncCheckReason = 
@@ -4112,6 +4238,31 @@ export type SyncDeviceStatus = "active" | "check" | "former"
 export type SyncFormerReason = "left" | "removed"
 
 /**
+ * What a Moony cloud account may do (`sync_hosted_access`, cloud flows part 1, design §3–4): where
+ * its access comes from, the plan, whether it runs, the end (`None`: no end), the day the server
+ * deletes the copy once access ended (`None` before), and the plan's size in bytes (the server's
+ * `quotaBytes`). `connected`: the profile syncs (or is being set up) with this account; `false`:
+ * it is the account kept after sync went off on this device. `plan_id` is the plan's id as the
+ * server wrote it, shown as it is for a plan this app does not know (`plan: Other`). `interval`,
+ * `renews_at` (the next charge; the end of the free period while trialing) and `retry_until` (the
+ * provider's last retry of a failed payment) come with a paid plan.
+ */
+export type SyncHostedAccess = { connected: boolean; source: SyncAccessSource; plan: SyncAccessPlan | null; planId: string | null; state: SyncAccessState; endsAt: number | null; deletesAt: number | null; interval: SyncBillingInterval | null; renewsAt: number | null; retryUntil: number | null; quotaBytes: number | null }
+
+/**
+ * A plan Moony cloud sells (`sync_hosted_plans`, cloud flows part 2): the plan as the app names it
+ * and its id, its size, its prices in the currency's minor unit and the free days before the
+ * first charge.
+ */
+export type SyncHostedPlan = { plan: SyncAccessPlan; planId: string; bytes: number; monthly: number; yearly: number; currency: string; trialDays: number }
+
+/**
+ * `sync_hosted_plans`: whether Moony cloud sells plans now (`checkout`, the server's feature), and
+ * which; no plans when it does not.
+ */
+export type SyncHostedPlans = { checkout: boolean; plans: SyncHostedPlan[] }
+
+/**
  * `SyncDevice::joined_via`.
  */
 export type SyncJoinedVia = 
@@ -4153,6 +4304,13 @@ export type SyncKitInfo = { createdAt: number; createdBy: string | null; storage
  * Where the person keeps the recovery kit, as far as Moony saw (the strongest value wins).
  */
 export type SyncKitStorage = "paper" | "copied" | "file" | "cloud"
+
+/**
+ * What `SyncServerUsage::used_bytes` is measured against (storage spec §2): the person's own limit
+ * (`person`: everything the person stores on the server, every profile, attachments and data), or
+ * the server's limit per profile (`profileAttachments`: this profile's documents and photos).
+ */
+export type SyncLimitScope = "person" | "profileAttachments"
 
 /**
  * A device that appeared on the list outside a join (`newDevices`): `by` added it (`viaKit`: it
@@ -4222,9 +4380,10 @@ export type SyncPhase =
 "error"
 
 /**
- * The subscription a checkout is for.
+ * Which page of Moony cloud's subscription page a person goes to (cloud flows part 2): managing
+ * the subscription (card, invoices, cancelling or undoing a cancellation), or changing the plan.
  */
-export type SyncPlan = "monthly" | "yearly"
+export type SyncPortalFlow = "manage" | "changePlan"
 
 /**
  * Why sync is paused or stopped.
@@ -4335,7 +4494,17 @@ export type SyncRemovedNotice = { by: string; at: number; unsent: number; left: 
  * A sync server that passed the check (`GET /v1/server`, spec §9.3): the address in its stored
  * spelling, how to show it, its version, and whether it is plain http beyond this computer.
  */
-export type SyncServerCheck = { address: string; host: string; version: string; insecure: boolean }
+export type SyncServerCheck = { address: string; host: string; version: string; insecure: boolean; 
+/**
+ * The server is Moony cloud (cloud flows part 1): setup names it so instead of its version.
+ */
+hosted: boolean }
+
+/**
+ * The sync server's part of the storage card (`sync_server_usage`): what counts against the limit,
+ * and the limit (`None`: the server reports no limit, the card shows the bytes without a bar).
+ */
+export type SyncServerUsage = { usedBytes: number; limitBytes: number | null; limitScope: SyncLimitScope }
 
 /**
  * The `sync-status-changed` payload. `Default` is sync off with nothing to say.
@@ -4373,7 +4542,8 @@ deletesAt: number | null;
  */
 clockAheadUntil: number | null; 
 /**
- * The stored server is not the Moony cloud: a person's own sync server.
+ * The stored server is not Moony cloud (`relay::http::is_hosted_address`): a person's own sync
+ * server.
  */
 ownServer: boolean; 
 /**
@@ -4476,6 +4646,25 @@ syncingSince: number | null;
  * The first snapshot of the data has not been uploaded (or restored) yet.
  */
 firstUpload: boolean }
+
+/**
+ * One system notification to show now (`sync_storage_notice`): the edge, and how many documents
+ * and photos wait to upload on this device at that moment.
+ */
+export type SyncStorageNotice = { kind: SyncStorageNoticeKind; waiting: number }
+
+/**
+ * Which edge of a storage episode `sync_storage_notice` reports (storage spec §3).
+ */
+export type SyncStorageNoticeKind = 
+/**
+ * Documents and photos started waiting for room on the sync server.
+ */
+"filled" | 
+/**
+ * Nothing waits to upload any more.
+ */
+"cleared"
 
 /**
  * The device whose signed confirmation of a key change this device still waits for

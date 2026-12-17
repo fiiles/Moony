@@ -381,6 +381,9 @@ off also deletes the last):
 - `sync.binding_failed_starts`: app starts in a row whose this-machine binding could not be checked
   (a native `Failed`), counted once per app start (process-wide); the third re-joins, and any other
   answer deletes the key, as does turning sync off (`binding.rs`, `state::disable`).
+- `sync.storage_full_since`: set when documents and photos started waiting for room on the sync server
+  and the device told its person (`storage_notice.rs`, ADR 0039); deleted when nothing waits to
+  upload any more (the "cleared" notice) and by turning sync off. Local, never synced.
 
 The main connection runs `PRAGMA foreign_keys = ON` and `PRAGMA main.secure_delete = ON`
 (`db::configure`, when a database is created and each time one is opened), so deleted cells are

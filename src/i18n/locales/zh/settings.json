@@ -163,7 +163,6 @@
     "description": "您的数据存放在哪里，以及如何保留一份副本。",
     "syncOffer": "您的数据目前只在这台电脑上。同步会在您的其他设备上也保留一份副本；目前需要您自己的同步服务器，Moony Cloud 即将推出。",
     "location": "数据文件夹",
-    "size": "占用磁盘 {{size}}",
     "openFolder": "打开文件夹",
     "backupNow": "立即备份",
     "backupSaved": "备份已保存",
@@ -216,6 +215,78 @@
       "deleted": "备份已删除"
     },
     "notInBackup_other": "有 {{count}} 个文档或照片尚未在此电脑上，因此现在创建的备份不会包含它们。"
+  },
+  "storage": {
+    "title": "存储空间",
+    "description": "你的数据、附件和备份占用了多少空间。",
+    "onThisComputer": "在这台电脑上",
+    "onThisPhone": "在这部手机上",
+    "meterLabel": "此设备上按类型划分的空间",
+    "kind": {
+      "photos": "房产照片",
+      "realEstateDocuments": "房产文档",
+      "insuranceDocuments": "保险文档"
+    },
+    "database": "数据库",
+    "databaseHint": "账户、交易、历史记录和设置。已加密。",
+    "photos_other": "{{count}}张照片",
+    "groups_other": "{{count}}组",
+    "documents_other": "{{count}}个文档",
+    "none": "无",
+    "backups": "Moony 中保存的备份",
+    "backupCount_other": "{{count}}个备份",
+    "backupsNone": "无。Moony 会在替换内容前自动创建。",
+    "outsideNote": "通过“立即备份”保存的备份位于 Moony 之外，不计入此处。",
+    "whatTakesSpace": "占用空间的内容",
+    "loadError": "无法加载存储信息。",
+    "retry": "重试",
+    "server": {
+      "title": "同步服务器 · {{host}}",
+      "used": "{{used}} / {{limit}} · {{percent}}",
+      "full": "{{used}} / {{limit}} · 已满",
+      "noLimit": "服务器上 {{used}}",
+      "meterLabel": "同步服务器限额的使用情况",
+      "personNote": "限额包括你的文档和照片以及数据的加密副本。备份保留在你的设备上。",
+      "profileNote": "服务器的限额适用于此配置文件的文档和照片。备份保留在你的设备上。"
+    },
+    "near": {
+      "title": "同步服务器的存储空间已使用 {{percent}}",
+      "body": "还剩 {{left}}。用完后，新的文档和照片会在添加它们的设备上等待。其他内容会继续同步。"
+    },
+    "full": {
+      "title": "同步服务器的存储空间已满",
+      "body_other": "{{count}}个新文档和照片（{{size}}）正在此设备上等待，尚未出现在你的其他设备上。其他内容会继续同步。",
+      "freeProfile": "请至少释放 {{size}}，或请同步服务器的管理员增加空间。",
+      "freePerson": "请至少释放 {{size}}。",
+      "whenBack": "服务器上的空间会在你的某台设备每天进行的清理中释放，通常在 24 小时内。最近 7 天内上传的文档和照片会在上传 7 天后释放空间。"
+    },
+    "what": {
+      "description": "此设备上的文档和照片，从大到小排列。可以像往常一样在它们所在的位置删除。",
+      "all": "全部",
+      "photos": "照片",
+      "batch": "{{date}} 的照片",
+      "open": "打开",
+      "empty": "此设备上没有文档或照片。"
+    },
+    "backupsDialog": {
+      "description": "Moony 在替换内容前自动创建的副本。它们位于数据文件夹中，不会发送到同步服务器。",
+      "update": "更新前",
+      "updateHint": "仅数据库。Moony 会保留最新的副本，以防更新失败。",
+      "restore": "从备份恢复前",
+      "restoreHint": "恢复备份之前的数据。",
+      "total": "共 {{size}}",
+      "empty": "Moony 中没有保存的备份。"
+    },
+    "notice": {
+      "filledBody_other": "{{count}}个文档和照片正在此设备上等待。其他内容会继续同步。",
+      "clearedTitle": "文档和照片已恢复同步",
+      "clearedBody": "已没有内容在等待同步服务器的空间。"
+    },
+    "hosted": {
+      "more": "请释放空间，或使用兑换券升级到更大的套餐。",
+      "larger": "请释放空间，或更换为更大的套餐。",
+      "free": "请释放空间，为新的文档和照片腾出位置。"
+    }
   },
   "autoLock": {
     "title": "自动锁定",

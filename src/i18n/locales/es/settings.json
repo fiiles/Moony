@@ -165,7 +165,6 @@
     "description": "Dónde están tus datos y cómo guardar una copia.",
     "syncOffer": "Por ahora tus datos solo están en este ordenador. La sincronización mantiene una copia también en tus otros dispositivos; de momento necesita un servidor de sincronización propio, y Moony Cloud está en camino.",
     "location": "Carpeta de datos",
-    "size": "{{size}} en disco",
     "openFolder": "Abrir carpeta",
     "backupNow": "Copiar ahora",
     "backupSaved": "Copia de seguridad guardada",
@@ -222,6 +221,90 @@
     "notInBackup_one": "{{count}} documento o foto aún no está en este ordenador, así que una copia de seguridad hecha ahora no lo incluirá.",
     "notInBackup_many": "{{count}} documentos y fotos aún no están en este ordenador, así que una copia de seguridad hecha ahora no los incluirá.",
     "notInBackup_other": "{{count}} documentos y fotos aún no están en este ordenador, así que una copia de seguridad hecha ahora no los incluirá."
+  },
+  "storage": {
+    "title": "Almacenamiento",
+    "description": "Cuánto espacio ocupan tus datos, adjuntos y copias de seguridad.",
+    "onThisComputer": "en este ordenador",
+    "onThisPhone": "en este teléfono",
+    "meterLabel": "Espacio en este dispositivo por tipo",
+    "kind": {
+      "photos": "Fotos de inmuebles",
+      "realEstateDocuments": "Documentos de inmuebles",
+      "insuranceDocuments": "Documentos de seguros"
+    },
+    "database": "Base de datos",
+    "databaseHint": "Cuentas, transacciones, historial y ajustes. Cifrada.",
+    "photos_one": "{{count}} foto",
+    "photos_many": "{{count}} fotos",
+    "photos_other": "{{count}} fotos",
+    "groups_one": "{{count}} grupo",
+    "groups_many": "{{count}} grupos",
+    "groups_other": "{{count}} grupos",
+    "documents_one": "{{count}} documento",
+    "documents_many": "{{count}} documentos",
+    "documents_other": "{{count}} documentos",
+    "none": "Ninguno",
+    "backups": "Copias guardadas en Moony",
+    "backupCount_one": "{{count}} copia",
+    "backupCount_many": "{{count}} copias",
+    "backupCount_other": "{{count}} copias",
+    "backupsNone": "Ninguna. Moony las hace sola antes de sustituir algo.",
+    "outsideNote": "Las copias guardadas con «Copiar ahora» están fuera de Moony y no se cuentan aquí.",
+    "whatTakesSpace": "Qué ocupa espacio",
+    "loadError": "No se pudo cargar la información de almacenamiento.",
+    "retry": "Reintentar",
+    "server": {
+      "title": "Servidor de sincronización · {{host}}",
+      "used": "{{used}} de {{limit}} · {{percent}}",
+      "full": "{{used}} de {{limit}} · lleno",
+      "noLimit": "{{used}} en el servidor",
+      "meterLabel": "Uso del límite del servidor de sincronización",
+      "personNote": "El límite cuenta tus documentos y fotos y la copia cifrada de tus datos. Las copias de seguridad se quedan en tus dispositivos.",
+      "profileNote": "El límite del servidor se aplica a los documentos y fotos de este perfil. Las copias de seguridad se quedan en tus dispositivos."
+    },
+    "near": {
+      "title": "El almacenamiento del servidor de sincronización está lleno al {{percent}}",
+      "body": "Quedan {{left}}. Cuando se acabe, los documentos y fotos nuevos esperarán en el dispositivo donde los añadiste. Todo lo demás se sigue sincronizando."
+    },
+    "full": {
+      "title": "El almacenamiento del servidor de sincronización está lleno",
+      "body_one": "{{count}} documento o foto nuevo ({{size}}) espera en este dispositivo y aún no está en tus otros dispositivos. Todo lo demás se sigue sincronizando.",
+      "body_many": "{{count}} documentos y fotos nuevos ({{size}}) esperan en este dispositivo y aún no están en tus otros dispositivos. Todo lo demás se sigue sincronizando.",
+      "body_other": "{{count}} documentos y fotos nuevos ({{size}}) esperan en este dispositivo y aún no están en tus otros dispositivos. Todo lo demás se sigue sincronizando.",
+      "freeProfile": "Libera al menos {{size}} o pide más espacio a quien administra el servidor de sincronización.",
+      "freePerson": "Libera al menos {{size}}.",
+      "whenBack": "El espacio en el servidor se recupera en la limpieza diaria que hace uno de tus dispositivos, normalmente en menos de 24 horas. Los documentos y fotos subidos en los últimos 7 días liberan su espacio 7 días después de subirse."
+    },
+    "what": {
+      "description": "Documentos y fotos de este dispositivo, de mayor a menor. Puedes borrarlos donde están, como siempre.",
+      "all": "Todo",
+      "photos": "Fotos",
+      "batch": "Fotos del {{date}}",
+      "open": "Abrir",
+      "empty": "No hay documentos ni fotos en este dispositivo."
+    },
+    "backupsDialog": {
+      "description": "Copias que Moony hizo sola antes de sustituir algo. Están en la carpeta de datos y nunca van al servidor de sincronización.",
+      "update": "Antes de una actualización",
+      "updateHint": "Solo la base de datos. Moony guarda la copia más reciente por si una actualización falla.",
+      "restore": "Antes de restaurar una copia de seguridad",
+      "restoreHint": "Tus datos tal como estaban antes de restaurar una copia de seguridad.",
+      "total": "{{size}} en total",
+      "empty": "No hay copias guardadas en Moony."
+    },
+    "notice": {
+      "filledBody_one": "{{count}} documento o foto espera en este dispositivo. Todo lo demás se sigue sincronizando.",
+      "filledBody_many": "{{count}} documentos y fotos esperan en este dispositivo. Todo lo demás se sigue sincronizando.",
+      "filledBody_other": "{{count}} documentos y fotos esperan en este dispositivo. Todo lo demás se sigue sincronizando.",
+      "clearedTitle": "Los documentos y las fotos vuelven a sincronizarse",
+      "clearedBody": "Ya nada espera espacio en el servidor de sincronización."
+    },
+    "hosted": {
+      "more": "Libera espacio o canjea un vale para un plan mayor.",
+      "larger": "Libera espacio o cámbiate a un plan mayor.",
+      "free": "Libera espacio para que quepan nuevos documentos y fotos."
+    }
   },
   "autoLock": {
     "title": "Bloqueo automático",

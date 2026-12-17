@@ -21,8 +21,8 @@ use crate::services::sync::engine::{run_round, RoundMode, RoundReport};
 use crate::services::sync::keys::VaultAuth;
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::{
-    AccountStatus, BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, PullPage, PushReceipt,
-    RelayError, RelayResult, ServerInfo, SnapshotBlob, VaultInfo,
+    AccountStatus, BlobBody, BlobPage, BlobSink, Delivery, PullPage, PushReceipt, RelayError,
+    RelayResult, ServerInfo, SnapshotBlob, VaultInfo,
 };
 use crate::services::sync::test_support::assert_converged;
 
@@ -1007,8 +1007,11 @@ impl Relay for StalledUploads {
     async fn account_status(&self, account: &str) -> RelayResult<AccountStatus> {
         self.0.account_status(account).await
     }
-    async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
-        self.0.checkout(account, plan).await
+    async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
+        self.0.redeem_voucher(account, code).await
+    }
+    async fn delete_account(&self, account: &str, vault: &VaultAuth) -> RelayResult<()> {
+        self.0.delete_account(account, vault).await
     }
     async fn create_vault(&self, account: &str, vault: &VaultAuth) -> RelayResult<bool> {
         self.0.create_vault(account, vault).await
@@ -1367,6 +1370,7 @@ mod key_change {
             bytes: 0,
             rotation,
             kit: None,
+            usage: None,
         };
         let report = |rotation| RoundReport {
             pull: Some(Default::default()),

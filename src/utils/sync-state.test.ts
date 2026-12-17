@@ -89,7 +89,7 @@ describe('syncState', () => {
       [status('paused', 'rateLimited', now - D), 'unreachable', 'stale'],
       [status('waiting', 'gap', now), 'waiting', 'stale'],
       [status('waiting', 'clockAhead', now), 'waiting', 'stale'],
-      [status('paused', 'lapsed', now), 'paused', 'stale'],
+      [{ ...status('paused', 'lapsed', now), ownServer: true }, 'paused', 'stale'],
       [status('paused', null, now), 'paused', 'stale'],
       [status('error', 'internal', now), 'error', 'stale'],
       [status('error', 'captureBroken', now), 'error', 'stale'],
@@ -169,7 +169,7 @@ describe('uploads keep a device unsynchronised', () => {
       [status('idle', 'offline', now - 8 * D, null, waiting), 'unreachableLong'],
       [status('syncing', null, now - 8 * D, null, waiting), 'syncing'],
       [status('waiting', 'gap', now, null, waiting), 'waiting'],
-      [status('paused', 'lapsed', now, null, waiting), 'paused'],
+      [{ ...status('paused', 'lapsed', now, null, waiting), ownServer: true }, 'paused'],
       [status('error', 'internal', now, null, waiting), 'error'],
     ];
     for (const [input, kind] of rows) {
@@ -177,17 +177,16 @@ describe('uploads keep a device unsynchronised', () => {
     }
   });
 
-  it('leaves the label alone for an attachments problem and for failed or fetchable rows', () => {
-    const rows: Partial<SyncAttachments>[] = [
-      { ...waiting, problem: 'noRoom' },
-      { ...waiting, problem: 'serverNeedsUpdate' },
-      { problem: 'noRoom' },
-      { failed: 2, notHere: 4, notOnServer: 1, notOnDevice: 7 },
+  it('reads synchronised while the waiting uploads wait for room, and leaves the label alone otherwise', () => {
+    const rows: [Partial<SyncAttachments>, SyncStateKind][] = [
+      [{ ...waiting, problem: 'noRoom' }, 'synced'],
+      [{ ...waiting, problem: 'serverNeedsUpdate' }, 'uploading'],
+      [{ problem: 'noRoom' }, 'synced'],
+      [{ failed: 2, notHere: 4, notOnServer: 1, notOnDevice: 7 }, 'synced'],
     ];
-    for (const attachments of rows) {
+    for (const [attachments, kind] of rows) {
       const view = syncState(status('idle', null, now, null, attachments), now);
-      const uploading = (attachments.waitingUpload ?? 0) > 0;
-      expect(view?.kind, JSON.stringify(attachments)).toBe(uploading ? 'uploading' : 'synced');
+      expect(view?.kind, JSON.stringify(attachments)).toBe(kind);
     }
   });
 
@@ -404,5 +403,43 @@ describe('statusPopoverLines', () => {
     expect(
       statusPopoverLines({ ...off, removedNotice: { ...off.removedNotice, left: true } })[0].key
     ).toBe('popover.line.left');
+  });
+});
+
+describe('syncState of Moony cloud', () => {
+  it('names an ended access, and keeps "paused" for an own server that blocked the person', () => {
+    const hosted = status('paused', 'lapsed', now - D);
+    expect(syncState(hosted, now)).toMatchObject({
+      kind: 'accessEnded',
+      tone: 'stale',
+      labelKey: 'indicator.accessEnded',
+      rowKey: 'phone.row.accessEnded',
+    });
+    expect(syncState({ ...hosted, ownServer: true }, now)?.kind).toBe('paused');
+  });
+
+  it('names it on a device that only reads, from the vault end', () => {
+    const reading = { ...status('idle', null, now - 60), paidUntil: now - D };
+    expect(syncState(reading, now)?.kind).toBe('accessEnded');
+    expect(syncState({ ...reading, paidUntil: now + D }, now)?.kind).toBe('synced');
+  });
+
+  // Ruling H10: the ended access comes after what needs the person on this device
+  it.each(['vaultGone', 'unauthorized', 'keyNotGiven', 'newerSchema', 'captureBroken'] as const)(
+    'does not hide %s',
+    (problem) => {
+      const both = { ...status('paused', problem, now - 60), paidUntil: now - D };
+      expect(syncState(both, now)?.kind).not.toBe('accessEnded');
+      expect(syncState({ ...both, problem: 'lapsed' }, now)?.kind).toBe('accessEnded');
+    }
+  );
+
+  it('is shown over a running round and over waiting attachments', () => {
+    const ended = { paidUntil: now - D };
+    expect(syncState({ ...status('syncing', null, now - 60), ...ended }, now)?.kind).toBe(
+      'accessEnded'
+    );
+    const waiting = status('idle', null, now - 60, null, { waitingUpload: 2 });
+    expect(syncState({ ...waiting, ...ended }, now)?.kind).toBe('accessEnded');
   });
 });

@@ -28,6 +28,29 @@ describe('dataStatus', () => {
     });
   });
 
+  it('names documents and photos waiting for room while sync itself reads calm', () => {
+    const synced = sync('synced', 'fresh');
+    expect(dataStatus({ ...calm, sync: synced, attachmentsWaitForRoom: true })).toEqual({
+      tone: 'stale',
+      label: { kind: 'attachmentsWaitForRoom' },
+    });
+    // A page's own status never hides it
+    expect(
+      dataStatus({ ...calm, sync: synced, attachmentsWaitForRoom: true, page: { text: 'X' } })
+    ).toEqual({ tone: 'stale', label: { kind: 'attachmentsWaitForRoom' } });
+    // A stale sync state already names a problem: the room is not counted twice
+    const broken = sync('unreachable', 'stale');
+    expect(dataStatus({ ...calm, sync: broken, attachmentsWaitForRoom: true }).label).toEqual({
+      kind: 'sync',
+      sync: broken,
+    });
+    // Sync off: nothing to say
+    expect(dataStatus({ ...calm, attachmentsWaitForRoom: true })).toEqual({
+      tone: 'fresh',
+      label: { kind: 'fresh' },
+    });
+  });
+
   it('names a single problem', () => {
     expect(dataStatus({ ...calm, pricesStale: true })).toEqual({
       tone: 'stale',

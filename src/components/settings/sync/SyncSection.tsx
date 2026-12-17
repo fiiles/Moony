@@ -53,7 +53,13 @@ export function SyncSection() {
   return (
     <>
       {cards}
-      {open === 'setup' && <SyncSetupDialog onClose={close} onAddDevice={() => setOpen('add')} />}
+      {open === 'setup' && (
+        <SyncSetupDialog
+          onClose={close}
+          onAddDevice={() => setOpen('add')}
+          onJoin={() => setOpen('join')}
+        />
+      )}
       {open === 'join' && <JoinDeviceDialog onClose={close} />}
       {open === 'add' && <AddDeviceDialog onClose={close} />}
     </>

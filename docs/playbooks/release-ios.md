@@ -9,7 +9,21 @@ itself, and CI builds no iOS package (it only type-checks the crate for the simu
 
 A store build is a release build, so it carries what `services/sync/feature.rs` says: since
 2026-11-22 `RELEASED` is `true`, so it has device sync for own servers. The phone does not show
-the Moony cloud until it runs: App Review rejects a choice that cannot be used (guideline 2.1).
+the Moony cloud sign-up until it runs: App Review rejects a choice that cannot be used
+(guideline 2.1). The phone never shows a voucher or anything that buys (ADR 0040,
+`src/mobile/no-voucher.test.ts`); it accepts a Moony cloud connection code, shows the access and
+can delete the account, which the store requires of an app that has accounts.
+
+When `feature::HOSTED_RELEASED` goes on (`release.md`, pre-flight), the phone's screens do not
+change, but the review has to see them: put a connection code of a given account in the App
+Review notes (and say the app needs no payment), and make sure the production address in
+`relay::http::DEFAULT_RELAY_URL` is final and live before the build is submitted (and before the
+first Moony cloud connection code is handed out: a code is accepted with the flag off). Do the live
+checks of `release.md` on the phone as well: accepting the code, the access row and notices, turning
+sync off and on, and deleting the account.
+
+The phone shows paid states as facts and never buys (`src/mobile/no-voucher.test.ts` covers
+payments, ADR 0041); in App Review notes say that the app sells nothing and links to no purchase.
 
 ## One-time setup (the owner)
 

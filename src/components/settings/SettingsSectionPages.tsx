@@ -1,4 +1,5 @@
 import { DataSection } from '@/components/settings/DataSection';
+import { StorageCard } from '@/components/settings/storage/StorageCard';
 import { LeftoverSyncCard } from '@/components/settings/sync/LeftoverSyncCard';
 import { CategoriesCard } from '@/components/settings/CategoriesCard';
 import { ProfileCard } from '@/components/settings/ProfileCard';
@@ -48,7 +49,7 @@ export function SecuritySection() {
 export function DataSettingsSection() {
   return (
     <>
-      <DataSection />
+      <DataSection>{(blocked) => <StorageCard backupsDisabled={blocked} />}</DataSection>
       <LeftoverSyncCard />
     </>
   );

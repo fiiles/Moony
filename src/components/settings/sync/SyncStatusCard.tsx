@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { Link } from 'wouter';
 import type { SyncStatus } from '@shared/schema';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { useAttachmentsStatusText } from '@/hooks/use-attachments-status-text';
 import { useFormat } from '@/lib/use-format';
 import { translateApiError } from '@/lib/translate-api-error';
+import { shownProblem } from '@/utils/sync-attachments';
 import { secondsToDate } from '@/utils/sync-status';
 import { hostOf } from '@/utils/sync-setup';
 import { isRecentlyOutOfReach, serverOutOfReach, syncState } from '@/utils/sync-state';
 import { SettingsCard, SettingsRow } from '@/components/settings/SettingsCard';
 import { ChangeServerDialog } from '@/components/settings/sync/ChangeServerDialog';
+import { HostedAccessNotice } from '@/components/settings/sync/HostedAccessNotice';
+import { HostedAccessRow } from '@/components/settings/sync/HostedAccessRow';
 import { KitRow } from '@/components/settings/sync/KitRow';
 import { NoticeList } from '@/components/settings/sync/NoticeList';
 import { SyncProblemAlert } from '@/components/settings/sync/SyncProblemAlert';
@@ -29,6 +33,7 @@ export function SyncStatusCard({
 }) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
+  const { t: tSettings } = useTranslation('settings');
   const { dateTime, date } = useFormat();
   const { syncNow } = useDeviceSyncMutations();
   const [serverOpen, setServerOpen] = useState(false);
@@ -62,7 +67,6 @@ export function SyncStatusCard({
   // A round that takes too long reads "taking longer than usual": the button then tries again
   const slow = indicator?.kind === 'syncingLong';
   const running = !slow && (syncNow.isPending || status.phase === 'syncing');
-  const paidUntil = secondsToDate(status.paidUntil);
   // A note, never a problem: this device's clock stands more than a day ahead (audit M6)
   const clockAheadUntil = secondsToDate(status.clockAheadUntil);
   const lastSynced =
@@ -77,6 +81,7 @@ export function SyncStatusCard({
       <SettingsCard title={t('title')} description={t('description')}>
         <div className="grid gap-3">
           <SyncProblemAlert status={status} onRejoin={onRejoin} />
+          {!status.ownServer && <HostedAccessNotice status={status} />}
           <NoticeList status={status} />
           {clockAheadUntil && (
             <Alert>
@@ -107,6 +112,15 @@ export function SyncStatusCard({
                       {attachments.problem}
                     </span>
                   )}
+                  {shownProblem(status.attachments) === 'noRoom' && (
+                    <Link
+                      href="/settings/data"
+                      className="block text-ink-3 underline underline-offset-2 hover:text-ink"
+                      data-testid="attachments-room-details"
+                    >
+                      {t('attachments.roomDetails', { place: tSettings('sections.data') })}
+                    </Link>
+                  )}
                 </>
               }
             >
@@ -119,12 +133,7 @@ export function SyncStatusCard({
                     : t('status.syncNow')}
               </Button>
             </SettingsRow>
-            {!status.ownServer && paidUntil && (
-              <SettingsRow
-                label={t('status.subscription')}
-                hint={t('status.paidUntil', { date: date(paidUntil, { dateStyle: 'long' }) })}
-              />
-            )}
+            {!status.ownServer && <HostedAccessRow status={status} />}
             {status.serverAddress && (
               <SettingsRow
                 label={t('server.label')}
@@ -135,9 +144,11 @@ export function SyncStatusCard({
                   </>
                 }
               >
-                <Button type="button" variant="outline" onClick={() => setServerOpen(true)}>
-                  {t('server.change')}
-                </Button>
+                {status.ownServer && (
+                  <Button type="button" variant="outline" onClick={() => setServerOpen(true)}>
+                    {t('server.change')}
+                  </Button>
+                )}
               </SettingsRow>
             )}
             <KitRow status={status} />

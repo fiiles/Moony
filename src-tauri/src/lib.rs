@@ -219,15 +219,17 @@ async fn run_app() {
     // (`capabilities/default.json`): it reaches biometrics only through the app's own commands.
     builder = builder.plugin(moony_keychain::init());
 
-    // Phone-only hardware: haptic feedback, local notifications and the camera's QR scanner.
+    // Local notifications on every platform: the phone's reminders (Nastavení → Oznámení) and the
+    // sync server's storage notices (`useStorageNotices`).
+    builder = builder.plugin(tauri_plugin_notification::init());
+
+    // Phone-only hardware: haptic feedback and the camera's QR scanner.
     #[cfg(mobile)]
     {
         builder = builder
             .plugin(tauri_plugin_haptics::init())
             // Sync pairing: scanning the pairing and Recovery Kit QR codes (`qr-scanner.ts`).
             .plugin(tauri_plugin_barcode_scanner::init())
-            // The phone's reminder notifications (Nastavení → Oznámení) are scheduled through it.
-            .plugin(tauri_plugin_notification::init())
             // The files the system opened in Moony, until the webview asks for them (a cold start
             // from the share sheet delivers them before the webview listens).
             .manage(services::received_files::ReceivedFiles::default());
@@ -301,6 +303,9 @@ async fn run_app() {
             commands::backup::verify_database,
             commands::backup::get_data_location,
             commands::backup::open_data_folder,
+            // Storage overview (services::storage_overview)
+            commands::storage::get_storage_overview,
+            commands::storage::get_space_takers,
             // Exports through the phone's Files picker (staged in Documents, removed afterwards)
             #[cfg(mobile)]
             commands::backup::stage_backup_export,
@@ -361,12 +366,22 @@ async fn run_app() {
             commands::sync::sync_feature_enabled,
             commands::sync::sync_profile_state,
             commands::sync::get_sync_status,
+            commands::sync::sync_server_usage,
+            commands::sync::sync_storage_notice,
+            commands::sync_hosted::sync_hosted_offered,
+            commands::sync_hosted::sync_hosted_access,
+            commands::sync_hosted::sync_hosted_setup,
+            commands::sync_hosted::sync_redeem_voucher,
+            commands::sync_hosted::sync_delete_hosted_account,
+            commands::sync_hosted::sync_access_notice,
+            commands::sync_hosted::sync_hosted_plans,
+            commands::sync_hosted::sync_hosted_checkout,
+            commands::sync_hosted::sync_hosted_portal,
             commands::sync::sync_create_account,
             commands::sync::sync_check_server,
             commands::sync::sync_allow_local_network,
             commands::sync::sync_connect_own_server,
             commands::sync::sync_get_account,
-            commands::sync::sync_start_checkout,
             commands::sync::sync_prepare_recovery_kit,
             commands::sync::sync_copy_recovery_code,
             commands::sync_kit::sync_save_recovery_kit,

@@ -13,7 +13,9 @@
     "unreachableLong_other": "Non sincronizzato da {{count}} giorni",
     "syncingLong": "La sincronizzazione richiede più del solito",
     "firstUpload": "Caricamento della prima copia",
-    "removing": "Completamento della rimozione di un dispositivo…"
+    "removing": "Completamento della rimozione di un dispositivo…",
+    "noRoom": "Allegati in attesa di spazio",
+    "accessEnded": "Accesso terminato"
   },
   "age": {
     "justNow": "adesso",
@@ -99,7 +101,7 @@
     "cancelSetup": "Annulla la configurazione",
     "cancelConfirm": {
       "title": "Annullare la configurazione?",
-      "description": "Questo dispositivo dimenticherà la sincronizzazione creata in questa configurazione e un pagamento già effettuato non verrà trasferito. La configurazione ricomincerà da capo.",
+      "description": "Questo dispositivo dimenticherà la sincronizzazione impostata finora. Un account Moony cloud, se c'è, resta. La configurazione ricomincerà da capo.",
       "keep": "Mantieni la configurazione"
     },
     "startTitle": "Configura come primo dispositivo",
@@ -190,7 +192,16 @@
       "insecureAck": "Ho capito, continua comunque",
       "resume": "Configurazione avviata con {{host}}",
       "other": "Usa un altro codice di connessione",
-      "scan": "Scansiona codice"
+      "scan": "Scansiona codice",
+      "hostedFound": "Moony cloud trovato",
+      "haveVoucher": "Ho un buono",
+      "haveCode": "Ho un codice di connessione",
+      "voucherLabel": "Codice del buono",
+      "voucherHint": "Un buono vale una volta e dà accesso per il periodo indicato.",
+      "hostedResume": "Configurazione iniziata con Moony cloud",
+      "hostedKept": "Il tuo account Moony cloud precedente esiste ancora. Continua per ricollegarti.",
+      "otherServer": "Scegli un altro server",
+      "choosePlan": "Scegli invece un piano"
     },
     "done": {
       "title": "La sincronizzazione è attiva",
@@ -277,7 +288,9 @@
     "noCutOff": "Gli altri dispositivi vedranno che questo si è scollegato.",
     "pendingChanges_one": "{{count}} modifica da qui non è ancora stata inviata. Dopo la disattivazione non verrà più inviata.",
     "pendingChanges_many": "{{count}} di modifiche da qui non sono ancora state inviate. Dopo la disattivazione non verranno più inviate.",
-    "pendingChanges_other": "{{count}} modifiche da qui non sono ancora state inviate. Dopo la disattivazione non verranno più inviate."
+    "pendingChanges_other": "{{count}} modifiche da qui non sono ancora state inviate. Dopo la disattivazione non verranno più inviate.",
+    "hintHosted": "I dati locali restano. Gli altri dispositivi continuano a sincronizzarsi e il tuo account Moony cloud resta.",
+    "hintPaid": "I dati locali restano. Gli altri dispositivi continuano a sincronizzarsi e il tuo abbonamento resta attivo."
   },
   "delete": {
     "button": "Elimina i dati sincronizzati sul server",
@@ -460,7 +473,8 @@
       "error": "Interrotta",
       "syncingLong": "Richiede più del solito",
       "firstUpload": "Caricamento della prima copia",
-      "removing": "Rimozione di un dispositivo…"
+      "removing": "Rimozione di un dispositivo…",
+      "accessEnded": "Accesso terminato"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -536,6 +550,10 @@
     "waiting_many": "{{count}} documenti e foto in attesa di caricamento · {{size}}",
     "waiting_other": "{{count}} documenti e foto in attesa di caricamento · {{size}}",
     "uploading": "Caricamento di documenti e foto",
+    "waitingForRoom_one": "{{count}} documento o foto attende spazio sul server di sincronizzazione.",
+    "waitingForRoom_many": "{{count}} documenti e foto attendono spazio sul server di sincronizzazione.",
+    "waitingForRoom_other": "{{count}} documenti e foto attendono spazio sul server di sincronizzazione.",
+    "roomDetails": "Dettagli in {{place}}",
     "onOtherDevices_one": "{{count}} documento o foto è sui tuoi altri dispositivi",
     "onOtherDevices_many": "{{count}} documenti e foto sono sui tuoi altri dispositivi",
     "onOtherDevices_other": "{{count}} documenti e foto sono sui tuoi altri dispositivi",
@@ -545,7 +563,6 @@
     "downloadEverything": "Scarica tutto su questo telefono",
     "downloadEverythingStarted": "Download in corso finché Moony è aperto",
     "problem": {
-      "noRoom": "Documenti e foto sono in attesa: sul server di sincronizzazione non c'è più spazio. Chiedi più spazio a chi lo gestisce.",
       "serverNeedsUpdate": "Documenti e foto richiedono un server di sincronizzazione più recente. Tutto il resto si sincronizza."
     }
   },
@@ -706,5 +723,111 @@
     "remove": "Rimuovili",
     "keep": "Li ho",
     "pending": "La rimozione è ancora in corso."
+  },
+  "access": {
+    "plan": {
+      "basic": "Base",
+      "plus": "Plus"
+    },
+    "givenUntil": "Regalato fino al {{date}}",
+    "paidUntil": "Valido fino al {{date}}",
+    "noEnd": "Senza data di fine",
+    "endedOn": "Terminato il {{date}}",
+    "deletesOn": "La copia sul server viene eliminata il {{date}}",
+    "none": "Ancora senza accesso",
+    "redeem": "Usa un buono…",
+    "endsSoon": {
+      "title": "L'accesso a Moony cloud termina il {{date}}",
+      "body": "Fino ad allora tutto si sincronizza come prima. Poi la sincronizzazione si ferma; i tuoi dati restano sui tuoi dispositivi e il server elimina la sua copia il {{deletes}}."
+    },
+    "ended": {
+      "title": "L'accesso a Moony cloud è terminato, la sincronizzazione è in pausa",
+      "body": "I tuoi dati restano completi su tutti i dispositivi; solo le modifiche non passano più tra loro. Il server elimina la sua copia il {{date}}.",
+      "bodyNoDate": "I tuoi dati restano completi su tutti i dispositivi; solo le modifiche non passano più tra loro."
+    },
+    "deleted": {
+      "title": "La copia in Moony cloud è stata eliminata",
+      "body": "I dati su questo dispositivo sono completi. Puoi disattivare la sincronizzazione e riattivarla più tardi."
+    },
+    "notice": {
+      "endedTitle": "La sincronizzazione si è fermata",
+      "endedBody": "L'accesso a Moony cloud è terminato. I dati su questo dispositivo restano.",
+      "restoredTitle": "La sincronizzazione è di nuovo attiva",
+      "restoredBody": "Le modifiche passano di nuovo tra i tuoi dispositivi."
+    },
+    "trialUntil": "Prova gratuita fino al {{date}}",
+    "renewsOn": "Si rinnova il {{date}}",
+    "paymentFailed": "Pagamento non riuscito",
+    "retryUntil": "Nuovi tentativi fino al {{date}}",
+    "cancelled": "Annullato",
+    "runsUntil": "Attivo fino al {{date}}",
+    "price": {
+      "monthly": "{{price}} al mese",
+      "yearly": "{{price}} all'anno",
+      "thenMonthly": "Poi {{price}} al mese",
+      "thenYearly": "Poi {{price}} all'anno"
+    },
+    "pastDue": {
+      "title": "Il pagamento di Moony cloud non è riuscito",
+      "body": "Per ora la sincronizzazione continua. Se il pagamento non va a buon fine entro il {{date}}, l'abbonamento termina e la sincronizzazione si ferma.",
+      "bodyNoDate": "Per ora la sincronizzazione continua. Se il pagamento non va a buon fine, l'abbonamento termina e la sincronizzazione si ferma."
+    },
+    "canceling": {
+      "title": "L'abbonamento termina il {{date}}"
+    },
+    "changePlan": "Cambia piano…",
+    "manage": "Gestisci…",
+    "renew": "Rinnova…",
+    "subscribe": "Abbonati…"
+  },
+  "voucher": {
+    "title": "Usa un buono",
+    "description": "Un buono prolunga il tuo accesso a Moony cloud o lo porta a un piano più grande.",
+    "confirm": "Usa",
+    "successUntil": "Buono usato. L'accesso è valido fino al {{date}}.",
+    "successNoEnd": "Buono usato. L'accesso non ha data di fine."
+  },
+  "hostedDelete": {
+    "button": "Elimina i dati in Moony cloud",
+    "hint": "Elimina l'account e i dati sincronizzati sul server per tutti i dispositivi. I dati sui tuoi dispositivi restano.",
+    "title": "Eliminare i tuoi dati in Moony cloud?",
+    "description": "Vengono eliminati il tuo account Moony cloud e con esso i dati sincronizzati per tutti i dispositivi. I dati locali su ogni dispositivo restano. Qui la sincronizzazione si disattiva; gli altri dispositivi smettono di sincronizzarsi.",
+    "confirm": "Elimina account e dati",
+    "success": "Dati in Moony cloud eliminati",
+    "paidNote": "L'abbonamento viene annullato; il periodo già pagato non viene rimborsato."
+  },
+  "cloudPlan": {
+    "title": "Scegli un piano. Puoi cambiarlo in qualsiasi momento.",
+    "monthly": "Mensile",
+    "yearly": "Annuale",
+    "interval": "Periodo di fatturazione",
+    "usage": "I tuoi dati occupano ora {{size}}.",
+    "tooSmall": "Troppo piccolo per i tuoi dati",
+    "trial_one": "Gratis il primo {{count}} giorno.",
+    "trial_many": "Gratis i primi {{count}} giorni.",
+    "trial_other": "Gratis i primi {{count}} giorni.",
+    "payNote": "Paghi nel browser, sulla pagina di pagamento. Lì inserisci e-mail e carta; Moony non li riceve mai.",
+    "devicesFree": "Il telefono e gli altri dispositivi si collegano senza pagare di nuovo.",
+    "continue": "Vai al pagamento",
+    "subscribeTitle": "Abbonati a Moony cloud",
+    "renewTitle": "Rinnova l'abbonamento",
+    "afterPay": "Dopo il pagamento la sincronizzazione parte da sola.",
+    "current": "Piano attuale"
+  },
+  "cloudChange": {
+    "title": "Cambia piano",
+    "rule": "Un piano più grande ha effetto subito. Uno più piccolo parte dal periodo successivo e solo se i tuoi dati ci stanno.",
+    "confirmNote": "Confermi la modifica sulla pagina di pagamento, dove è salvata la tua carta.",
+    "continue": "Continua sulla pagina di pagamento"
+  },
+  "cloudPay": {
+    "title": "Completa il pagamento nel browser",
+    "body": "Abbiamo aperto la pagina di pagamento. Quando il pagamento sarà confermato, questa finestra andrà avanti da sola. Può richiedere qualche minuto.",
+    "openAgain": "Riapri la pagina di pagamento",
+    "backToPlans": "Torna ai piani",
+    "stopped": "Nessun pagamento è ancora arrivato. Se hai pagato, controlla di nuovo tra poco.",
+    "checkAgain": "Controlla di nuovo",
+    "arrived": "L'abbonamento è attivo. La sincronizzazione è attiva.",
+    "portalOpened": "La gestione dell'abbonamento si è aperta nel browser."
   }
 }

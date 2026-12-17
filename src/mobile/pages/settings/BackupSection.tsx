@@ -16,6 +16,7 @@ import { DataTools } from './DataTools';
 import type { BackupInspection } from '@shared/schema';
 import { phoneCopyKey } from '@/mobile/lib/platform-copy';
 import { settingsPath } from '@/mobile/shell/routes';
+import { StorageSection } from '@/mobile/components/storage/StorageSection';
 
 /** The card the date sits in (`.m-card`). */
 const CARD = 'mb-3.5 rounded-r4 border border-line bg-paper px-3 shadow-e1';
@@ -35,6 +36,8 @@ const BUTTON =
  * With sync built in, sync is the first way to look after the data and the backup the second
  * (owner, 2026-11-17): while sync is off the page leads with "Nastavit synchronizaci" and offers
  * the backup as the alternative; while it is on, the backup is an extra (a secondary button).
+ * Úložiště (`StorageSection`, storage spec §4) comes first: what the phone holds and the sync
+ * server's part.
  * Restoring (a picked file, read by Rust) is verified on iOS only too: Android's picker returns
  * `content://` URIs that Rust cannot read yet, which is a follow-up.
  */
@@ -93,6 +96,7 @@ export default function BackupSection() {
             : 'backup.lead'
       )}
     >
+      <StorageSection />
       {mode === 'offerSync' && (
         <>
           <Button asChild className={BUTTON} data-testid="backup-set-up-sync">

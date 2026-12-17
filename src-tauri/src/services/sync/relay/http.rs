@@ -17,19 +17,25 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::{
-    check_blob_page, check_rekey_page, is_blob_size, AccountStatus, BlobBody, BlobPage, BlobSink,
-    CheckoutPlan, Delivery, KitInfo, KitRead, KitRotation, Mailbox, OutgoingOp, PullPage, PulledOp,
-    PushReceipt, Rekey, RekeyPage, Relay, RelayError, RelayResult, RemoteBlob, Rotated, ServerInfo,
-    ServerMode, SinkFlow, SnapshotBlob, VaultInfo, MAX_BLOB_PAGE, MAX_KIT_ENVELOPE,
-    MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_SLOT_BYTES,
+    check_blob_page, check_rekey_page, is_blob_size, AccountBilling, AccountStatus, AccountUsage,
+    BlobBody, BlobPage, BlobSink, Delivery, KitInfo, KitRead, KitRotation, Mailbox, OutgoingOp,
+    PaymentRelay, PlanOffer, PullPage, PulledOp, PushReceipt, Rekey, RekeyPage, Relay, RelayError,
+    RelayResult, RemoteBlob, Rotated, ServerInfo, ServerMode, SinkFlow, SnapshotBlob, VaultInfo,
+    VaultUsage, MAX_BLOB_PAGE, MAX_KIT_ENVELOPE, MAX_PLANS, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE,
+    MAX_SLOT_BYTES,
 };
 use crate::error::{AppError, Result};
+use crate::models::sync::{
+    SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval, SyncPortalFlow,
+};
 use crate::services::http::{no_redirect_client, no_redirect_download_client};
 use crate::services::sync::envelope::blob::MAX_BLOB_SEALED;
 use crate::services::sync::keys::VaultAuth;
 
-/// The Moony cloud. It does not run yet: the desktop setup shows it as a disabled choice ("Coming
-/// soon") and the phone not at all, so people set sync up with their own server.
+/// The Moony cloud address, the one constant every build knows it by (`is_hosted_address`).
+/// PLACEHOLDER: the owner has not confirmed the production address yet (cloud flows part 1, open
+/// question 1). It must be final before the first connection code is handed out: a Recovery Kit made on
+/// this server does not carry the address (`setup::kit_view`), so changing it strands those Kits.
 pub const DEFAULT_RELAY_URL: &str = "https://sync.moonyfinance.com";
 /// The host of `DEFAULT_RELAY_URL`: the Moony cloud, the one server plain http never reaches.
 pub const DEFAULT_RELAY_HOST: &str = "sync.moonyfinance.com";
@@ -89,6 +95,24 @@ pub fn normalize_base_url(url: &str) -> Result<String> {
 /// address is not.
 pub fn is_default_relay(url: &str) -> bool {
     normalize_base_url(url).is_ok_and(|normal| normal == DEFAULT_RELAY_URL)
+}
+
+/// The Moony cloud address this process uses: `DEFAULT_RELAY_URL`, or in a debug build
+/// `MOONY_HOSTED_URL` (`feature::dev_hosted_base`). A release build never reads the variable.
+pub fn hosted_base_url() -> String {
+    super::super::feature::dev_hosted_base().unwrap_or_else(|| DEFAULT_RELAY_URL.to_string())
+}
+
+/// Whether `url` is Moony cloud (`hosted_base_url`), however it is spelled. An address that does
+/// not normalise is not. The only test of "is this Moony cloud" in the app (design §4).
+pub fn is_hosted_address(url: &str) -> bool {
+    match (
+        normalize_base_url(url),
+        normalize_base_url(&hosted_base_url()),
+    ) {
+        (Ok(url), Ok(hosted)) => url == hosted,
+        _ => false,
+    }
 }
 
 /// `https` for any host; `http` for any host but the Moony cloud (`DEFAULT_RELAY_HOST`), in every
@@ -526,6 +550,13 @@ struct AccountStatusWire {
     active: bool,
     #[serde(rename = "vaults")]
     vaults: u32,
+    /// Read loosely (`read_account_usage`): a server without the feature sends none, and a broken
+    /// one never makes the account status unreadable.
+    #[serde(rename = "usage", default)]
+    usage: Option<serde_json::Value>,
+    /// Read loosely (`read_account_billing`), as `usage`.
+    #[serde(rename = "billing", default)]
+    billing: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -548,6 +579,10 @@ struct ServerInfoWire {
 const BLOBS_FEATURE: &str = "blobs";
 /// The feature a server lists when it has the Recovery Kit routes.
 const KIT_FEATURE: &str = "kit";
+/// The feature a server lists when the account and the vault report what they store.
+const USAGE_FEATURE: &str = "usage";
+/// The feature a server lists when it sells plans (Moony cloud, cloud flows part 2).
+const CHECKOUT_FEATURE: &str = "checkout";
 
 /// What `GET /v1/server` answers as `name`.
 const SERVER_NAME: &str = "moony-sync";
@@ -560,16 +595,191 @@ fn is_server_version(text: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'-'))
 }
 
+/// A size or limit of the usage fields: a non-negative integer, or `null` / absent for "no limit".
+/// `Err(())` for anything else.
+fn optional_size(value: Option<&serde_json::Value>) -> std::result::Result<Option<u64>, ()> {
+    match value {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(value) => value.as_u64().map(Some).ok_or(()),
+    }
+}
+
+/// The account's `usage`: three non-negative integers whose sum holds (`usedBytes` =
+/// `attachmentBytes` + `dataBytes`) and a `quotaBytes` that is one or `null`. Anything else is
+/// `None`: the card then shows this device's part only.
+fn read_account_usage(value: Option<&serde_json::Value>) -> Option<AccountUsage> {
+    let usage = value?.as_object()?;
+    let size = |name: &str| usage.get(name).and_then(serde_json::Value::as_u64);
+    let used_bytes = size("usedBytes")?;
+    let attachment_bytes = size("attachmentBytes")?;
+    let data_bytes = size("dataBytes")?;
+    let quota_bytes = optional_size(usage.get("quotaBytes")).ok()?;
+    (attachment_bytes.checked_add(data_bytes) == Some(used_bytes)).then_some(AccountUsage {
+        used_bytes,
+        attachment_bytes,
+        data_bytes,
+        quota_bytes,
+    })
+}
+
+/// The account's `billing` (Moony cloud, design §3): a string `source` (any but "none" and "gift"
+/// is paid), a documented `state` (none, trialing, active, past_due, canceling, ended), a `plan`
+/// that is a string or `null`, an `interval` (monthly or yearly; any other value is no interval),
+/// `renewsAt`, `endsAt`, `retryUntil` and `deletesAt` that are non-negative integers or
+/// `null`/absent. Anything else is `None`: the access row is then
+/// not shown, and the account answer stays readable. An unknown plan keeps its ID in `plan_id`.
+fn read_account_billing(value: Option<&serde_json::Value>) -> Option<AccountBilling> {
+    let billing = value?.as_object()?;
+    let source = match billing.get("source")?.as_str()? {
+        "none" => SyncAccessSource::None,
+        "gift" => SyncAccessSource::Gift,
+        _ => SyncAccessSource::Paid,
+    };
+    let state = match billing.get("state")?.as_str()? {
+        "none" => SyncAccessState::None,
+        "ended" => SyncAccessState::Ended,
+        "trialing" => SyncAccessState::Trialing,
+        "active" => SyncAccessState::Active,
+        "past_due" => SyncAccessState::PastDue,
+        "canceling" => SyncAccessState::Canceling,
+        _ => return None,
+    };
+    let (plan, plan_id) = match billing.get("plan") {
+        None | Some(serde_json::Value::Null) => (None, None),
+        Some(value) => {
+            let id = value.as_str()?;
+            (Some(SyncAccessPlan::from_id(id)), Some(id.to_string()))
+        }
+    };
+    let time = |name: &str| -> Option<Option<i64>> {
+        match billing.get(name) {
+            None | Some(serde_json::Value::Null) => Some(None),
+            Some(value) => value.as_i64().filter(|at| *at >= 0).map(Some),
+        }
+    };
+    // Read loosely: a period this app does not know shows no price; it never hides the access.
+    let interval = match billing.get("interval").and_then(serde_json::Value::as_str) {
+        Some("monthly") => Some(SyncBillingInterval::Monthly),
+        Some("yearly") => Some(SyncBillingInterval::Yearly),
+        _ => None,
+    };
+    Some(AccountBilling {
+        source,
+        plan,
+        plan_id,
+        state,
+        interval,
+        renews_at: time("renewsAt")?,
+        ends_at: time("endsAt")?,
+        retry_until: time("retryUntil")?,
+        deletes_at: time("deletesAt")?,
+    })
+}
+
+/// The account answer of `GET /v1/accounts/me` and of a redemption.
+fn account_status_of(answer: AccountStatusWire) -> AccountStatus {
+    AccountStatus {
+        paid_until: answer.paid_until,
+        active: answer.active,
+        vaults: answer.vaults,
+        usage: read_account_usage(answer.usage.as_ref()),
+        billing: read_account_billing(answer.billing.as_ref()),
+    }
+}
+
 #[derive(Serialize)]
-struct CheckoutWire {
+struct RedeemWire<'a> {
+    #[serde(rename = "code")]
+    code: &'a str,
+}
+
+/// The vault's `attachmentBytes` (required) and `attachmentQuotaBytes` (a size or none).
+fn read_vault_usage(
+    bytes: Option<&serde_json::Value>,
+    quota: Option<&serde_json::Value>,
+) -> Option<VaultUsage> {
+    Some(VaultUsage {
+        attachment_bytes: bytes?.as_u64()?,
+        attachment_quota_bytes: optional_size(quota).ok()?,
+    })
+}
+
+/// The longest payment or subscription page address accepted.
+const MAX_PAY_URL_CHARS: usize = 2048;
+/// JavaScript's largest safe integer (`Number.MAX_SAFE_INTEGER`).
+const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
+
+#[derive(Serialize)]
+struct CheckoutWire<'a> {
     #[serde(rename = "plan")]
-    plan: &'static str,
+    plan: &'a str,
+    #[serde(rename = "interval")]
+    interval: &'static str,
+}
+
+#[derive(Serialize)]
+struct PortalWire {
+    #[serde(rename = "flow")]
+    flow: &'static str,
 }
 
 #[derive(Deserialize)]
-struct CheckoutAnswerWire {
+struct PayPageWire {
     #[serde(rename = "url")]
     url: String,
+}
+
+/// One entry of `GET /v1/plans`, or `None` outside the contract (design §3): an id of 1–32
+/// characters of `a-z 0-9 _ -`, a size above 0, two non-negative amounts, a currency of three
+/// capital letters, and `trialDays` absent, `null` or 0–366.
+fn read_plan(value: &serde_json::Value) -> Option<PlanOffer> {
+    let plan = value.as_object()?;
+    let id = plan.get("id")?.as_str()?;
+    let id_ok = (1..=32).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-');
+    let currency = plan.get("currency")?.as_str()?;
+    let currency_ok = currency.len() == 3 && currency.bytes().all(|b| b.is_ascii_uppercase());
+    let bytes = plan.get("bytes")?.as_u64().filter(|bytes| *bytes > 0)?;
+    let monthly = plan.get("monthly")?.as_u64()?;
+    let yearly = plan.get("yearly")?.as_u64()?;
+    // These reach the web view as numbers: nothing above JavaScript's largest safe integer.
+    if [bytes, monthly, yearly]
+        .iter()
+        .any(|n| *n > MAX_SAFE_INTEGER)
+    {
+        return None;
+    }
+    let trial_days = match plan.get("trialDays") {
+        None | Some(serde_json::Value::Null) => 0,
+        Some(days) => u32::try_from(days.as_u64()?)
+            .ok()
+            .filter(|days| *days <= 366)?,
+    };
+    (id_ok && currency_ok).then(|| PlanOffer {
+        id: id.to_string(),
+        bytes,
+        monthly,
+        yearly,
+        currency: currency.to_string(),
+        trial_days,
+    })
+}
+
+/// The answer of the checkout and portal routes: `{"url"}`, returned as written (1 to
+/// `MAX_PAY_URL_CHARS` characters; `payments::pay_page_allowed` decides whether it opens). A `502`
+/// or `503` of these routes is `CheckoutUnavailable`: payments cannot be reached now.
+async fn pay_page_answer(response: Response) -> RelayResult<String> {
+    if matches!(response.status().as_u16(), 502 | 503) {
+        return Err(RelayError::CheckoutUnavailable);
+    }
+    let response = expect_status(response, &[200]).await?;
+    let answer: PayPageWire = read_json(response, MAX_JSON_BODY).await?;
+    if answer.url.is_empty() || answer.url.chars().count() > MAX_PAY_URL_CHARS {
+        return Err(RelayError::Protocol("unexpected answer".into()));
+    }
+    Ok(answer.url)
 }
 
 #[derive(Deserialize)]
@@ -595,6 +805,12 @@ struct VaultInfoWire {
     /// A server from before the Kit sends no field: no Kit.
     #[serde(rename = "kit", default)]
     kit: Option<KitInfoWire>,
+    /// Sync server 1.1; read loosely (`read_vault_usage`). JSON `null` and a missing field are
+    /// both `None` here.
+    #[serde(rename = "attachmentBytes", default)]
+    attachment_bytes: Option<serde_json::Value>,
+    #[serde(rename = "attachmentQuotaBytes", default)]
+    attachment_quota_bytes: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -767,28 +983,29 @@ impl Relay for HttpRelay {
             "cloud" => ServerMode::Cloud,
             _ => ServerMode::Other,
         };
+        let has_feature = |name: &str| {
+            answer
+                .features
+                .as_ref()
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(|features| {
+                    features
+                        .iter()
+                        .any(|feature| feature.as_str() == Some(name))
+                })
+        };
+        let blobs = has_feature(BLOBS_FEATURE);
+        let kit = has_feature(KIT_FEATURE);
+        let usage = has_feature(USAGE_FEATURE);
+        let checkout = has_feature(CHECKOUT_FEATURE);
         Ok(ServerInfo {
             version: answer.version,
             protocol: answer.protocol,
             mode,
-            blobs: answer
-                .features
-                .as_ref()
-                .and_then(serde_json::Value::as_array)
-                .is_some_and(|features| {
-                    features
-                        .iter()
-                        .any(|feature| feature.as_str() == Some(BLOBS_FEATURE))
-                }),
-            kit: answer
-                .features
-                .as_ref()
-                .and_then(serde_json::Value::as_array)
-                .is_some_and(|features| {
-                    features
-                        .iter()
-                        .any(|feature| feature.as_str() == Some(KIT_FEATURE))
-                }),
+            blobs,
+            kit,
+            usage,
+            checkout,
         })
     }
 
@@ -806,32 +1023,24 @@ impl Relay for HttpRelay {
         let request = self.account_request(Method::GET, "v1/accounts/me", account)?;
         let response = expect_status(send(request).await?, &[200]).await?;
         let answer: AccountStatusWire = read_json(response, MAX_JSON_BODY).await?;
-        Ok(AccountStatus {
-            paid_until: answer.paid_until,
-            active: answer.active,
-            vaults: answer.vaults,
-        })
+        Ok(account_status_of(answer))
     }
 
-    async fn checkout(&self, account: &str, plan: CheckoutPlan) -> RelayResult<String> {
+    async fn redeem_voucher(&self, account: &str, code: &str) -> RelayResult<AccountStatus> {
         let request = self
-            .account_request(Method::POST, "v1/accounts/me/checkout", account)?
-            .json(&CheckoutWire {
-                plan: plan.as_wire(),
-            });
-        let response = send(request).await?;
-        // The relay answers 503 when checkout is not configured and 502 when the payment
-        // provider failed; on this route alone both mean "try paying later".
-        if matches!(response.status().as_u16(), 502 | 503) {
-            return Err(RelayError::CheckoutUnavailable);
-        }
-        let response = expect_status(response, &[200]).await?;
-        let answer: CheckoutAnswerWire = read_json(response, MAX_JSON_BODY).await?;
-        // The URL is handed to the system opener: only an https page, never another scheme.
-        match Url::parse(&answer.url) {
-            Ok(url) if url.scheme() == "https" => Ok(answer.url),
-            _ => Err(RelayError::Protocol("unexpected answer".into())),
-        }
+            .account_request(Method::POST, "v1/accounts/me/redeem", account)?
+            .json(&RedeemWire { code });
+        let response = expect_status(send(request).await?, &[200]).await?;
+        let answer: AccountStatusWire = read_json(response, MAX_JSON_BODY).await?;
+        Ok(account_status_of(answer))
+    }
+
+    async fn delete_account(&self, account: &str, vault: &VaultAuth) -> RelayResult<()> {
+        let request = self
+            .account_request(Method::DELETE, "v1/accounts/me", account)?
+            .header(AUTHORIZATION, bearer(vault)?);
+        expect_status(send(request).await?, &[204]).await?;
+        Ok(())
     }
 
     async fn create_vault(&self, account: &str, vault: &VaultAuth) -> RelayResult<bool> {
@@ -864,6 +1073,10 @@ impl Relay for HttpRelay {
                 since: kit.since,
                 last_read: kit.last_read,
             }),
+            usage: read_vault_usage(
+                answer.attachment_bytes.as_ref(),
+                answer.attachment_quota_bytes.as_ref(),
+            ),
         })
     }
 
@@ -1181,6 +1394,46 @@ impl Relay for HttpRelay {
     }
 }
 
+impl PaymentRelay for HttpRelay {
+    async fn plans(&self) -> RelayResult<Vec<PlanOffer>> {
+        let request = no_redirect_client().get(self.url("v1/plans")?);
+        let response = expect_status(send(request).await?, &[200]).await?;
+        let answer: serde_json::Value = read_json(response, MAX_JSON_BODY).await?;
+        let entries = answer
+            .as_array()
+            .ok_or_else(|| RelayError::Protocol("unexpected answer".into()))?;
+        Ok(entries
+            .iter()
+            .filter_map(read_plan)
+            .take(MAX_PLANS)
+            .collect())
+    }
+
+    async fn checkout(
+        &self,
+        account: &str,
+        plan: &str,
+        interval: SyncBillingInterval,
+    ) -> RelayResult<String> {
+        let request = self
+            .account_request(Method::POST, "v1/accounts/me/checkout", account)?
+            .json(&CheckoutWire {
+                plan,
+                interval: interval.as_wire(),
+            });
+        pay_page_answer(send(request).await?).await
+    }
+
+    async fn portal(&self, account: &str, flow: SyncPortalFlow) -> RelayResult<String> {
+        let request = self
+            .account_request(Method::POST, "v1/accounts/me/portal", account)?
+            .json(&PortalWire {
+                flow: flow.as_wire(),
+            });
+        pay_page_answer(send(request).await?).await
+    }
+}
+
 impl Mailbox for HttpRelay {
     async fn put_slot(&self, mailbox: &str, slot: u8, bytes: &[u8]) -> RelayResult<()> {
         let url = self.pairing_url(mailbox, Some(slot))?;
@@ -1227,10 +1480,16 @@ impl Mailbox for HttpRelay {
 #[cfg(all(test, debug_assertions))]
 mod blob_tests;
 #[cfg(all(test, debug_assertions))]
+mod hosted_tests;
+#[cfg(all(test, debug_assertions))]
 mod kit_tests;
 #[cfg(all(test, debug_assertions))]
 mod mailbox_tests;
+#[cfg(all(test, debug_assertions))]
+mod payment_tests;
 #[cfg(test)]
 mod scheme_tests;
 #[cfg(all(test, debug_assertions))]
 mod tests;
+#[cfg(all(test, debug_assertions))]
+mod usage_tests;

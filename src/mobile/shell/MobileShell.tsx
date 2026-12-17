@@ -3,6 +3,9 @@ import { Redirect, Route, Router, Switch, useLocation, useSearch } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceSyncEvents } from '@/hooks/use-device-sync-events';
+import { useAccessNotices } from '@/hooks/use-access-notices';
+import { useStorageNotices } from '@/hooks/use-storage-notices';
+import { useNotificationPermission } from '@/mobile/hooks/use-notification-permission';
 import { deviceSyncApi } from '@/lib/tauri-api';
 import { ProtectedRoute } from '@/lib/protected-route';
 import { ReceivedFileHost } from '@/mobile/components/import/ReceivedFileHost';
@@ -46,12 +49,28 @@ import Wealth from '@/mobile/pages/Wealth';
 import WatchDetail from '@/mobile/pages/WatchDetail';
 import { EnableBiometricsSheet } from '@/mobile/sheets/EnableBiometricsSheet';
 import { areasFromPreferences } from '@/utils/tracked-areas';
-import { isHiddenTabRoot, plansPath, routes, shownTabs, tabForPath } from './routes';
+import { isHiddenTabRoot, plansPath, routes, settingsPath, shownTabs, tabForPath } from './routes';
 import { TabBar } from './TabBar';
 
 /** Plans the local notifications (spec §8.9) and draws nothing. */
 function NotificationScheduler() {
   useNotificationSchedule();
+  return null;
+}
+
+/** The sync server's storage notices and Moony cloud's access notices, with the system's permission; draws nothing. */
+function StorageNotices() {
+  const { state, isPending } = useNotificationPermission();
+  useStorageNotices({
+    allowed: state === 'granted',
+    ready: !isPending,
+    path: settingsPath('backup'),
+  });
+  useAccessNotices({
+    allowed: state === 'granted',
+    ready: !isPending,
+    path: settingsPath('sync'),
+  });
   return null;
 }
 
@@ -227,6 +246,7 @@ export function MobileShell() {
       {appStatus === 'unlocked' && !isDemo && <NotificationScheduler />}
       {/* Likewise: a remote change refreshes the data, which the locked database cannot serve */}
       {appStatus === 'unlocked' && !isDemo && <SyncEvents />}
+      {appStatus === 'unlocked' && !isDemo && <StorageNotices />}
       {/* Once per unlock: this device was removed from sync (readable with sync off) */}
       {appStatus === 'unlocked' && !isDemo && <RemovedNoticeSheet />}
       {/* Over everything while a repair, a re-sync or a join replaces this phone's data */}

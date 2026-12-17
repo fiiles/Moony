@@ -61,7 +61,9 @@ export function ServerStatusLine({ state, id }: { state: ServerChoiceState; id: 
     return (
       <p id={id} className="m-0 flex items-center gap-1.5 text-m-sub text-ink-2">
         <Check aria-hidden className="size-3.5 flex-none text-ink-3" />
-        {t('setup.server.found', { version: check.version })}
+        {check.hosted
+          ? t('setup.server.hostedFound')
+          : t('setup.server.found', { version: check.version })}
       </p>
     );
   }

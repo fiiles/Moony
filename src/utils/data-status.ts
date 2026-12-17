@@ -18,12 +18,15 @@ export interface DataStatusInput {
    * device's copy after a join, waiting for its recalculation (spec 2026-12-05).
    */
   historyUnsettled: boolean;
+  /** Documents and photos wait for room on the sync server (`shownProblem` is `noRoom`). */
+  attachmentsWaitForRoom?: boolean;
 }
 
 export type DataStatusLabel =
   | { kind: 'problems'; count: number }
   | { kind: 'pricesStale' }
   | { kind: 'sync'; sync: SyncStateView }
+  | { kind: 'attachmentsWaitForRoom' }
   | { kind: 'page'; text: string }
   | { kind: 'loadingHistory' }
   | { kind: 'recalculating' }
@@ -42,6 +45,9 @@ export function dataStatus(input: DataStatusInput): {
   const problems: DataStatusLabel[] = [];
   if (input.pricesStale) problems.push({ kind: 'pricesStale' });
   if (input.sync?.tone === 'stale') problems.push({ kind: 'sync', sync: input.sync });
+  else if (input.sync && input.attachmentsWaitForRoom) {
+    problems.push({ kind: 'attachmentsWaitForRoom' });
+  }
   if (problems.length > 1) {
     return { tone: 'stale', label: { kind: 'problems', count: problems.length } };
   }

@@ -12,7 +12,9 @@
     "unreachableLong_other": "Not synced for {{count}} days",
     "syncingLong": "Sync is taking longer than usual",
     "firstUpload": "Uploading the first copy",
-    "removing": "Finishing removing a device…"
+    "removing": "Finishing removing a device…",
+    "noRoom": "Attachments wait for room",
+    "accessEnded": "Access ended"
   },
   "age": {
     "justNow": "just now",
@@ -95,7 +97,7 @@
     "cancelSetup": "Cancel setup",
     "cancelConfirm": {
       "title": "Cancel the setup?",
-      "description": "This device will forget the sync created in this setup, and a payment already made won't carry over. Setting up sync will then start from the beginning.",
+      "description": "This device will forget the sync set up so far. A Moony cloud account, if there is one, stays. Setting up sync will then start from the beginning.",
       "keep": "Keep setup"
     },
     "startTitle": "Set up as the first device",
@@ -186,7 +188,16 @@
       "insecureAck": "I understand, continue anyway",
       "resume": "Setup started with {{host}}",
       "other": "Use another connection code",
-      "scan": "Scan code"
+      "scan": "Scan code",
+      "hostedFound": "Moony cloud found",
+      "haveVoucher": "I have a voucher",
+      "haveCode": "I have a connection code",
+      "voucherLabel": "Voucher code",
+      "voucherHint": "A voucher works once and gives access for the time it states.",
+      "hostedResume": "Setup started with Moony cloud",
+      "hostedKept": "Your Moony cloud account from before is still there. Continue to connect to it again.",
+      "otherServer": "Choose another server",
+      "choosePlan": "Choose a plan instead"
     },
     "done": {
       "title": "Sync is on",
@@ -267,7 +278,9 @@
     "success": "Sync turned off",
     "noCutOff": "Other devices will see that this one left.",
     "pendingChanges_one": "{{count}} change from here hasn't been sent yet. It won't be sent after you turn sync off.",
-    "pendingChanges_other": "{{count}} changes from here haven't been sent yet. They won't be sent after you turn sync off."
+    "pendingChanges_other": "{{count}} changes from here haven't been sent yet. They won't be sent after you turn sync off.",
+    "hintHosted": "Local data stays. Other devices keep syncing, and your Moony cloud account stays.",
+    "hintPaid": "Local data stays. Other devices keep syncing, and your subscription keeps running."
   },
   "delete": {
     "button": "Delete synced data on the server",
@@ -448,7 +461,8 @@
       "error": "Stopped",
       "syncingLong": "Taking longer than usual",
       "firstUpload": "Uploading the first copy",
-      "removing": "Removing a device…"
+      "removing": "Removing a device…",
+      "accessEnded": "Access ended"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -523,6 +537,9 @@
     "waiting_one": "{{count}} document or photo waiting to upload · {{size}}",
     "waiting_other": "{{count}} documents and photos waiting to upload · {{size}}",
     "uploading": "Uploading documents and photos",
+    "waitingForRoom_one": "{{count}} document or photo waits for room on the sync server.",
+    "waitingForRoom_other": "{{count}} documents and photos wait for room on the sync server.",
+    "roomDetails": "Details in {{place}}",
     "onOtherDevices_one": "{{count}} document or photo is on your other devices",
     "onOtherDevices_other": "{{count}} documents and photos are on your other devices",
     "failedUpload_one": "{{count}} document or photo could not be uploaded and is only on this device.",
@@ -530,7 +547,6 @@
     "downloadEverything": "Download everything to this phone",
     "downloadEverythingStarted": "Downloading while Moony is open",
     "problem": {
-      "noRoom": "Documents and photos are waiting: the sync server has no room left. Ask whoever runs it for more space.",
       "serverNeedsUpdate": "Documents and photos need a newer sync server. Everything else syncs."
     }
   },
@@ -689,5 +705,110 @@
     "remove": "Remove them",
     "keep": "I have them",
     "pending": "The removal is still in progress."
+  },
+  "access": {
+    "plan": {
+      "basic": "Basic",
+      "plus": "Plus"
+    },
+    "givenUntil": "Given until {{date}}",
+    "paidUntil": "Valid until {{date}}",
+    "noEnd": "No end date",
+    "endedOn": "Ended {{date}}",
+    "deletesOn": "The server copy is deleted {{date}}",
+    "none": "No access yet",
+    "redeem": "Redeem a voucher…",
+    "endsSoon": {
+      "title": "Access to Moony cloud ends {{date}}",
+      "body": "Until then everything syncs as before. Then sync stops; your data stays on your devices, and the server deletes its copy {{deletes}}."
+    },
+    "ended": {
+      "title": "Access to Moony cloud has ended, sync is paused",
+      "body": "Your data is still complete on every device; only changes no longer move between them. The server deletes its copy {{date}}.",
+      "bodyNoDate": "Your data is still complete on every device; only changes no longer move between them."
+    },
+    "deleted": {
+      "title": "The copy in Moony cloud was deleted",
+      "body": "The data on this device is complete. You can turn sync off and turn it on again later."
+    },
+    "notice": {
+      "endedTitle": "Sync has stopped",
+      "endedBody": "Access to Moony cloud has ended. The data on this device stays.",
+      "restoredTitle": "Sync is running again",
+      "restoredBody": "Changes move between your devices again."
+    },
+    "trialUntil": "Free trial until {{date}}",
+    "renewsOn": "Renews {{date}}",
+    "paymentFailed": "Payment failed",
+    "retryUntil": "Retrying until {{date}}",
+    "cancelled": "Cancelled",
+    "runsUntil": "Runs until {{date}}",
+    "price": {
+      "monthly": "{{price}} a month",
+      "yearly": "{{price}} a year",
+      "thenMonthly": "Then {{price}} a month",
+      "thenYearly": "Then {{price}} a year"
+    },
+    "pastDue": {
+      "title": "Payment for Moony cloud failed",
+      "body": "Sync keeps running for now. If the payment does not go through by {{date}}, the subscription ends and sync stops.",
+      "bodyNoDate": "Sync keeps running for now. If the payment does not go through, the subscription ends and sync stops."
+    },
+    "canceling": {
+      "title": "The subscription ends {{date}}"
+    },
+    "changePlan": "Change plan…",
+    "manage": "Manage…",
+    "renew": "Renew…",
+    "subscribe": "Subscribe…"
+  },
+  "voucher": {
+    "title": "Redeem a voucher",
+    "description": "A voucher extends your access to Moony cloud, or moves it to a larger plan.",
+    "confirm": "Redeem",
+    "successUntil": "Voucher redeemed. Access is valid until {{date}}.",
+    "successNoEnd": "Voucher redeemed. Access has no end date."
+  },
+  "hostedDelete": {
+    "button": "Delete data in Moony cloud",
+    "hint": "Deletes the account and the synced data on the server for all devices. The data on your devices stays.",
+    "title": "Delete your data in Moony cloud?",
+    "description": "This deletes your Moony cloud account and, with it, the synced data for all devices. Local data on each device stays. Sync turns off here; your other devices stop syncing.",
+    "confirm": "Delete account and data",
+    "success": "Data in Moony cloud deleted",
+    "paidNote": "The subscription is cancelled with it; the period already paid is not refunded."
+  },
+  "cloudPlan": {
+    "title": "Choose a plan. You can change it at any time.",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "interval": "Billing period",
+    "usage": "Your data take {{size}} now.",
+    "tooSmall": "Too small for your data",
+    "trial_one": "Free for the first {{count}} day.",
+    "trial_other": "Free for the first {{count}} days.",
+    "payNote": "You pay in your browser, on the payment page. You enter your e-mail and card there; Moony never receives them.",
+    "devicesFree": "Your phone and other devices join without paying again.",
+    "continue": "Continue to payment",
+    "subscribeTitle": "Subscribe to Moony cloud",
+    "renewTitle": "Renew the subscription",
+    "afterPay": "Once you have paid, sync starts by itself.",
+    "current": "Current plan"
+  },
+  "cloudChange": {
+    "title": "Change plan",
+    "rule": "A larger plan applies at once. A smaller one starts with the next period, and only if your data fit in it.",
+    "confirmNote": "You confirm the change on the payment page, where your card is saved.",
+    "continue": "Continue on the payment page"
+  },
+  "cloudPay": {
+    "title": "Finish the payment in your browser",
+    "body": "We opened the payment page. Once the payment is confirmed, this window moves on by itself. That can take a few minutes.",
+    "openAgain": "Open the payment page again",
+    "backToPlans": "Back to plans",
+    "stopped": "No payment has arrived yet. If you have paid, check again in a moment.",
+    "checkAgain": "Check again",
+    "arrived": "Your subscription is active. Sync is running.",
+    "portalOpened": "The subscription settings opened in your browser."
   }
 }

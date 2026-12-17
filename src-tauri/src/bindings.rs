@@ -45,11 +45,9 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::models::SyncAfterKitJoin>();
     types.register::<crate::models::SyncNoticeKind>();
 
-    // Device sync setup (first device, checkout, Recovery Kit)
-    types.register::<crate::models::SyncPlan>();
+    // Device sync setup (first device, Recovery Kit)
     types.register::<crate::models::SyncAccount>();
     types.register::<crate::models::SyncServerCheck>();
-    types.register::<crate::models::CheckoutTarget>();
     types.register::<crate::models::RecoveryKit>();
     types.register::<crate::models::KitFileKind>();
     types.register::<crate::models::KitSaveOutcome>();
@@ -79,6 +77,28 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::models::ReplaceConsentView>();
     types.register::<crate::models::ReplaceOutcomeView>();
     types.register::<crate::models::SyncBackupEntry>();
+
+    // Storage overview (docs/specs/2026-12-10-storage-overview-design.md)
+    types.register::<crate::models::SyncLimitScope>();
+    types.register::<crate::models::SyncServerUsage>();
+    types.register::<crate::models::SyncStorageNoticeKind>();
+    types.register::<crate::models::SyncStorageNotice>();
+    types.register::<crate::models::SyncAccessSource>();
+    types.register::<crate::models::SyncAccessState>();
+    types.register::<crate::models::SyncAccessPlan>();
+    types.register::<crate::models::SyncBillingInterval>();
+    types.register::<crate::models::SyncPortalFlow>();
+    types.register::<crate::models::SyncHostedPlan>();
+    types.register::<crate::models::SyncHostedPlans>();
+    types.register::<crate::models::SyncHostedAccess>();
+    types.register::<crate::models::SyncAccessNoticeKind>();
+    types.register::<crate::models::SyncAccessNotice>();
+    types.register::<crate::models::StorageKindTotal>();
+    types.register::<crate::models::StoredBackupKind>();
+    types.register::<crate::models::StoredBackup>();
+    types.register::<crate::models::StorageOverview>();
+    types.register::<crate::models::SpaceTakerKind>();
+    types.register::<crate::models::SpaceTaker>();
 
     // Device sync: held changes and skipping them (audit M3)
     types.register::<crate::models::HeldGapKind>();

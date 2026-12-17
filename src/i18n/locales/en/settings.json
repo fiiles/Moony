@@ -164,7 +164,6 @@
     "description": "Where your data lives and how to keep a copy of it.",
     "syncOffer": "Your data is only on this computer for now. Sync keeps a copy on your other devices too; for now it needs your own sync server, and Moony Cloud is on its way.",
     "location": "Data folder",
-    "size": "{{size}} on disk",
     "openFolder": "Open folder",
     "backupNow": "Back up now",
     "backupSaved": "Backup saved",
@@ -219,6 +218,84 @@
     },
     "notInBackup_one": "{{count}} document or photo is not on this computer yet, so a backup made now leaves it out.",
     "notInBackup_other": "{{count}} documents and photos are not on this computer yet, so a backup made now leaves them out."
+  },
+  "storage": {
+    "title": "Storage",
+    "description": "How much space your data, attachments and backups take.",
+    "onThisComputer": "on this computer",
+    "onThisPhone": "on this phone",
+    "meterLabel": "Space on this device by kind",
+    "kind": {
+      "photos": "Property photos",
+      "realEstateDocuments": "Property documents",
+      "insuranceDocuments": "Insurance documents"
+    },
+    "database": "Database",
+    "databaseHint": "Accounts, transactions, history and settings. Encrypted.",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "groups_one": "{{count}} group",
+    "groups_other": "{{count}} groups",
+    "documents_one": "{{count}} document",
+    "documents_other": "{{count}} documents",
+    "none": "None",
+    "backups": "Backups kept in Moony",
+    "backupCount_one": "{{count}} backup",
+    "backupCount_other": "{{count}} backups",
+    "backupsNone": "None. Moony makes them itself before it replaces something.",
+    "outsideNote": "Backups saved with “Back up now” are kept outside Moony and are not counted here.",
+    "whatTakesSpace": "What takes space",
+    "loadError": "The storage figures could not be loaded.",
+    "retry": "Try again",
+    "server": {
+      "title": "Sync server · {{host}}",
+      "used": "{{used}} of {{limit}} · {{percent}}",
+      "full": "{{used}} of {{limit}} · full",
+      "noLimit": "{{used}} on the server",
+      "meterLabel": "Use of the sync server's limit",
+      "personNote": "The limit counts your documents and photos and the encrypted copy of your data. Backups stay on your devices.",
+      "profileNote": "The server's limit applies to this profile's documents and photos. Backups stay on your devices."
+    },
+    "near": {
+      "title": "The sync server's storage is {{percent}} full",
+      "body": "{{left}} left. When it runs out, new documents and photos wait on the device where you added them. Everything else keeps syncing."
+    },
+    "full": {
+      "title": "The sync server's storage is full",
+      "body_one": "{{count}} new document or photo ({{size}}) waits on this device and is not on your other devices yet. Everything else keeps syncing.",
+      "body_other": "{{count}} new documents and photos ({{size}}) wait on this device and are not on your other devices yet. Everything else keeps syncing.",
+      "freeProfile": "Free at least {{size}}, or ask whoever runs the sync server for more room.",
+      "freePerson": "Free at least {{size}}.",
+      "whenBack": "Space on the server comes back at the daily clean-up one of your devices runs, usually within 24 hours. Documents and photos uploaded in the last 7 days free their space 7 days after the upload."
+    },
+    "what": {
+      "description": "Documents and photos on this device, largest first. Delete them where they belong, as usual.",
+      "all": "All",
+      "photos": "Photos",
+      "batch": "Photos from {{date}}",
+      "open": "Open",
+      "empty": "No documents or photos on this device."
+    },
+    "backupsDialog": {
+      "description": "Copies Moony made by itself before it replaced something. They stay in the data folder and never go to the sync server.",
+      "update": "Before an update",
+      "updateHint": "Only the database. Moony keeps the newest copy in case an update fails.",
+      "restore": "Before a restore from a backup",
+      "restoreHint": "Your data as they were before you restored a backup.",
+      "total": "{{size}} in total",
+      "empty": "No backups kept in Moony."
+    },
+    "notice": {
+      "filledBody_one": "{{count}} document or photo waits on this device. Everything else keeps syncing.",
+      "filledBody_other": "{{count}} documents and photos wait on this device. Everything else keeps syncing.",
+      "clearedTitle": "Documents and photos sync again",
+      "clearedBody": "Nothing waits for room on the sync server any more."
+    },
+    "hosted": {
+      "more": "Free up space, or redeem a voucher for a larger plan.",
+      "larger": "Free up space, or change to a larger plan.",
+      "free": "Free up space to make room for new documents and photos."
+    }
   },
   "autoLock": {
     "title": "Auto-lock",

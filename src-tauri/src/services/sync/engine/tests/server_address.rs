@@ -198,6 +198,8 @@ async fn a_server_that_fails_the_check_or_sync_off_changes_nothing() {
         mode: crate::services::sync::relay::ServerMode::SelfHosted,
         blobs: true,
         kit: true,
+        usage: false,
+        checkout: false,
     }));
 
     // A bad address is refused before any call.

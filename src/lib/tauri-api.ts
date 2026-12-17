@@ -179,8 +179,6 @@ import type {
   SyncServerCheck,
   SyncStatus,
   SyncAccount,
-  SyncPlan,
-  CheckoutTarget,
   RecoveryKit,
   KitFileKind,
   KitSaveOutcome,
@@ -195,6 +193,15 @@ import type {
   ReplaceOutcomeView,
   SyncBackupEntry,
   HeldGapView,
+  SpaceTaker,
+  StorageOverview,
+  SyncServerUsage,
+  SyncStorageNotice,
+  SyncAccessNotice,
+  SyncBillingInterval,
+  SyncHostedAccess,
+  SyncHostedPlans,
+  SyncPortalFlow,
 } from '../../shared/schema';
 
 // Backend error keys (`validation.*`, `auth.*`) and the generic `errors.*` messages live in common.json.
@@ -372,7 +379,7 @@ export const keychainApi = {
  * page's `Notification` shim, which returns before the plugin has the notification: a refusal (a
  * time that has passed) never comes back, and a check of what is pending right after can run
  * before the plugin stored the last ones (on Android `show` arrived seconds later after unlock).
- * Only the phones schedule (`use-notification-schedule.ts`).
+ * Only the phones schedule (`use-notification-schedule.ts`); both shells show the storage notices at once (`use-storage-notices.ts`).
  */
 export const notificationsApi = {
   schedule: (options: NotificationOptions) =>
@@ -430,9 +437,6 @@ export const deviceSyncApi = {
   },
 
   getAccount: () => tauriInvoke<SyncAccount>('sync_get_account'),
-
-  /** `open`: a payment page to open with the opener plugin; `selfHosted`: no payment page. */
-  startCheckout: (plan: SyncPlan) => tauriInvoke<CheckoutTarget>('sync_start_checkout', { plan }),
 
   /**
    * The kit during setup only, behind the device password every time (an empty one is
@@ -528,6 +532,45 @@ export const deviceSyncApi = {
 
   /** The backups joins, repairs and re-syncs made, newest first. */
   listBackups: () => tauriInvoke<SyncBackupEntry[]>('sync_list_backups'),
+
+  /** The sync server's part of the storage card; `null` with sync off or an older server. */
+  serverUsage: () => tauriInvoke<SyncServerUsage | null>('sync_server_usage'),
+
+  /** The storage notice to show now, once per episode on this device; usually `null`. */
+  storageNotice: () => tauriInvoke<SyncStorageNotice | null>('sync_storage_notice'),
+
+  /** Whether Moony cloud's sign-up (its setup card and the voucher fields) is offered in this build. */
+  hostedOffered: () => tauriInvoke<boolean>('sync_hosted_offered'),
+
+  /** What the Moony cloud account this profile knows may do; `null` without one. */
+  hostedAccess: () => tauriInvoke<SyncHostedAccess | null>('sync_hosted_access'),
+
+  /**
+   * Setup's way into Moony cloud without a connection code: the account this profile knows, or
+   * with a voucher (desktop only) a new one.
+   */
+  hostedSetup: (voucher?: string) =>
+    tauriInvoke<SyncAccount>('sync_hosted_setup', { voucher: voucher ?? null }),
+
+  /** Redeems a voucher on the Moony cloud account this profile syncs with (desktop only). */
+  redeemVoucher: (code: string) => tauriInvoke<SyncHostedAccess>('sync_redeem_voucher', { code }),
+
+  /** Deletes the Moony cloud account and its synced data, then turns sync off here. */
+  deleteHostedAccount: (password: string) =>
+    tauriInvoke<void>('sync_delete_hosted_account', { password }),
+
+  /** The access notice to show now, once per episode on this device; usually `null`. */
+  accessNotice: () => tauriInvoke<SyncAccessNotice | null>('sync_access_notice'),
+
+  /** Whether Moony cloud sells plans now, and which (desktop; refused on the phone and in the demo). */
+  hostedPlans: () => tauriInvoke<SyncHostedPlans>('sync_hosted_plans'),
+
+  /** Opens the payment page for a plan in the browser (desktop). Its address never reaches the web view. */
+  hostedCheckout: (planId: string, interval: SyncBillingInterval) =>
+    tauriInvoke<void>('sync_hosted_checkout', { planId, interval }),
+
+  /** Opens the subscription page in the browser (desktop): manage it, or change its plan. */
+  hostedPortal: (flow: SyncPortalFlow) => tauriInvoke<void>('sync_hosted_portal', { flow }),
 
   /** Deletes a listed sync backup for good (confirm first). */
   deleteBackup: (path: string) => tauriInvoke<void>('sync_delete_backup', { path }),
@@ -1451,6 +1494,17 @@ export const dataApi = {
   restoreBackup: (path: string) => tauriInvoke<void>('restore_backup', { path }),
   exportAllData: (destPath: string) => tauriInvoke<ExportSummary>('export_all_data', { destPath }),
   verifyDatabase: () => tauriInvoke<IntegrityReport>('verify_database'),
+};
+
+// ============================================================================
+// Storage overview (docs/specs/2026-12-10-storage-overview-design.md)
+// ============================================================================
+
+export const storageApi = {
+  /** What the open profile takes on this device, by kind. */
+  overview: () => tauriInvoke<StorageOverview>('get_storage_overview'),
+  /** "Co zabírá místo": what this device holds, largest first. */
+  spaceTakers: () => tauriInvoke<SpaceTaker[]>('get_space_takers'),
 };
 
 // ============================================================================

@@ -164,7 +164,6 @@
     "description": "Wo Ihre Daten liegen und wie Sie eine Kopie davon aufbewahren.",
     "syncOffer": "Ihre Daten liegen vorerst nur auf diesem Computer. Die Synchronisierung hält eine Kopie auch auf Ihren anderen Geräten; dafür brauchen Sie vorerst einen eigenen Synchronisierungsserver, Moony Cloud ist in Vorbereitung.",
     "location": "Datenordner",
-    "size": "{{size}} auf dem Datenträger",
     "openFolder": "Ordner öffnen",
     "backupNow": "Jetzt sichern",
     "backupSaved": "Sicherung gespeichert",
@@ -219,6 +218,84 @@
     },
     "notInBackup_one": "{{count}} Dokument oder Foto ist noch nicht auf diesem Computer, eine jetzt erstellte Sicherung enthält es daher nicht.",
     "notInBackup_other": "{{count}} Dokumente und Fotos sind noch nicht auf diesem Computer, eine jetzt erstellte Sicherung enthält sie daher nicht."
+  },
+  "storage": {
+    "title": "Speicher",
+    "description": "Wie viel Platz Ihre Daten, Anhänge und Sicherungen belegen.",
+    "onThisComputer": "auf diesem Computer",
+    "onThisPhone": "auf diesem Telefon",
+    "meterLabel": "Platz auf diesem Gerät nach Art",
+    "kind": {
+      "photos": "Immobilienfotos",
+      "realEstateDocuments": "Immobiliendokumente",
+      "insuranceDocuments": "Versicherungsdokumente"
+    },
+    "database": "Datenbank",
+    "databaseHint": "Konten, Transaktionen, Verlauf und Einstellungen. Verschlüsselt.",
+    "photos_one": "{{count}} Foto",
+    "photos_other": "{{count}} Fotos",
+    "groups_one": "{{count}} Gruppe",
+    "groups_other": "{{count}} Gruppen",
+    "documents_one": "{{count}} Dokument",
+    "documents_other": "{{count}} Dokumente",
+    "none": "Keine",
+    "backups": "In Moony gespeicherte Sicherungen",
+    "backupCount_one": "{{count}} Sicherung",
+    "backupCount_other": "{{count}} Sicherungen",
+    "backupsNone": "Keine. Moony legt sie selbst an, bevor es etwas ersetzt.",
+    "outsideNote": "Sicherungen über „Jetzt sichern“ liegen außerhalb von Moony und werden hier nicht mitgezählt.",
+    "whatTakesSpace": "Was Platz belegt",
+    "loadError": "Die Speicherangaben konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "server": {
+      "title": "Synchronisierungsserver · {{host}}",
+      "used": "{{used}} von {{limit}} · {{percent}}",
+      "full": "{{used}} von {{limit}} · voll",
+      "noLimit": "{{used}} auf dem Server",
+      "meterLabel": "Nutzung des Limits des Synchronisierungsservers",
+      "personNote": "Zum Limit zählen Ihre Dokumente und Fotos und die verschlüsselte Kopie Ihrer Daten. Sicherungen bleiben auf Ihren Geräten.",
+      "profileNote": "Das Limit des Servers gilt für die Dokumente und Fotos dieses Profils. Sicherungen bleiben auf Ihren Geräten."
+    },
+    "near": {
+      "title": "Der Speicher des Synchronisierungsservers ist zu {{percent}} voll",
+      "body": "Noch {{left}} frei. Wenn er voll ist, warten neue Dokumente und Fotos auf dem Gerät, auf dem Sie sie hinzugefügt haben. Alles andere wird weiter synchronisiert."
+    },
+    "full": {
+      "title": "Der Speicher des Synchronisierungsservers ist voll",
+      "body_one": "{{count}} neues Dokument oder Foto ({{size}}) wartet auf diesem Gerät und ist auf Ihren anderen Geräten noch nicht da. Alles andere wird weiter synchronisiert.",
+      "body_other": "{{count}} neue Dokumente und Fotos ({{size}}) warten auf diesem Gerät und sind auf Ihren anderen Geräten noch nicht da. Alles andere wird weiter synchronisiert.",
+      "freeProfile": "Geben Sie mindestens {{size}} frei oder bitten Sie den Betreiber des Synchronisierungsservers um mehr Platz.",
+      "freePerson": "Geben Sie mindestens {{size}} frei.",
+      "whenBack": "Platz auf dem Server wird beim täglichen Aufräumen frei, das eines Ihrer Geräte ausführt, meist innerhalb von 24 Stunden. Dokumente und Fotos, die in den letzten 7 Tagen hochgeladen wurden, geben ihren Platz erst 7 Tage nach dem Hochladen frei."
+    },
+    "what": {
+      "description": "Dokumente und Fotos auf diesem Gerät, die größten zuerst. Löschen können Sie sie wie gewohnt dort, wo sie hingehören.",
+      "all": "Alle",
+      "photos": "Fotos",
+      "batch": "Fotos vom {{date}}",
+      "open": "Öffnen",
+      "empty": "Keine Dokumente oder Fotos auf diesem Gerät."
+    },
+    "backupsDialog": {
+      "description": "Kopien, die Moony selbst angelegt hat, bevor es etwas ersetzt hat. Sie liegen im Datenordner und gehen nie auf den Synchronisierungsserver.",
+      "update": "Vor einem Update",
+      "updateHint": "Nur die Datenbank. Moony behält die neueste Kopie, falls ein Update fehlschlägt.",
+      "restore": "Vor einer Wiederherstellung aus einer Sicherung",
+      "restoreHint": "Ihre Daten, wie sie vor der Wiederherstellung einer Sicherung waren.",
+      "total": "Insgesamt {{size}}",
+      "empty": "Keine in Moony gespeicherten Sicherungen."
+    },
+    "notice": {
+      "filledBody_one": "{{count}} Dokument oder Foto wartet auf diesem Gerät. Alles andere wird weiter synchronisiert.",
+      "filledBody_other": "{{count}} Dokumente und Fotos warten auf diesem Gerät. Alles andere wird weiter synchronisiert.",
+      "clearedTitle": "Dokumente und Fotos werden wieder synchronisiert",
+      "clearedBody": "Nichts wartet mehr auf Platz auf dem Synchronisierungsserver."
+    },
+    "hosted": {
+      "more": "Geben Sie Speicherplatz frei oder lösen Sie einen Gutschein für einen größeren Tarif ein.",
+      "larger": "Geben Sie Speicherplatz frei oder wechseln Sie zu einem größeren Tarif.",
+      "free": "Geben Sie Speicherplatz frei, damit neue Dokumente und Fotos Platz haben."
+    }
   },
   "autoLock": {
     "title": "Automatische Sperre",

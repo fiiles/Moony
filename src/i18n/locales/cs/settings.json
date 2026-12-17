@@ -165,7 +165,6 @@
     "description": "Kde jsou vaše data uložená a jak si uchovat jejich kopii.",
     "syncOffer": "Data jsou zatím jen v tomto počítači. Synchronizace drží kopii i na vašich dalších zařízeních; zatím k ní potřebujete vlastní synchronizační server, Moony Cloud připravujeme.",
     "location": "Složka s daty",
-    "size": "{{size}} na disku",
     "openFolder": "Otevřít složku",
     "backupNow": "Zálohovat nyní",
     "backupSaved": "Záloha uložena",
@@ -223,6 +222,90 @@
     "notInBackup_few": "{{count}} dokumenty a fotky zatím nejsou v tomto počítači, záloha vytvořená teď je proto nebude obsahovat.",
     "notInBackup_many": "{{count}} dokumentů a fotek zatím není v tomto počítači, záloha vytvořená teď je proto nebude obsahovat.",
     "notInBackup_other": "{{count}} dokumentů a fotek zatím není v tomto počítači, záloha vytvořená teď je proto nebude obsahovat."
+  },
+  "storage": {
+    "title": "Úložiště",
+    "description": "Kolik místa zabírají vaše data, přílohy a zálohy.",
+    "onThisComputer": "v tomto počítači",
+    "onThisPhone": "v tomto telefonu",
+    "meterLabel": "Místo v tomto zařízení podle druhu",
+    "kind": {
+      "photos": "Fotky nemovitostí",
+      "realEstateDocuments": "Dokumenty nemovitostí",
+      "insuranceDocuments": "Dokumenty pojištění"
+    },
+    "database": "Databáze",
+    "databaseHint": "Účty, transakce, historie a nastavení. Šifrovaná.",
+    "photos_one": "{{count}} fotka",
+    "photos_few": "{{count}} fotky",
+    "photos_other": "{{count}} fotek",
+    "groups_one": "{{count}} skupina",
+    "groups_few": "{{count}} skupiny",
+    "groups_other": "{{count}} skupin",
+    "documents_one": "{{count}} dokument",
+    "documents_few": "{{count}} dokumenty",
+    "documents_other": "{{count}} dokumentů",
+    "none": "Žádné",
+    "backups": "Zálohy uložené v Moony",
+    "backupCount_one": "{{count}} záloha",
+    "backupCount_few": "{{count}} zálohy",
+    "backupCount_other": "{{count}} záloh",
+    "backupsNone": "Žádné. Moony je dělá sama, než něco nahradí.",
+    "outsideNote": "Zálohy uložené tlačítkem „Zálohovat nyní“ leží mimo Moony a do součtu se nepočítají.",
+    "whatTakesSpace": "Co zabírá místo",
+    "loadError": "Údaje o úložišti se nepodařilo načíst.",
+    "retry": "Zkusit znovu",
+    "server": {
+      "title": "Synchronizační server · {{host}}",
+      "used": "{{used}} z {{limit}} · {{percent}}",
+      "full": "{{used}} z {{limit}} · plné",
+      "noLimit": "{{used}} na serveru",
+      "meterLabel": "Využití limitu synchronizačního serveru",
+      "personNote": "Do limitu se počítají dokumenty a fotky i zašifrovaná kopie dat. Zálohy zůstávají ve vašich zařízeních.",
+      "profileNote": "Limit serveru platí pro dokumenty a fotky tohoto profilu. Zálohy zůstávají ve vašich zařízeních."
+    },
+    "near": {
+      "title": "Úložiště synchronizačního serveru je z {{percent}} plné",
+      "body": "Zbývá {{left}}. Až dojde, nové dokumenty a fotky počkají v zařízení, kde jste je přidali. Všechno ostatní se synchronizuje dál."
+    },
+    "full": {
+      "title": "Úložiště synchronizačního serveru je plné",
+      "body_one": "{{count}} nový dokument nebo fotka ({{size}}) čeká v tomto zařízení a na ostatních zařízeních zatím není. Všechno ostatní se synchronizuje dál.",
+      "body_few": "{{count}} nové dokumenty a fotky ({{size}}) čekají v tomto zařízení a na ostatních zařízeních zatím nejsou. Všechno ostatní se synchronizuje dál.",
+      "body_other": "{{count}} nových dokumentů a fotek ({{size}}) čeká v tomto zařízení a na ostatních zařízeních zatím nejsou. Všechno ostatní se synchronizuje dál.",
+      "freeProfile": "Uvolněte aspoň {{size}}, nebo požádejte správce synchronizačního serveru o víc místa.",
+      "freePerson": "Uvolněte aspoň {{size}}.",
+      "whenBack": "Místo na serveru se vrátí při denním úklidu, který udělá některé z vašich zařízení, obvykle do 24 hodin. Dokumenty a fotky nahrané v posledních 7 dnech uvolní místo až 7 dní po nahrání."
+    },
+    "what": {
+      "description": "Dokumenty a fotky v tomto zařízení od největších. Smazat je můžete tam, kde je máte, jako obvykle.",
+      "all": "Vše",
+      "photos": "Fotky",
+      "batch": "Fotky z {{date}}",
+      "open": "Otevřít",
+      "empty": "V tomto zařízení nejsou žádné dokumenty ani fotky."
+    },
+    "backupsDialog": {
+      "description": "Kopie, které Moony udělala sama, než něco nahradila. Leží ve složce s daty a na synchronizační server nejdou.",
+      "update": "Před aktualizací",
+      "updateHint": "Jen databáze. Moony drží poslední kopii pro případ, že by se aktualizace nepovedla.",
+      "restore": "Před obnovením ze zálohy",
+      "restoreHint": "Vaše data tak, jak byla před obnovením zálohy.",
+      "total": "Celkem {{size}}",
+      "empty": "Žádné zálohy uložené v Moony."
+    },
+    "notice": {
+      "filledBody_one": "{{count}} dokument nebo fotka čeká v tomto zařízení. Všechno ostatní se synchronizuje dál.",
+      "filledBody_few": "{{count}} dokumenty a fotky čekají v tomto zařízení. Všechno ostatní se synchronizuje dál.",
+      "filledBody_other": "{{count}} dokumentů a fotek čeká v tomto zařízení. Všechno ostatní se synchronizuje dál.",
+      "clearedTitle": "Dokumenty a fotky se zase synchronizují",
+      "clearedBody": "Na místo na synchronizačním serveru už nic nečeká."
+    },
+    "hosted": {
+      "more": "Uvolněte místo, nebo uplatněte poukaz na větší tarif.",
+      "larger": "Uvolněte místo, nebo přejděte na větší tarif.",
+      "free": "Uvolněte místo pro nové dokumenty a fotky."
+    }
   },
   "autoLock": {
     "title": "Automatické zamykání",

@@ -25,6 +25,11 @@ TDD service step. Rationale lives in the standards
 4. **Register the handler.** Add the function to `tauri::generate_handler![]` in
    `src-tauri/src/lib.rs`, grouped under the domain's comment. (A missing entry
    compiles fine and fails only at runtime.)
+
+   **A sync command** (`commands/sync*.rs`) starts with `require_feature()?`, or
+   `require_feature_outside_demo()?` when it sets sync up, pairs, joins or syncs, within its
+   first three statements, and is counted in `every_sync_command_checks_the_flag_first`
+   (`commands/sync.rs`: the file list, the registered prefixes, the count and `DEMO_GATED`; today 57 commands, 17 of them demo-gated).
 5. **Model the types.** New/changed structs go in `src-tauri/src/models/<domain>.rs`:
    derive `Serialize, Deserialize, specta::Type`; **per-field**
    `#[serde(rename = "camelCase")]` annotations (not `rename_all`); `Insert*` structs

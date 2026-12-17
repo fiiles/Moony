@@ -12,10 +12,14 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use uuid::Uuid;
 
 use super::{
-    AccountStatus, BlobBody, BlobPage, BlobSink, CheckoutPlan, Delivery, KitInfo, KitRead,
-    KitRotation, OutgoingOp, PullPage, PulledOp, PushReceipt, Rekey, RekeyPage, Relay, RelayError,
-    RelayResult, Rotated, ServerInfo, ServerMode, SnapshotBlob, VaultInfo, MAX_KIT_ENVELOPE,
-    MAX_REKEY_BUNDLE, MAX_REKEY_PAGE, MAX_REKEY_PAGE_BYTES,
+    AccountBilling, AccountStatus, AccountUsage, BlobBody, BlobPage, BlobSink, Delivery, KitInfo,
+    KitRead, KitRotation, OutgoingOp, PaymentRelay, PlanOffer, PullPage, PulledOp, PushReceipt,
+    Rekey, RekeyPage, Relay, RelayError, RelayResult, Rotated, ServerInfo, ServerMode,
+    SnapshotBlob, VaultInfo, VaultUsage, MAX_KIT_ENVELOPE, MAX_REKEY_BUNDLE, MAX_REKEY_PAGE,
+    MAX_REKEY_PAGE_BYTES,
+};
+use crate::models::sync::{
+    SyncAccessPlan, SyncAccessSource, SyncAccessState, SyncBillingInterval, SyncPortalFlow,
 };
 use crate::services::sync::keys::VaultAuth;
 
@@ -69,6 +73,10 @@ pub enum Route {
     GetBlob,
     ListBlobs,
     DeleteBlob,
+    RedeemVoucher,
+    DeleteAccount,
+    Plans,
+    Portal,
 }
 
 fn now() -> i64 {
@@ -151,10 +159,12 @@ struct FakeState {
     pushed_ids: Vec<Vec<String>>,
     /// Every push answers success and stores nothing (`set_swallow_pushes`).
     swallow_pushes: bool,
-    /// What a checkout answers: this base followed by the plan (`set_checkout_base`).
+    /// What a checkout answers: this base followed by `<plan>/<interval>` (`set_checkout_base`).
     checkout_base: Option<String>,
-    /// A self-hosted relay (`SELF_HOSTED=1`): checkout answers `SelfHosted`.
-    self_hosted: bool,
+    /// What the portal answers: this base followed by the flow's wire name (`set_portal_base`).
+    portal_base: Option<String>,
+    /// The plans `GET /v1/plans` lists (`set_hosted_payments`).
+    plans: Vec<PlanOffer>,
     /// Only mailboxes that were written to: reads, burns and expiry of other IDs store nothing.
     mailboxes: HashMap<String, mailbox::PairingBox>,
     lose_take_answer: bool,
@@ -169,6 +179,8 @@ struct FakeState {
     registration_closed: bool,
     /// The per-vault blob quota in bytes (`set_blob_quota`).
     blob_quota: u64,
+    /// Limits of a person's own (sync server 1.1 `quotaBytes`), by account (`set_person_quota`).
+    person_quotas: HashMap<String, u64>,
     /// A full disk: blob and snapshot uploads answer `InsufficientStorage` (`set_no_room`).
     no_room: bool,
     /// What a blob listing reports as the server's clock (`set_server_now`); `None` = `now()`.
@@ -186,6 +198,18 @@ struct FakeState {
     /// A relay colluding with a removed device: how far above the vault's real head the next
     /// rotation reports (and records) its head (`lift_next_rotation_head`).
     rotation_head_lift: u64,
+    /// Profiles an account may hold instead of the default (`set_vault_limit`).
+    vault_limit: Option<usize>,
+    /// Plays Moony cloud (`set_hosted`): accounts carry a `billing`, vouchers can be redeemed.
+    hosted: bool,
+    /// Each account's access as Moony cloud reports it (`billing`); absent = no access yet.
+    billing: HashMap<String, AccountBilling>,
+    /// Vouchers by code (upper case): the plan and the days of access each gives.
+    vouchers: HashMap<String, (SyncAccessPlan, i64)>,
+    /// Which account redeemed each voucher (one use each).
+    redeemed: HashMap<String, String>,
+    /// People may delete their own account (`set_self_delete`); else `ManagedByOperator`.
+    self_delete: bool,
 }
 
 /// A scripted `rekeys` answer: the page for `after`.
@@ -206,7 +230,8 @@ impl Default for FakeState {
             pushed_ids: Vec::new(),
             swallow_pushes: false,
             checkout_base: None,
-            self_hosted: false,
+            portal_base: None,
+            plans: Vec::new(),
             mailboxes: HashMap::new(),
             lose_take_answer: false,
             lose_put_answer: false,
@@ -218,9 +243,12 @@ impl Default for FakeState {
                 mode: ServerMode::SelfHosted,
                 blobs: true,
                 kit: true,
+                usage: false,
+                checkout: false,
             }),
             registration_closed: false,
             blob_quota: blobs::DEFAULT_BLOB_QUOTA,
+            person_quotas: HashMap::new(),
             no_room: false,
             server_now: None,
             clock_offset: 0,
@@ -228,6 +256,12 @@ impl Default for FakeState {
             accept_retired_reads: false,
             rekeys_answer: None,
             rotation_head_lift: 0,
+            vault_limit: None,
+            hosted: false,
+            billing: HashMap::new(),
+            vouchers: HashMap::new(),
+            redeemed: HashMap::new(),
+            self_delete: false,
         }
     }
 }
@@ -307,17 +341,59 @@ impl FakeRelay {
         };
     }
 
-    /// The payment page checkout answers: `base` followed by the plan's wire name (default
-    /// `https://checkout.example.test/`).
+    /// What a checkout answers: this base followed by `<plan>/<interval>` (default: a page on
+    /// `payments::PAY_HOSTS[0]`).
     pub fn set_checkout_base(&self, base: &str) {
         self.lock().checkout_base = Some(base.to_string());
     }
 
-    /// A self-hosted relay (Moony-relay `SELF_HOSTED=1`, ruling SH-1): checkout answers
-    /// `409 self_hosted`, and an account is paid only once the test says so (`set_paid`, standing
-    /// for an operator who added or unblocked the person).
-    pub fn set_self_hosted(&self, self_hosted: bool) {
-        self.lock().self_hosted = self_hosted;
+    /// What the portal answers: this base followed by the flow's wire name.
+    pub fn set_portal_base(&self, base: &str) {
+        self.lock().portal_base = Some(base.to_string());
+    }
+
+    /// Plays Moony cloud with payments configured (`set_hosted`, plus the feature `checkout` and
+    /// these plans).
+    pub fn set_hosted_payments(&self, plans: Vec<PlanOffer>) {
+        self.set_hosted();
+        let mut state = self.lock();
+        if let Some(info) = state.server_info.as_mut() {
+            info.checkout = true;
+        }
+        state.plans = plans;
+    }
+
+    /// The provider confirmed a payment for `account` (what the service applies from its
+    /// notification): a paid plan that runs, in its free period when `trial`, renewing in 30 days;
+    /// writes are allowed.
+    pub fn pay(
+        &self,
+        account: &str,
+        plan: SyncAccessPlan,
+        interval: SyncBillingInterval,
+        trial: bool,
+    ) {
+        let mut state = self.lock();
+        let renews = now() + 30 * 86_400;
+        state.set_paid_until_of(account, renews);
+        state.billing.insert(
+            account.to_string(),
+            AccountBilling {
+                source: SyncAccessSource::Paid,
+                plan: Some(plan),
+                plan_id: Some(FakeState::plan_id(plan).to_string()),
+                state: if trial {
+                    SyncAccessState::Trialing
+                } else {
+                    SyncAccessState::Active
+                },
+                interval: Some(interval),
+                renews_at: Some(renews),
+                ends_at: None,
+                retry_until: None,
+                deletes_at: None,
+            },
+        );
     }
 
     /// What `server_info` answers from now on; `None` is an old relay that does not know the
@@ -325,6 +401,115 @@ impl FakeRelay {
     /// blobs.
     pub fn set_server_info(&self, info: Option<ServerInfo>) {
         self.lock().server_info = info;
+    }
+
+    /// A limit of the person's own (sync server 1.1 `quotaBytes`), reported in `usage` only: the
+    /// upload check stays the per-vault quota (`set_blob_quota`). `None` removes it.
+    pub fn set_person_quota(&self, account: &str, bytes: Option<u64>) {
+        let mut state = self.lock();
+        match bytes {
+            Some(bytes) => {
+                state.person_quotas.insert(account.to_string(), bytes);
+            }
+            None => {
+                state.person_quotas.remove(account);
+            }
+        }
+    }
+
+    /// Profiles an account may hold, whatever the server plays (an account of before the one-profile
+    /// rule may hold more).
+    pub fn set_vault_limit(&self, limit: usize) {
+        self.lock().vault_limit = Some(limit);
+    }
+
+    /// Plays Moony cloud: `server_info` answers `mode: cloud` with `usage`, accounts carry a
+    /// `billing`, a new account has no access (as on the real service), vouchers can be redeemed,
+    /// people may delete their own account.
+    pub fn set_hosted(&self) {
+        let mut state = self.lock();
+        state.hosted = true;
+        state.self_delete = true;
+        state.server_info = Some(ServerInfo {
+            version: "1.1.0".into(),
+            protocol: 3,
+            mode: ServerMode::Cloud,
+            blobs: true,
+            kit: true,
+            usage: true,
+            checkout: false,
+        });
+    }
+
+    /// A voucher of `plan` giving `days` days of access, one use.
+    pub fn add_voucher(&self, code: &str, plan: SyncAccessPlan, days: i64) {
+        self.lock()
+            .vouchers
+            .insert(code.to_ascii_uppercase(), (plan, days));
+    }
+
+    /// An account the operator gave away: access with `plan` until `ends_at` (`None`: no end).
+    pub fn add_given_account(&self, plan: SyncAccessPlan, ends_at: Option<i64>) -> String {
+        let account = self.add_person();
+        let mut state = self.lock();
+        state.set_paid_until_of(&account, ends_at.unwrap_or(PERSON_PAID_UNTIL));
+        state.billing.insert(
+            account.clone(),
+            FakeState::running(SyncAccessSource::Gift, plan, ends_at),
+        );
+        account
+    }
+
+    /// The access of `account` ended at `at`: writes are refused, `deletesAt` is 90 days later.
+    pub fn end_access(&self, account: &str, at: i64) {
+        let mut state = self.lock();
+        state.set_paid_until_of(account, at);
+        let (plan, plan_id) = state
+            .billing
+            .get(account)
+            .map_or((None, None), |b| (b.plan, b.plan_id.clone()));
+        state.billing.insert(
+            account.to_string(),
+            AccountBilling {
+                source: SyncAccessSource::Gift,
+                plan,
+                plan_id,
+                state: SyncAccessState::Ended,
+                interval: None,
+                renews_at: None,
+                ends_at: Some(at),
+                retry_until: None,
+                deletes_at: Some(at + 90 * 86_400),
+            },
+        );
+    }
+
+    /// The account pays: a voucher answers `AlreadySubscribed`.
+    pub fn set_paid_subscription(&self, account: &str) {
+        let mut state = self.lock();
+        let ends_at = now() + PAID_FOR_SECONDS;
+        state.set_paid_until_of(account, ends_at);
+        state.billing.insert(
+            account.to_string(),
+            FakeState::running(SyncAccessSource::Paid, SyncAccessPlan::Basic, Some(ends_at)),
+        );
+    }
+
+    /// The access `account` reports from now on (`billing`), as written; `paid_until` is not changed.
+    pub fn set_billing(&self, account: &str, billing: AccountBilling) {
+        self.lock().billing.insert(account.to_string(), billing);
+    }
+
+    pub fn set_self_delete(&self, allowed: bool) {
+        self.lock().self_delete = allowed;
+    }
+
+    pub fn billing_of(&self, account: &str) -> Option<AccountBilling> {
+        self.lock().billing.get(account).cloned()
+    }
+
+    pub fn has_account(&self, account: &str) -> bool {
+        self.lock().accounts.contains_key(account)
     }
 
     /// A person the server's operator added: an account that is active until year 9999.
@@ -648,6 +833,109 @@ impl FakeRelay {
 }
 
 impl FakeState {
+    /// Access that never was: Moony cloud's answer for a new account.
+    fn no_access() -> AccountBilling {
+        AccountBilling {
+            source: SyncAccessSource::None,
+            plan: None,
+            plan_id: None,
+            state: SyncAccessState::None,
+            interval: None,
+            renews_at: None,
+            ends_at: None,
+            retry_until: None,
+            deletes_at: None,
+        }
+    }
+
+    /// The access a plan gives, as the wire names the plan.
+    fn running(
+        source: SyncAccessSource,
+        plan: SyncAccessPlan,
+        ends_at: Option<i64>,
+    ) -> AccountBilling {
+        AccountBilling {
+            source,
+            plan: Some(plan),
+            plan_id: Some(Self::plan_id(plan).to_string()),
+            state: SyncAccessState::Active,
+            interval: None,
+            renews_at: None,
+            ends_at,
+            retry_until: None,
+            deletes_at: None,
+        }
+    }
+
+    fn plan_id(plan: SyncAccessPlan) -> &'static str {
+        match plan {
+            SyncAccessPlan::Basic => "basic",
+            SyncAccessPlan::Plus => "plus",
+            SyncAccessPlan::Other => "other",
+        }
+    }
+
+    fn set_paid_until_of(&mut self, account: &str, paid_until: i64) {
+        if let Some(stored) = self.accounts.get_mut(account) {
+            stored.paid_until = paid_until;
+        }
+    }
+
+    /// `GET /v1/accounts/me` as the server answers it now.
+    fn account_status_of(&self, account: &str) -> RelayResult<AccountStatus> {
+        let stored = self
+            .accounts
+            .get(account)
+            .ok_or(RelayError::AccountNotFound)?;
+        Ok(AccountStatus {
+            paid_until: (stored.paid_until != 0).then_some(stored.paid_until),
+            active: stored.paid_until > now(),
+            vaults: stored.vaults.len() as u32,
+            usage: self.reports_usage().then(|| self.account_usage(account)),
+            billing: self.hosted.then(|| {
+                self.billing
+                    .get(account)
+                    .cloned()
+                    .unwrap_or_else(Self::no_access)
+            }),
+        })
+    }
+
+    /// The server lists the `usage` feature.
+    fn reports_usage(&self) -> bool {
+        self.server_info.as_ref().is_some_and(|info| info.usage)
+    }
+
+    /// The bytes a vault's blobs take.
+    fn blob_bytes(vault: &Vault) -> u64 {
+        vault
+            .blobs
+            .values()
+            .map(|blob| blob.bytes.len() as u64)
+            .sum()
+    }
+
+    /// What the person's vaults store, as `GET /v1/accounts/me` reports it.
+    fn account_usage(&self, account: &str) -> AccountUsage {
+        let (attachment_bytes, data_bytes) = self
+            .vaults
+            .values()
+            .filter(|vault| vault.account == account)
+            .fold((0u64, 0u64), |(attachments, data), vault| {
+                let snapshot = vault.snapshot.as_ref().map_or(0, |s| s.bytes.len() as u64);
+                (
+                    attachments + Self::blob_bytes(vault),
+                    data + vault.bytes + snapshot,
+                )
+            });
+        AccountUsage {
+            used_bytes: attachment_bytes + data_bytes,
+            attachment_bytes,
+            data_bytes,
+            quota_bytes: self.person_quotas.get(account).copied(),
+        }
+    }
+
     /// Records the call and takes the failure queued for it, if any.
     fn enter(&mut self, route: Route) -> RelayResult<()> {
         self.calls.push(route);
@@ -658,6 +946,15 @@ impl FakeState {
         match queued.or_else(|| self.failing.get(&(route as usize)).cloned()) {
             Some(error) => Err(error),
             None => Ok(()),
+        }
+    }
+
+    /// The real service answers `503` to the checkout and portal routes while payments are not
+    /// configured; the fake is no laxer: its server info must list `checkout`.
+    fn payments_configured(&self) -> RelayResult<()> {
+        match self.server_info.as_ref() {
+            Some(info) if info.checkout => Ok(()),
+            _ => Err(RelayError::CheckoutUnavailable),
         }
     }
 
@@ -751,39 +1048,117 @@ impl Relay for FakeRelay {
             check_account(account)?;
             let mut state = self.lock();
             state.enter(Route::AccountStatus)?;
-            let stored = state
-                .accounts
-                .get(account)
-                .ok_or(RelayError::AccountNotFound)?;
-            Ok(AccountStatus {
-                paid_until: (stored.paid_until != 0).then_some(stored.paid_until),
-                active: stored.paid_until > now(),
-                vaults: stored.vaults.len() as u32,
-            })
+            state.account_status_of(account)
         })();
         async move { result }
     }
 
-    fn checkout(
+    fn redeem_voucher(
         &self,
         account: &str,
-        plan: CheckoutPlan,
-    ) -> impl Future<Output = RelayResult<String>> + Send {
+        code: &str,
+    ) -> impl Future<Output = RelayResult<AccountStatus>> + Send {
         let result = (|| {
             check_account(account)?;
             let mut state = self.lock();
-            state.enter(Route::Checkout)?;
-            if state.self_hosted {
-                return Err(RelayError::SelfHosted);
+            state.enter(Route::RedeemVoucher)?;
+            if !state.hosted {
+                return Err(RelayError::BadRequest("not_found".into()));
             }
             if !state.accounts.contains_key(account) {
                 return Err(RelayError::AccountNotFound);
             }
-            let base = state
-                .checkout_base
-                .as_deref()
-                .unwrap_or("https://checkout.example.test/");
-            Ok(format!("{base}{}", plan.as_wire()))
+            let code = code.trim().to_ascii_uppercase();
+            let (plan, days) = *state
+                .vouchers
+                .get(&code)
+                .ok_or(RelayError::VoucherNotFound)?;
+            match state.redeemed.get(&code) {
+                // The same account again: a success that changes nothing.
+                Some(by) if by == account => return state.account_status_of(account),
+                Some(_) => return Err(RelayError::VoucherSpent),
+                None => {}
+            }
+            let running = state
+                .billing
+                .get(account)
+                .cloned()
+                .filter(|b| b.state.runs());
+            if running
+                .as_ref()
+                .is_some_and(|b| b.source == SyncAccessSource::Paid)
+            {
+                return Err(RelayError::AlreadySubscribed);
+            }
+            // A running gift is extended from its end and keeps the larger plan.
+            let ends_at = match &running {
+                Some(b) if b.ends_at.is_none() => None,
+                Some(b) => Some(b.ends_at.unwrap_or_else(now).max(now()) + days * 86_400),
+                None => Some(now() + days * 86_400),
+            };
+            let plan = match running.as_ref().and_then(|b| b.plan) {
+                Some(SyncAccessPlan::Plus) => SyncAccessPlan::Plus,
+                _ => plan,
+            };
+            state.redeemed.insert(code, account.to_string());
+            state.billing.insert(
+                account.to_string(),
+                FakeState::running(SyncAccessSource::Gift, plan, ends_at),
+            );
+            state.set_paid_until_of(account, ends_at.unwrap_or(PERSON_PAID_UNTIL));
+            state.account_status_of(account)
+        })();
+        async move { result }
+    }
+
+    fn delete_account(
+        &self,
+        account: &str,
+        vault: &VaultAuth,
+    ) -> impl Future<Output = RelayResult<()>> + Send {
+        let result = (|| {
+            check_account(account)?;
+            let mut state = self.lock();
+            state.enter(Route::DeleteAccount)?;
+            if !state.self_delete {
+                return Err(RelayError::ManagedByOperator);
+            }
+            let vaults = state
+                .accounts
+                .get(account)
+                .ok_or(RelayError::AccountNotFound)?
+                .vaults
+                .clone();
+            // An account without a profile has no token to prove anything with: the real server
+            // deletes it once it has no running access, and refuses while access runs.
+            if vaults.is_empty() {
+                let running = state.billing.get(account).is_some_and(|b| b.state.runs());
+                if running {
+                    return Err(RelayError::Unauthorized);
+                }
+                state.accounts.remove(account);
+                state.billing.remove(account);
+                return Ok(());
+            }
+            let owns = vaults.iter().any(|id| {
+                *id == vault.vault_id
+                    && state
+                        .vaults
+                        .get(id)
+                        .is_some_and(|v| v.token == *vault.token)
+            });
+            if !owns {
+                return Err(RelayError::Unauthorized);
+            }
+            if vaults.len() > 1 {
+                return Err(RelayError::OtherProfilesExist);
+            }
+            for id in &vaults {
+                state.vaults.remove(id);
+            }
+            state.accounts.remove(account);
+            state.billing.remove(account);
+            Ok(())
         })();
         async move { result }
     }
@@ -806,6 +1181,12 @@ impl Relay for FakeRelay {
                     Err(RelayError::VaultExists)
                 };
             }
+            // Moony cloud lets an account hold one profile; an own server allows several.
+            let limit = state.vault_limit.unwrap_or(if state.hosted {
+                1
+            } else {
+                MAX_VAULTS_PER_ACCOUNT
+            });
             let stored = state
                 .accounts
                 .get_mut(account)
@@ -813,7 +1194,7 @@ impl Relay for FakeRelay {
             if stored.paid_until <= now() {
                 return Err(RelayError::PaymentRequired);
             }
-            if stored.vaults.len() >= MAX_VAULTS_PER_ACCOUNT {
+            if stored.vaults.len() >= limit {
                 return Err(RelayError::VaultLimitReached);
             }
             stored.vaults.push(vault.vault_id.clone());
@@ -860,6 +1241,11 @@ impl Relay for FakeRelay {
                 kit: stored.kit.as_ref().map(|kit| KitInfo {
                     since: kit.since,
                     last_read: kit.last_read,
+                }),
+                usage: state.reports_usage().then(|| VaultUsage {
+                    attachment_bytes: FakeState::blob_bytes(stored),
+                    attachment_quota_bytes: (!state.person_quotas.contains_key(&stored.account))
+                        .then_some(state.blob_quota),
                 }),
             })
         })();
@@ -1454,7 +1840,100 @@ impl FakeRelay {
     }
 }
 
+/// The fake's payment and subscription pages: on the provider's domain, so they pass
+/// `payments::pay_page_allowed`.
+fn default_checkout_base() -> String {
+    format!(
+        "https://checkout.{}/c/pay/",
+        crate::services::sync::payments::PAY_HOSTS[0]
+    )
+}
+
+fn default_portal_base() -> String {
+    format!(
+        "https://billing.{}/p/session/",
+        crate::services::sync::payments::PAY_HOSTS[0]
+    )
+}
+
+impl PaymentRelay for FakeRelay {
+    fn plans(&self) -> impl Future<Output = RelayResult<Vec<PlanOffer>>> + Send {
+        let result = (|| {
+            let mut state = self.lock();
+            state.enter(Route::Plans)?;
+            Ok(state.plans.clone())
+        })();
+        async move { result }
+    }
+
+    fn checkout(
+        &self,
+        account: &str,
+        plan: &str,
+        interval: SyncBillingInterval,
+    ) -> impl Future<Output = RelayResult<String>> + Send {
+        let result = (|| {
+            check_account(account)?;
+            let mut state = self.lock();
+            state.enter(Route::Checkout)?;
+            state.payments_configured()?;
+            if !state.accounts.contains_key(account) {
+                return Err(RelayError::AccountNotFound);
+            }
+            if !state.plans.iter().any(|offer| offer.id == plan) {
+                return Err(RelayError::BadRequest("invalid_plan".into()));
+            }
+            if let Some(billing) = state.billing.get(account) {
+                let paid = billing.source == SyncAccessSource::Paid && billing.state.runs();
+                let endless_gift = billing.source == SyncAccessSource::Gift
+                    && billing.state.runs()
+                    && billing.ends_at.is_none();
+                if paid || endless_gift {
+                    return Err(RelayError::AlreadySubscribed);
+                }
+            }
+            let base = state
+                .checkout_base
+                .clone()
+                .unwrap_or_else(default_checkout_base);
+            Ok(format!("{base}{plan}/{}", interval.as_wire()))
+        })();
+        async move { result }
+    }
+
+    fn portal(
+        &self,
+        account: &str,
+        flow: SyncPortalFlow,
+    ) -> impl Future<Output = RelayResult<String>> + Send {
+        let result = (|| {
+            check_account(account)?;
+            let mut state = self.lock();
+            state.enter(Route::Portal)?;
+            state.payments_configured()?;
+            if !state.accounts.contains_key(account) {
+                return Err(RelayError::AccountNotFound);
+            }
+            let billing = state.billing.get(account);
+            let customer = billing.is_some_and(|b| b.source == SyncAccessSource::Paid);
+            let running =
+                billing.is_some_and(|b| b.source == SyncAccessSource::Paid && b.state.runs());
+            if !customer || (flow == SyncPortalFlow::ChangePlan && !running) {
+                return Err(RelayError::NoSubscription);
+            }
+            let base = state
+                .portal_base
+                .clone()
+                .unwrap_or_else(default_portal_base);
+            Ok(format!("{base}{}", flow.as_wire()))
+        })();
+        async move { result }
+    }
+}
+
 mod blobs;
+#[cfg(all(test, debug_assertions))]
+mod hosted_tests;
 #[cfg(test)]
 mod kit_tests;
 mod mailbox;

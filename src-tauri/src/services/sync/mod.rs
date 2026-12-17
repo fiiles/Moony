@@ -8,6 +8,7 @@
 //! capture-broken profile (`join`), and first-device setup, turning sync off and deleting the
 //! synced data (`setup`).
 
+pub mod access_notice;
 pub mod backups;
 pub mod binding;
 pub mod blobs;
@@ -26,6 +27,7 @@ pub mod error;
 pub mod feature;
 pub mod held_blobs;
 pub mod hlc;
+pub mod hosted;
 pub mod identity;
 pub mod impact;
 pub mod join;
@@ -36,6 +38,7 @@ pub mod local_network;
 pub mod merge;
 pub mod natural_id;
 pub mod pairing;
+pub mod payments;
 pub mod recovery;
 pub mod registry;
 pub mod rekey;
@@ -55,6 +58,8 @@ pub mod server;
 pub mod setup;
 pub mod snapshot;
 pub mod state;
+pub mod storage_notice;
+pub mod usage;
 pub mod view;
 
 #[cfg(test)]

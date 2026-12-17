@@ -27,7 +27,14 @@ import type { SyncBackupEntry } from '@shared/schema';
  * marked kept holds the only copy of something, so the app never removes it; the person can,
  * behind a confirmation that says so. Restoring goes through the usual inspect-and-confirm flow.
  */
-export function SyncBackupsList({ disabled = false }: { disabled?: boolean }) {
+export function SyncBackupsList({
+  disabled = false,
+  flush = false,
+}: {
+  disabled?: boolean;
+  /** Shown inside a dialog that already pads: drop the list's own side padding. */
+  flush?: boolean;
+}) {
   const { t } = useTranslation('settings');
   const { t: tc } = useTranslation('common');
   const fmt = useFormat();
@@ -53,7 +60,7 @@ export function SyncBackupsList({ disabled = false }: { disabled?: boolean }) {
   };
 
   return (
-    <div className="grid gap-2 px-5 py-4" data-testid="sync-backups">
+    <div className={flush ? 'grid gap-2 py-4' : 'grid gap-2 px-5 py-4'} data-testid="sync-backups">
       <h3 className="m-0 text-body font-600 text-ink">{t('data.syncBackups.title')}</h3>
       <RestoreBackup>
         {(_pick, busy, pickPath) => (

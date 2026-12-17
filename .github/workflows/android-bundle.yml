@@ -1,8 +1,7 @@
 # Builds the signed Android App Bundle (AAB) for Google Play, by hand only. The bundle is kept as
 # a workflow artifact; it is not attached to a GitHub release (whether a signed APK is published
 # there is an owner decision, docs/specs/2026-10-16-mobile-app-design.md §5). Signing uses the
-# upload key from these repository secrets (docs/playbooks/release.md, "Android: upload key and
-# Play bundle"):
+# upload key from these repository secrets (docs/playbooks/release-android.md):
 #   ANDROID_KEYSTORE_BASE64   the upload keystore (.jks), base64-encoded
 #   ANDROID_KEYSTORE_PASSWORD the keystore's password
 #   ANDROID_KEY_ALIAS         the upload key's alias
@@ -35,7 +34,7 @@ jobs:
         uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
       - name: Install dependencies
         run: npm ci
@@ -61,7 +60,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64" NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           export MOONY_ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
-          npm run android:bundle -- --ci
+          npm run android:bundle
 
       - name: Remove the keystore
         if: always()

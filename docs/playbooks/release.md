@@ -332,38 +332,13 @@ The tag-triggered `release.yml` builds no iPhone package. The store build is mad
 `npm run ios:bundle`; the setup, the build number, the upload and what the project carries for
 App Store Connect are in [`release-ios.md`](release-ios.md).
 
-### Android: upload key and Play bundle (not set up)
+### Android: Google Play
 
 The tag-triggered `release.yml` builds the desktop apps only; nothing Android is attached to a
 GitHub release (whether a signed APK goes there is an open owner decision, mobile spec §5). The
-Play bundle is built by hand, locally or with the `Android bundle` workflow.
-
-- **Version.** Nothing to edit: the Android `versionName` is the version in
-  `src-tauri/tauri.conf.json`, and `versionCode` is derived from it
-  (major × 1 000 000 + minor × 1 000 + patch, so 1.3.0 is 1003000). Tauri writes both into the
-  git-ignored `gen/android/app/tauri.properties` at every build.
-- **Upload key (once).** Play App Signing keeps the app signing key; Moony signs its uploads with
-  an upload key that stays with the owner:
-
-  ```bash
-  keytool -genkeypair -v -keystore ~/.android/moony-upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload
-  ```
-
-  Keep the `.jks` and both passwords in the password manager. A lost upload key can be reset
-  through Play support; a leaked one must be.
-- **Local bundle.** Create `src-tauri/gen/android/keystore.properties` (git-ignored) with
-  `storeFile=` (absolute path to the `.jks`), `storePassword=`, `keyAlias=upload` and
-  `keyPassword=`, then run `npm run android:bundle`. The bundle (all four ABIs) lands in
-  `src-tauri/gen/android/app/build/outputs/bundle/universalRelease/`. Without the file (or the
-  variables below) the release build is unsigned and Play refuses it.
-- **CI bundle.** Repository secrets `ANDROID_KEYSTORE_BASE64` (`base64 -i moony-upload.jks`),
-  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`; then
-  `gh workflow run android-bundle.yml` (or Actions → Android bundle → Run workflow). The bundle is
-  the run's `moony-android-aab` artifact, kept 14 days. `app/build.gradle.kts` reads the same
-  values from the `MOONY_ANDROID_*` variables.
-- **Play Console (owner).** App `com.moonyfinance.mobile`, store listing, the Data safety form
-  (Moony collects and shares nothing), content rating and target audience; upload to the
-  internal testing track first and install from there on a real phone before any wider track.
+Play bundle is made by hand with `npm run android:bundle` or the `Android bundle` workflow; the
+upload key, the version code, the checks and the Play Console forms are in
+[`release-android.md`](release-android.md).
 
 ### Updater signing key
 

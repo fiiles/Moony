@@ -2,7 +2,7 @@
 
 How a build of the phone app (`com.moonyfinance.mobile`) is made for App Store Connect, what the
 build number is, and what in the iOS project exists because of the store. The desktop release is
-`release.md`; the Android bundle is in its "Android" section.
+`release.md`; the Android bundle is `release-android.md`.
 
 The store build is made by hand on a Mac with `scripts/ios-store-build.sh`. Nothing uploads by
 itself, and CI builds no iOS package (it only type-checks the crate for the simulator).

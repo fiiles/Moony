@@ -74,6 +74,7 @@ coverage
 .agent/
 .codex/
 .superpowers/
+.playwright-mcp/
 docs/superpowers/
 
 # Git worktrees

@@ -234,12 +234,77 @@ jsou změřená na prototypu s devíti kategoriemi výdajů, z toho šest s limi
 - **Krok 2, kategorie nahoře:** kategorie hned pod čísly, pět největších a každá nad limitem,
   zbytek za „Všechny kategorie"; filtr a řazení v `···`; graf dvanácti měsíců jako poslední sekce.
 
+## Návrh pro detail účtu
+
+**Rozhodnuto 10. 12.: detail účtu zůstává, jak je.** Graf zůstatku nahoře vlastníkovi nevadí, ani
+jeden krok se nestaví. Návrh níže zůstává jen jako záznam toho, co se zvažovalo.
+
+Prototyp (dnešek, krok 1, krok 2) je smazaný. Čísla jsou změřená na něm; v aplikaci
+nad ukázkovým profilem začíná první platba na 1,27 obrazovky a před ní je 24 míst k tapnutí, takže prototyp dnešku odpovídá.
+
+| | Dnes | Krok 1 | Krok 2 |
+|---|---|---|---|
+| První platba začíná (obrazovek od shora) | 1,31 | 0,58 | 0,50 |
+| Plateb vidět bez posunu | 0 | 3 | 4 |
+| Ovladačů před první platbou | 24 | 8 | 5 |
+
+Seznam plateb je nekonečný, takže graf a Toky nejdou dát pod něj; zbývá je sbalit, nebo jim dát
+vlastní stránku.
+
+- **Krok 1, vývoj sbalený:** karta nahoře říká zůstatek a změnu za 30 dní. Graf s přepínačem
+  období, dlaždice (Změna letos, Průměr / měs., Roční úrok) a Toky se sbalí za „Vývoj a toky"
+  v rohu karty. Klepnutím se rozbalí na místě a stránka je přesně ta dnešní, včetně výběru měsíce
+  v Tocích, který zužuje seznam.
+- **Krok 2, vývoj na vlastní stránce:** karta se zůstatkem vede na stránku „Vývoj a toky".
+  „Transakce za měsíc" pod Toky vrátí zpět na platby toho měsíce a měsíc zůstane nad seznamem
+  jako štítek, který jde zrušit. Nad seznamem je jen hledání s tlačítkem filtru; Příchozí
+  a Odchozí se stěhují do filtru a počet plateb se ukáže, až když je seznam zúžený.
+- **Účet bez plateb** (jen ručně zapsané zůstatky) si v obou krocích nechává graf rozbalený,
+  protože nic jiného na stránce nemá.
+- Tlačítka pod kartou (Změnit zůstatek, Importovat výpis / Přidat transakci) neměním; jejich
+  pořadí jste určil 6. 12.
+
+## Návrh pro Přehled
+
+**Rozhodnuto 10. 12.: Přehled zůstává, jak je.** Ani jeden krok se nestaví. Návrh níže zůstává
+jen jako záznam toho, co se zvažovalo.
+
+Prototyp (dnešek, krok 1, krok 2) je smazaný. Čísla jsou změřená na něm; prototyp
+ukazuje běžný profil bez karty ukázky a bez karty Údržba.
+V aplikaci nad ukázkovým profilem má Přehled 2,3 obrazovky, z toho karta ukázky 0,4; bez ní 1,9
+a poslední pohyby začínají na 1,4 obrazovky, takže prototyp dnešku odpovídá.
+
+| | Dnes | Krok 1 | Krok 2 |
+|---|---|---|---|
+| Délka (obrazovek) | 2,08 | 1,68 | 1,65 |
+| „Co vás čeká" začíná (obrazovek od shora) | 0,78 | 0,75 | 0,63 |
+| Poslední pohyby začínají (obrazovek od shora) | 1,46 | 1,06 | 0,94 |
+| Údajů s číslem | 39 | 26 | 26 |
+
+Čisté jmění s grafem a přepínačem období zůstává v obou krocích, jak je (10. 12.: graf nahoře
+nevadí).
+
+- **Krok 1, jen ubrat:** pořadí zůstává. Pryč „Rozložení majetku" (prstenec a pět řádků, jedenáct
+  čísel), protože je první obrazovkou Majetku. Tři dlaždice říkají jen své číslo, bez třetího
+  řádku se změnou a bez „na účtech"; změna zůstává u čistého jmění.
+- **Krok 2, co se mění, výš:** navíc tři čísla uzavírají kartu čistého jmění jako jeden řádek
+  místo tří dlaždic, hned pod kartou je „Co vás čeká" a „Poslední pohyby" a Projekce je poslední
+  řádek stránky. Délku proti kroku 1 skoro nemění, mění pořadí: čtyři bloky místo šesti.
+- Cena kroku 1: rozložení majetku je o tap dál a na Přehledu nezbyde odkaz „Majetek ›". Cena
+  kroku 2: Projekce odchází z místa pod dlaždicemi, které jste určil 7. 12., a Přehled se od
+  stolní aplikace liší víc než dnes.
+- Karta ukázky (0,4 obrazovky na úvodní obrazovce ukázkového profilu) a karta Údržba v návrhu
+  nejsou; jsou z 4. až 7. 12. a neměním je.
+
 ## Navržené pořadí
 
-1. Finance krok 1 (L1–L4).
-2. Cashflow: kategorie nad graf, pryč karta plánů, štíhlejší řádek, poznámky (L9–L12).
+1. Finance krok 1 (L1–L4). Hotovo 9. 12.
+2. Cashflow: kategorie nad graf, pryč karta plánů, štíhlejší řádek, poznámky (L9–L12). Krok 1
+   hotov 10. 12.
 3. Detail účtu: platby hned pod zůstatkem, vývoj a toky za přepínačem nebo pod nimi (L13).
-4. Přehled: pryč Rozložení, dlaždice bez třetího řádku (L7, L8).
+   Zamítnuto 10. 12., zůstává dnešní stav.
+4. Přehled: pryč Rozložení, dlaždice bez třetího řádku (L7, L8). Zamítnuto 10. 12., zůstává
+   dnešní stav.
 5. Finance krok 2 s prototypem (L1, L5, L6).
 6. Sbalené sekce v detailech (L14–L16), `+` s transakcí (L19).
 7. Pravidla do design systému.

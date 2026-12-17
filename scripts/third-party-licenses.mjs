@@ -361,7 +361,9 @@ edit it by hand; regenerate it whenever dependencies change. It lists the licenc
 declares (SPDX identifiers). The full texts and copyright notices are in the packages
 themselves: \`node_modules/<package>/\` for npm and the crate sources for Rust. Other bundled
 components not covered by the package managers: SQLCipher (BSD-3-Clause, compiled into the
-\`libsqlite3-sys\` crate) and, in the Windows build, a statically linked OpenSSL (Apache-2.0).
+\`libsqlite3-sys\` crate), in the Windows build a statically linked OpenSSL (Apache-2.0), in the
+Android build ZXing core, AndroidX and Material (all Apache-2.0), and the patched Tauri plugins in
+\`src-tauri/vendor/\` (Apache-2.0 OR MIT).
 
 - **npm**: the production dependency closure of \`package.json\` (dependencies, optional
   dependencies and everything they pull in); development tooling is not listed.

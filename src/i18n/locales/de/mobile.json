@@ -692,7 +692,11 @@
       "categoriesSub_one": "{{count}} Kategorie",
       "categoriesSub_other": "{{count}} Kategorien",
       "categorization": "Kategorisierung",
-      "lockSub": "Sperrt die App sofort"
+      "lockSub": "Sperrt die App sofort",
+      "privacyPolicy": "Datenschutzerklärung",
+      "privacyPolicySub": "Was auf dem Handy bleibt und was es verlässt",
+      "sourceCode": "Quellcode",
+      "sourceCodeSub": "AGPL-3.0-Lizenz, auf GitHub"
     },
     "version": "Moony {{version}} · {{privacy}}",
     "noTelemetry": "keine Telemetrie",

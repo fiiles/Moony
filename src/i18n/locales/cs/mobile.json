@@ -724,7 +724,11 @@
       "categoriesSub_many": "{{count}} kategorie",
       "categoriesSub_other": "{{count}} kategorií",
       "categorization": "Kategorizace",
-      "lockSub": "Zamkne aplikaci hned teď"
+      "lockSub": "Zamkne aplikaci hned teď",
+      "privacyPolicy": "Zásady ochrany soukromí",
+      "privacyPolicySub": "Co zůstává v telefonu a co z něj odchází",
+      "sourceCode": "Zdrojový kód",
+      "sourceCodeSub": "licence AGPL-3.0, na GitHubu"
     },
     "version": "Moony {{version}} · {{privacy}}",
     "noTelemetry": "žádná telemetrie",

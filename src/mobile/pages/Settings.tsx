@@ -1,17 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getVersion } from '@tauri-apps/api/app';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { FX_SUPPORTED_CODES, currencyName, isFxSupported } from '@shared/currencies';
 import {
   Bell,
   CalendarClock,
+  Code2,
   Coins,
   Eye,
   FileText,
   Globe,
   Lock,
   RefreshCw,
+  ShieldCheck,
   SunMoon,
   Tag,
   Tags,
@@ -30,6 +34,7 @@ import { useMilestoneMutedKinds } from '@/hooks/use-milestones';
 import { useSettingsMutations } from '@/hooks/use-settings-mutations';
 import { languageInfo } from '@/i18n/languages';
 import { useLanguage } from '@/i18n/I18nProvider';
+import { PRIVACY_POLICY_URL, REPO_URL } from '@/lib/app-links';
 import { useCurrency } from '@/lib/currency';
 import { biometricApi, onboardingApi } from '@/lib/tauri-api';
 import { useFormat } from '@/lib/use-format';
@@ -113,7 +118,8 @@ function MainCurrencyHint() {
  * reminders, each with its state in the sub-line and a page of its own (`/settings/:section`);
  * import, whose page holds the learned formats and the export guides and starts the import sheet;
  * lock and delete — and the version with the promise under it. Language, main currency, Vzhled and
- * delete open sheets.
+ * delete open sheets. The last group links to the privacy policy (both stores want it inside the
+ * app) and the source code, in the system's browser.
  */
 export default function Settings() {
   const { t } = useTranslation('mobile');
@@ -254,6 +260,13 @@ export default function Settings() {
   // The same letters as the avatar on Přehled
   const avatar = profileInitials(user);
   const fullName = profileDisplayName(user);
+
+  // The webview never leaves Moony: a web page opens in the system's browser
+  const openInBrowser = (url: string) => {
+    openUrl(url).catch(() => {
+      toast.error(tc('status.error'), { description: t('import.guide.openFailed') });
+    });
+  };
 
   return (
     <Screen
@@ -410,6 +423,21 @@ export default function Settings() {
           />
         </EntityRows>
       )}
+
+      <EntityRows>
+        <SettingsRow
+          icon={ShieldCheck}
+          title={t('settings.rows.privacyPolicy')}
+          sub={t('settings.rows.privacyPolicySub')}
+          onClick={() => openInBrowser(PRIVACY_POLICY_URL)}
+        />
+        <SettingsRow
+          icon={Code2}
+          title={t('settings.rows.sourceCode')}
+          sub={t('settings.rows.sourceCodeSub')}
+          onClick={() => openInBrowser(REPO_URL)}
+        />
+      </EntityRows>
 
       <p className="mb-0 mt-6 text-center text-m-caption text-ink-4">
         {version

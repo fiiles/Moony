@@ -6,7 +6,7 @@ Date: 2026-12-12
 
 Accepted. Builds on 0040 (hosted accounts before payments) and 0039 (usage on demand). Design:
 `docs/specs/2026-12-12-cloud-flows-part-2-design.md` (its "As built" section lists the differences
-decided during the build); plan: `docs/plans/2026-12-12-cloud-flows-part-2-plan.md`.
+decided during the build; the plan was deleted when the work merged).
 Implementation: `services/sync/payments.rs`, `relay/mod.rs` (`PaymentRelay`),
 `commands/sync_hosted.rs`; on the screens `utils/hosted-plans.ts`, `utils/hosted-access.ts`,
 `hooks/use-hosted-plans.ts`, `components/settings/sync/` (`HostedPlanPicker`, `PaymentWaitPanel`,

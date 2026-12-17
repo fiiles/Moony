@@ -7,7 +7,7 @@ Date: 2026-12-11
 Accepted. Builds on 0029 (own sync servers and connection codes), 0035 (sync released for own
 servers) and 0039 (the server's usage on demand, notices once per device). Design:
 `docs/specs/2026-12-11-cloud-flows-part-1-design.md` (its "As built" section lists the differences
-decided during the build); plan: `docs/plans/2026-12-11-cloud-flows-part-1-plan.md`.
+decided during the build; the plan was deleted when the work merged).
 Implementation: `services/sync/hosted.rs`, `services/sync/access_notice.rs`,
 `services/sync/server.rs` (`check_server`), `services/sync/feature.rs`, `commands/sync_hosted.rs`;
 on the screens `utils/hosted-access.ts`, `hooks/use-hosted-access.ts`, `hooks/use-access-text.ts`,

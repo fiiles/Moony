@@ -1,7 +1,7 @@
 # Moony cloud in the app, part 1 — design
 
-Date: 2026-12-11. Status: **draft for the owner's ruling** (the open questions are at the end of
-the plan, `docs/plans/2026-12-11-cloud-flows-part-1-plan.md`).
+Date: 2026-12-11. Status: **draft for the owner's ruling** (the open questions were at the end of
+the plan, deleted when the work merged; it stays readable in git history).
 
 Moony cloud is a sync server that the project runs and that hands out accounts. Part 1 is what
 lets the owner and friends use it before anything can be bought: accounts the operator gives away

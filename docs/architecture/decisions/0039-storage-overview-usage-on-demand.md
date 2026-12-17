@@ -6,7 +6,7 @@ Date: 2026-12-10
 
 Accepted. Builds on 0030 (documents and photos sync; a full server makes only their uploads wait).
 Spec: `docs/specs/2026-12-10-storage-overview-design.md`; server: `docs/specs/2026-12-10-sync-server-1-1-design.md`
-§2.1; plan: `docs/plans/2026-12-10-storage-overview-plan.md`. Implementation:
+§2.1 (the plan was deleted when the work merged). Implementation:
 `services/storage_overview.rs`, `services/sync/usage.rs`, `services/sync/storage_notice.rs`, the
 commands `get_storage_overview`, `get_space_takers`, `sync_server_usage`, `sync_storage_notice`.
 

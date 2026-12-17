@@ -1,7 +1,7 @@
 # Moony cloud in the app, part 2: plans and payments — design
 
 Date: 2026-12-12. Status: **built; the decisions not marked (owner) await his ruling** (the open
-questions are at the end of the plan, `docs/plans/2026-12-12-cloud-flows-part-2-plan.md`). Builds on part 1
+questions were at the end of the plan, deleted when the work merged; it stays readable in git history). Builds on part 1
 (`docs/specs/2026-12-11-cloud-flows-part-1-design.md` with its "As built", ADR 0040).
 
 Part 1 let people use Moony cloud with given accounts and vouchers. Part 2 lets a person **buy and

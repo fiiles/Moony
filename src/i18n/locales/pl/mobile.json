@@ -1057,7 +1057,7 @@
     "detail": {
       "back": "Plany {{year}}",
       "months": "Wydatki według miesięcy",
-      "paymentsEmpty": "Płatności dodasz w szczegółach płatności (Plan wydatków) lub na komputerze."
+      "paymentsEmpty": "Brak płatności. Dodaj je przyciskiem „Dodaj płatności” albo wybierz plan w szczegółach płatności."
     },
     "form": {
       "newDescription": "Ile chcesz wydać w ciągu roku na jedną rzecz. Płatności dodajesz do planu w szczegółach płatności."
@@ -1065,6 +1065,22 @@
     "empty": {
       "takeOver": "Przejmij plany z {{year}} i tylko popraw kwoty albo utwórz nowy plan.",
       "again": "Utwórz plan na ten rok: na przykład urlop, prezenty albo regularną opiekę."
+    },
+    "add": {
+      "title": "Dodaj płatności do planu",
+      "description": "{{name}} · płatności ze wszystkich kont",
+      "onlyUnassigned": "Tylko bez planu",
+      "allPeriodsSub": "Także płatności z innych lat",
+      "selectAll": "Zaznacz wszystko ({{count}})",
+      "deselectAll": "Odznacz wszystko ({{count}})",
+      "showOthers": "Pokaż płatności z innych planów",
+      "listNote": "Płatności, które już są w planie, nie są tu proponowane.",
+      "listLabel": "Płatności do wyboru",
+      "hint": "Stuknij płatność, aby ją zaznaczyć. Zaznaczenie zostaje po zmianie filtrów.",
+      "outside_one": "{{count}} zaznaczona jest poza filtrem",
+      "outside_few": "{{count}} zaznaczone są poza filtrem",
+      "outside_many": "{{count}} zaznaczonych jest poza filtrem",
+      "outside_other": "{{count}} zaznaczonej jest poza filtrem"
     }
   },
   "gettingStarted": {

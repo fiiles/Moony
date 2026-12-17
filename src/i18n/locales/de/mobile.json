@@ -975,7 +975,7 @@
     "detail": {
       "back": "Pläne {{year}}",
       "months": "Ausgaben nach Monat",
-      "paymentsEmpty": "Zahlungen fügen Sie in den Details einer Zahlung (Ausgabenplan) oder am Computer hinzu."
+      "paymentsEmpty": "Noch keine Zahlungen. Fügen Sie sie mit „Zahlungen hinzufügen“ hinzu oder wählen Sie den Plan in den Details einer Zahlung."
     },
     "form": {
       "newDescription": "Wie viel Sie in einem Jahr für eine Sache ausgeben möchten. Zahlungen fügen Sie dem Plan in den Zahlungsdetails hinzu."
@@ -983,6 +983,20 @@
     "empty": {
       "takeOver": "Übernehmen Sie die Pläne aus {{year}} und passen Sie nur die Beträge an, oder legen Sie einen neuen Plan an.",
       "again": "Legen Sie einen Plan für dieses Jahr an, etwa für den Urlaub, Geschenke oder regelmäßige Pflege."
+    },
+    "add": {
+      "title": "Zahlungen zum Plan hinzufügen",
+      "description": "{{name}} · Zahlungen aller Konten",
+      "onlyUnassigned": "Nur ohne Plan",
+      "allPeriodsSub": "Auch Zahlungen aus anderen Jahren",
+      "selectAll": "Alle auswählen ({{count}})",
+      "deselectAll": "Auswahl aufheben ({{count}})",
+      "showOthers": "Zahlungen aus anderen Plänen zeigen",
+      "listNote": "Zahlungen, die schon im Plan sind, werden hier nicht angeboten.",
+      "listLabel": "Zahlungen zur Auswahl",
+      "hint": "Tippen Sie auf eine Zahlung, um sie auszuwählen. Die Auswahl bleibt beim Ändern der Filter erhalten.",
+      "outside_one": "{{count}} ausgewählte liegt außerhalb des Filters",
+      "outside_other": "{{count}} ausgewählte liegen außerhalb des Filters"
     }
   },
   "gettingStarted": {

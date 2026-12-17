@@ -61,12 +61,13 @@ cd src-tauri && cargo test         # Rust tests
 | `docs/playbooks/` | Step-by-step checklists: command, migration, domain, page, release, iPhone store build |
 | `docs/DEPRECATED.md` | **Check before copying any pattern** |
 | `docs/design-system/` | UI design reference: tokens, component contract, style guide |
-| `docs/specs/` + `docs/plans/` | Frozen snapshots of past designs — never current truth |
+| `docs/specs/` | Frozen snapshots of past designs — never current truth |
+| `docs/plans/` | Plans of work not yet merged; deleted once the work is merged |
 
 ## Workflow
 
 - Tiered process per `docs/standards/workflow.md`: feature → spec + plan; small fix → TDD + verify.
-- Specs go in `docs/specs/`, plans in `docs/plans/`.
+- Specs go in `docs/specs/`, plans in `docs/plans/`; a plan is deleted from `main` once its work is merged.
 - Gates: fast pre-commit / heavy pre-push / authoritative CI.
 - A git worktree whose branch is merged into `main` is removed right away, builds included,
   to save disk space → `docs/standards/workflow.md` section 6.

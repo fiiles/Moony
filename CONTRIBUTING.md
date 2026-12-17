@@ -15,7 +15,7 @@ The authoritative process lives in
 
 - **Tiered workflow** — features (new command, table, page, or domain, or
   changes over ~150 lines) go through design → spec (`docs/specs/`) →
-  plan (`docs/plans/`) → TDD → code review → verification. Small fixes (bug
+  plan (`docs/plans/`, deleted once merged) → TDD → code review → verification. Small fixes (bug
   fix, copy change, config tweak) need TDD + gates + verification only.
 - **Gates:**
   - **pre-commit** (fast, <10s): lint-staged (staged-file ESLint/Prettier),

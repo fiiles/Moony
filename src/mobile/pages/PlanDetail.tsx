@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRoute } from 'wouter';
-import { ArchiveRestore, Ellipsis, Lock, Pencil, Trash2 } from 'lucide-react';
+import { ArchiveRestore, Ellipsis, ListPlus, Lock, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
   BankTransaction,
@@ -37,7 +37,7 @@ import { MissingOrFailed } from '@/mobile/components/LoadError';
 import { CashflowHero } from '@/mobile/components/cashflow/CashflowHero';
 import { CategoryChip } from '@/mobile/components/cashflow/CategoryChip';
 import { ProgressBar } from '@/mobile/components/cashflow/ProgressBar';
-import { DayHead } from '@/mobile/components/DayHead';
+import { DayBlock, DayHead } from '@/mobile/components/DayHead';
 import { EntityRow, EntityRows } from '@/mobile/components/EntityRow';
 import { InlineAlert } from '@/mobile/components/InlineAlert';
 import { LedgerRow } from '@/mobile/components/LedgerRow';
@@ -60,6 +60,7 @@ import { Screen } from '@/mobile/shell/Screen';
 import { DetailSub } from '@/mobile/components/DetailSub';
 import { CategoryPickerSheet } from '@/mobile/sheets/CategoryPickerSheet';
 import { ConfirmSheet } from '@/mobile/sheets/ConfirmSheet';
+import { PlanAddPaymentsSheet } from '@/mobile/sheets/PlanAddPaymentsSheet';
 import { PlanFormSheet } from '@/mobile/sheets/PlanFormSheet';
 import { TransactionSheet } from '@/mobile/sheets/TransactionSheet';
 
@@ -90,7 +91,7 @@ export default function PlanDetail() {
   const [, params] = useRoute(routes.planDetail);
   const detail = useSpendingPlanDetail(params?.id);
   const { setClosed } = useSpendingPlanMutations();
-  const [sheet, setSheet] = useState<'edit' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'edit' | 'delete' | 'add' | null>(null);
 
   // Not `deletePlan`: it drops the plan's queries while this screen still reads them, which would
   // refetch the deleted plan under it. Here nothing shown is refetched; `useDeleteAndLeave` drops
@@ -134,6 +135,12 @@ export default function PlanDetail() {
         </NavIconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[220px]">
+        {!closed && (
+          <RowMenuItem onSelect={() => setSheet('add')}>
+            <ListPlus strokeWidth={1.75} aria-hidden />
+            {tp('actions.addPayments')}
+          </RowMenuItem>
+        )}
         <RowMenuItem onSelect={() => setSheet('edit')}>
           <Pencil strokeWidth={1.75} aria-hidden />
           {tp('form.editTitle')}
@@ -175,6 +182,12 @@ export default function PlanDetail() {
             key={plan.id}
             detail={data}
             onReopen={() => setClosed.mutate({ id: plan.id, closed: false })}
+            onAddPayments={closed ? undefined : () => setSheet('add')}
+          />
+          <PlanAddPaymentsSheet
+            open={sheet === 'add'}
+            onOpenChange={(open) => setSheet(open ? 'add' : null)}
+            plan={plan}
           />
           <PlanFormSheet
             open={sheet === 'edit'}
@@ -209,10 +222,12 @@ export default function PlanDetail() {
 interface PlanDetailBodyProps {
   detail: Detail;
   onReopen: () => void;
+  /** Opens "Přidat platby"; none for a closed plan. */
+  onAddPayments?: () => void;
 }
 
 /** The loaded plan: the alert, the hero and the three sections with their filters and sheets. */
-function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
+function PlanDetailBody({ detail, onReopen, onAddPayments }: PlanDetailBodyProps) {
   const { t } = useTranslation('mobile');
   const { t: tp } = useTranslation('spending_plans');
   const { t: tb } = useTranslation('bank_accounts');
@@ -294,6 +309,10 @@ function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
   const recentIds = useRecentCategoryIds(pickerRow?.bankAccountId);
   const [pendingDelete, setPendingDelete] = useState<BankTransaction | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const askDelete = useCallback((tx: BankTransaction) => {
+    setPendingDelete(tx);
+    setDeleteOpen(true);
+  }, []);
 
   const monthLabel = month === null ? null : planMonthLabel(month, plan.year, fmt.month);
   const categoryLabel = (() => {
@@ -328,6 +347,12 @@ function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
     planned: money(row.planned),
   });
   const filtered = month !== null || category !== null;
+  const paymentsCount =
+    all.length > 0
+      ? filtered
+        ? tp('detail.payments.filtered', { shown: shown.length, count: all.length })
+        : tp('detail.stats.payments', { count: all.length })
+      : undefined;
   const emptyLine = (text: string) => (
     <EntityRows>
       <li className="list-none px-3.5 py-4 text-m-sub text-ink-4">{text}</li>
@@ -394,8 +419,19 @@ function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
                       key={r.key}
                       category={found ?? null}
                       title={found ? categoryName(found) : tp('detail.categories.uncategorized')}
-                      sub={`${tp('detail.categories.payments', { count: r.count })} · ${fmt.percent(r.share, 0)}`}
-                      value={money(r.spent)}
+                      // A category that brought money back (refunds, income) lowers the spend: "+ 95 €"
+                      // in gain, with no share of a spend it did not make
+                      sub={
+                        r.spent < 0
+                          ? tp('detail.categories.payments', { count: r.count })
+                          : `${tp('detail.categories.payments', { count: r.count })} · ${fmt.percent(r.share, 0)}`
+                      }
+                      value={
+                        r.spent < 0
+                          ? fmt.money(-r.spent, currency, { ...WHOLE, signed: true })
+                          : money(r.spent)
+                      }
+                      gain={r.spent < 0}
                       share={r.share}
                       selected={r.key === category}
                       onToggle={() => toggleCategory(r.key)}
@@ -411,13 +447,11 @@ function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
       <section>
         <SectionHead
           title={tp('detail.payments.title')}
-          note={
-            all.length > 0
-              ? filtered
-                ? tp('detail.payments.filtered', { shown: shown.length, count: all.length })
-                : tp('detail.stats.payments', { count: all.length })
-              : undefined
+          button={
+            onAddPayments ? { label: tp('actions.addPayments'), onClick: onAddPayments } : undefined
           }
+          note={onAddPayments ? undefined : paymentsCount}
+          caption={onAddPayments ? paymentsCount : undefined}
         />
         <FilterChips chips={[monthChip, categoryChip]} />
         {transactions.isError ? (
@@ -431,7 +465,7 @@ function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
         ) : (
           groups.map((group) => (
             // One block per day: its head sticks while the day's rows pass under it
-            <div key={group.day}>
+            <DayBlock key={group.day} rows={group.rows.length}>
               <DayHead>{dayText(group.day)}</DayHead>
               <EntityRows>
                 {group.rows.map((tx) => (
@@ -440,16 +474,13 @@ function PlanDetailBody({ detail, onReopen }: PlanDetailBodyProps) {
                     tx={tx}
                     category={tx.categoryId ? categoryById.get(tx.categoryId) : undefined}
                     flow={flowById.get(tx.id)}
-                    onOpen={() => setOpenTx(tx)}
-                    onCategorize={() => setPickFor(tx)}
-                    onDelete={() => {
-                      setPendingDelete(tx);
-                      setDeleteOpen(true);
-                    }}
+                    onOpen={setOpenTx}
+                    onCategorize={setPickFor}
+                    onDelete={askDelete}
                   />
                 ))}
               </EntityRows>
-            </div>
+            </DayBlock>
           ))
         )}
       </section>
@@ -493,6 +524,8 @@ interface PlanCategoryItemProps {
   /** "3 platby · 34 %". */
   sub: string;
   value: string;
+  /** The category brought money back: its amount in `gain`. */
+  gain?: boolean;
   /** The row's share of the plan's spend, for its bar. */
   share: number;
   /** The category filter is this row: tinted and pressed. */
@@ -510,6 +543,7 @@ function PlanCategoryItem({
   title,
   sub,
   value,
+  gain,
   share,
   selected,
   onToggle,
@@ -521,6 +555,7 @@ function PlanCategoryItem({
       title={title}
       sub={sub}
       value={value}
+      valueTone={gain ? 'gain' : undefined}
       bar={<ProgressBar value={share} tone="share" />}
       onClick={onToggle}
       pressed={selected}

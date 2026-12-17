@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { undoDescriptionSentences } from '@/components/bank-accounts/csv-import/undo-description';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -69,7 +69,7 @@ import {
 import { RowMenuItem } from '@/mobile/components/RowMenu';
 import { ButtonPair, ButtonStack, type PairButton } from '@/mobile/components/ButtonPair';
 import { DetailSub } from '@/mobile/components/DetailSub';
-import { DayHead } from '@/mobile/components/DayHead';
+import { DayBlock, DayHead } from '@/mobile/components/DayHead';
 import { EntityRows } from '@/mobile/components/EntityRow';
 import { FlowStrip } from '@/mobile/components/FlowStrip';
 import { Hero } from '@/mobile/components/Hero';
@@ -262,6 +262,11 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
   // The row to delete stays while its sheet slides away, so the sentence does not blank out
   const [pendingDelete, setPendingDelete] = useState<BankTransaction | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // Stable, so the ledger's memoized rows are not re-rendered by every render of the page
+  const askDelete = useCallback((tx: BankTransaction) => {
+    setPendingDelete(tx);
+    setDeleteOpen(true);
+  }, []);
   const closeSheet = (open: boolean) => !open && setSheet(null);
   // The import to take back is kept until the next opening sets another, so the title, label and
   // sentence do not change while the sheet slides away; `undoOpen` alone opens and closes it
@@ -487,10 +492,7 @@ function AccountDetailPage({ id }: { id: string | undefined }) {
               onFilter={() => setSheet('filter')}
               onOpen={setOpenTx}
               onCategorize={setPickFor}
-              onDelete={(tx) => {
-                setPendingDelete(tx);
-                setDeleteOpen(true);
-              }}
+              onDelete={askDelete}
             />
           ) : (
             <ScaledEmptyState
@@ -1046,7 +1048,7 @@ function LedgerSection({
         <>
           {groups.map((group) => (
             // One block per day: its head sticks while the day's rows pass under it
-            <div key={group.day}>
+            <DayBlock key={group.day} rows={group.rows.length}>
               <DayHead>{dayText(group.day)}</DayHead>
               <EntityRows>
                 {group.rows.map((tx) => (
@@ -1056,13 +1058,13 @@ function LedgerSection({
                     category={tx.categoryId ? categoryById.get(tx.categoryId) : undefined}
                     flow={ledger.flowById.get(tx.id)}
                     plan={tx.spendingPlanId ? planById.get(tx.spendingPlanId) : undefined}
-                    onOpen={() => onOpen(tx)}
-                    onCategorize={() => onCategorize(tx)}
-                    onDelete={() => onDelete(tx)}
+                    onOpen={onOpen}
+                    onCategorize={onCategorize}
+                    onDelete={onDelete}
                   />
                 ))}
               </EntityRows>
-            </div>
+            </DayBlock>
           ))}
           {hasMore && <div ref={setSentinel} aria-hidden className="h-px" />}
           {isFetchingMore && <div aria-hidden className="skeleton mb-3.5 h-11 rounded-r4" />}

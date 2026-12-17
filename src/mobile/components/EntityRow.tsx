@@ -284,9 +284,11 @@ export function EntityRow({
   // so that the panels cover the row's height and the menu's anchor sits at the row's middle.
   const swipeable = (
     <>
-      {/* Under the row, uncovered as it slides away from them. */}
-      {onSwipeRight && <SwipePanel side="left" label={swipeRightLabel} icon={swipeRightIcon} />}
-      {onSwipeLeft && (
+      {/* Under the row, uncovered as it slides away from them; drawn only while it does. */}
+      {swipe.revealed && onSwipeRight && (
+        <SwipePanel side="left" label={swipeRightLabel} icon={swipeRightIcon} />
+      )}
+      {swipe.revealed && onSwipeLeft && (
         <SwipePanel
           side="right"
           label={swipeLeftLabel}

@@ -2,8 +2,7 @@
 //! written into an already migrated database.
 //!
 //! Everything is relative to [`DemoOptions::now`]; nothing reads the wall clock, so the same
-//! options always produce the same data. Spec: `docs/specs/2026-11-23-demo-profile-design.md`,
-//! plan: `docs/plans/2026-11-23-demo-profile-data.md`.
+//! options always produce the same data. Spec: `docs/specs/2026-11-23-demo-profile-design.md`.
 
 pub mod assets;
 pub mod bank;

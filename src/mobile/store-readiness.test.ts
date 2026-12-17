@@ -86,3 +86,17 @@ describe('the iOS project, as App Store Connect needs it', () => {
     expect(plistString(read('ExportOptions.plist'), 'method')).toBe('debugging');
   });
 });
+
+describe('a statement shared into Moony on a cold start', () => {
+  // tao before 0.38 dropped the URL a cold start brings in its scene connection options (only a
+  // running scene's `scene:openURLContexts:` was handed on): a CSV shared from another app opened
+  // Face ID and then the dashboard, and only a second share, to the running app, opened the import
+  // (owner's iPhone, 1.6.0 with tao 0.37.2). 0.38 reads the connection options too.
+  it('builds with a tao that hands the launch URL on', () => {
+    const lock = readFileSync(new URL('Cargo.lock', TAURI), 'utf8');
+    const version = lock.match(/\[\[package\]\]\nname = "tao"\nversion = "(\d+)\.(\d+)\.(\d+)"/);
+    expect(version, 'tao is in Cargo.lock').not.toBeNull();
+    const [major, minor] = [Number(version?.[1]), Number(version?.[2])];
+    expect(major > 0 || minor >= 38).toBe(true);
+  });
+});

@@ -975,7 +975,7 @@
     "detail": {
       "back": "Planer {{year}}",
       "months": "Forbruk per måned",
-      "paymentsEmpty": "Legg til betalinger fra detaljene til en betaling (Utgiftsplan) eller på datamaskinen."
+      "paymentsEmpty": "Ingen betalinger ennå. Legg dem til med «Legg til betalinger», eller velg planen i detaljene til en betaling."
     },
     "form": {
       "newDescription": "Hvor mye du vil bruke på én ting i løpet av et år. Du legger betalinger til i planen fra betalingsdetaljene."
@@ -983,6 +983,20 @@
     "empty": {
       "takeOver": "Overta planene fra {{year}} og juster bare beløpene, eller opprett en ny plan.",
       "again": "Opprett en plan for dette året, for eksempel ferie, gaver eller fast pleie."
+    },
+    "add": {
+      "title": "Legg til betalinger i planen",
+      "description": "{{name}} · betalinger fra alle kontoer",
+      "onlyUnassigned": "Bare uten plan",
+      "allPeriodsSub": "Også betalinger fra andre år",
+      "selectAll": "Velg alle ({{count}})",
+      "deselectAll": "Fjern alle valg ({{count}})",
+      "showOthers": "Vis betalinger i andre planer",
+      "listNote": "Betalinger som allerede er i planen, tilbys ikke her.",
+      "listLabel": "Betalinger å velge blant",
+      "hint": "Trykk på en betaling for å velge den. Utvalget beholdes når du endrer filtrene.",
+      "outside_one": "{{count}} valgt er utenfor filteret",
+      "outside_other": "{{count}} valgte er utenfor filteret"
     }
   },
   "gettingStarted": {

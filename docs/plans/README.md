@@ -1,11 +1,15 @@
 # Implementation Plans
 
-Implementation plans, one per feature, named `YYYY-MM-DD-<topic>.md`. Each pairs with a
-spec in `docs/specs/`.
+Plans are working documents for one build, one per feature, named `YYYY-MM-DD-<topic>.md`
+(pairs with a spec in `docs/specs/`).
 
-> **⚠️ Point-in-time snapshots.** A plan is frozen once executed. File paths, line numbers,
-> and code excerpts inside describe the codebase *as of the plan date* and rot afterward.
-> Never follow an old plan's instructions for new work — consult `docs/standards/` and
-> `docs/playbooks/` instead.
+A plan lives here only while its work is unbuilt or in progress. It is deleted in the commit
+that merges the work (or right after). The lasting record is the code, the ADR in
+`docs/architecture/decisions/`, the design in `docs/specs/` and `CHANGELOG.md`.
 
-New plans go in this directory, one file per feature.
+An old plan can still be read from git history:
+
+```bash
+git log --diff-filter=D --name-only -- docs/plans/
+git show <commit>^:docs/plans/<file>
+```

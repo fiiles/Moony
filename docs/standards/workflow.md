@@ -8,7 +8,7 @@ operational procedure.
 
 | Tier | Trigger | Required stages |
 |------|---------|-----------------|
-| **Feature** | new command, table, page, or domain — or change >~150 lines | design → spec (`docs/specs/YYYY-MM-DD-<topic>-design.md`) → plan (`docs/plans/YYYY-MM-DD-<topic>.md`) → TDD → code review → verification-before-completion |
+| **Feature** | new command, table, page, or domain — or change >~150 lines | design → spec (`docs/specs/YYYY-MM-DD-<topic>-design.md`) → plan (`docs/plans/YYYY-MM-DD-<topic>.md`, deleted once merged) → TDD → code review → verification-before-completion |
 | **Small fix** | bug fix, copy change, config tweak | TDD + gates + verification (no spec/plan) |
 
 When unsure which tier applies, **ask the maintainer** — don't guess.
@@ -50,9 +50,10 @@ A task is done when all of the following hold:
 
 ## 5. Doc freshness rules
 
-- **Specs and plans are frozen snapshots** — they describe the design/codebase as of
-  their date and are never updated afterward (see `docs/specs/README.md` and
-  `docs/plans/README.md`). Never follow an old plan for new work.
+- **Specs are frozen snapshots** — they describe the design/codebase as of their date and
+  are never updated afterward (see `docs/specs/README.md`). **Plans are deleted once their
+  work is merged**; git history keeps them (see `docs/plans/README.md`). Never follow an
+  old plan for new work.
 - **Standards, architecture docs, and ADRs are living docs** — update them in the same
   PR/commit that invalidates them. ADRs themselves are immutable; superseding one means
   writing a new ADR that links back.

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
 import type { BankTransaction, EffectiveTransactionFlow } from '@shared/schema';
 import { bankAccountsApi, cashflowApi } from '@/lib/tauri-api';
 import { utcDayFloor } from '@/utils/chart-axis';
@@ -7,6 +7,15 @@ import { ledgerFilters, nextOffset, type LedgerState } from '@/mobile/lib/ledger
 
 /** Rows per ledger page (the desktop's page size). */
 const PAGE_SIZE = 100;
+
+/** The meanings of every loaded page by transaction id (module level: `combine` stays stable). */
+function flowsById(
+  results: readonly { data?: EffectiveTransactionFlow[] }[]
+): Map<string, EffectiveTransactionFlow> {
+  const byId = new Map<string, EffectiveTransactionFlow>();
+  for (const result of results) for (const flow of result.data ?? []) byId.set(flow.id, flow);
+  return byId;
+}
 
 export interface Ledger {
   /** The loaded rows of every page, newest first. */
@@ -61,15 +70,23 @@ export function useLedger(accountId: string | undefined, state: LedgerState): Le
   const rows = useMemo(() => data?.pages.flatMap((page) => page.transactions) ?? [], [data]);
   const total = data?.pages[data.pages.length - 1]?.total ?? 0;
 
-  const ids = useMemo(() => rows.map((tx) => tx.id), [rows]);
-  const { data: flows } = useQuery({
-    queryKey: ['effective-transaction-flows', ids],
-    queryFn: () => cashflowApi.getEffectiveFlows(ids),
-    enabled: ids.length > 0,
-    // The rows already shown keep their badges while a new page's meanings load
-    placeholderData: (previous) => previous,
+  // The meanings load page by page: a new page asks for its own rows only, and the pages already
+  // shown keep theirs (and their objects, so their memoized rows do not re-render). One query over
+  // every loaded id grew with each page and re-rendered the whole ledger a year long.
+  const pageIds = useMemo(
+    () => (data?.pages ?? []).map((page) => page.transactions.map((tx) => tx.id)),
+    [data]
+  );
+  const flowById = useQueries({
+    queries: pageIds.map((ids) => ({
+      queryKey: ['effective-transaction-flows', ids],
+      queryFn: () => cashflowApi.getEffectiveFlows(ids),
+      enabled: ids.length > 0,
+      // A refreshed page keeps its badges while its meanings reload
+      placeholderData: (previous: EffectiveTransactionFlow[] | undefined) => previous,
+    })),
+    combine: flowsById,
   });
-  const flowById = useMemo(() => new Map((flows ?? []).map((flow) => [flow.id, flow])), [flows]);
 
   // Stable, so the page's scroll observer is not rebuilt on every render. Never while a refetch
   // runs: the default `cancelRefetch` would cancel the refresh a write triggered, keep the old

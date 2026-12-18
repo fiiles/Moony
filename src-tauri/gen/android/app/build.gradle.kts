@@ -18,7 +18,7 @@ val tauriProperties = Properties().apply {
 // MOONY_ANDROID_* environment variables (CI, .github/workflows/android-bundle.yml) or from
 // gen/android/keystore.properties (local, git-ignored): storeFile, storePassword, keyAlias,
 // keyPassword. Without them a release build is unsigned and Play refuses it
-// (docs/playbooks/release.md, "Android: upload key and Play bundle").
+// (docs/playbooks/release-android.md).
 val keystoreProperties = Properties().apply {
     val propFile = rootProject.file("keystore.properties")
     if (propFile.exists()) {

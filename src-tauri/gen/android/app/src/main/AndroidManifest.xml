@@ -8,6 +8,11 @@
          the public internet. Older Android versions ignore the line. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
+    <!-- The camera permission makes Play take a camera for required and hide the app from devices
+         without one. Every use has another way: a file or a photo from the device, a typed code. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
     <!-- "Vyfotit" (documents, property photos): wry's file chooser starts the camera app with
          ACTION_IMAGE_CAPTURE only when resolveActivity finds one, and from Android 11 an app sees
          another app's activities only when it declares the intent here. Without it the button
@@ -32,10 +37,12 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.moony"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
-        <!-- Portrait only, like the iPhone app. adjustResize: the keyboard shrinks the webview so a
+        <!-- Not `density` in configChanges: a WebView that keeps running through a new display size keeps
+             its old layout width and the page overflows, so the activity starts again (and locks).
+             Portrait only, like the iPhone app. adjustResize: the keyboard shrinks the webview so a
              sheet's footer rides above it. -->
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:configChanges="orientation|keyboardHidden|keyboard|navigation|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode"
             android:launchMode="singleTask"
             android:label="@string/main_activity_title"
             android:name=".MainActivity"

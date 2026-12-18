@@ -12,6 +12,18 @@ All notable changes to Moony are documented in this file. The format follows
 - **Moony cloud connection codes.** A connection code from Moony cloud now works in the sync setup on the computer and the phone, and the sync screen shows what it knows about your access: the plan and its size, until when it runs or that it has no end, and, once it ended, the day the server deletes its copy. A notice tells you when access ends soon or has ended, and one notification when sync stops because of it and one when it runs again. Turning sync off keeps your Moony cloud account number on that device so you can continue with it later; "Delete data in Moony cloud", on the computer and the phone, deletes the account and its data on the server for every device and leaves your data on the devices.
 - **Moony cloud plans and payments.** On the computer, the sync screen lets you choose a Moony cloud plan and pay on the payment page in your browser; the app moves on by itself once the payment arrives. You can manage the subscription and change the plan from the subscription page, and every state is shown: a free trial and when it ends, the next renewal, a failed payment and until when it is retried, a cancelled subscription and until when it runs, and an ended one with "Renew". The storage card offers a larger plan when your data come near the limit. Deleting your data in Moony cloud says that the subscription is cancelled with it and that the paid period is not refunded. The phone shows the same states as facts and never offers a purchase. This is behind the Moony cloud flag, which is off in release builds.
 
+### Changed
+
+- **Phone: the privacy policy and the source code** are linked from the end of Settings.
+
+### Fixed
+
+- **Android: no Google services in the app.** The QR scanner of the sync setup used Google's ML Kit, which reported device details and usage to Google and needed Google Play services. Codes are now read by the open-source ZXing inside the app; nothing is reported to anyone. The Android app has not been in a store; delete and reinstall a test build to remove what ML Kit left behind.
+- **Android: phones with an older system WebView.** The tab bar no longer lies under the system navigation and the keyboard no longer covers the fields of a form. Where the WebView is too old to run Moony, the app says what to update and opens it in Google Play instead of showing an empty screen.
+- **Phone: a form field near the bottom** scrolls fully above the form's buttons when the keyboard opens.
+- **Phone: first run.** Its text no longer runs through the clock while you scroll.
+- **Android: devices without a camera** can install the app, and the system's date picker has Moony's colours.
+
 ## [1.6.0] - 2026-12-11
 
 ### Added

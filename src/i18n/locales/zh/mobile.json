@@ -661,7 +661,11 @@
       "categories": "类别",
       "categoriesSub_other": "{{count}} 个类别",
       "categorization": "自动分类",
-      "lockSub": "立即锁定应用"
+      "lockSub": "立即锁定应用",
+      "privacyPolicy": "隐私政策",
+      "privacyPolicySub": "哪些数据留在手机上，哪些会离开手机",
+      "sourceCode": "源代码",
+      "sourceCodeSub": "AGPL-3.0 许可证，托管于 GitHub"
     },
     "version": "Moony {{version}} · {{privacy}}",
     "noTelemetry": "无遥测",

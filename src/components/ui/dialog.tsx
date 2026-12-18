@@ -170,9 +170,10 @@ const DialogContent = React.forwardRef<
             className,
             // The phone sheet (`Sheet`): pinned to the bottom of `#root`, as tall as its content up
             // to 93 % (and always below the top safe area), scrolling as one with its head and footer held at the edges. Last, so it
-            // wins over a desktop width, height or centring the dialog asks for.
+            // wins over a desktop width, height or centring the dialog asks for. The scroll padding is
+            // the held head and footer: a field brought into view stops clear of them.
             PHONE &&
-              'absolute inset-x-0 bottom-0 left-0 top-auto w-full max-w-none sm:max-w-none md:max-w-none lg:max-w-none translate-x-0 translate-y-0 overflow-y-auto overscroll-contain rounded-b-none rounded-t-r5 border-x-0 border-b-0 border-line px-4 pb-0 pt-0 outline-none data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out motion-reduce:animate-none',
+              'absolute inset-x-0 bottom-0 left-0 top-auto w-full max-w-none sm:max-w-none md:max-w-none lg:max-w-none translate-x-0 translate-y-0 scroll-pb-[calc(88px+var(--safe-bottom))] scroll-pt-24 overflow-y-auto overscroll-contain rounded-b-none rounded-t-r5 border-x-0 border-b-0 border-line px-4 pb-0 pt-0 outline-none data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out motion-reduce:animate-none',
             PHONE && sheetHeightClass({})
           )}
           // `index.css` lines the desktop form up with the phone's fields inside it

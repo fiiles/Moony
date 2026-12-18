@@ -13,7 +13,7 @@ default-run = "moony"
 members = [".", "plugins/moony-keychain"]
 default-members = [".", "plugins/moony-keychain"]
 # Vendored third-party crates are patched in, not linted or tested with the app
-exclude = ["vendor/tauri-plugin-notification"]
+exclude = ["vendor/tauri-plugin-notification", "vendor/tauri-plugin-barcode-scanner"]
 
 [lib]
 name = "moony_lib"
@@ -180,3 +180,6 @@ opt-level = 3
 # (see vendor/tauri-plugin-notification/MOONY-PATCH.md)
 [patch.crates-io]
 tauri-plugin-notification = { path = "vendor/tauri-plugin-notification" }
+# tauri-plugin-barcode-scanner 2.5.3 with ZXing instead of Google's ML Kit (telemetry) on Android
+# (see vendor/tauri-plugin-barcode-scanner/MOONY-PATCH.md)
+tauri-plugin-barcode-scanner = { path = "vendor/tauri-plugin-barcode-scanner" }

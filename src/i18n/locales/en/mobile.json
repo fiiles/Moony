@@ -692,7 +692,11 @@
       "categoriesSub_one": "{{count}} category",
       "categoriesSub_other": "{{count}} categories",
       "categorization": "Categorization",
-      "lockSub": "Locks the app right away"
+      "lockSub": "Locks the app right away",
+      "privacyPolicy": "Privacy policy",
+      "privacyPolicySub": "What stays on the phone and what leaves it",
+      "sourceCode": "Source code",
+      "sourceCodeSub": "AGPL-3.0 license, on GitHub"
     },
     "version": "Moony {{version}} · {{privacy}}",
     "noTelemetry": "no telemetry",

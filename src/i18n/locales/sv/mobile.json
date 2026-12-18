@@ -692,7 +692,11 @@
       "categoriesSub_one": "{{count}} kategori",
       "categoriesSub_other": "{{count}} kategorier",
       "categorization": "Kategorisering",
-      "lockSub": "Låser appen direkt"
+      "lockSub": "Låser appen direkt",
+      "privacyPolicy": "Integritetspolicy",
+      "privacyPolicySub": "Vad som stannar i telefonen och vad som lämnar den",
+      "sourceCode": "Källkod",
+      "sourceCodeSub": "AGPL-3.0-licens, på GitHub"
     },
     "version": "Moony {{version}} · {{privacy}}",
     "noTelemetry": "ingen telemetri",

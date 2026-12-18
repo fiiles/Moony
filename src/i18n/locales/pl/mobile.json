@@ -754,7 +754,11 @@
       "categoriesSub_many": "{{count}} kategorii",
       "categoriesSub_other": "{{count}} kategorii",
       "categorization": "Kategoryzacja",
-      "lockSub": "Blokuje aplikację od razu"
+      "lockSub": "Blokuje aplikację od razu",
+      "privacyPolicy": "Polityka prywatności",
+      "privacyPolicySub": "Co zostaje w telefonie, a co go opuszcza",
+      "sourceCode": "Kod źródłowy",
+      "sourceCodeSub": "licencja AGPL-3.0, na GitHubie"
     },
     "version": "Moony {{version}} · {{privacy}}",
     "noTelemetry": "bez telemetrii",

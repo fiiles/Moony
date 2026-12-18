@@ -102,6 +102,11 @@ export function FirstRun({
       ref={scroller}
       className="h-full overflow-y-auto overscroll-contain bg-canvas text-m-body text-ink-2"
     >
+      {/* The page scrolls behind the status bar; this keeps its text from running through the clock */}
+      <div
+        aria-hidden
+        className="sticky top-0 z-[1] -mb-[var(--safe-top)] h-[var(--safe-top)] bg-canvas"
+      />
       {/* The top 44 pt belong to the language menu that `Lock.tsx` floats over the first run */}
       <div className="mx-auto w-full max-w-[480px] px-5 pb-[calc(2rem+var(--safe-bottom))] pt-[calc(var(--safe-top)+3.5rem)]">
         {back && step === 'areas' && flow.state.path === 'new' && (

@@ -13,7 +13,7 @@
     "ios:bundle": "scripts/ios-store-build.sh",
     "android:dev": ". scripts/android-env.sh && dotenv -- tauri android dev --config src-tauri/tauri.mobile-dev.conf.json",
     "android:build": ". scripts/android-env.sh && dotenv -- tauri android build",
-    "android:bundle": ". scripts/android-env.sh && dotenv -- tauri android build --aab",
+    "android:bundle": "scripts/android-store-build.sh",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",

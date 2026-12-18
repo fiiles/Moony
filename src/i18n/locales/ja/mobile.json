@@ -661,7 +661,11 @@
       "categories": "カテゴリ",
       "categoriesSub_other": "{{count}}件のカテゴリ",
       "categorization": "自動分類",
-      "lockSub": "今すぐアプリをロックします"
+      "lockSub": "今すぐアプリをロックします",
+      "privacyPolicy": "プライバシーポリシー",
+      "privacyPolicySub": "スマートフォンに残る情報と外部に送られる情報",
+      "sourceCode": "ソースコード",
+      "sourceCodeSub": "AGPL-3.0ライセンス、GitHubで公開"
     },
     "version": "Moony {{version}} · {{privacy}}",
     "noTelemetry": "テレメトリなし",

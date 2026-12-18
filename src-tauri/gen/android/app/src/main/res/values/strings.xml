@@ -1,4 +1,10 @@
 <resources>
     <string name="app_name">"Moony"</string>
     <string name="main_activity_title">"Moony"</string>
+    <!-- Shown natively when the phone's WebView is too old to run the page (WebViewSupport.kt), so
+         these few texts live here in the app's ten languages and not in src/i18n. -->
+    <string name="webview_outdated_title">Moony needs an update of Android System WebView</string>
+    <string name="webview_outdated_message">This phone has an old version of the component that displays Moony, so the app can\'t start. Update it in Google Play and open Moony again. Your data is not affected.</string>
+    <string name="webview_outdated_update">Update</string>
+    <string name="webview_outdated_close">Close</string>
 </resources>

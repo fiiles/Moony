@@ -1,0 +1,6 @@
+<resources>
+    <string name="webview_outdated_title">Moony necesita una actualización de Android System WebView</string>
+    <string name="webview_outdated_message">Este teléfono tiene una versión antigua del componente que muestra Moony, por lo que la app no puede iniciarse. Actualízalo en Google Play y vuelve a abrir Moony. Tus datos no se ven afectados.</string>
+    <string name="webview_outdated_update">Actualizar</string>
+    <string name="webview_outdated_close">Cerrar</string>
+</resources>

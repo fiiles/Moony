@@ -61,9 +61,9 @@ npm run android:bundle -- --dry-run    # without an upload key: checks the bundl
 ```
 
 The script builds for `arm64-v8a`, `armeabi-v7a` and `x86_64`, then reads the bundle back and fails
-unless it has the right package, version and version code, all three libraries with 16 KB page
-alignment, a signature (except in a dry run), no trace of Google services, telemetry or an
-advertising ID, and none of the permissions Play asks to justify. The bundle is
+unless it has the right package and version, was built with the right version code, has all three
+libraries with 16 KB page alignment, a signature (except in a dry run), no trace of Google services,
+telemetry or an advertising ID, and none of the permissions Play asks to justify. The bundle is
 `src-tauri/gen/android/app/build/outputs/bundle/universalRelease/app-universal-release.aab`.
 
 A release build goes through R8, a debug build does not, so **try the release build on a phone or an
@@ -98,7 +98,8 @@ take at most 500 characters per language.
 | Government, health, news | No | |
 
 Permissions in the bundle: internet, local network (Android 17, a sync server at home), camera
-(documents and QR codes), notifications, biometrics, restart (reminders come back), vibration. None of
+(documents and QR codes), notifications, biometrics (also the older fingerprint permission), restart
+(reminders come back), vibration, wake lock. None of
 them needs a declaration. `src/mobile/play-readiness.test.ts` fails when the project's own list
 changes, the script when a library adds one of the sensitive ones.
 

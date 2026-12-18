@@ -18,6 +18,12 @@ Changes:
   every other frame inverted (a light code on a dark background). The first code found ends the scan.
 - A scan that can never read anything is rejected: no camera on the device, the camera service
   failing, no camera in the asked direction. Upstream left the promise pending.
+- Each scan has a number: a camera that finishes starting after its scan was cancelled stays off,
+  a frame read after its scan ended answers nothing, and the preview views go even when the camera
+  never started.
+- Unlike ML Kit, ZXing reads the frame as the sensor gives it: `bounds` are in the sensor's
+  unrotated coordinates, and a 1D barcode held level in portrait is not read. Moony asks only for
+  QR codes and does not use `bounds`.
 - `GraphicOverlay.kt`: Kotlin's `check` instead of Play services' `Preconditions`.
 - `AndroidManifest.xml`: the camera feature is not required, so Play also offers the app to devices
   without one (the pairing code can be typed).

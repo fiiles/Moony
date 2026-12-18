@@ -22,6 +22,7 @@ import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
@@ -29,7 +30,7 @@ import androidx.webkit.WebViewFeature
 import java.util.Locale
 
 internal object WebViewSupport {
-    /** Vite's default build target ("baseline widely available"); see `build.target` in vite.config.ts. */
+    /** Vite's default build target, chrome111 ("baseline widely available"); vite.config.ts sets no other. */
     const val MIN_VERSION = 111
 
     /** The first WebView whose page gets the system bars (136) and the keyboard (139) by itself, with a margin. */
@@ -97,7 +98,8 @@ internal object WebViewSupport {
             // With the keyboard up the page ends above it, so nothing is left to clear at the bottom.
             edges.set(bars.top, if (keyboard > 0) 0 else bars.bottom)
             webView.evaluateJavascript(edges.script(), null)
-            insets
+            // The keyboard is cleared here, so the WebView must not clear it a second time
+            WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build()
         }
         ViewCompat.requestApplyInsets(content)
     }

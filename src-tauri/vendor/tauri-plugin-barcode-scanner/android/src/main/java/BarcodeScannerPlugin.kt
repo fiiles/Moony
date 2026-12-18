@@ -95,6 +95,11 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
 
     @Volatile
     private var decodeFormats: List<BarcodeFormat> = emptyList()
+
+    // MOONY PATCH: each scan's number. A camera that starts, or a frame that is read, after its scan
+    // ended does nothing: it can neither leave the camera on nor answer the next scan.
+    @Volatile
+    private var scanGeneration = 0
     private var inverted = false
 
     private var requestPermissionResponse: JSObject? = null
@@ -135,6 +140,7 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
     private fun setupCamera(cameraDirection: String, windowed: Boolean) {
         activity
             .runOnUiThread {
+                val generation = ++scanGeneration
                 val previewView = PreviewView(activity)
                 previewView.layoutParams = FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -165,11 +171,13 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
                     {
                         try {
                             val cameraProvider = cameraProviderFuture.get()
+                            this.cameraProvider = cameraProvider
+                            // Cancelled while the camera was starting: it is not switched on at all
+                            if (generation != scanGeneration || savedInvoke == null) return@addListener
                             bindPreview(
                                 cameraProvider,
                                 if (cameraDirection == "front") CameraSelector.LENS_FACING_FRONT else CameraSelector.LENS_FACING_BACK
                             )
-                            this.cameraProvider = cameraProvider
                         } catch (e: Exception) {
                             failScan("The camera is unavailable", e)
                         }
@@ -209,15 +217,14 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
     private fun dismantleCamera() {
         activity
             .runOnUiThread {
-                if (cameraProvider != null) {
-                    cameraProvider?.unbindAll()
-                    val parent = webView.parent as ViewGroup
-                    parent.removeView(previewView)
-                    parent.removeView(graphicOverlay)
-                    camera = null
-                    previewView = null
-                    graphicOverlay = null
-                }
+                // MOONY PATCH: the views go even when the camera never started
+                cameraProvider?.unbindAll()
+                val parent = webView.parent as ViewGroup
+                previewView?.let { parent.removeView(it) }
+                graphicOverlay?.let { parent.removeView(it) }
+                camera = null
+                previewView = null
+                graphicOverlay = null
             }
     }
 
@@ -248,6 +255,7 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
     }
 
     private fun destroy() {
+        scanGeneration++
         dismantleCamera()
         savedInvoke = null
         if (windowed) {
@@ -276,6 +284,7 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
 
     /** One camera frame, on the decoder's thread; CameraX drops the frames that come meanwhile. */
     override fun analyze(image: ImageProxy) {
+        val generation = scanGeneration
         val result = try {
             image.use { read(luminanceOf(it)) }
         } catch (e: Exception) {
@@ -283,7 +292,8 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
             null
         } ?: return
         activity.runOnUiThread {
-            // The first code wins: a frame decoded after the scan ended has no invoke to answer
+            // The first code wins: a frame decoded after its scan ended answers nothing
+            if (generation != scanGeneration) return@runOnUiThread
             val invoke = savedInvoke ?: return@runOnUiThread
             invoke.resolve(JSObject().apply {
                 put("content", result.text)

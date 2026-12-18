@@ -61,6 +61,11 @@ if ! $dry_run && [ -z "${MOONY_ANDROID_KEYSTORE_PATH:-}" ] && [ ! -f "$android/k
   fail "no upload key: create $android/keystore.properties (docs/playbooks/release-android.md) or use --dry-run"
 fi
 
+readelf="$NDK_HOME/toolchains/llvm/prebuilt/$ndk_host/bin/llvm-readelf"
+[ -x "$readelf" ] || fail "no llvm-readelf at $readelf"
+jarsigner="${JAVA_HOME:+$JAVA_HOME/bin/}jarsigner"
+command -v "$jarsigner" >/dev/null || fail "no jarsigner: set JAVA_HOME"
+
 version="$(node -p "require('./package.json').version")"
 rm -f "$aab"
 
@@ -83,8 +88,9 @@ has() {
 }
 has com.moonyfinance.mobile || fail "the bundle is not com.moonyfinance.mobile"
 has "$version" || fail "the version name in the bundle is not $version"
+# The protobuf keeps the version code as a number, not a string: the check is what Gradle built it with
 grep -qx "tauri.android.versionCode=$version_code" "$android/app/tauri.properties" ||
-  fail "the version code in the bundle is not $version_code"
+  fail "the build did not use the version code $version_code"
 
 # No telemetry, no ads, no Google Play services (src-tauri/vendor/tauri-plugin-barcode-scanner/MOONY-PATCH.md)
 for name in com.google.android.datatransport com.google.mlkit com.google.firebase com.google.android.gms AD_ID; do
@@ -96,7 +102,6 @@ for name in READ_MEDIA_ READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE MANAGE_EXTE
 done
 
 # 16 KB memory pages: every loadable segment of the 64-bit libraries is aligned to at least 0x4000
-readelf="$NDK_HOME/toolchains/llvm/prebuilt/$ndk_host/bin/llvm-readelf"
 for abi in arm64-v8a x86_64; do
   [ -f "$unpacked/base/lib/$abi/libmoony_lib.so" ] || fail "no library for $abi"
   for lib in "$unpacked/base/lib/$abi"/*.so; do
@@ -108,7 +113,7 @@ done
 [ -f "$unpacked/base/lib/armeabi-v7a/libmoony_lib.so" ] || fail "no library for armeabi-v7a"
 
 signed=true
-"$JAVA_HOME/bin/jarsigner" -verify "$aab" 2>/dev/null | grep -q '^jar verified' || signed=false
+"$jarsigner" -verify "$aab" 2>/dev/null | grep -q '^jar verified' || signed=false
 $dry_run || $signed || fail "the bundle is not signed; Play refuses it"
 
 echo

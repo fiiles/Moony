@@ -6,7 +6,10 @@ import {
   filterWatchedRows,
   formatMarketCap,
   formatNativePrice,
-  inferTargetDirection,
+  closestTarget,
+  readTargetDraft,
+  targetsOutOfOrder,
+  watchTargets,
   latestFetchedAt,
   percentFromFraction,
   sessionDayBeforeToday,
@@ -206,13 +209,51 @@ describe('CHART_PERIODS', () => {
   });
 });
 
-describe('inferTargetDirection', () => {
-  it('waits for a dip when the target is under the price', () => {
-    expect(inferTargetDirection(600, 845)).toBe('below');
+describe('watchTargets', () => {
+  it('lists the buy target first and judges each in its own direction', () => {
+    const targets = watchTargets(118.6, '125', '160');
+    expect(targets.map((t) => [t.kind, t.price, t.reached])).toEqual([
+      ['buy', 125, true],
+      ['sell', 160, false],
+    ]);
+    expect(targets[1].distance).toBeCloseTo(160 / 118.6 - 1);
   });
-  it('waits for a rise when the target is above the price or no price is known', () => {
-    expect(inferTargetDirection(900, 845)).toBe('above');
-    expect(inferTargetDirection(600, null)).toBe('above');
+  it('skips a missing target and has no distance without a price', () => {
+    expect(watchTargets(100, null, null)).toEqual([]);
+    expect(watchTargets(null, '90', null)).toEqual([
+      { kind: 'buy', price: 90, reached: false, distance: null },
+    ]);
+  });
+});
+
+describe('readTargetDraft', () => {
+  it('reads a comma or a point and spaces, empty is no target', () => {
+    expect(readTargetDraft('1 250,5')).toBe('1250.5');
+    expect(readTargetDraft('170.')).toBe('170');
+    expect(readTargetDraft(',5')).toBe('0.5');
+    expect(readTargetDraft('  ')).toBeNull();
+  });
+  it('refuses what is not a positive number', () => {
+    for (const bad of ['0', '-5', 'abc', '1.2.3', '2e2'])
+      expect(readTargetDraft(bad)).toBeUndefined();
+  });
+});
+
+describe('targetsOutOfOrder', () => {
+  it('is true only when the buy target is not below the sell target', () => {
+    expect(targetsOutOfOrder('150', '230')).toBe(false);
+    expect(targetsOutOfOrder('230', '230')).toBe(true);
+    expect(targetsOutOfOrder('240', '230')).toBe(true);
+    expect(targetsOutOfOrder(null, '230')).toBe(false);
+    expect(targetsOutOfOrder(undefined, '230')).toBe(false);
+  });
+});
+
+describe('closestTarget', () => {
+  it('prefers a reached target, then the one nearest the price', () => {
+    expect(closestTarget(watchTargets(71.2, '60', '70'))?.kind).toBe('sell');
+    expect(closestTarget(watchTargets(182.4, '170', '230'))?.kind).toBe('buy');
+    expect(closestTarget([])).toBeNull();
   });
 });
 
@@ -239,8 +280,8 @@ describe('watchlist search and sort', () => {
   const row = (over: Partial<WatchedStockRow>): WatchedStockRow => ({
     id: over.ticker ?? 'X',
     ticker: 'X',
-    targetPrice: null,
-    targetDirection: null,
+    buyTargetPrice: null,
+    sellTargetPrice: null,
     notes: '',
     shortName: null,
     longName: null,
@@ -315,19 +356,23 @@ describe('watchlist search and sort', () => {
   });
 
   it('sorts by the distance left to the target, reached targets first, none last', () => {
-    const near = row({ ticker: 'NEAR', targetPrice: '105', targetDirection: 'above' });
-    const far = row({ ticker: 'FAR', targetPrice: '70', targetDirection: 'below' });
-    const hit = row({ ticker: 'HIT', targetPrice: '90', targetDirection: 'above' });
+    const near = row({ ticker: 'NEAR', sellTargetPrice: '105' });
+    // The closer of two targets counts: the buy target 70 is 30 % away, the sell target 104 4 %.
+    const far = row({ ticker: 'FAR', buyTargetPrice: '70' });
+    const hit = row({ ticker: 'HIT', sellTargetPrice: '90' });
+    const both = row({ ticker: 'BOTH', buyTargetPrice: '70', sellTargetPrice: '104' });
     const none = row({ ticker: 'NONE' });
-    expect(tickers(sortWatchedRows([none, far, near, hit], 'target', 'asc', 'cs'))).toEqual([
+    expect(tickers(sortWatchedRows([none, far, near, both, hit], 'target', 'asc', 'cs'))).toEqual([
       'HIT',
+      'BOTH',
       'NEAR',
       'FAR',
       'NONE',
     ]);
-    expect(tickers(sortWatchedRows([none, far, near, hit], 'target', 'desc', 'cs'))).toEqual([
+    expect(tickers(sortWatchedRows([none, far, near, both, hit], 'target', 'desc', 'cs'))).toEqual([
       'FAR',
       'NEAR',
+      'BOTH',
       'HIT',
       'NONE',
     ]);

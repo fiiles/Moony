@@ -19,7 +19,7 @@
     "pricesNeverUpdated": "Kursene er ikke hentet ennå",
     "fiftyTwoWeekHigh": "52-ukers høy",
     "title": "Fulgt",
-    "sub": "Endring mot forrige sluttkurs · 52-ukers spenn med gjeldende kurs og målet",
+    "sub": "Endring mot forrige sluttkurs · 52-ukers spenn med gjeldende kurs og målene",
     "search": "Søk i fulgte aksjer",
     "noResults": {
       "title": "Ingenting funnet",
@@ -28,14 +28,16 @@
     "changeToday": "Dagsendring",
     "range": "52-ukers spenn",
     "target": "Mål",
-    "setTarget": "Sett mål",
-    "targetReached": "Målet {{price}} er nådd",
-    "toTarget": "{{pct}} til målet",
-    "waitsBelow": "venter på et fall",
-    "waitsAbove": "venter på en stigning",
     "footer_one": "{{count}} aksje · kurser i egen valuta, uten omregning",
     "footer_other": "{{count}} aksjer · kurser i egen valuta, uten omregning",
-    "source": "Kilde Yahoo Finance · opptil 15 minutter forsinket"
+    "source": "Kilde Yahoo Finance · opptil 15 minutter forsinket",
+    "buy": "kjøp",
+    "sell": "salg",
+    "buyReached": "Kjøp {{price}} nådd",
+    "sellReached": "Salg {{price}} nådd",
+    "setTargets": "Angi mål",
+    "addBuy": "+ kjøpsmål",
+    "addSell": "+ salgsmål"
   },
   "empty": {
     "title": "Ingen fulgte aksjer",
@@ -49,9 +51,9 @@
     "refreshShort": "Oppdater",
     "buy": "Kjøp inn i porteføljen",
     "openInPortfolio": "Åpne i porteføljen",
-    "setTarget": "Sett mål",
-    "editTarget": "Rediger mål",
-    "notes": "Notater"
+    "notes": "Notater",
+    "setTargets": "Angi mål",
+    "editTargets": "Rediger mål"
   },
   "unfollowConfirm": {
     "title": "Slutte å følge {{ticker}}?",
@@ -77,15 +79,14 @@
     "price": "Kurs",
     "today": "{{change}} i dag · slutt {{close}}",
     "on": "{{change}} {{day}} · slutt {{close}}",
-    "target": "Målkurs",
-    "toTarget": "{{pct}} igjen",
-    "targetReached": "målet er nådd",
     "periodChange": "endring {{change}}",
     "legend": {
       "price": "Kurs",
-      "target": "Målkurs",
       "watchStart": "Start på følgingen",
-      "trades": "Kjøp og salg"
+      "trades": "Kjøp og salg",
+      "targets": "Målkurser",
+      "buy": "Kjøpsmål",
+      "sell": "Salgsmål"
     },
     "showTradesHint": "Vis på linjen når og til hvilken kurs du kjøpte og solgte",
     "watchStartTarget": "mål {{price}}",
@@ -115,35 +116,50 @@
     "since": {
       "title": "Siden du begynte å følge",
       "change": "På {{days}} har kursen endret seg med <b>{{change}}</b> fra {{price}}.",
-      "toTarget": "Til målet gjenstår {{amount}}.",
       "noData": "Følger i {{days}}; kursen fra den dagen er ikke tilgjengelig ennå.",
       "days_one": "{{count}} dag",
-      "days_other": "{{count}} dager"
+      "days_other": "{{count}} dager",
+      "toBuy": "{{amount}} igjen til kjøpsmålet.",
+      "toSell": "{{amount}} igjen til salgsmålet."
     },
-    "followPrompt": "Når du følger aksjen, får du en målkurs, notater og en markering av start på følgingen i diagrammet."
+    "followPrompt": "Når du følger aksjen, får du en målkurs, notater og en markering av start på følgingen i diagrammet.",
+    "targets": "Mål",
+    "buyTarget": "Kjøpsmål",
+    "sellTarget": "Salgsmål",
+    "buyReached": "kjøpsmål nådd",
+    "sellReached": "salgsmål nådd",
+    "toBuy": "{{pct}} fall igjen",
+    "toSell": "{{pct}} stigning igjen",
+    "otherBuy": "kjøp {{price}}",
+    "otherSell": "salg {{price}}",
+    "otherReached": "nådd"
   },
   "target": {
     "label": "Målkurs",
     "set": "Sett mål",
     "edit": "Rediger",
-    "clear": "Slett mål",
     "save": "Lagre mål",
     "cancel": "Avbryt",
     "toTarget": "{{pct}} til målet",
     "placeholder": "f.eks. 250,00",
-    "title": "Målkurs",
-    "description": "Kursen du vil handle ved. Når aksjen krysser den, tar Moony den med blant milepælene på oversikten.",
-    "field": "Mål",
+    "title": "Målkurser",
+    "description": "Kursene du vil handle på. Når aksjen når en av dem, viser Moony den blant milepælene i oversikten.",
     "hintCurrent": "Gjeldende kurs {{price}}",
-    "hintHigh": "52-ukers høy {{price}}",
-    "directionLabel": "Hva målet venter på",
-    "directionBelow": "Venter på et fall – kjøp / kjøp mer",
-    "directionAbove": "Venter på en stigning – selg",
     "explainBelow": "Moony minner deg på det når kursen faller til {{price}} ({{pct}} fra dagens kurs).",
     "explainAbove": "Moony minner deg på det når kursen stiger til {{price}} ({{pct}} fra dagens kurs).",
     "explainBelowNoPrice": "Moony minner deg på det når kursen faller til {{price}}.",
     "explainAboveNoPrice": "Moony minner deg på det når kursen stiger til {{price}}.",
-    "explainReached": "Kursen er allerede på eller forbi dette målet – Moony tar den med med en gang."
+    "titleFor": "Målkurser · {{ticker}}",
+    "buyLabel": "Kjøp",
+    "sellLabel": "Salg",
+    "buyHint": "venter på et fall",
+    "sellHint": "venter på en stigning",
+    "clearField": "Tøm",
+    "clearBoth": "Slett begge målene",
+    "errorOrder": "Salgsmålet må ligge over kjøpsmålet ({{price}}).",
+    "explainBuyReached": "Kursen er allerede på eller under kjøpsmålet – Moony viser det med en gang.",
+    "explainSellReached": "Kursen er allerede på eller over salgsmålet – Moony viser det med en gang.",
+    "hintRange": "52 uker {{low}} – {{high}}"
   },
   "notes": {
     "title": "Notater",
@@ -170,7 +186,8 @@
   "chart": {
     "noData": "Ingen diagramdata for denne perioden",
     "currentPrice": "Gjeldende kurs",
-    "targetLabel": "Mål {{price}}"
+    "buyLabel": "Kjøp {{price}}",
+    "sellLabel": "Salg {{price}}"
   },
   "toast": {
     "followed": "Følger nå {{ticker}}",
@@ -190,12 +207,15 @@
     "heldNote_other": "{{count}} av dem er i porteføljen din",
     "heldNoteNone": "ingen av dem er i porteføljen din",
     "atTarget": "På målkurs",
-    "targetReached": "målet {{price}} er nådd",
-    "toTarget": "{{pct}} til målet",
     "noTargets": "ingen målkurser ennå",
     "topToday": "Mest i dag",
     "topOn": "Mest {{day}}",
     "worstNote": "minst {{name}} {{change}}",
-    "noChanges": "ingen dagsendring"
+    "noChanges": "ingen dagsendring",
+    "toBuy": "{{pct}} til kjøp",
+    "toSell": "{{pct}} til salg",
+    "buyReached": "kjøp på {{price}} nådd",
+    "sellReached": "salg på {{price}} nådd",
+    "moreReached": "flere nådd: {{count}}"
   }
 }

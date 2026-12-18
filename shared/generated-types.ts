@@ -3339,14 +3339,18 @@ sector: string | null; tags: StockTag[] }
 
 /**
  * Detail for any ticker — works for un-followed tickers too (followed=false,
- * notes empty, target None). All stock_data fields are None when the cache
+ * notes empty, no targets). All stock_data fields are None when the cache
  * has no row yet (e.g. offline right after a search).
  */
-export type StockMonitorDetail = { ticker: string; followed: boolean; targetPrice: string | null; 
+export type StockMonitorDetail = { ticker: string; followed: boolean; 
 /**
- * `below` (waiting for a dip) or `above` (waiting for a rise); None without a target.
+ * The buy target: waits for the price to fall to it (current units, TEXT money).
  */
-targetDirection: string | null; notes: string; shortName: string | null; longName: string | null; currency: string | null; currentPrice: string | null; previousClose: string | null; fiftyTwoWeekLow: string | null; fiftyTwoWeekHigh: string | null; marketCap: string | null; peRatio: string | null; 
+buyTargetPrice: string | null; 
+/**
+ * The sell target: waits for the price to rise to it (current units, TEXT money).
+ */
+sellTargetPrice: string | null; notes: string; shortName: string | null; longName: string | null; currency: string | null; currentPrice: string | null; previousClose: string | null; fiftyTwoWeekLow: string | null; fiftyTwoWeekHigh: string | null; marketCap: string | null; peRatio: string | null; 
 /**
  * Raw Yahoo fraction (0.0044 = 0.44 %); multiply by 100 for display.
  */
@@ -4773,20 +4777,28 @@ theme: string; createdAt: number }
 /**
  * A followed stock (row in watched_stocks)
  */
-export type WatchedStock = { id: string; ticker: string; targetPrice: string | null; 
+export type WatchedStock = { id: string; ticker: string; 
 /**
- * `below` (waiting for a dip) or `above` (waiting for a rise); None without a target.
+ * The buy target: waits for the price to fall to it (current units, TEXT money).
  */
-targetDirection: string | null; notes: string; createdAt: number; updatedAt: number }
+buyTargetPrice: string | null; 
+/**
+ * The sell target: waits for the price to rise to it (current units, TEXT money).
+ */
+sellTargetPrice: string | null; notes: string; createdAt: number; updatedAt: number }
 
 /**
  * Overview-table row: watchlist entry enriched from the stock_data cache
  */
-export type WatchedStockRow = { id: string; ticker: string; targetPrice: string | null; 
+export type WatchedStockRow = { id: string; ticker: string; 
 /**
- * `below` (waiting for a dip) or `above` (waiting for a rise); None without a target.
+ * The buy target: waits for the price to fall to it (current units, TEXT money).
  */
-targetDirection: string | null; notes: string; shortName: string | null; longName: string | null; currency: string | null; currentPrice: string | null; previousClose: string | null; fiftyTwoWeekLow: string | null; fiftyTwoWeekHigh: string | null; exchange: string | null; priceFetchedAt: number | null; 
+buyTargetPrice: string | null; 
+/**
+ * The sell target: waits for the price to rise to it (current units, TEXT money).
+ */
+sellTargetPrice: string | null; notes: string; shortName: string | null; longName: string | null; currency: string | null; currentPrice: string | null; previousClose: string | null; fiftyTwoWeekLow: string | null; fiftyTwoWeekHigh: string | null; exchange: string | null; priceFetchedAt: number | null; 
 /**
  * When the market set `current_price` (unix seconds); the fetch time for a quote stored
  * before the market time was kept; None without a cached quote.

@@ -21,9 +21,10 @@ import {
   percentFromFraction,
   sessionDayBeforeToday,
   SESSION_DAY_FORMAT,
-  targetDistance,
-  targetReached,
+  closestTarget,
+  watchTargets,
   type ChartPeriod,
+  type WatchTarget,
 } from '@/utils/stock-monitor';
 import type { ChartEvent, EventCluster } from '@/utils/chart-scale';
 import { positionTradeEvents, type PositionTradeEvent } from '@/utils/trade-events';
@@ -126,7 +127,7 @@ export default function StockMonitorDetail() {
   const {
     followMutation,
     unfollowMutation,
-    targetPriceMutation,
+    targetsMutation,
     notesMutation,
     refreshDetailMutation,
   } = useStockMonitorMutations();
@@ -154,12 +155,17 @@ export default function StockMonitorDetail() {
   const currency = detail?.currency ?? null;
   const current = parseFloat(detail?.currentPrice ?? '');
   const prevClose = parseFloat(detail?.previousClose ?? '');
-  const targetValue = parseFloat(detail?.targetPrice ?? '');
-  const hasTarget = isFinite(targetValue);
   const currentValue = isFinite(current) ? current : null;
-  const reachedTarget = hasTarget
-    ? targetReached(currentValue, targetValue, detail?.targetDirection ?? null)
-    : false;
+  // The buy and the sell target (spec 2026-12-18-watch-buy-sell-targets-design §5).
+  const targets = watchTargets(
+    currentValue,
+    detail?.buyTargetPrice ?? null,
+    detail?.sellTargetPrice ?? null
+  );
+  const hasTarget = targets.length > 0;
+  const closest = closestTarget(targets);
+  const other = targets.find((x) => x !== closest) ?? null;
+  const arrow = (x: WatchTarget) => (x.kind === 'buy' ? '↓' : '↑');
   const low = parseFloat(detail?.fiftyTwoWeekLow ?? '');
   const high = parseFloat(detail?.fiftyTwoWeekHigh ?? '');
   const fetchedAt = detail?.priceFetchedAt ?? null;
@@ -239,7 +245,6 @@ export default function StockMonitorDetail() {
   const today = dayChange(detail?.currentPrice ?? null, detail?.previousClose ?? null);
   const sessionDayStart = sessionDayBeforeToday(detail?.priceDate);
   const sessionDay = sessionDayStart === null ? null : fmt.day(sessionDayStart, SESSION_DAY_FORMAT);
-  const distance = targetDistance(detail?.currentPrice ?? null, detail?.targetPrice ?? null);
 
   const periodLabel = (p: ChartPeriod) =>
     p === '1Y' ? tc('periods.1Y') : p === '5Y' ? tc('periods.5Y') : p === 'MAX' ? 'Max' : p;
@@ -275,9 +280,10 @@ export default function StockMonitorDetail() {
       ticker: detail.ticker,
       currency: detail.currency,
       currentPrice: detail.currentPrice,
+      fiftyTwoWeekLow: detail.fiftyTwoWeekLow,
       fiftyTwoWeekHigh: detail.fiftyTwoWeekHigh,
-      targetPrice: detail.targetPrice,
-      targetDirection: detail.targetDirection,
+      buyTargetPrice: detail.buyTargetPrice,
+      sellTargetPrice: detail.sellTargetPrice,
     });
 
   if (isError) {
@@ -346,7 +352,13 @@ export default function StockMonitorDetail() {
         [
           fmt.day(realT(cluster.t)),
           watchPrice !== null ? price(watchPrice) : null,
-          hasTarget ? t('detail.watchStartTarget', { price: price(targetValue) }) : null,
+          hasTarget
+            ? targets
+                .map(
+                  (x) => `${arrow(x)} ${t('detail.watchStartTarget', { price: price(x.price) })}`
+                )
+                .join(' · ')
+            : null,
         ]
           .filter(Boolean)
           .join(' · '),
@@ -414,7 +426,7 @@ export default function StockMonitorDetail() {
             </Button>
             {detail.followed && (
               <Button variant="outline" onClick={openTarget}>
-                {hasTarget ? t('actions.editTarget') : t('actions.setTarget')}
+                {hasTarget ? t('actions.editTargets') : t('actions.setTargets')}
               </Button>
             )}
             {detail.isHeld && detail.heldInvestmentId ? (
@@ -475,15 +487,14 @@ export default function StockMonitorDetail() {
                 formatValue={price}
                 formatTick={(v) => plain(v)}
                 hideAxis={intraday}
-                reference={
-                  hasTarget
-                    ? {
-                        value: targetValue,
-                        label: t('chart.targetLabel', { price: plain(targetValue) }),
-                        color: 'var(--gain)',
-                      }
-                    : undefined
-                }
+                references={targets.map((x) => ({
+                  value: x.price,
+                  label: t(x.kind === 'buy' ? 'chart.buyLabel' : 'chart.sellLabel', {
+                    price: plain(x.price),
+                  }),
+                  color: 'var(--ink-3)',
+                  labelBelow: x.kind === 'buy',
+                }))}
                 events={chartEvents}
                 renderTip={(p) => ({
                   title: price(p.value),
@@ -531,8 +542,8 @@ export default function StockMonitorDetail() {
                     ...(hasTarget
                       ? [
                           {
-                            label: t('detail.legend.target'),
-                            swatch: { kind: 'dash' as const, color: 'var(--gain)' },
+                            label: t('detail.legend.targets'),
+                            swatch: { kind: 'dash' as const, color: 'var(--ink-3)' },
                           },
                         ]
                       : []),
@@ -596,22 +607,47 @@ export default function StockMonitorDetail() {
         />
         <HeroValue
           compact
-          label={t('detail.target')}
-          value={hasTarget ? price(targetValue) : '—'}
+          label={t(
+            targets.length > 1
+              ? 'detail.targets'
+              : closest?.kind === 'buy'
+                ? 'detail.buyTarget'
+                : closest?.kind === 'sell'
+                  ? 'detail.sellTarget'
+                  : 'detail.targets'
+          )}
+          value={closest ? `${arrow(closest)} ${price(closest.price)}` : '—'}
           deltaNote={
-            hasTarget ? (
-              reachedTarget ? (
-                <span className="text-gain">{t('detail.targetReached')}</span>
-              ) : distance !== null ? (
-                t('detail.toTarget', { pct: fmt.percent(Math.abs(distance) / 100, 1) })
-              ) : null
+            closest ? (
+              <>
+                {closest.reached ? (
+                  <span className="text-gain">
+                    {t(closest.kind === 'buy' ? 'detail.buyReached' : 'detail.sellReached')}
+                  </span>
+                ) : closest.distance !== null ? (
+                  t(closest.kind === 'buy' ? 'detail.toBuy' : 'detail.toSell', {
+                    pct: fmt.percent(Math.abs(closest.distance), 1),
+                  })
+                ) : null}
+                {other && (
+                  <>
+                    {' · '}
+                    {t(other.kind === 'buy' ? 'detail.otherBuy' : 'detail.otherSell', {
+                      price: price(other.price),
+                    })}
+                    {other.reached && (
+                      <span className="text-gain"> {t('detail.otherReached')}</span>
+                    )}
+                  </>
+                )}
+              </>
             ) : detail.followed ? (
               <button
                 type="button"
                 className="font-650 text-ink-2 underline-offset-[3px] hover:text-ink hover:underline"
                 onClick={openTarget}
               >
-                {t('actions.setTarget')} →
+                {t('actions.setTargets')} →
               </button>
             ) : undefined
           }
@@ -662,7 +698,7 @@ export default function StockMonitorDetail() {
                 low={low}
                 high={high}
                 current={current}
-                target={hasTarget ? targetValue : null}
+                targets={targets.map((x) => x.price)}
                 lowLabel={t('detail.stats.min')}
                 highLabel={t('detail.stats.max')}
                 label={
@@ -671,7 +707,7 @@ export default function StockMonitorDetail() {
                         low: plain(low),
                         high: plain(high),
                         current: plain(current),
-                        target: plain(targetValue),
+                        target: targets.map((x) => `${arrow(x)} ${plain(x.price)}`).join(', '),
                       })
                     : t('detail.stats.rangeLabel', {
                         low: plain(low),
@@ -755,11 +791,11 @@ export default function StockMonitorDetail() {
                         ),
                       }}
                     />
-                    {hasTarget && currentValue !== null && !reachedTarget && (
+                    {closest && currentValue !== null && !closest.reached && (
                       <>
                         {' '}
-                        {t('detail.since.toTarget', {
-                          amount: price(Math.abs(targetValue - current)),
+                        {t(closest.kind === 'buy' ? 'detail.since.toBuy' : 'detail.since.toSell', {
+                          amount: price(Math.abs(closest.price - current)),
                         })}
                       </>
                     )}
@@ -776,10 +812,10 @@ export default function StockMonitorDetail() {
       <TargetPriceDialog
         target={target}
         onClose={() => setTarget(null)}
-        onSave={(tk, targetPrice, targetDirection) =>
-          targetPriceMutation.mutateAsync({ ticker: tk, targetPrice, targetDirection })
+        onSave={(tk, buyTargetPrice, sellTargetPrice) =>
+          targetsMutation.mutateAsync({ ticker: tk, buyTargetPrice, sellTargetPrice })
         }
-        saving={targetPriceMutation.isPending}
+        saving={targetsMutation.isPending}
       />
       <ConfirmDeleteDialog
         open={confirmUnfollow}

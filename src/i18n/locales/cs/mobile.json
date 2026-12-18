@@ -653,10 +653,12 @@
       "closedBadge": "uzavřená",
       "watchedEmpty": "Zatím nesledujete žádnou akcii.",
       "loadFailed": "Pozice se nepodařilo načíst.",
-      "target": "cíl {{price}}",
-      "targetReached": "cíl dosažen",
       "dayChange": "dnes",
-      "watchedTabPlain": "Sledované"
+      "watchedTabPlain": "Sledované",
+      "buyTarget": "↓ {{price}}",
+      "sellTarget": "↑ {{price}}",
+      "buyReached": "↓ dosažen",
+      "sellReached": "↑ dosažen"
     },
     "crypto": {
       "largestNote": "{{share}} z krypta"
@@ -697,8 +699,6 @@
       "stats": {
         "noTarget": "bez cíle"
       },
-      "above": "Nad",
-      "below": "Pod",
       "openPosition": "Otevřít pozici",
       "notesEmpty": "Zatím žádné poznámky. Klepněte na Upravit a přidejte poznámky — markdown funguje."
     },
@@ -1115,7 +1115,6 @@
     "avgPerMonth": "Průměr / měs.",
     "yearlyInterest": "Úrok / rok",
     "today": "Dnes",
-    "target": "Cíl",
     "sinceFollowing": "Od sledování",
     "value": "Hodnota",
     "price": "Cena",

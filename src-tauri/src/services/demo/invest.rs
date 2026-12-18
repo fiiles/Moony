@@ -143,14 +143,13 @@ const QUOTES: [Meta; 11] = [
     ),
 ];
 
-/// Watchlist: (ticker, target relative to today's price, direction, note).
-/// A watched ticker, its optional target (factor of today's price, direction) and note.
-type Watch = (&'static str, Option<(f64, &'static str)>, Option<T>);
+/// A watched ticker, its optional buy and sell target (factors of today's price) and note.
+type Watch = (&'static str, Option<f64>, Option<f64>, Option<T>);
 const WATCHLIST: [Watch; 4] = [
-    ("GOOGL", Some((0.92, "below")), Some(T::WatchNote1)),
-    ("SIE.DE", Some((1.10, "above")), Some(T::WatchNote2)),
-    ("AMZN", None, None),
-    ("NOVO-B.CO", None, None),
+    ("GOOGL", Some(0.92), Some(1.15), Some(T::WatchNote1)),
+    ("SIE.DE", None, Some(1.10), Some(T::WatchNote2)),
+    ("AMZN", None, None, None),
+    ("NOVO-B.CO", None, None, None),
 ];
 
 fn price(ticker: &str, day: i64) -> Result<(f64, &'static str)> {
@@ -403,21 +402,17 @@ fn seed_tags(conn: &Connection, lang: &str, ids: &HashMap<&'static str, String>)
 /// Four watched stocks, two with a target that today's price has not reached.
 fn seed_watchlist(conn: &Connection, lang: &str, now: i64) -> Result<()> {
     let today = clock::today(now);
-    for (ticker, target, note) in WATCHLIST {
+    for (ticker, buy, sell, note) in WATCHLIST {
         stock_monitor::follow_stock(
             conn,
             &InsertWatchedStock {
                 ticker: ticker.to_string(),
             },
         )?;
-        if let Some((factor, direction)) = target {
+        if buy.is_some() || sell.is_some() {
             let (close, _) = price(ticker, today)?;
-            stock_monitor::set_target_price(
-                conn,
-                ticker,
-                Some(format!("{:.2}", round(close * factor, 0))),
-                Some(direction.to_string()),
-            )?;
+            let at = |factor: f64| format!("{:.2}", round(close * factor, 0));
+            stock_monitor::set_targets(conn, ticker, buy.map(at), sell.map(at))?;
         }
         if let Some(note) = note {
             stock_monitor::update_notes(conn, ticker, t(lang, note).to_string())?;

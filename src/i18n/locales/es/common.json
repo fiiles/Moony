@@ -184,7 +184,6 @@
     "averagePriceNonNegative": "El precio medio no puede ser negativo",
     "tickerInvalid": "Introduce un símbolo de ticker válido",
     "targetPricePositive": "El precio objetivo debe ser un número positivo",
-    "targetDirectionInvalid": "Elige si el objetivo espera una bajada o una subida.",
     "notesTooLong": "Las notas son demasiado largas (máx. 100 KB)",
     "invalidChartPeriod": "Periodo del gráfico no válido",
     "insuranceTypeRequired": "El tipo de seguro es obligatorio",
@@ -420,7 +419,8 @@
     "syncHostedDeleteManaged": "Este servidor no permite eliminar tus datos sincronizados desde la aplicación.",
     "syncHostedDeleteOtherProfiles": "Otro perfil también se sincroniza con este servidor. Elimina primero los datos sincronizados de ese perfil desde sus dispositivos.",
     "instrumentRequired": "Elige una inversión de la lista o escribe su ticker.",
-    "instrumentNotStorable": "Este elemento no se puede añadir a la cartera (un índice o un símbolo que Moony no puede guardar). Elige otro."
+    "instrumentNotStorable": "Este elemento no se puede añadir a la cartera (un índice o un símbolo que Moony no puede guardar). Elige otro.",
+    "buyTargetNotBelowSell": "El objetivo de compra debe estar por debajo del de venta."
   },
   "auth": {
     "wrongPassword": "La contraseña introducida es incorrecta. Inténtalo de nuevo.",

@@ -18,9 +18,10 @@ import {
   SESSION_DAY_FORMAT,
   sessionDayBeforeToday,
   sortWatchedRows,
-  targetReached,
+  watchTargets,
   watchedDisplayName as displayName,
   type WatchSortColumn,
+  type WatchTarget,
 } from '@/utils/stock-monitor';
 import { PageHead } from '@/components/shell/PageHead';
 import { Button } from '@/components/ui/button';
@@ -65,7 +66,8 @@ const num = (v: string | null) => {
 /**
  * Watchlist (design system §7 Watchlist, prototype `stock-monitor.html`):
  * native-currency prices, day change against the previous close, the 52-week
- * range with the current price and the target tick, target state, three stats
+ * range with the current price and a tick per target, the buy and sell target (spec
+ * 2026-12-18-watch-buy-sell-targets-design: one line each, variant A), three stats
  * and a search in the head that starts following a stock. The table card
  * filters the watched stocks and sorts by its column heads, like the stocks list.
  */
@@ -78,7 +80,7 @@ export default function StockMonitor() {
   const [, setLocation] = useLocation();
   const { data: rows = [], isLoading } = useWatchedStocks();
   const { data: portfolioCandidates = [] } = usePortfolioFollowCandidates();
-  const { unfollowMutation, refreshMutation, followPortfolioMutation, targetPriceMutation } =
+  const { unfollowMutation, refreshMutation, followPortfolioMutation, targetsMutation } =
     useStockMonitorMutations();
 
   const [search, setSearch] = useState('');
@@ -130,18 +132,16 @@ export default function StockMonitor() {
 
   // Stats
   const heldCount = rows.filter((r) => r.isHeld).length;
-  const withTarget = rows
-    .map((r) => ({ row: r, current: num(r.currentPrice), target: num(r.targetPrice) }))
-    .filter(
-      (x): x is { row: WatchedStockRow; current: number; target: number } =>
-        x.current !== null && x.target !== null && x.target > 0
-    );
-  const reached = withTarget.filter((x) =>
-    targetReached(x.current, x.target, x.row.targetDirection)
+  // Every target of every watch with a price: the reached ones, and the rest by distance.
+  const allTargets = rows.flatMap((row) =>
+    watchTargets(num(row.currentPrice), row.buyTargetPrice, row.sellTargetPrice)
+      .filter((target) => target.distance !== null)
+      .map((target) => ({ row, target }))
   );
-  const pending = withTarget
-    .filter((x) => !targetReached(x.current, x.target, x.row.targetDirection))
-    .sort((a, b) => Math.abs(a.target / a.current - 1) - Math.abs(b.target / b.current - 1));
+  const reached = allTargets.filter((x) => x.target.reached);
+  const pending = allTargets
+    .filter((x) => !x.target.reached)
+    .sort((a, b) => Math.abs(a.target.distance ?? 0) - Math.abs(b.target.distance ?? 0));
   const changes = rows
     .map((r) => ({ row: r, change: dayChange(r.currentPrice, r.previousClose) }))
     .filter(
@@ -151,17 +151,24 @@ export default function StockMonitor() {
   const best = changes[0];
   const bestDay = best ? sessionDayBeforeToday(best.row.priceDate) : null;
   const worst = changes[changes.length - 1];
-  const toTarget = (x: { row: WatchedStockRow; current: number; target: number }) =>
-    t('stats.toTarget', { pct: fmt.percent(Math.abs(x.target / x.current - 1), 1) });
+  const toTarget = (target: WatchTarget) =>
+    t(target.kind === 'buy' ? 'stats.toBuy' : 'stats.toSell', {
+      pct: fmt.percent(Math.abs(target.distance ?? 0), 1),
+    });
+  const reachedNote = (x: { row: WatchedStockRow; target: WatchTarget }) =>
+    t(x.target.kind === 'buy' ? 'stats.buyReached' : 'stats.sellReached', {
+      price: price(String(x.target.price), x.row.currency),
+    });
 
   const openTarget = (row: WatchedStockRow) =>
     setTarget({
       ticker: row.ticker,
       currency: row.currency,
       currentPrice: row.currentPrice,
+      fiftyTwoWeekLow: row.fiftyTwoWeekLow,
       fiftyTwoWeekHigh: row.fiftyTwoWeekHigh,
-      targetPrice: row.targetPrice,
-      targetDirection: row.targetDirection,
+      buyTargetPrice: row.buyTargetPrice,
+      sellTargetPrice: row.sellTargetPrice,
     });
 
   const head = (
@@ -202,10 +209,10 @@ export default function StockMonitor() {
       <TargetPriceDialog
         target={target}
         onClose={() => setTarget(null)}
-        onSave={(ticker, targetPrice, targetDirection) =>
-          targetPriceMutation.mutateAsync({ ticker, targetPrice, targetDirection })
+        onSave={(ticker, buyTargetPrice, sellTargetPrice) =>
+          targetsMutation.mutateAsync({ ticker, buyTargetPrice, sellTargetPrice })
         }
-        saving={targetPriceMutation.isPending}
+        saving={targetsMutation.isPending}
       />
       <ConfirmDeleteDialog
         open={pendingUnfollow !== null}
@@ -298,15 +305,14 @@ export default function StockMonitor() {
           note={
             reached[0]
               ? [
-                  t('stats.targetReached', {
-                    price: price(reached[0].row.targetPrice, reached[0].row.currency),
-                  }),
-                  pending[0] ? `${pending[0].row.ticker} ${toTarget(pending[0])}` : null,
+                  reachedNote(reached[0]),
+                  reached.length > 1 ? t('stats.moreReached', { count: reached.length - 1 }) : null,
+                  pending[0] ? `${pending[0].row.ticker} ${toTarget(pending[0].target)}` : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')
               : pending[0]
-                ? toTarget(pending[0])
+                ? toTarget(pending[0].target)
                 : t('stats.noTargets')
           }
         />
@@ -401,8 +407,7 @@ export default function StockMonitor() {
               const current = num(row.currentPrice);
               const low = num(row.fiftyTwoWeekLow);
               const high = num(row.fiftyTwoWeekHigh);
-              const targetValue = num(row.targetPrice);
-              const reachedTarget = targetReached(current, targetValue, row.targetDirection);
+              const targets = watchTargets(current, row.buyTargetPrice, row.sellTargetPrice);
               return (
                 <TableRow
                   key={row.id}
@@ -456,7 +461,7 @@ export default function StockMonitor() {
                         low={low}
                         high={high}
                         current={current}
-                        target={targetValue}
+                        targets={targets.map((x) => x.price)}
                         lowLabel={plain(low, row.currency)}
                         highLabel={plain(high, row.currency)}
                         label={`${t('table.range')} ${plain(low, row.currency)} – ${plain(high, row.currency)}`}
@@ -466,43 +471,11 @@ export default function StockMonitor() {
                     )}
                   </TableCell>
                   <TableCell className="text-right num">
-                    {targetValue === null ? (
-                      <button
-                        type="button"
-                        className="text-micro font-600 text-ink-4 underline-offset-[3px] hover:text-ink hover:underline"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openTarget(row);
-                        }}
-                      >
-                        {t('table.setTarget')}
-                      </button>
-                    ) : reachedTarget ? (
-                      <Badge variant="gain">
-                        {t('table.targetReached', { price: price(row.targetPrice, row.currency) })}
-                      </Badge>
-                    ) : (
-                      <>
-                        <b className="font-650 text-ink">
-                          <span aria-hidden>{row.targetDirection === 'below' ? '↓ ' : '↑ '}</span>
-                          <span className="sr-only">
-                            {t(
-                              row.targetDirection === 'below'
-                                ? 'table.waitsBelow'
-                                : 'table.waitsAbove'
-                            )}{' '}
-                          </span>
-                          {price(row.targetPrice, row.currency)}
-                        </b>
-                        {current !== null && (
-                          <small className="mt-0.5 block text-[10px] font-500 text-ink-4">
-                            {t('table.toTarget', {
-                              pct: fmt.percent(Math.abs(targetValue / current - 1), 1),
-                            })}
-                          </small>
-                        )}
-                      </>
-                    )}
+                    <TargetCell
+                      targets={targets}
+                      currency={row.currency}
+                      onEdit={() => openTarget(row)}
+                    />
                   </TableCell>
                   <TableCell className="text-right">
                     {row.isHeld && row.heldInvestmentId ? (
@@ -531,9 +504,9 @@ export default function StockMonitor() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onSelect={() => openTarget(row)}>
-                            {targetValue === null
-                              ? t('actions.setTarget')
-                              : t('actions.editTarget')}
+                            {targets.length === 0
+                              ? t('actions.setTargets')
+                              : t('actions.editTargets')}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onSelect={() =>
@@ -571,5 +544,79 @@ export default function StockMonitor() {
 
       {dialogs}
     </>
+  );
+}
+
+/**
+ * The "Cíle" cell (variant A of the prototype): one line per target, the buy target first, with
+ * its arrow, kind, price and distance; a reached one as a green badge. Without a target a link
+ * sets them; with one, the missing one is offered on row hover.
+ */
+function TargetCell({
+  targets,
+  currency,
+  onEdit,
+}: {
+  targets: WatchTarget[];
+  currency: string | null;
+  onEdit: () => void;
+}) {
+  const { t } = useTranslation('stockMonitor');
+  const fmt = useFormat();
+  const { currencyCode } = useCurrency();
+  const edit = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onEdit();
+  };
+  if (targets.length === 0) {
+    return (
+      <button
+        type="button"
+        className="text-micro font-600 text-ink-4 underline-offset-[3px] hover:text-ink hover:underline"
+        onClick={edit}
+      >
+        {t('table.setTargets')}
+      </button>
+    );
+  }
+  const price = (value: number) => formatNativePrice(value, currency, fmt.locale, currencyCode);
+  const missing = targets.length === 1 ? (targets[0].kind === 'buy' ? 'sell' : 'buy') : null;
+  return (
+    <span className="inline-grid justify-items-end gap-1">
+      {targets.map((target) =>
+        target.reached ? (
+          <Badge key={target.kind} variant="gain">
+            <span aria-hidden>{target.kind === 'buy' ? '↓' : '↑'}</span>
+            {t(target.kind === 'buy' ? 'table.buyReached' : 'table.sellReached', {
+              price: price(target.price),
+            })}
+          </Badge>
+        ) : (
+          <span key={target.kind} className="flex items-baseline gap-[7px] whitespace-nowrap">
+            <span className="text-micro font-650 text-ink-4">
+              <span aria-hidden className="text-ink-3">
+                {target.kind === 'buy' ? '↓ ' : '↑ '}
+              </span>
+              {t(target.kind === 'buy' ? 'table.buy' : 'table.sell')}
+            </span>
+            <b className="text-table font-650 text-ink">{price(target.price)}</b>
+            {target.distance !== null && (
+              <small className="min-w-[44px] text-[10px] font-500 text-ink-4">
+                {fmt.percent(target.distance, 1, { signed: true })}
+              </small>
+            )}
+          </span>
+        )
+      )}
+      {missing && (
+        <button
+          type="button"
+          className="text-[10px] font-600 text-ink-4 opacity-0 transition-opacity duration-fast hover:text-ink hover:underline focus-visible:opacity-100 group-hover/row:opacity-100"
+          onClick={edit}
+        >
+          {t(missing === 'buy' ? 'table.addBuy' : 'table.addSell')}
+        </button>
+      )}
+    </span>
   );
 }

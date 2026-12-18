@@ -184,7 +184,6 @@
     "averagePriceNonNegative": "Average price cannot be negative",
     "tickerInvalid": "Enter a valid ticker symbol",
     "targetPricePositive": "Target price must be a positive number",
-    "targetDirectionInvalid": "Choose whether the target waits for a fall or a rise.",
     "notesTooLong": "Notes are too long (max 100 KB)",
     "invalidChartPeriod": "Invalid chart period",
     "insuranceTypeRequired": "Insurance type is required",
@@ -420,7 +419,8 @@
     "syncHostedDeleteManaged": "This server does not let you delete your synced data from the app.",
     "syncHostedDeleteOtherProfiles": "Another profile is also synced to this server. Delete that profile's synced data from its devices first.",
     "instrumentRequired": "Pick an investment from the list, or type its ticker.",
-    "instrumentNotStorable": "This item cannot be added to the portfolio (an index, or a symbol Moony cannot store). Pick another one."
+    "instrumentNotStorable": "This item cannot be added to the portfolio (an index, or a symbol Moony cannot store). Pick another one.",
+    "buyTargetNotBelowSell": "The buy target must be below the sell target."
   },
   "auth": {
     "wrongPassword": "The password you entered is incorrect. Please try again.",

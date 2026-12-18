@@ -236,13 +236,13 @@ fn msft_followed_on_two_devices_keeps_a_target_and_b_notes() {
     step();
     follow(&vault.devices[1].conn);
     step();
-    stock_monitor::set_target_price(
+    stock_monitor::set_targets(
         &vault.devices[0].conn,
         "MSFT",
+        Some("380".into()),
         Some("420".into()),
-        Some("above".into()),
     )
-    .expect("target on A");
+    .expect("targets on A");
     step();
     stock_monitor::update_notes(&vault.devices[1].conn, "MSFT", "Cloud margins".into())
         .expect("notes on B");
@@ -256,9 +256,10 @@ fn msft_followed_on_two_devices_keeps_a_target_and_b_notes() {
             texts(
                 &device.conn,
                 "SELECT id || ' ' || target_price || ' ' || entry_target_price || ' ' \
-                   || target_direction || ' ' || notes FROM watched_stocks"
+                   || target_direction || ' ' || second_target_price || ' ' \
+                   || entry_second_target_price || ' ' || notes FROM watched_stocks"
             ),
-            vec![format!("{id} 420 420 above Cloud margins")]
+            vec![format!("{id} 380 380 below 420 420 Cloud margins")]
         );
     }
 }

@@ -1,6 +1,8 @@
 //! Stock Monitor (watchlist) models — spec 2026-08-17-stock-monitor-design
 //!
-//! Money values (target_price, prices) are TEXT strings per ADR 0001.
+//! Money values (targets, prices) are TEXT strings per ADR 0001. A watch has a buy and a sell
+//! target (spec 2026-12-18-watch-buy-sell-targets-design); see [`resolve_targets`] for how they
+//! are stored.
 
 use crate::error::{AppError, Result};
 use serde::{Deserialize, Serialize};
@@ -11,11 +13,12 @@ use specta::Type;
 pub struct WatchedStock {
     pub id: String,
     pub ticker: String,
-    #[serde(rename = "targetPrice")]
-    pub target_price: Option<String>,
-    /// `below` (waiting for a dip) or `above` (waiting for a rise); None without a target.
-    #[serde(rename = "targetDirection")]
-    pub target_direction: Option<String>,
+    /// The buy target: waits for the price to fall to it (current units, TEXT money).
+    #[serde(rename = "buyTargetPrice")]
+    pub buy_target_price: Option<String>,
+    /// The sell target: waits for the price to rise to it (current units, TEXT money).
+    #[serde(rename = "sellTargetPrice")]
+    pub sell_target_price: Option<String>,
     pub notes: String,
     #[serde(rename = "createdAt")]
     pub created_at: i64,
@@ -28,11 +31,12 @@ pub struct WatchedStock {
 pub struct WatchedStockRow {
     pub id: String,
     pub ticker: String,
-    #[serde(rename = "targetPrice")]
-    pub target_price: Option<String>,
-    /// `below` (waiting for a dip) or `above` (waiting for a rise); None without a target.
-    #[serde(rename = "targetDirection")]
-    pub target_direction: Option<String>,
+    /// The buy target: waits for the price to fall to it (current units, TEXT money).
+    #[serde(rename = "buyTargetPrice")]
+    pub buy_target_price: Option<String>,
+    /// The sell target: waits for the price to rise to it (current units, TEXT money).
+    #[serde(rename = "sellTargetPrice")]
+    pub sell_target_price: Option<String>,
     pub notes: String,
     #[serde(rename = "shortName")]
     pub short_name: Option<String>,
@@ -64,17 +68,18 @@ pub struct WatchedStockRow {
 }
 
 /// Detail for any ticker — works for un-followed tickers too (followed=false,
-/// notes empty, target None). All stock_data fields are None when the cache
+/// notes empty, no targets). All stock_data fields are None when the cache
 /// has no row yet (e.g. offline right after a search).
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct StockMonitorDetail {
     pub ticker: String,
     pub followed: bool,
-    #[serde(rename = "targetPrice")]
-    pub target_price: Option<String>,
-    /// `below` (waiting for a dip) or `above` (waiting for a rise); None without a target.
-    #[serde(rename = "targetDirection")]
-    pub target_direction: Option<String>,
+    /// The buy target: waits for the price to fall to it (current units, TEXT money).
+    #[serde(rename = "buyTargetPrice")]
+    pub buy_target_price: Option<String>,
+    /// The sell target: waits for the price to rise to it (current units, TEXT money).
+    #[serde(rename = "sellTargetPrice")]
+    pub sell_target_price: Option<String>,
     pub notes: String,
     #[serde(rename = "shortName")]
     pub short_name: Option<String>,
@@ -171,19 +176,116 @@ pub const TARGET_BELOW: &str = "below";
 /// Target waiting for the price to rise to it.
 pub const TARGET_ABOVE: &str = "above";
 
-/// A target direction is `below`, `above` or absent.
-pub fn validate_target_direction(direction: &Option<String>) -> Result<()> {
-    match direction.as_deref() {
-        None | Some(TARGET_BELOW) | Some(TARGET_ABOVE) => Ok(()),
-        Some(_) => Err(AppError::Validation(
-            "validation.targetDirectionInvalid".to_string(),
-        )),
+/// Both targets of a watch: each a plain positive decimal, and the buy target below the sell
+/// target when both are set.
+pub fn validate_targets(buy: &Option<String>, sell: &Option<String>) -> Result<()> {
+    validate_target_price(buy)?;
+    validate_target_price(sell)?;
+    if let (Some(buy), Some(sell)) = (buy, sell) {
+        let (buy, sell): (f64, f64) = (
+            buy.trim().parse().unwrap_or(0.0),
+            sell.trim().parse().unwrap_or(0.0),
+        );
+        if buy >= sell {
+            return Err(AppError::Validation(
+                "validation.buyTargetNotBelowSell".to_string(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The buy and sell target a stored watch row means (spec 2026-12-18 §2). The primary target
+/// (`target_price` with `target_direction`) is the buy target when it waits `below`, else the
+/// sell target (no direction keeps the meaning of the earliest versions, `above`). The second
+/// target is the sell target, and counts only next to a primary that is not a sell target: an
+/// older device that rewrote the buy target it saw into a sell target wins over it, and one that
+/// cleared the buy target it saw leaves the sell target it never saw.
+pub fn resolve_targets(
+    primary: Option<&str>,
+    direction: Option<&str>,
+    second: Option<&str>,
+) -> (Option<String>, Option<String>) {
+    let primary = primary.map(str::to_string);
+    let second = second.map(str::to_string);
+    match (primary, direction) {
+        (Some(buy), Some(TARGET_BELOW)) => (Some(buy), second),
+        (Some(sell), _) => (None, Some(sell)),
+        (None, _) => (None, second),
+    }
+}
+
+/// The stored form of a buy and a sell target: `(target_price, target_direction,
+/// second_target_price)`. The buy target is the primary one whenever it is set.
+pub fn store_targets(
+    buy: Option<String>,
+    sell: Option<String>,
+) -> (Option<String>, Option<&'static str>, Option<String>) {
+    match (buy, sell) {
+        (Some(buy), sell) => (Some(buy), Some(TARGET_BELOW), sell),
+        (None, Some(sell)) => (Some(sell), Some(TARGET_ABOVE), None),
+        (None, None) => (None, None, None),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn some(v: &str) -> Option<String> {
+        Some(v.to_string())
+    }
+
+    #[test]
+    fn stored_targets_read_back_as_buy_and_sell() {
+        for (buy, sell) in [
+            (some("150"), some("230")),
+            (some("150"), None),
+            (None, some("230")),
+            (None, None),
+        ] {
+            let (primary, direction, second) = store_targets(buy.clone(), sell.clone());
+            assert_eq!(
+                resolve_targets(primary.as_deref(), direction, second.as_deref()),
+                (buy, sell)
+            );
+        }
+    }
+
+    #[test]
+    fn rows_written_by_older_versions_resolve() {
+        // A target without a direction keeps the earliest meaning: a sell target.
+        assert_eq!(resolve_targets(Some("80"), None, None), (None, some("80")));
+        assert_eq!(
+            resolve_targets(Some("80"), Some("below"), None),
+            (some("80"), None)
+        );
+        // An older device rewrote the buy target into a sell target: the second one is ignored.
+        assert_eq!(
+            resolve_targets(Some("240"), Some("above"), Some("230")),
+            (None, some("240"))
+        );
+        // An older device cleared the buy target it saw: the sell target stays.
+        assert_eq!(
+            resolve_targets(None, None, Some("230")),
+            (None, some("230"))
+        );
+    }
+
+    #[test]
+    fn the_buy_target_must_be_below_the_sell_target() {
+        assert!(validate_targets(&some("150"), &some("230")).is_ok());
+        assert!(validate_targets(&some("150"), &None).is_ok());
+        assert!(validate_targets(&None, &some("230")).is_ok());
+        for (buy, sell) in [("230", "230"), ("240", "230")] {
+            let err = validate_targets(&some(buy), &some(sell)).unwrap_err();
+            assert!(
+                matches!(err, AppError::Validation(m) if m == "validation.buyTargetNotBelowSell")
+            );
+        }
+        assert!(validate_targets(&some("-1"), &None).is_err());
+        assert!(validate_targets(&None, &some("abc")).is_err());
+    }
 
     fn insert(ticker: &str) -> InsertWatchedStock {
         InsertWatchedStock {
@@ -240,15 +342,5 @@ mod tests {
         assert!(validate_target_price(&Some("NaN".to_string())).is_err());
         assert!(validate_target_price(&Some("2.5e2".to_string())).is_err());
         assert!(validate_target_price(&Some("1.2.3".to_string())).is_err());
-    }
-
-    #[test]
-    fn target_direction_validation() {
-        assert!(validate_target_direction(&None).is_ok());
-        assert!(validate_target_direction(&Some(TARGET_BELOW.to_string())).is_ok());
-        assert!(validate_target_direction(&Some(TARGET_ABOVE.to_string())).is_ok());
-        assert!(validate_target_direction(&Some("sideways".to_string())).is_err());
-        assert!(validate_target_direction(&Some(String::new())).is_err());
-        assert!(validate_target_direction(&Some("Below".to_string())).is_err());
     }
 }

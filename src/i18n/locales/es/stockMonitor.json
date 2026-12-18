@@ -19,7 +19,7 @@
     "pricesNeverUpdated": "Aún no se han descargado los precios",
     "fiftyTwoWeekHigh": "Máx. 52 sem.",
     "title": "En seguimiento",
-    "sub": "Variación respecto al cierre anterior · rango de 52 semanas con el precio actual y el objetivo",
+    "sub": "Variación respecto al cierre anterior · rango de 52 semanas con el precio actual y los objetivos",
     "search": "Buscar en las acciones seguidas",
     "noResults": {
       "title": "No se encontró nada",
@@ -27,16 +27,18 @@
     },
     "changeToday": "Variación diaria",
     "range": "Rango 52 sem.",
-    "target": "Objetivo",
-    "setTarget": "Fijar objetivo",
-    "targetReached": "Objetivo {{price}} alcanzado",
-    "toTarget": "{{pct}} hasta el objetivo",
-    "waitsBelow": "espera una bajada",
-    "waitsAbove": "espera una subida",
+    "target": "Objetivos",
     "footer_one": "{{count}} acción · precios en su propia moneda, sin conversión",
     "footer_many": "{{count}} acciones · precios en su propia moneda, sin conversión",
     "footer_other": "{{count}} acciones · precios en su propia moneda, sin conversión",
-    "source": "Fuente Yahoo Finance · hasta 15 minutos de retraso"
+    "source": "Fuente Yahoo Finance · hasta 15 minutos de retraso",
+    "buy": "compra",
+    "sell": "venta",
+    "buyReached": "Compra {{price}} alcanzada",
+    "sellReached": "Venta {{price}} alcanzada",
+    "setTargets": "Fijar objetivos",
+    "addBuy": "+ objetivo de compra",
+    "addSell": "+ objetivo de venta"
   },
   "empty": {
     "title": "No sigues ninguna acción",
@@ -50,9 +52,9 @@
     "refreshShort": "Actualizar",
     "buy": "Comprar para la cartera",
     "openInPortfolio": "Abrir en la cartera",
-    "setTarget": "Fijar objetivo",
-    "editTarget": "Editar objetivo",
-    "notes": "Notas"
+    "notes": "Notas",
+    "setTargets": "Fijar objetivos",
+    "editTargets": "Editar objetivos"
   },
   "unfollowConfirm": {
     "title": "¿Dejar de seguir {{ticker}}?",
@@ -78,15 +80,14 @@
     "price": "Precio",
     "today": "{{change}} hoy · cierre {{close}}",
     "on": "{{change}} el {{day}} · cierre {{close}}",
-    "target": "Precio objetivo",
-    "toTarget": "faltan {{pct}}",
-    "targetReached": "objetivo alcanzado",
     "periodChange": "variación {{change}}",
     "legend": {
       "price": "Precio",
-      "target": "Precio objetivo",
       "watchStart": "Inicio del seguimiento",
-      "trades": "Compras y ventas"
+      "trades": "Compras y ventas",
+      "targets": "Precios objetivo",
+      "buy": "Objetivo de compra",
+      "sell": "Objetivo de venta"
     },
     "showTradesHint": "Mostrar en la línea cuándo y a qué precio compró y vendió",
     "watchStartTarget": "objetivo {{price}}",
@@ -116,36 +117,51 @@
     "since": {
       "title": "Desde que empezaste a seguirla",
       "change": "En {{days}} el precio ha variado <b>{{change}}</b> respecto a {{price}}.",
-      "toTarget": "{{amount}} hasta el objetivo.",
       "noData": "La sigues desde hace {{days}}; el precio de ese día aún no está disponible.",
       "days_one": "{{count}} día",
       "days_many": "{{count}} días",
-      "days_other": "{{count}} días"
+      "days_other": "{{count}} días",
+      "toBuy": "Faltan {{amount}} para el objetivo de compra.",
+      "toSell": "Faltan {{amount}} para el objetivo de venta."
     },
-    "followPrompt": "Al seguirla obtienes un precio objetivo, notas y la marca de inicio del seguimiento en el gráfico."
+    "followPrompt": "Al seguirla obtienes un precio objetivo, notas y la marca de inicio del seguimiento en el gráfico.",
+    "targets": "Objetivos",
+    "buyTarget": "Objetivo de compra",
+    "sellTarget": "Objetivo de venta",
+    "buyReached": "objetivo de compra alcanzado",
+    "sellReached": "objetivo de venta alcanzado",
+    "toBuy": "falta una bajada del {{pct}}",
+    "toSell": "falta una subida del {{pct}}",
+    "otherBuy": "compra {{price}}",
+    "otherSell": "venta {{price}}",
+    "otherReached": "alcanzado"
   },
   "target": {
     "label": "Precio objetivo",
     "set": "Fijar objetivo",
     "edit": "Editar",
-    "clear": "Eliminar objetivo",
-    "save": "Guardar objetivo",
+    "save": "Guardar objetivos",
     "cancel": "Cancelar",
     "toTarget": "{{pct}} hasta el objetivo",
     "placeholder": "p. ej., 250,00",
-    "title": "Precio objetivo",
-    "description": "El precio al que quieres actuar. Cuando la acción lo cruce, Moony la incluirá entre las próximas fechas del resumen.",
-    "field": "Objetivo",
+    "title": "Precios objetivo",
+    "description": "Los precios a los que quieres actuar. Cuando la acción alcance uno, Moony la mostrará entre los hitos del resumen.",
     "hintCurrent": "Precio actual {{price}}",
-    "hintHigh": "Máx. 52 sem. {{price}}",
-    "directionLabel": "Qué espera el objetivo",
-    "directionBelow": "Espera una bajada: comprar / comprar más",
-    "directionAbove": "Espera una subida: vender",
     "explainBelow": "Moony te avisará cuando el precio baje a {{price}} ({{pct}} respecto al precio de hoy).",
     "explainAbove": "Moony te avisará cuando el precio suba a {{price}} ({{pct}} respecto al precio de hoy).",
     "explainBelowNoPrice": "Moony te avisará cuando el precio baje a {{price}}.",
     "explainAboveNoPrice": "Moony te avisará cuando el precio suba a {{price}}.",
-    "explainReached": "El precio ya está en este objetivo o lo ha superado: Moony lo mostrará de inmediato."
+    "titleFor": "Precios objetivo · {{ticker}}",
+    "buyLabel": "Compra",
+    "sellLabel": "Venta",
+    "buyHint": "espera una bajada",
+    "sellHint": "espera una subida",
+    "clearField": "Borrar",
+    "clearBoth": "Eliminar ambos objetivos",
+    "errorOrder": "El objetivo de venta debe estar por encima del de compra ({{price}}).",
+    "explainBuyReached": "El precio ya está en el objetivo de compra o por debajo: Moony lo mostrará enseguida.",
+    "explainSellReached": "El precio ya está en el objetivo de venta o por encima: Moony lo mostrará enseguida.",
+    "hintRange": "Rango 52 sem. {{low}} – {{high}}"
   },
   "notes": {
     "title": "Notas",
@@ -173,7 +189,8 @@
   "chart": {
     "noData": "No hay datos del gráfico para este periodo",
     "currentPrice": "Precio actual",
-    "targetLabel": "Objetivo {{price}}"
+    "buyLabel": "Compra {{price}}",
+    "sellLabel": "Venta {{price}}"
   },
   "toast": {
     "followed": "Ahora sigues {{ticker}}",
@@ -195,12 +212,15 @@
     "heldNote_other": "{{count}} de ellas están en tu cartera",
     "heldNoteNone": "ninguna está en tu cartera",
     "atTarget": "En el precio objetivo",
-    "targetReached": "objetivo {{price}} alcanzado",
-    "toTarget": "{{pct}} hasta el objetivo",
     "noTargets": "aún sin precios objetivo",
     "topToday": "Mayor subida hoy",
     "topOn": "Mayor subida el {{day}}",
     "worstNote": "menor {{name}} {{change}}",
-    "noChanges": "sin variación diaria"
+    "noChanges": "sin variación diaria",
+    "toBuy": "{{pct}} para comprar",
+    "toSell": "{{pct}} para vender",
+    "buyReached": "compra a {{price}} alcanzada",
+    "sellReached": "venta a {{price}} alcanzada",
+    "moreReached": "otros alcanzados: {{count}}"
   }
 }

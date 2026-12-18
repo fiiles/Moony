@@ -11,45 +11,56 @@ import {
 import { Input, InputWrap } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useFormat } from '@/lib/use-format';
 import { useCurrency } from '@/lib/currency';
 import { cn } from '@/lib/utils';
-import { formatNativePrice, inferTargetDirection, targetReached } from '@/utils/stock-monitor';
-import type { TargetDirection } from '@shared/schema';
+import {
+  TARGET_DIRECTION,
+  formatNativePrice,
+  readTargetDraft,
+  targetReached,
+  targetsOutOfOrder,
+  type TargetKind,
+} from '@/utils/stock-monitor';
 
 export interface TargetPriceTarget {
   ticker: string;
   currency: string | null;
   currentPrice: string | null;
+  fiftyTwoWeekLow: string | null;
   fiftyTwoWeekHigh: string | null;
-  targetPrice: string | null;
-  targetDirection: TargetDirection | null;
+  buyTargetPrice: string | null;
+  sellTargetPrice: string | null;
 }
+
+type SaveTargets = (
+  ticker: string,
+  buyTargetPrice: string | null,
+  sellTargetPrice: string | null
+) => Promise<unknown>;
 
 interface TargetPriceDialogProps {
   target: TargetPriceTarget | null;
   onClose: () => void;
-  onSave: (
-    ticker: string,
-    targetPrice: string | null,
-    targetDirection: TargetDirection | null
-  ) => Promise<unknown>;
+  onSave: SaveTargets;
   saving: boolean;
 }
 
 /**
- * "Cílová cena" (prototype `stock-monitor-detail.html`, modal--sm): one
- * field with the native currency as unit, the current price and the 52-week
- * high as the hint, "Smazat cíl" on the left when a target exists.
+ * "Cílové ceny" (spec 2026-12-18-watch-buy-sell-targets-design, prototype
+ * `docs/prototypes/2026-12-18-buy-sell-targets.html`): a buy target that waits for the price to
+ * fall to it and a sell target that waits for it to rise to it, each optional, the buy target
+ * below the sell target.
  */
 export function TargetPriceDialog({ target, onClose, onSave, saving }: TargetPriceDialogProps) {
   const { t } = useTranslation('stockMonitor');
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[440px]">
+      <DialogContent className="max-w-[460px]">
         <DialogHeader>
-          <DialogTitle>{t('target.title')}</DialogTitle>
+          <DialogTitle>
+            {target ? t('target.titleFor', { ticker: target.ticker }) : t('target.title')}
+          </DialogTitle>
           <DialogDescription>{t('target.description')}</DialogDescription>
         </DialogHeader>
         {target && <TargetForm target={target} onClose={onClose} onSave={onSave} saving={saving} />}
@@ -66,143 +77,162 @@ function TargetForm({
 }: {
   target: TargetPriceTarget;
   onClose: () => void;
-  onSave: (
-    ticker: string,
-    targetPrice: string | null,
-    targetDirection: TargetDirection | null
-  ) => Promise<unknown>;
+  onSave: SaveTargets;
   saving: boolean;
 }) {
   const { t } = useTranslation('stockMonitor');
   const { t: tc } = useTranslation('common');
   const fmt = useFormat();
   const { currencyCode } = useCurrency();
-  const [draft, setDraft] = useState(target.targetPrice ?? '');
+  const [drafts, setDrafts] = useState<Record<TargetKind, string>>({
+    buy: target.buyTargetPrice ?? '',
+    sell: target.sellTargetPrice ?? '',
+  });
+  const price = (value: number) =>
+    formatNativePrice(value, target.currency, fmt.locale, currencyCode);
   const current = parseFloat(target.currentPrice ?? '');
-  const high = parseFloat(target.fiftyTwoWeekHigh ?? '');
-  const hasTarget = isFinite(parseFloat(target.targetPrice ?? ''));
-
-  // The choice follows the typed price until the user touches it; an unchanged
-  // value keeps its stored direction.
-  const [direction, setDirection] = useState<TargetDirection>(target.targetDirection ?? 'above');
-  const [touched, setTouched] = useState(false);
-  const draftValue = parseFloat(draft.trim().replace(',', '.'));
-  const hasDraft = isFinite(draftValue) && draftValue > 0;
   const knownCurrent = isFinite(current) && current > 0 ? current : null;
-  const effective: TargetDirection = touched
-    ? direction
-    : !hasDraft
-      ? (target.targetDirection ?? 'above')
-      : target.targetDirection && draftValue === parseFloat(target.targetPrice ?? '')
-        ? target.targetDirection
-        : inferTargetDirection(draftValue, knownCurrent);
-  const explain = hasDraft
-    ? knownCurrent !== null
-      ? targetReached(knownCurrent, draftValue, effective)
-        ? t('target.explainReached')
-        : t(effective === 'below' ? 'target.explainBelow' : 'target.explainAbove', {
-            price: formatNativePrice(draftValue, target.currency, fmt.locale, currencyCode),
-            pct: fmt.percent(draftValue / knownCurrent - 1, 1, { signed: true }),
-          })
-      : t(effective === 'below' ? 'target.explainBelowNoPrice' : 'target.explainAboveNoPrice', {
-          price: formatNativePrice(draftValue, target.currency, fmt.locale, currencyCode),
-        })
-    : null;
+  const low = parseFloat(target.fiftyTwoWeekLow ?? '');
+  const high = parseFloat(target.fiftyTwoWeekHigh ?? '');
+  const read = { buy: readTargetDraft(drafts.buy), sell: readTargetDraft(drafts.sell) };
+  const outOfOrder = targetsOutOfOrder(read.buy, read.sell);
+  const invalid = read.buy === undefined || read.sell === undefined || outOfOrder;
+  const hasTarget = target.buyTargetPrice !== null || target.sellTargetPrice !== null;
 
-  const submit = async (e: React.FormEvent) => {
+  const explain = (kind: TargetKind): { text: string; tone: 'muted' | 'gain' | 'loss' } | null => {
+    const value = read[kind];
+    if (value === undefined) return { text: tc('validation.targetPricePositive'), tone: 'loss' };
+    if (kind === 'sell' && outOfOrder && read.buy != null) {
+      return { text: t('target.errorOrder', { price: price(parseFloat(read.buy)) }), tone: 'loss' };
+    }
+    if (value === null) return null;
+    const v = parseFloat(value);
+    const below = kind === 'buy';
+    if (knownCurrent === null) {
+      return {
+        text: t(below ? 'target.explainBelowNoPrice' : 'target.explainAboveNoPrice', {
+          price: price(v),
+        }),
+        tone: 'muted',
+      };
+    }
+    if (targetReached(knownCurrent, v, TARGET_DIRECTION[kind])) {
+      return {
+        text: t(below ? 'target.explainBuyReached' : 'target.explainSellReached'),
+        tone: 'gain',
+      };
+    }
+    return {
+      text: t(below ? 'target.explainBelow' : 'target.explainAbove', {
+        price: price(v),
+        pct: fmt.percent(v / knownCurrent - 1, 1, { signed: true }),
+      }),
+      tone: 'muted',
+    };
+  };
+
+  const save = async (buy: string | null, sell: string | null) => {
+    try {
+      await onSave(target.ticker, buy, sell);
+      onClose();
+    } catch {
+      // the mutation hook already toasted the error; keep the drafts
+    }
+  };
+
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const normalized = draft.trim().replace(',', '.');
-    const value = normalized === '' ? null : normalized;
-    if (value !== null && !(parseFloat(value) > 0)) return;
-    try {
-      await onSave(target.ticker, value, value === null ? null : effective);
-      onClose();
-    } catch {
-      // the mutation hook already toasted the error; keep the draft
-    }
+    if (invalid) return;
+    void save(read.buy ?? null, read.sell ?? null);
   };
 
-  const clear = async () => {
-    try {
-      await onSave(target.ticker, null, null);
-      onClose();
-    } catch {
-      // already toasted
-    }
-  };
-
-  const hintParts = [
-    isFinite(current)
-      ? t('target.hintCurrent', {
-          price: formatNativePrice(current, target.currency, fmt.locale, currencyCode),
-        })
-      : null,
-    isFinite(high)
-      ? t('target.hintHigh', {
-          price: formatNativePrice(high, target.currency, fmt.locale, currencyCode),
-        })
+  const hint = [
+    knownCurrent !== null ? t('target.hintCurrent', { price: price(knownCurrent) }) : null,
+    isFinite(low) && isFinite(high)
+      ? t('target.hintRange', { low: price(low), high: price(high) })
       : null,
   ].filter(Boolean);
 
   return (
     <form onSubmit={submit}>
-      <div className="grid gap-1.5">
-        <Label htmlFor="target-price">{t('target.field')}</Label>
-        <InputWrap unit={target.currency ?? ''}>
-          <Input
-            id="target-price"
-            inputMode="decimal"
-            autoFocus
-            placeholder="0"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            className="num"
-          />
-        </InputWrap>
-        {hintParts.length > 0 && (
-          <p className="text-micro font-500 text-ink-4">{hintParts.join(' · ')}.</p>
-        )}
-      </div>
-      <fieldset className="mt-4 grid gap-2">
-        <legend className="mb-[7px] text-caption font-700 text-ink-2">
-          {t('target.directionLabel')}
-        </legend>
-        <RadioGroup value={effective} className="gap-1.5">
-          {(['below', 'above'] as const).map((value) => (
-            <label
-              key={value}
+      {hint.length > 0 && (
+        <p className="mb-3 text-micro font-500 text-ink-4 num">{hint.join(' · ')}</p>
+      )}
+      <div className="grid gap-3">
+        {(['buy', 'sell'] as const).map((kind, index) => {
+          const note = explain(kind);
+          const id = `target-${kind}`;
+          return (
+            <div
+              key={kind}
               className={cn(
-                'flex cursor-pointer items-center gap-2.5 rounded-r2 border px-3 py-2 text-table font-600 transition-colors duration-fast',
-                value === effective
-                  ? 'border-line-strong bg-well text-ink'
-                  : 'border-transparent text-ink-2 hover:bg-well'
+                'rounded-r3 border bg-paper-2 px-3.5 pb-3 pt-3',
+                note?.tone === 'loss' ? 'border-loss' : 'border-line'
               )}
             >
-              {/* onClick, not onValueChange: choosing the already selected option counts too. */}
-              <RadioGroupItem
-                value={value}
-                id={`target-direction-${value}`}
-                onClick={() => {
-                  setDirection(value);
-                  setTouched(true);
-                }}
-              />
-              {t(value === 'below' ? 'target.directionBelow' : 'target.directionAbove')}
-            </label>
-          ))}
-        </RadioGroup>
-        {explain && <p className="m-0 text-micro font-500 text-ink-4">{explain}</p>}
-      </fieldset>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <Label htmlFor={id} className="flex items-baseline gap-1.5 text-table font-650">
+                  <span aria-hidden className="text-ink-3">
+                    {kind === 'buy' ? '↓' : '↑'}
+                  </span>
+                  {t(kind === 'buy' ? 'target.buyLabel' : 'target.sellLabel')}
+                  <span className="text-micro font-500 text-ink-4">
+                    {t(kind === 'buy' ? 'target.buyHint' : 'target.sellHint')}
+                  </span>
+                </Label>
+                {drafts[kind] !== '' && (
+                  <button
+                    type="button"
+                    className="rounded-r1 px-1.5 py-0.5 text-micro font-600 text-ink-4 hover:bg-well-2 hover:text-ink"
+                    onClick={() => setDrafts((d) => ({ ...d, [kind]: '' }))}
+                  >
+                    {t('target.clearField')}
+                  </button>
+                )}
+              </div>
+              <InputWrap unit={target.currency ?? ''}>
+                <Input
+                  id={id}
+                  inputMode="decimal"
+                  autoFocus={index === 0}
+                  placeholder="0"
+                  value={drafts[kind]}
+                  aria-invalid={note?.tone === 'loss' || undefined}
+                  onChange={(e) => setDrafts((d) => ({ ...d, [kind]: e.target.value }))}
+                  className="num"
+                />
+              </InputWrap>
+              {note && (
+                <p
+                  className={cn(
+                    'm-0 mt-1.5 text-micro',
+                    note.tone === 'muted' && 'font-500 text-ink-4',
+                    note.tone === 'gain' && 'font-600 text-gain',
+                    note.tone === 'loss' && 'font-600 text-loss'
+                  )}
+                >
+                  {note.text}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
       <DialogFooter className="mt-5">
         <Button type="button" variant="ghost" onClick={onClose}>
           {tc('buttons.cancel')}
         </Button>
         {hasTarget && (
-          <Button type="button" variant="danger" onClick={clear} disabled={saving}>
-            {t('target.clear')}
+          <Button
+            type="button"
+            variant="danger"
+            onClick={() => void save(null, null)}
+            disabled={saving}
+          >
+            {t('target.clearBoth')}
           </Button>
         )}
-        <Button type="submit" loading={saving}>
+        <Button type="submit" loading={saving} disabled={invalid}>
           {t('target.save')}
         </Button>
       </DialogFooter>

@@ -19,7 +19,7 @@
     "pricesNeverUpdated": "Prices have not been fetched yet",
     "fiftyTwoWeekHigh": "52-wk high",
     "title": "Watched",
-    "sub": "Change against the previous close · 52-week range with the current price and the target",
+    "sub": "Change against the previous close · 52-week range with the current price and the targets",
     "search": "Search watched stocks",
     "noResults": {
       "title": "Nothing found",
@@ -27,15 +27,17 @@
     },
     "changeToday": "Day change",
     "range": "52W range",
-    "target": "Target",
-    "setTarget": "Set target",
-    "targetReached": "Target {{price}} reached",
-    "toTarget": "{{pct}} to target",
-    "waitsBelow": "waits for a dip",
-    "waitsAbove": "waits for a rise",
+    "target": "Targets",
     "footer_one": "{{count}} stock · prices in their own currency, no conversion",
     "footer_other": "{{count}} stocks · prices in their own currency, no conversion",
-    "source": "Source Yahoo Finance · up to 15 minutes delayed"
+    "source": "Source Yahoo Finance · up to 15 minutes delayed",
+    "buy": "buy",
+    "sell": "sell",
+    "buyReached": "Buy {{price}} reached",
+    "sellReached": "Sell {{price}} reached",
+    "setTargets": "Set targets",
+    "addBuy": "+ buy target",
+    "addSell": "+ sell target"
   },
   "empty": {
     "title": "No followed stocks",
@@ -49,9 +51,9 @@
     "refreshShort": "Refresh",
     "buy": "Buy into portfolio",
     "openInPortfolio": "Open in portfolio",
-    "setTarget": "Set target",
-    "editTarget": "Edit target",
-    "notes": "Notes"
+    "notes": "Notes",
+    "setTargets": "Set targets",
+    "editTargets": "Edit targets"
   },
   "unfollowConfirm": {
     "title": "Unfollow {{ticker}}?",
@@ -77,15 +79,14 @@
     "price": "Price",
     "today": "{{change}} today · close {{close}}",
     "on": "{{change}} on {{day}} · close {{close}}",
-    "target": "Target price",
-    "toTarget": "{{pct}} to go",
-    "targetReached": "target reached",
     "periodChange": "change {{change}}",
     "legend": {
       "price": "Price",
-      "target": "Target price",
       "watchStart": "Watch start",
-      "trades": "Buys and sells"
+      "trades": "Buys and sells",
+      "targets": "Target prices",
+      "buy": "Buy target",
+      "sell": "Sell target"
     },
     "showTradesHint": "Show on the line when and at what price you bought and sold",
     "watchStartTarget": "target {{price}}",
@@ -115,35 +116,50 @@
     "since": {
       "title": "Since you started following",
       "change": "Over {{days}} the price moved from {{price}} by <b>{{change}}</b>.",
-      "toTarget": "{{amount}} to the target.",
       "noData": "Following for {{days}}; the price from that day is not available yet.",
       "days_one": "{{count}} day",
-      "days_other": "{{count}} days"
+      "days_other": "{{count}} days",
+      "toBuy": "{{amount}} to go to the buy target.",
+      "toSell": "{{amount}} to go to the sell target."
     },
-    "followPrompt": "Following gives you a target price, notes and the watch-start mark on the chart."
+    "followPrompt": "Following gives you a target price, notes and the watch-start mark on the chart.",
+    "targets": "Targets",
+    "buyTarget": "Buy target",
+    "sellTarget": "Sell target",
+    "buyReached": "buy target reached",
+    "sellReached": "sell target reached",
+    "toBuy": "a {{pct}} fall to go",
+    "toSell": "a {{pct}} rise to go",
+    "otherBuy": "buy {{price}}",
+    "otherSell": "sell {{price}}",
+    "otherReached": "reached"
   },
   "target": {
     "label": "Target price",
     "set": "Set target",
     "edit": "Edit",
-    "clear": "Delete target",
-    "save": "Save target",
+    "save": "Save targets",
     "cancel": "Cancel",
     "toTarget": "{{pct}} to target",
     "placeholder": "e.g. 250.00",
-    "title": "Target price",
-    "description": "The price at which you want to act. Once the stock crosses it, Moony lists it among the milestones on the overview.",
-    "field": "Target",
+    "title": "Target prices",
+    "description": "The prices at which you want to act. Once the stock reaches one, Moony lists it among the milestones on the overview.",
     "hintCurrent": "Current price {{price}}",
-    "hintHigh": "52W high {{price}}",
-    "directionLabel": "What the target waits for",
-    "directionBelow": "Waiting for a dip – buy / buy more",
-    "directionAbove": "Waiting for a rise – sell",
     "explainBelow": "Moony will remind you when the price falls to {{price}} ({{pct}} from today's price).",
     "explainAbove": "Moony will remind you when the price rises to {{price}} ({{pct}} from today's price).",
     "explainBelowNoPrice": "Moony will remind you when the price falls to {{price}}.",
     "explainAboveNoPrice": "Moony will remind you when the price rises to {{price}}.",
-    "explainReached": "The price is already at or past this target – Moony will list it right away."
+    "titleFor": "Target prices · {{ticker}}",
+    "buyLabel": "Buy",
+    "sellLabel": "Sell",
+    "buyHint": "waits for a fall",
+    "sellHint": "waits for a rise",
+    "clearField": "Clear",
+    "clearBoth": "Delete both targets",
+    "errorOrder": "The sell target must be above the buy target ({{price}}).",
+    "explainBuyReached": "The price is already at or below the buy target – Moony will list it right away.",
+    "explainSellReached": "The price is already at or above the sell target – Moony will list it right away.",
+    "hintRange": "52W range {{low}} – {{high}}"
   },
   "notes": {
     "title": "Notes",
@@ -170,7 +186,8 @@
   "chart": {
     "noData": "No chart data for this period",
     "currentPrice": "Current Price",
-    "targetLabel": "Target {{price}}"
+    "buyLabel": "Buy {{price}}",
+    "sellLabel": "Sell {{price}}"
   },
   "toast": {
     "followed": "Now following {{ticker}}",
@@ -190,12 +207,15 @@
     "heldNote_other": "{{count}} of them are in your portfolio",
     "heldNoteNone": "none of them is in your portfolio",
     "atTarget": "At target price",
-    "targetReached": "target {{price}} reached",
-    "toTarget": "{{pct}} to target",
     "noTargets": "no target prices yet",
     "topToday": "Most today",
     "topOn": "Most on {{day}}",
     "worstNote": "least {{name}} {{change}}",
-    "noChanges": "no day change"
+    "noChanges": "no day change",
+    "toBuy": "{{pct}} to buy",
+    "toSell": "{{pct}} to sell",
+    "buyReached": "buy at {{price}} reached",
+    "sellReached": "sell at {{price}} reached",
+    "moreReached": "more reached: {{count}}"
   }
 }

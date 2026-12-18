@@ -184,7 +184,6 @@
     "averagePriceNonNegative": "Snittkursen kan ikke være negativ",
     "tickerInvalid": "Skriv inn et gyldig tickersymbol",
     "targetPricePositive": "Målkursen må være et positivt tall",
-    "targetDirectionInvalid": "Velg om målet venter på et fall eller en stigning.",
     "notesTooLong": "Notatene er for lange (maks 100 KB)",
     "invalidChartPeriod": "Ugyldig diagramperiode",
     "insuranceTypeRequired": "Forsikringstype er påkrevd",
@@ -420,7 +419,8 @@
     "syncHostedDeleteManaged": "Denne serveren lar deg ikke slette de synkroniserte dataene dine fra appen.",
     "syncHostedDeleteOtherProfiles": "En annen profil synkroniseres også til denne serveren. Slett først de synkroniserte dataene til den profilen fra enhetene dens.",
     "instrumentRequired": "Velg en investering fra listen, eller skriv inn tickeren.",
-    "instrumentNotStorable": "Dette kan ikke legges til i porteføljen (en indeks eller et symbol Moony ikke kan lagre). Velg et annet."
+    "instrumentNotStorable": "Dette kan ikke legges til i porteføljen (en indeks eller et symbol Moony ikke kan lagre). Velg et annet.",
+    "buyTargetNotBelowSell": "Kjøpsmålet må ligge under salgsmålet."
   },
   "auth": {
     "wrongPassword": "Passordet du skrev inn er feil. Prøv igjen.",

@@ -44,19 +44,28 @@ pub struct WatchlistTickerArgs {
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
-pub struct WatchlistTargetPriceArgs {
+pub struct WatchlistTargetsArgs {
     #[schemars(description = "Ticker symbol (followed automatically if it is not yet)")]
     pub ticker: String,
-    #[serde(rename = "targetPrice")]
+    #[serde(rename = "buyTargetPrice", default, deserialize_with = "present")]
     #[schemars(
-        description = "Target price in the stock's own currency as a decimal string (e.g. \"250.50\"); omit or null to clear it"
+        description = "Buy target: the price the user waits for the stock to fall to (buy or buy more), in the stock's own currency as a decimal string (e.g. \"150.00\"). Omit to keep the current buy target, null to clear it."
     )]
-    pub target_price: Option<String>,
-    #[serde(default)]
+    pub buy_target_price: Option<Option<String>>,
+    #[serde(rename = "sellTargetPrice", default, deserialize_with = "present")]
     #[schemars(
-        description = "\"below\" when waiting for the price to fall to the target (buy or buy more), \"above\" when waiting for it to rise (sell). Omit to infer it from the current price."
+        description = "Sell target: the price the user waits for the stock to rise to (sell), in the stock's own currency as a decimal string (e.g. \"230.00\"). Omit to keep the current sell target, null to clear it."
     )]
-    pub direction: Option<String>,
+    pub sell_target_price: Option<Option<String>>,
+}
+
+/// A field that is present (`Some`, its value possibly `null`), as opposed to omitted (`None`
+/// through `#[serde(default)]`).
+fn present<'de, D>(deserializer: D) -> std::result::Result<Option<Option<String>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Option::<String>::deserialize(deserializer).map(Some)
 }
 
 /// Every followed stock with its cached price, day change inputs, target and
@@ -75,8 +84,8 @@ pub fn watchlist_list(conn: &Connection) -> Result<Value> {
                 "previousClose": r.previous_close,
                 "fiftyTwoWeekLow": r.fifty_two_week_low,
                 "fiftyTwoWeekHigh": r.fifty_two_week_high,
-                "targetPrice": r.target_price,
-                "targetDirection": r.target_direction,
+                "buyTargetPrice": r.buy_target_price,
+                "sellTargetPrice": r.sell_target_price,
                 "notesBytes": r.notes.len(),
                 "exchange": r.exchange,
                 "priceFetchedAt": r.price_fetched_at,
@@ -88,7 +97,7 @@ pub fn watchlist_list(conn: &Connection) -> Result<Value> {
 }
 
 /// Follow a ticker. Idempotent: following an already-followed ticker keeps its
-/// existing target price and notes.
+/// existing targets and notes.
 pub fn watchlist_follow(conn: &Connection, ticker: &str) -> Result<Value> {
     let data = InsertWatchedStock {
         ticker: ticker.to_string(),
@@ -97,7 +106,8 @@ pub fn watchlist_follow(conn: &Connection, ticker: &str) -> Result<Value> {
     let watched = watchlist::follow_stock(conn, &data)?;
     Ok(json!({
         "ticker": watched.ticker,
-        "targetPrice": watched.target_price,
+        "buyTargetPrice": watched.buy_target_price,
+        "sellTargetPrice": watched.sell_target_price,
         "notesBytes": watched.notes.len(),
         "followed": true,
     }))
@@ -115,14 +125,16 @@ pub fn watchlist_notes_get(conn: &Connection, ticker: &str) -> Result<Value> {
             "followed": true,
             "notes": w.notes,
             "notesBytes": w.notes.len(),
-            "targetPrice": w.target_price,
+            "buyTargetPrice": w.buy_target_price,
+            "sellTargetPrice": w.sell_target_price,
         })),
         None => Ok(json!({
             "ticker": ticker,
             "followed": false,
             "notes": "",
             "notesBytes": 0,
-            "targetPrice": Value::Null,
+            "buyTargetPrice": Value::Null,
+            "sellTargetPrice": Value::Null,
         })),
     }
 }
@@ -139,7 +151,8 @@ pub fn watchlist_append_notes(conn: &Connection, ticker: &str, notes: String) ->
         "ticker": watched.ticker,
         "notesBytes": watched.notes.len(),
         "appendedBytes": appended_chars,
-        "targetPrice": watched.target_price,
+        "buyTargetPrice": watched.buy_target_price,
+        "sellTargetPrice": watched.sell_target_price,
         "followedByThisCall": followed_now,
     }))
 }
@@ -154,30 +167,40 @@ pub fn watchlist_update_notes(conn: &Connection, ticker: &str, notes: String) ->
     Ok(json!({
         "ticker": watched.ticker,
         "notesBytes": watched.notes.len(),
-        "targetPrice": watched.target_price,
+        "buyTargetPrice": watched.buy_target_price,
+        "sellTargetPrice": watched.sell_target_price,
         "followedByThisCall": followed_now,
     }))
 }
 
-/// Set (or clear, with a null target) the target price, following the ticker
-/// first when needed.
-pub fn watchlist_set_target_price(
+/// Set or clear the buy and the sell target, following the ticker first when needed. An omitted
+/// target (`None`) keeps its current value, a `Some(None)` clears it.
+pub fn watchlist_set_targets(
     conn: &Connection,
     ticker: &str,
-    target_price: Option<String>,
-    direction: Option<String>,
+    buy_target_price: Option<Option<String>>,
+    sell_target_price: Option<Option<String>>,
 ) -> Result<Value> {
     let (followed_now, watched) = atomic_watchlist_write(conn, |conn| {
         let followed_now = ensure_followed(conn, ticker)?;
+        let current = watchlist::get_watched(conn, ticker)?;
+        let (buy, sell) = current
+            .map(|w| (w.buy_target_price, w.sell_target_price))
+            .unwrap_or_default();
         Ok((
             followed_now,
-            watchlist::set_target_price(conn, ticker, target_price, direction)?,
+            watchlist::set_targets(
+                conn,
+                ticker,
+                buy_target_price.unwrap_or(buy),
+                sell_target_price.unwrap_or(sell),
+            )?,
         ))
     })?;
     Ok(json!({
         "ticker": watched.ticker,
-        "targetPrice": watched.target_price,
-        "targetDirection": watched.target_direction,
+        "buyTargetPrice": watched.buy_target_price,
+        "sellTargetPrice": watched.sell_target_price,
         "notesBytes": watched.notes.len(),
         "followedByThisCall": followed_now,
     }))
@@ -229,11 +252,13 @@ mod tests {
                 ticker TEXT NOT NULL UNIQUE,
                 target_price TEXT,
                 target_direction TEXT,
+                second_target_price TEXT,
                 notes TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL DEFAULT (unixepoch()),
                 updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
                 split_basis TEXT,
                 entry_target_price TEXT,
+                entry_second_target_price TEXT,
                 entry_basis TEXT,
                 entry_at INTEGER
             );
@@ -318,26 +343,50 @@ mod tests {
     }
 
     #[test]
-    fn target_price_follows_first_then_sets_and_clears() {
+    fn targets_follow_first_then_set_keep_and_clear() {
         let conn = setup_test_db();
-        let set = watchlist_set_target_price(&conn, "nvda", Some("180.00".to_string()), None)
-            .expect("set target");
-        assert_eq!(set["targetPrice"], "180.00");
+        let set = watchlist_set_targets(
+            &conn,
+            "nvda",
+            Some(Some("120.00".to_string())),
+            Some(Some("180.00".to_string())),
+        )
+        .expect("set targets");
+        assert_eq!(set["buyTargetPrice"], "120.00");
+        assert_eq!(set["sellTargetPrice"], "180.00");
         assert_eq!(set["followedByThisCall"], true);
-        let cleared = watchlist_set_target_price(&conn, "NVDA", None, None).expect("clear target");
-        assert!(cleared["targetPrice"].is_null());
+        // An omitted target keeps its value; null clears it.
+        let kept = watchlist_set_targets(&conn, "NVDA", None, Some(Some("190".into())))
+            .expect("change the sell target");
+        assert_eq!(kept["buyTargetPrice"], "120.00");
+        assert_eq!(kept["sellTargetPrice"], "190");
+        let cleared = watchlist_set_targets(&conn, "NVDA", Some(None), None).expect("clear buy");
+        assert!(cleared["buyTargetPrice"].is_null());
+        assert_eq!(cleared["sellTargetPrice"], "190");
         assert_eq!(cleared["followedByThisCall"], false);
+        let list = watchlist_list(&conn).expect("list");
+        assert_eq!(list["watchlist"][0]["sellTargetPrice"], "190");
     }
 
     #[test]
-    fn target_direction_is_stored_and_listed() {
+    fn omitted_and_null_targets_deserialize_apart() {
+        let args: WatchlistTargetsArgs =
+            serde_json::from_value(json!({"ticker": "AAPL", "buyTargetPrice": null})).unwrap();
+        assert_eq!(args.buy_target_price, Some(None));
+        assert_eq!(args.sell_target_price, None);
+        let args: WatchlistTargetsArgs =
+            serde_json::from_value(json!({"ticker": "AAPL", "sellTargetPrice": "230"})).unwrap();
+        assert_eq!(args.sell_target_price, Some(Some("230".to_string())));
+    }
+
+    #[test]
+    fn a_buy_target_above_the_kept_sell_target_is_rejected() {
         let conn = setup_test_db();
-        let set =
-            watchlist_set_target_price(&conn, "CAT", Some("600".into()), Some("below".into()))
-                .expect("set target");
-        assert_eq!(set["targetDirection"], "below");
-        let list = watchlist_list(&conn).expect("list");
-        assert_eq!(list["watchlist"][0]["targetDirection"], "below");
+        watchlist_set_targets(&conn, "AAPL", None, Some(Some("230".into()))).unwrap();
+        let err = watchlist_set_targets(&conn, "AAPL", Some(Some("240".into())), None).unwrap_err();
+        assert!(
+            matches!(err, AppError::Validation(ref k) if k == "validation.buyTargetNotBelowSell")
+        );
     }
 
     #[test]
@@ -348,7 +397,7 @@ mod tests {
             AppError::Validation(_)
         ));
         assert!(matches!(
-            watchlist_set_target_price(&conn, "AAPL", Some("-5".to_string()), None).unwrap_err(),
+            watchlist_set_targets(&conn, "AAPL", Some(Some("-5".to_string())), None).unwrap_err(),
             AppError::Validation(_)
         ));
         // The rejected target must not have left a half-followed row behind
@@ -475,7 +524,7 @@ mod tests {
     fn audit_assets_watchlist_failure_inside_outer_transaction_is_atomic() {
         let conn = setup_test_db();
         let outer = conn.unchecked_transaction().unwrap();
-        assert!(watchlist_set_target_price(&outer, "AAPL", Some("-5".into()), None).is_err());
+        assert!(watchlist_set_targets(&outer, "AAPL", Some(Some("-5".into())), None).is_err());
         let result = watchlist_update_notes(&outer, "MSFT", "Valid notes".into()).unwrap();
         assert_eq!(result["ticker"], "MSFT");
         outer.commit().unwrap();

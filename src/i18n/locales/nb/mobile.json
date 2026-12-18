@@ -624,10 +624,12 @@
       "closedBadge": "avsluttet",
       "watchedEmpty": "Du følger ingen aksjer ennå.",
       "loadFailed": "Beholdningene kunne ikke lastes.",
-      "target": "mål {{price}}",
-      "targetReached": "målet nådd",
       "dayChange": "i dag",
-      "watchedTabPlain": "Fulgte"
+      "watchedTabPlain": "Fulgte",
+      "buyTarget": "↓ {{price}}",
+      "sellTarget": "↑ {{price}}",
+      "buyReached": "↓ nådd",
+      "sellReached": "↑ nådd"
     },
     "crypto": {
       "largestNote": "{{share}} av krypto"
@@ -667,8 +669,6 @@
       "stats": {
         "noTarget": "ingen mål satt"
       },
-      "above": "Over",
-      "below": "Under",
       "openPosition": "Åpne beholdningen",
       "notesEmpty": "Ingen notater ennå. Trykk på Rediger for å legge til analysenotater — markdown fungerer."
     },
@@ -1064,7 +1064,6 @@
     "avgPerMonth": "Snitt / mnd.",
     "yearlyInterest": "Rente / år",
     "today": "I dag",
-    "target": "Mål",
     "sinceFollowing": "Siden følging",
     "value": "Verdi",
     "price": "Kurs",

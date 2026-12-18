@@ -28,13 +28,15 @@
     "changeToday": "日次の変動",
     "range": "52週レンジ",
     "target": "目標",
-    "setTarget": "目標を設定",
-    "targetReached": "目標 {{price}} に到達",
-    "toTarget": "目標まで{{pct}}",
-    "waitsBelow": "下落待ち",
-    "waitsAbove": "上昇待ち",
     "footer_other": "{{count}}銘柄 · 価格は各銘柄の通貨で表示、換算なし",
-    "source": "出典 Yahoo Finance · 最大15分遅延"
+    "source": "出典 Yahoo Finance · 最大15分遅延",
+    "buy": "買い",
+    "sell": "売り",
+    "buyReached": "買い {{price}} 到達",
+    "sellReached": "売り {{price}} 到達",
+    "setTargets": "目標を設定",
+    "addBuy": "+ 買い目標",
+    "addSell": "+ 売り目標"
   },
   "empty": {
     "title": "フォロー中の銘柄はありません",
@@ -48,9 +50,9 @@
     "refreshShort": "更新",
     "buy": "ポートフォリオに買付",
     "openInPortfolio": "ポートフォリオで開く",
-    "setTarget": "目標を設定",
-    "editTarget": "目標を編集",
-    "notes": "メモ"
+    "notes": "メモ",
+    "setTargets": "目標を設定",
+    "editTargets": "目標を編集"
   },
   "unfollowConfirm": {
     "title": "{{ticker}}のフォローを解除しますか？",
@@ -76,15 +78,14 @@
     "price": "価格",
     "today": "本日 {{change}} · 終値 {{close}}",
     "on": "{{day}} {{change}} · 終値 {{close}}",
-    "target": "目標価格",
-    "toTarget": "あと{{pct}}",
-    "targetReached": "目標に到達",
     "periodChange": "変動 {{change}}",
     "legend": {
       "price": "価格",
-      "target": "目標価格",
       "watchStart": "ウォッチ開始",
-      "trades": "購入と売却"
+      "trades": "購入と売却",
+      "targets": "目標株価",
+      "buy": "買い目標",
+      "sell": "売り目標"
     },
     "showTradesHint": "いつ、いくらで購入・売却したかをチャート上に表示",
     "watchStartTarget": "目標 {{price}}",
@@ -114,34 +115,49 @@
     "since": {
       "title": "フォロー開始以降",
       "change": "{{days}}の間に、価格は{{price}}から<b>{{change}}</b>変動しました。",
-      "toTarget": "目標まであと{{amount}}です。",
       "noData": "{{days}}フォロー中です。その日の価格はまだ取得できません。",
-      "days_other": "{{count}}日"
+      "days_other": "{{count}}日",
+      "toBuy": "買い目標まであと {{amount}}。",
+      "toSell": "売り目標まであと {{amount}}。"
     },
-    "followPrompt": "フォローすると、目標価格、メモ、グラフ上のウォッチ開始マークが使えます。"
+    "followPrompt": "フォローすると、目標価格、メモ、グラフ上のウォッチ開始マークが使えます。",
+    "targets": "目標",
+    "buyTarget": "買い目標",
+    "sellTarget": "売り目標",
+    "buyReached": "買い目標に到達",
+    "sellReached": "売り目標に到達",
+    "toBuy": "あと {{pct}} の下落",
+    "toSell": "あと {{pct}} の上昇",
+    "otherBuy": "買い {{price}}",
+    "otherSell": "売り {{price}}",
+    "otherReached": "到達"
   },
   "target": {
     "label": "目標価格",
     "set": "目標を設定",
     "edit": "編集",
-    "clear": "目標を削除",
     "save": "目標を保存",
     "cancel": "キャンセル",
     "toTarget": "目標まで{{pct}}",
     "placeholder": "例：250.00",
-    "title": "目標価格",
-    "description": "行動を起こしたい価格です。株価がこの価格を超えると、Moony は概要のマイルストーンに表示します。",
-    "field": "目標",
+    "title": "目標株価",
+    "description": "行動したい株価です。株価がどちらかに達すると、Moony が概要のマイルストーンに表示します。",
     "hintCurrent": "現在価格 {{price}}",
-    "hintHigh": "52週高値 {{price}}",
-    "directionLabel": "目標が待つ方向",
-    "directionBelow": "下落待ち – 買付 / 買い増し",
-    "directionAbove": "上昇待ち – 売却",
     "explainBelow": "価格が{{price}}（現在価格から{{pct}}）まで下がると、Moony が通知します。",
     "explainAbove": "価格が{{price}}（現在価格から{{pct}}）まで上がると、Moony が通知します。",
     "explainBelowNoPrice": "価格が{{price}}まで下がると、Moony が通知します。",
     "explainAboveNoPrice": "価格が{{price}}まで上がると、Moony が通知します。",
-    "explainReached": "価格はすでにこの目標に達しているか超えています。Moony はすぐに表示します。"
+    "titleFor": "目標株価 · {{ticker}}",
+    "buyLabel": "買い",
+    "sellLabel": "売り",
+    "buyHint": "下落を待つ",
+    "sellHint": "上昇を待つ",
+    "clearField": "クリア",
+    "clearBoth": "両方の目標を削除",
+    "errorOrder": "売り目標は買い目標（{{price}}）より上にしてください。",
+    "explainBuyReached": "株価はすでに買い目標以下です。Moony がすぐに表示します。",
+    "explainSellReached": "株価はすでに売り目標以上です。Moony がすぐに表示します。",
+    "hintRange": "52週レンジ {{low}} – {{high}}"
   },
   "notes": {
     "title": "メモ",
@@ -167,7 +183,8 @@
   "chart": {
     "noData": "この期間のグラフデータはありません",
     "currentPrice": "現在価格",
-    "targetLabel": "目標 {{price}}"
+    "buyLabel": "買い {{price}}",
+    "sellLabel": "売り {{price}}"
   },
   "toast": {
     "followed": "{{ticker}}をフォローしました",
@@ -185,12 +202,15 @@
     "heldNote_other": "そのうち{{count}}銘柄をポートフォリオに保有",
     "heldNoteNone": "ポートフォリオに保有しているものはありません",
     "atTarget": "目標価格に到達",
-    "targetReached": "目標 {{price}} に到達",
-    "toTarget": "目標まで{{pct}}",
     "noTargets": "目標価格はまだありません",
     "topToday": "本日の最高",
     "topOn": "{{day}}の最高",
     "worstNote": "最低 {{name}} {{change}}",
-    "noChanges": "日次の変動なし"
+    "noChanges": "日次の変動なし",
+    "toBuy": "買いまで {{pct}}",
+    "toSell": "売りまで {{pct}}",
+    "buyReached": "買い {{price}} 到達",
+    "sellReached": "売り {{price}} 到達",
+    "moreReached": "ほかに到達: {{count}}"
   }
 }

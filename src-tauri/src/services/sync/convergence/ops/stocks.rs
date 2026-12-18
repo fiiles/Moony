@@ -12,9 +12,7 @@ use crate::error::AppError;
 use crate::models::crypto::InsertCryptoTransaction;
 use crate::models::investments::InsertInvestmentTransaction;
 use crate::models::stock_dividends::InsertStockDividend;
-use crate::models::stock_monitor::{
-    validate_target_direction, validate_target_price, InsertWatchedStock,
-};
+use crate::models::stock_monitor::{validate_targets, InsertWatchedStock};
 use crate::models::stock_tags::{InsertStockTag, InsertStockTagGroup};
 use crate::services::investments::{BulkStockRow, NewStockImportBatch};
 use crate::services::stock_import::batches;
@@ -40,7 +38,7 @@ pub(super) const OPS: &[(&str, OpFn)] = &[
     ("price_overrides::upsert_dividend", dividend_override),
     ("price_overrides::upsert_crypto_price", crypto_price),
     ("stock_monitor::follow_stock", follow),
-    ("stock_monitor::set_target_price", target),
+    ("stock_monitor::set_targets", target),
     ("stock_monitor::update_notes", notes),
     ("stock_monitor::unfollow_stock", unfollow),
     ("stock_tags::create_group", create_group),
@@ -302,12 +300,25 @@ fn target(conn: &mut Connection, rng: &mut StdRng, _: &Path) -> Res {
     let Some(ticker) = pick(conn, rng, &watched())? else {
         return no_target();
     };
+    // The same draws as the one-target op had (a price, then a side), so the seeded runs and every
+    // seed's stream stay as they were; the second target is derived, above the first. `above`
+    // sets a sell target only; `below` a buy target, and with an odd whole part also a sell
+    // target at twice its whole part, so buy only, sell only, both and none all occur.
     let price = rng.random_bool(0.8).then(|| money(rng));
-    let direction = Some(one_of(rng, &["above", "below"]).to_string());
-    run(format!("{ticker} {price:?} {direction:?}"), || {
-        validate_target_price(&price)?;
-        validate_target_direction(&direction)?;
-        stock_monitor::set_target_price(conn, &ticker, price.clone(), direction.clone()).map(drop)
+    let side = one_of(rng, &["above", "below"]);
+    let (buy, sell) = match (price, side) {
+        (None, _) => (None, None),
+        (Some(p), "above") => (None, Some(p)),
+        (Some(p), _) => {
+            let (whole, cents) = p.split_once('.').expect("money has cents");
+            let whole: u32 = whole.parse().expect("money is a number");
+            let sell = (whole % 2 == 1).then(|| format!("{}.{cents}", whole * 2));
+            (Some(p), sell)
+        }
+    };
+    run(format!("{ticker} {buy:?} {sell:?}"), || {
+        validate_targets(&buy, &sell)?;
+        stock_monitor::set_targets(conn, &ticker, buy.clone(), sell.clone()).map(drop)
     })
 }
 

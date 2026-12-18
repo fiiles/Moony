@@ -137,7 +137,6 @@ import type {
   TickerValueHistoryReport,
   McpServerStatus,
   // Stock Monitor types
-  TargetDirection,
   WatchedStock,
   WatchedStockRow,
   StockMonitorDetail,
@@ -1307,15 +1306,12 @@ export const stockMonitorApi = {
 
   followPortfolio: () => tauriInvoke<string[]>('follow_portfolio_stocks'),
 
-  setTargetPrice: (
-    ticker: string,
-    targetPrice: string | null,
-    targetDirection: TargetDirection | null
-  ) =>
-    tauriInvoke<WatchedStock>('set_watched_target_price', {
+  /** Sets both targets of a followed stock; `null` clears one. The buy target must be below the sell target. */
+  setTargets: (ticker: string, buyTargetPrice: string | null, sellTargetPrice: string | null) =>
+    tauriInvoke<WatchedStock>('set_watched_targets', {
       ticker,
-      targetPrice,
-      targetDirection,
+      buyTargetPrice,
+      sellTargetPrice,
     }),
 
   updateNotes: (ticker: string, notes: string) =>

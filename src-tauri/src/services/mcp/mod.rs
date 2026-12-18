@@ -851,14 +851,14 @@ impl MoonyMcp {
     }
 
     #[tool(
-        description = "List the stocks the user follows in Stock Monitor (their watchlist), with the cached price, previous close, priceDate (unix seconds when the market set that price; the day change is that session's move, so on a weekend or holiday it is the last trading day's, not today's), 52-week range, their own target price, the size of their notes in bytes (notesBytes), and whether the stock is also held in the portfolio. Note bodies are deliberately omitted so this stays cheap however long they grow — read one with watchlist_notes_get. Following is independent of ownership: a followed stock is not part of net worth."
+        description = "List the stocks the user follows in Stock Monitor (their watchlist), with the cached price, previous close, priceDate (unix seconds when the market set that price; the day change is that session's move, so on a weekend or holiday it is the last trading day's, not today's), 52-week range, their own buy and sell target prices (buyTargetPrice, sellTargetPrice), the size of their notes in bytes (notesBytes), and whether the stock is also held in the portfolio. Note bodies are deliberately omitted so this stays cheap however long they grow — read one with watchlist_notes_get. Following is independent of ownership: a followed stock is not part of net worth."
     )]
     fn watchlist_list(&self) -> Result<CallToolResult, McpError> {
         to_result(self.db.with_conn(stock_monitor::watchlist_list))
     }
 
     #[tool(
-        description = "Follow a stock in Stock Monitor so the user tracks its price. Idempotent: following an already-followed ticker keeps its existing target price and notes. Does not buy anything and does not change net worth. Use the Yahoo-style symbol, including the exchange suffix for non-US listings (AAPL, BMW.DE, EWG.L)."
+        description = "Follow a stock in Stock Monitor so the user tracks its price. Idempotent: following an already-followed ticker keeps its existing targets and notes. Does not buy anything and does not change net worth. Use the Yahoo-style symbol, including the exchange suffix for non-US listings (AAPL, BMW.DE, EWG.L)."
     )]
     fn watchlist_follow(
         &self,
@@ -910,18 +910,18 @@ impl MoonyMcp {
     }
 
     #[tool(
-        description = "Set the user's own target price for a stock in Stock Monitor, or clear it by passing targetPrice: null. direction says what the target waits for: \"below\" (a dip to buy or buy more) or \"above\" (a rise to sell); omitted, it is inferred from the current price. Moony lists a crossed target among the user's milestones; it places no order. Given in the stock's own currency as a decimal string. Follows the ticker automatically when it is not followed yet. Call this only after presenting the target to the user and receiving their confirmation."
+        description = "Set the user's own buy target and sell target for a stock in Stock Monitor. The buy target waits for the price to fall to it (a dip to buy or buy more), the sell target for it to rise to it (to sell); the buy target must be below the sell target. Omit a target to keep it, pass null to clear it. Moony lists a crossed target among the user's milestones; it places no order. Given in the stock's own currency as decimal strings. Follows the ticker automatically when it is not followed yet. Call this only after presenting the targets to the user and receiving their confirmation."
     )]
-    fn watchlist_set_target_price(
+    fn watchlist_set_targets(
         &self,
-        Parameters(args): Parameters<stock_monitor::WatchlistTargetPriceArgs>,
+        Parameters(args): Parameters<stock_monitor::WatchlistTargetsArgs>,
     ) -> Result<CallToolResult, McpError> {
         let result = self.db.with_conn(|conn| {
-            stock_monitor::watchlist_set_target_price(
+            stock_monitor::watchlist_set_targets(
                 conn,
                 &args.ticker,
-                args.target_price.clone(),
-                args.direction.clone(),
+                args.buy_target_price.clone(),
+                args.sell_target_price.clone(),
             )
         });
         self.create_tool_result("stock-monitor", result)

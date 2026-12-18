@@ -8,9 +8,8 @@ import {
   watchPriceText,
   watchRange,
   watchSincePeriod,
-  watchTargetDirection,
   watchTargetForm,
-  watchTargetState,
+  watchTargetsForm,
 } from './watch-detail';
 
 const DAY = 86_400;
@@ -64,30 +63,6 @@ describe('watchRange', () => {
   });
 });
 
-describe('watchTargetState', () => {
-  it('has none without a target', () => {
-    expect(watchTargetState(100, null, null)).toBe('none');
-    expect(watchTargetState(null, null, null)).toBe('none');
-  });
-
-  it('is reached once the price has crossed the target in its direction', () => {
-    expect(watchTargetState(120, 110, 'above')).toBe('reached');
-    expect(watchTargetState(110, 110, 'above')).toBe('reached');
-    expect(watchTargetState(90, 100, 'below')).toBe('reached');
-  });
-
-  it('is pending while it has not, or while there is no price to compare', () => {
-    expect(watchTargetState(100, 110, 'above')).toBe('pending');
-    expect(watchTargetState(110, 100, 'below')).toBe('pending');
-    expect(watchTargetState(null, 110, 'above')).toBe('pending');
-  });
-
-  it('reads a target without a direction as the old "above"', () => {
-    expect(watchTargetState(120, 110, null)).toBe('reached');
-    expect(watchTargetState(100, 110, null)).toBe('pending');
-  });
-});
-
 describe('watchPoints', () => {
   const range = [bar(100, 10), bar(200, 12), bar(300, 11)];
 
@@ -138,38 +113,6 @@ describe('watchPoints', () => {
     expect(withTarget.every((p) => p.cost === 15)).toBe(true);
     expect(withTarget).toHaveLength(4);
     expect(watchPoints(range, null, 13, 400, null).some((p) => 'cost' in p)).toBe(false);
-  });
-});
-
-describe('watchTargetDirection', () => {
-  it('follows the typed price until the person picks', () => {
-    expect(watchTargetDirection({ chosen: null, draft: 90, current: 100, stored: null })).toBe(
-      'below'
-    );
-    expect(watchTargetDirection({ chosen: null, draft: 110, current: 100, stored: null })).toBe(
-      'above'
-    );
-    expect(watchTargetDirection({ chosen: null, draft: 90, current: null, stored: null })).toBe(
-      'above'
-    );
-  });
-
-  it('keeps what the person picked whatever is typed', () => {
-    expect(watchTargetDirection({ chosen: 'above', draft: 90, current: 100, stored: null })).toBe(
-      'above'
-    );
-    expect(watchTargetDirection({ chosen: 'below', draft: 110, current: 100, stored: null })).toBe(
-      'below'
-    );
-  });
-
-  it('keeps the stored direction of an unchanged target, and with nothing typed', () => {
-    const stored = { price: 90, direction: 'below' as const };
-    expect(watchTargetDirection({ chosen: null, draft: 90, current: 80, stored })).toBe('below');
-    expect(watchTargetDirection({ chosen: null, draft: null, current: 80, stored })).toBe('below');
-    expect(watchTargetDirection({ chosen: null, draft: null, current: 80, stored: null })).toBe(
-      'above'
-    );
   });
 });
 
@@ -237,5 +180,28 @@ describe('watchPriceText', () => {
 
   it('has no currency to name for a stock without one', () => {
     expect(watchPriceText({ money }, 5, null)).toBe('5.00 ');
+  });
+});
+
+describe('watchTargetsForm', () => {
+  it('reads both fields, an empty one is no target', () => {
+    expect(watchTargetsForm('170', '230,5')).toEqual({ buy: '170', sell: '230.5' });
+    expect(watchTargetsForm('', ' ')).toEqual({ buy: null, sell: null });
+    expect(watchTargetsForm('', '230')).toEqual({ buy: null, sell: '230' });
+  });
+
+  it('names what is wrong with each field', () => {
+    expect(watchTargetsForm('abc', '0')).toEqual({
+      buy: null,
+      sell: null,
+      buyError: 'invalid',
+      sellError: 'positive',
+    });
+  });
+
+  it('wants the sell target above the buy target', () => {
+    expect(watchTargetsForm('230', '230').sellError).toBe('order');
+    expect(watchTargetsForm('240', '230').sellError).toBe('order');
+    expect(watchTargetsForm('150', '230').sellError).toBeUndefined();
   });
 });

@@ -1,12 +1,8 @@
 import { priceDecimals } from '@shared/currencies';
-import type { StockPricePoint, TargetDirection } from '@shared/schema';
+import type { StockPricePoint } from '@shared/schema';
 import type { Formatters } from '@/lib/format';
 import type { ChartPeriod } from '@/utils/period';
-import {
-  inferTargetDirection,
-  targetReached,
-  type ChartPeriod as WatchPeriod,
-} from '@/utils/stock-monitor';
+import type { ChartPeriod as WatchPeriod } from '@/utils/stock-monitor';
 import { parseAmountInput } from './amount-input';
 import type { CostPoint } from './position-series';
 
@@ -73,24 +69,12 @@ export function watchRange(
 }
 
 /**
- * Where a watched stock stands against its target: `none` without one, `reached` once the price
- * has crossed it in its direction, `pending` otherwise — also while there is no price to compare.
- */
-export function watchTargetState(
-  current: number | null,
-  target: number | null,
-  direction: TargetDirection | null
-): 'none' | 'reached' | 'pending' {
-  if (target === null || !Number.isFinite(target)) return 'none';
-  return targetReached(current, target, direction) ? 'reached' : 'pending';
-}
-
-/**
  * The line of the watch detail (the desktop detail's `points`): the range as prices, trimmed to
  * `from` when the range is longer than the period, and today's price as its last point — a new
  * one when it was fetched after the range ends, the last point's own otherwise (an intraday
- * price replaces the day's close). With a target every point carries it as `cost`, which the
- * hero draws as its dashed line; without one no point does. A price without any point to meet
+ * price replaces the day's close). With a target (the closest of the buy and the sell target)
+ * every point carries it as `cost`, which the hero draws as its dashed line; without one no point
+ * does. A price without any point to meet
  * (nothing in the range) draws nothing. `nowSec` stamps today when the fetch time is unknown.
  */
 export function watchPoints(
@@ -117,31 +101,6 @@ export function watchPoints(
     : points;
 }
 
-/**
- * What a new target waits for (the desktop target dialog's rule): what the person picked; else,
- * with nothing typed, the stored direction (a rise when there is none); else the stored direction
- * of an unchanged price; else the one the typed price implies against today's (a price under it
- * waits for a dip).
- */
-export function watchTargetDirection({
-  chosen,
-  draft,
-  current,
-  stored,
-}: {
-  chosen: TargetDirection | null;
-  /** The typed price; `null` while it is empty or not a number. */
-  draft: number | null;
-  current: number | null;
-  /** The target the stock has now. */
-  stored: { price: number; direction: TargetDirection } | null;
-}): TargetDirection {
-  if (chosen !== null) return chosen;
-  if (draft === null) return stored?.direction ?? 'above';
-  if (stored !== null && draft === stored.price) return stored.direction;
-  return inferTargetDirection(draft, current);
-}
-
 /** What a typed target price comes to: the number and the decimal text the backend stores, or what is wrong with it. */
 export interface WatchTargetForm {
   price: number | null;
@@ -161,6 +120,42 @@ export function watchTargetForm(draft: string): WatchTargetForm {
   if (!Number.isFinite(price)) return { price: null, text: null, error: 'invalid' };
   if (price <= 0) return { price: null, text: null, error: 'positive' };
   return { price, text };
+}
+
+/** What the two target fields of the target sheet come to (spec 2026-12-18 §5). */
+export interface WatchTargetsForm {
+  /** The decimal text to store per target; `null` for an empty field (no target). */
+  buy: string | null;
+  sell: string | null;
+  /** What is wrong with a field: a typed value that is not a positive number, or a sell target not above the buy target. */
+  buyError?: 'invalid' | 'positive';
+  sellError?: 'invalid' | 'positive' | 'order';
+}
+
+/**
+ * Reads the buy and the sell field of the target sheet: an empty field is no target, anything else
+ * reads as `watchTargetForm` does; both set, the buy target must be below the sell target (the
+ * error then stands under the sell field).
+ */
+export function watchTargetsForm(buyDraft: string, sellDraft: string): WatchTargetsForm {
+  const read = (draft: string) => {
+    if (draft.trim() === '') return { text: null, price: null };
+    const form = watchTargetForm(draft);
+    return {
+      text: form.text,
+      price: form.price,
+      error: form.error === 'required' ? undefined : form.error,
+    };
+  };
+  const buy = read(buyDraft);
+  const sell = read(sellDraft);
+  const out: WatchTargetsForm = { buy: buy.text, sell: sell.text };
+  if (buy.error) out.buyError = buy.error;
+  if (sell.error) out.sellError = sell.error;
+  else if (buy.price !== null && sell.price !== null && buy.price >= sell.price) {
+    out.sellError = 'order';
+  }
+  return out;
 }
 
 /** The shortest Yahoo range that surely holds the day the stock was followed (the desktop's `periodCovering`). */

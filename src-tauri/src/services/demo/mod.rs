@@ -550,7 +550,10 @@ mod tests {
             let mut q = conn
                 .prepare(
                     "SELECT w.ticker, CAST(w.target_price AS REAL), w.target_direction
-                     FROM watched_stocks w WHERE w.target_price IS NOT NULL",
+                     FROM watched_stocks w WHERE w.target_price IS NOT NULL
+                     UNION ALL
+                     SELECT w.ticker, CAST(w.second_target_price AS REAL), 'above'
+                     FROM watched_stocks w WHERE w.second_target_price IS NOT NULL",
                 )
                 .expect("prepare");
             q.query_map([], |r| {

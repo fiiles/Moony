@@ -19,7 +19,7 @@
     "pricesNeverUpdated": "Ceny nie zostały jeszcze pobrane",
     "fiftyTwoWeekHigh": "Maks. 52 tyg.",
     "title": "Obserwowane",
-    "sub": "Zmiana względem poprzedniego zamknięcia · zakres 52 tygodni z aktualną ceną i celem",
+    "sub": "Zmiana względem poprzedniego zamknięcia · zakres 52 tygodni z aktualną ceną i celami",
     "search": "Szukaj w obserwowanych",
     "noResults": {
       "title": "Nic nie znaleziono",
@@ -27,17 +27,19 @@
     },
     "changeToday": "Zmiana dzienna",
     "range": "Zakres 52 tyg.",
-    "target": "Cel",
-    "setTarget": "Ustaw cel",
-    "targetReached": "Cel {{price}} osiągnięty",
-    "toTarget": "{{pct}} do celu",
-    "waitsBelow": "czeka na spadek",
-    "waitsAbove": "czeka na wzrost",
+    "target": "Cele",
     "footer_one": "{{count}} akcja · ceny w ich własnej walucie, bez przeliczania",
     "footer_few": "{{count}} akcje · ceny w ich własnej walucie, bez przeliczania",
     "footer_many": "{{count}} akcji · ceny w ich własnej walucie, bez przeliczania",
     "footer_other": "{{count}} akcji · ceny w ich własnej walucie, bez przeliczania",
-    "source": "Źródło Yahoo Finance · opóźnienie do 15 minut"
+    "source": "Źródło Yahoo Finance · opóźnienie do 15 minut",
+    "buy": "kupno",
+    "sell": "sprzedaż",
+    "buyReached": "Kupno {{price}} osiągnięte",
+    "sellReached": "Sprzedaż {{price}} osiągnięta",
+    "setTargets": "Ustaw cele",
+    "addBuy": "+ cel kupna",
+    "addSell": "+ cel sprzedaży"
   },
   "empty": {
     "title": "Brak obserwowanych akcji",
@@ -51,9 +53,9 @@
     "refreshShort": "Odśwież",
     "buy": "Kup do portfela",
     "openInPortfolio": "Otwórz w portfelu",
-    "setTarget": "Ustaw cel",
-    "editTarget": "Edytuj cel",
-    "notes": "Notatki"
+    "notes": "Notatki",
+    "setTargets": "Ustaw cele",
+    "editTargets": "Edytuj cele"
   },
   "unfollowConfirm": {
     "title": "Przestać obserwować {{ticker}}?",
@@ -79,15 +81,14 @@
     "price": "Cena",
     "today": "{{change}} dziś · zamknięcie {{close}}",
     "on": "{{change}} {{day}} · zamknięcie {{close}}",
-    "target": "Cena docelowa",
-    "toTarget": "{{pct}} do celu",
-    "targetReached": "cel osiągnięty",
     "periodChange": "zmiana {{change}}",
     "legend": {
       "price": "Cena",
-      "target": "Cena docelowa",
       "watchStart": "Początek obserwacji",
-      "trades": "Zakupy i sprzedaże"
+      "trades": "Zakupy i sprzedaże",
+      "targets": "Ceny docelowe",
+      "buy": "Cel kupna",
+      "sell": "Cel sprzedaży"
     },
     "showTradesHint": "Pokaż na wykresie daty i ceny zakupów i sprzedaży",
     "watchStartTarget": "cel {{price}}",
@@ -117,37 +118,52 @@
     "since": {
       "title": "Od początku obserwacji",
       "change": "Przez {{days}} cena zmieniła się z {{price}} o <b>{{change}}</b>.",
-      "toTarget": "{{amount}} do celu.",
       "noData": "Okres obserwacji: {{days}}; ceny z pierwszego dnia jeszcze nie ma.",
       "days_one": "{{count}} dzień",
       "days_few": "{{count}} dni",
       "days_many": "{{count}} dni",
-      "days_other": "{{count}} dnia"
+      "days_other": "{{count}} dnia",
+      "toBuy": "Do celu kupna brakuje {{amount}}.",
+      "toSell": "Do celu sprzedaży brakuje {{amount}}."
     },
-    "followPrompt": "Obserwowanie daje cenę docelową, notatki i znacznik początku obserwacji na wykresie."
+    "followPrompt": "Obserwowanie daje cenę docelową, notatki i znacznik początku obserwacji na wykresie.",
+    "targets": "Cele",
+    "buyTarget": "Cel kupna",
+    "sellTarget": "Cel sprzedaży",
+    "buyReached": "cel kupna osiągnięty",
+    "sellReached": "cel sprzedaży osiągnięty",
+    "toBuy": "brakuje spadku o {{pct}}",
+    "toSell": "brakuje wzrostu o {{pct}}",
+    "otherBuy": "kupno {{price}}",
+    "otherSell": "sprzedaż {{price}}",
+    "otherReached": "osiągnięty"
   },
   "target": {
     "label": "Cena docelowa",
     "set": "Ustaw cel",
     "edit": "Edytuj",
-    "clear": "Usuń cel",
-    "save": "Zapisz cel",
+    "save": "Zapisz cele",
     "cancel": "Anuluj",
     "toTarget": "{{pct}} do celu",
     "placeholder": "np. 250,00",
-    "title": "Cena docelowa",
-    "description": "Cena, przy której chcesz działać. Gdy akcja ją przekroczy, Moony pokaże ją wśród kamieni milowych w przeglądzie.",
-    "field": "Cel",
+    "title": "Ceny docelowe",
+    "description": "Ceny, przy których chcesz działać. Gdy akcja osiągnie którąś z nich, Moony pokaże ją wśród kamieni milowych w przeglądzie.",
     "hintCurrent": "Aktualna cena {{price}}",
-    "hintHigh": "Maks. 52 tyg. {{price}}",
-    "directionLabel": "Na co czeka cel",
-    "directionBelow": "Czeka na spadek – kup / dokup",
-    "directionAbove": "Czeka na wzrost – sprzedaj",
     "explainBelow": "Moony przypomni, gdy cena spadnie do {{price}} ({{pct}} względem dzisiejszej ceny).",
     "explainAbove": "Moony przypomni, gdy cena wzrośnie do {{price}} ({{pct}} względem dzisiejszej ceny).",
     "explainBelowNoPrice": "Moony przypomni, gdy cena spadnie do {{price}}.",
     "explainAboveNoPrice": "Moony przypomni, gdy cena wzrośnie do {{price}}.",
-    "explainReached": "Cena jest już na tym celu lub za nim – Moony pokaże ją od razu."
+    "titleFor": "Ceny docelowe · {{ticker}}",
+    "buyLabel": "Kupno",
+    "sellLabel": "Sprzedaż",
+    "buyHint": "czeka na spadek",
+    "sellHint": "czeka na wzrost",
+    "clearField": "Wyczyść",
+    "clearBoth": "Usuń oba cele",
+    "errorOrder": "Cel sprzedaży musi być wyżej niż cel kupna ({{price}}).",
+    "explainBuyReached": "Cena jest już na celu kupna lub poniżej – Moony od razu go pokaże.",
+    "explainSellReached": "Cena jest już na celu sprzedaży lub powyżej – Moony od razu go pokaże.",
+    "hintRange": "Zakres 52 tyg. {{low}} – {{high}}"
   },
   "notes": {
     "title": "Notatki",
@@ -176,7 +192,8 @@
   "chart": {
     "noData": "Brak danych wykresu za ten okres",
     "currentPrice": "Aktualna cena",
-    "targetLabel": "Cel {{price}}"
+    "buyLabel": "Kupno {{price}}",
+    "sellLabel": "Sprzedaż {{price}}"
   },
   "toast": {
     "followed": "Obserwujesz teraz {{ticker}}",
@@ -200,12 +217,15 @@
     "heldNote_other": "W portfelu: {{count}}",
     "heldNoteNone": "żadna nie jest w twoim portfelu",
     "atTarget": "Na cenie docelowej",
-    "targetReached": "cel {{price}} osiągnięty",
-    "toTarget": "{{pct}} do celu",
     "noTargets": "brak cen docelowych",
     "topToday": "Najwięcej dziś",
     "topOn": "Najwięcej {{day}}",
     "worstNote": "najmniej {{name}} {{change}}",
-    "noChanges": "brak zmian dziennych"
+    "noChanges": "brak zmian dziennych",
+    "toBuy": "{{pct}} do kupna",
+    "toSell": "{{pct}} do sprzedaży",
+    "buyReached": "kupno {{price}} osiągnięte",
+    "sellReached": "sprzedaż {{price}} osiągnięta",
+    "moreReached": "kolejne osiągnięte: {{count}}"
   }
 }

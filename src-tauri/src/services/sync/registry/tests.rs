@@ -418,7 +418,10 @@ fn local_recomputed_and_recomputed_or_typed_sets_are_pinned() {
             &["price_per_unit", "quantity", "split_basis"],
         ),
         ("stock_price_overrides", &["price", "split_basis"]),
-        ("watched_stocks", &["split_basis", "target_price"]),
+        (
+            "watched_stocks",
+            &["second_target_price", "split_basis", "target_price"],
+        ),
         (
             "dividend_overrides",
             &["split_basis", "yearly_dividend_sum"],
@@ -547,6 +550,7 @@ fn the_exact_column_groups_are_pinned() {
             "watched_stocks",
             &[&[
                 "entry_target_price",
+                "entry_second_target_price",
                 "target_direction",
                 "entry_basis",
                 "entry_at",

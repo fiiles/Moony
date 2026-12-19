@@ -75,11 +75,77 @@ export function targetDistance(
   return ((target - current) / current) * 100;
 }
 
-/** What a new target waits for: a target under the current price waits for a dip. */
-export function inferTargetDirection(target: number, current: number | null): TargetDirection {
-  return current !== null && isFinite(current) && current > 0 && target < current
-    ? 'below'
-    : 'above';
+/** The two targets of a watch: the buy target waits for a dip, the sell target for a rise. */
+export type TargetKind = 'buy' | 'sell';
+
+/** What each kind of target waits for. */
+export const TARGET_DIRECTION: Record<TargetKind, TargetDirection> = {
+  buy: 'below',
+  sell: 'above',
+};
+
+export interface WatchTarget {
+  kind: TargetKind;
+  price: number;
+  /** The price has crossed the target in its direction. */
+  reached: boolean;
+  /** Distance from the current price as a ratio (+0.15 = the price has to rise 15 %); null without a price. */
+  distance: number | null;
+}
+
+/** The set targets of a watch, buy first, judged against the current price. */
+export function watchTargets(
+  current: number | null,
+  buyTargetPrice: string | null,
+  sellTargetPrice: string | null
+): WatchTarget[] {
+  const known = current !== null && isFinite(current) && current > 0 ? current : null;
+  const out: WatchTarget[] = [];
+  for (const [kind, text] of [
+    ['buy', buyTargetPrice],
+    ['sell', sellTargetPrice],
+  ] as const) {
+    const price = parseFloat(text ?? '');
+    if (!isFinite(price) || price <= 0) continue;
+    out.push({
+      kind,
+      price,
+      reached: targetReached(known, price, TARGET_DIRECTION[kind]),
+      distance: known === null ? null : price / known - 1,
+    });
+  }
+  return out;
+}
+
+/**
+ * A typed target as the decimal text the backend stores ("1 250,5" → "1250.5"): `null` for an
+ * empty field (no target), `undefined` when it is not a positive number.
+ */
+export function readTargetDraft(draft: string): string | null | undefined {
+  const normalized = draft.replace(/\s/g, '').replace(',', '.');
+  if (normalized === '') return null;
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(normalized)) return undefined;
+  const text = normalized.replace(/\.$/, '').replace(/^\./, '0.');
+  return parseFloat(text) > 0 ? text : undefined;
+}
+
+/** Both targets set with the buy target not below the sell target (the backend refuses it). */
+export function targetsOutOfOrder(
+  buy: string | null | undefined,
+  sell: string | null | undefined
+): boolean {
+  return buy != null && sell != null && parseFloat(buy) >= parseFloat(sell);
+}
+
+/** The target that matters now: a reached one first, then the one closest to the price. */
+export function closestTarget(targets: WatchTarget[]): WatchTarget | null {
+  return (
+    [...targets].sort(
+      (a, b) =>
+        Number(b.reached) - Number(a.reached) ||
+        Math.abs(a.distance ?? Infinity) - Math.abs(b.distance ?? Infinity)
+    )[0] ?? null
+  );
 }
 
 /**
@@ -198,16 +264,13 @@ function rangePosition(row: WatchedStockRow): number | null {
   return (current - low) / (high - low);
 }
 
-/** How far the price still has to move to the target, in percent; a reached target is 0. */
+/** How far the price still has to move to its closest target, in percent; a reached target is 0. */
 function targetGap(row: WatchedStockRow): number | null {
-  const distance = targetDistance(row.currentPrice, row.targetPrice);
-  if (distance === null) return null;
-  const reached = targetReached(
-    priceOf(row.currentPrice),
-    priceOf(row.targetPrice),
-    row.targetDirection
+  const closest = closestTarget(
+    watchTargets(priceOf(row.currentPrice), row.buyTargetPrice, row.sellTargetPrice)
   );
-  return reached ? 0 : Math.abs(distance);
+  if (closest === null || closest.distance === null) return null;
+  return closest.reached ? 0 : Math.abs(closest.distance) * 100;
 }
 
 function sortValue(row: WatchedStockRow, column: Exclude<WatchSortColumn, 'name'>): number | null {

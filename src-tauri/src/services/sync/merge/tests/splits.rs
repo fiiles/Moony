@@ -27,8 +27,7 @@ fn a_notes_edit_after_an_apply_keeps_the_target_on_author_and_receiver() {
         },
     )
     .expect("follow");
-    stock_monitor::set_target_price(&a, "AAPL", Some("100".into()), Some("above".into()))
-        .expect("target");
+    stock_monitor::set_targets(&a, "AAPL", None, Some("100".into())).expect("target");
     // An ex-date after the target was entered (the services stamp the real clock).
     let ex_date = (chrono::Utc::now().timestamp() / 86_400 + 10) * 86_400;
     let split = natural_id("stock_splits", &["AAPL", &ex_date.to_string()]);

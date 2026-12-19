@@ -4,7 +4,8 @@ interface RangeBarProps {
   low: number;
   high: number;
   current: number;
-  target?: number | null;
+  /** The watch's buy and sell target, each a tick in neutral ink (spec 2026-12-18 §5). */
+  targets?: readonly number[];
   className?: string;
   /** Accessible description, e.g. "52T rozpětí 86,62 – 184,48, cena 182,40". */
   label?: string;
@@ -12,9 +13,9 @@ interface RangeBarProps {
 
 /**
  * 52-week range bar (design system, `.range`): a 2 px track, the current price
- * as a dark dot with a paper halo, the target as a green tick.
+ * as a dark dot with a paper halo, each target as a neutral tick.
  */
-export function RangeBar({ low, high, current, target, className, label }: RangeBarProps) {
+export function RangeBar({ low, high, current, targets = [], className, label }: RangeBarProps) {
   const span = high - low;
   const pos = (v: number) => (span > 0 ? Math.max(0, Math.min(100, ((v - low) / span) * 100)) : 50);
   return (
@@ -24,12 +25,15 @@ export function RangeBar({ low, high, current, target, className, label }: Range
       className={cn('relative inline-block h-3 w-[92px] shrink-0 align-middle', className)}
     >
       <i className="absolute inset-x-0 top-[5px] h-0.5 rounded-px bg-well-3" />
-      {target !== null && target !== undefined && isFinite(target) && (
-        <i
-          className="absolute top-px h-[10px] w-0.5 -translate-x-1/2 rounded-px bg-gain"
-          style={{ left: `${pos(target)}%` }}
-        />
-      )}
+      {targets
+        .filter((target) => isFinite(target))
+        .map((target, i) => (
+          <i
+            key={i}
+            className="absolute top-px h-[10px] w-0.5 -translate-x-1/2 rounded-px bg-ink-3"
+            style={{ left: `${pos(target)}%` }}
+          />
+        ))}
       <i
         className="absolute top-0.5 size-2 -translate-x-1/2 rounded-full bg-chart-line shadow-[0_0_0_2px_var(--paper)]"
         style={{ left: `${pos(current)}%` }}

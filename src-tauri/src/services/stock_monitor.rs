@@ -5,8 +5,8 @@
 
 use crate::error::{AppError, Result};
 use crate::models::stock_monitor::{
-    validate_target_direction, validate_target_price, InsertWatchedStock, StockMonitorDetail,
-    WatchedStock, WatchedStockRow, TARGET_ABOVE, TARGET_BELOW,
+    resolve_targets, store_targets, validate_targets, InsertWatchedStock, StockMonitorDetail,
+    WatchedStock, WatchedStockRow,
 };
 use crate::services::stock_splits::basis_for_day;
 use crate::services::sync::natural_id::natural_id;
@@ -34,18 +34,20 @@ pub fn get_watched(conn: &Connection, ticker: &str) -> Result<Option<WatchedStoc
     let ticker = ticker.trim().to_uppercase();
     let row = conn
         .query_row(
-            "SELECT id, ticker, target_price, target_direction, notes, created_at, updated_at
+            "SELECT id, ticker, target_price, target_direction, second_target_price, notes,
+                    created_at, updated_at
              FROM watched_stocks WHERE ticker = ?1",
             [&ticker],
             |r| {
+                let (buy_target_price, sell_target_price) = targets_at(r, 2)?;
                 Ok(WatchedStock {
                     id: r.get(0)?,
                     ticker: r.get(1)?,
-                    target_price: r.get(2)?,
-                    target_direction: r.get(3)?,
-                    notes: r.get(4)?,
-                    created_at: r.get(5)?,
-                    updated_at: r.get(6)?,
+                    buy_target_price,
+                    sell_target_price,
+                    notes: r.get(5)?,
+                    created_at: r.get(6)?,
+                    updated_at: r.get(7)?,
                 })
             },
         )
@@ -62,54 +64,47 @@ pub fn unfollow_stock(conn: &Connection, ticker: &str) -> Result<()> {
     Ok(())
 }
 
-/// `below` when the target sits under the current price (waiting for a dip to buy),
-/// otherwise `above` (waiting for a rise; also when no price is known yet).
-pub fn infer_target_direction(target: f64, current_price: Option<f64>) -> &'static str {
-    match current_price {
-        Some(price) if price > 0.0 && target < price => TARGET_BELOW,
-        _ => TARGET_ABOVE,
-    }
+/// The buy and sell target a row's stored columns mean, read from `target_price`,
+/// `target_direction` and `second_target_price` at `first`, `first + 1` and `first + 2`.
+fn targets_at(
+    r: &rusqlite::Row<'_>,
+    first: usize,
+) -> rusqlite::Result<(Option<String>, Option<String>)> {
+    let primary: Option<String> = r.get(first)?;
+    let direction: Option<String> = r.get(first + 1)?;
+    let second: Option<String> = r.get(first + 2)?;
+    Ok(resolve_targets(
+        primary.as_deref(),
+        direction.as_deref(),
+        second.as_deref(),
+    ))
 }
 
-pub fn set_target_price(
+/// Sets both targets of a followed stock (None clears one): the buy target waits for the price
+/// to fall to it, the sell target for it to rise to it, and the buy target must be below the
+/// sell target (spec 2026-12-18-watch-buy-sell-targets-design). Both are entered in today's
+/// units, so they are also the entry values, with one `entry_basis` and `entry_at` (ruling T18c).
+pub fn set_targets(
     conn: &Connection,
     ticker: &str,
-    target_price: Option<String>,
-    target_direction: Option<String>,
+    buy_target_price: Option<String>,
+    sell_target_price: Option<String>,
 ) -> Result<WatchedStock> {
-    validate_target_price(&target_price)?;
-    validate_target_direction(&target_direction)?;
+    let buy = buy_target_price.map(|t| t.trim().to_string());
+    let sell = sell_target_price.map(|t| t.trim().to_string());
+    validate_targets(&buy, &sell)?;
     let ticker = ticker.trim().to_uppercase();
-    let normalized = target_price.map(|t| t.trim().to_string());
-    let direction = match &normalized {
-        None => None,
-        Some(target) => Some(match target_direction {
-            Some(explicit) => explicit,
-            None => {
-                let price: Option<f64> = conn
-                    .query_row(
-                        "SELECT original_price FROM stock_data WHERE ticker = ?1",
-                        [&ticker],
-                        |r| r.get::<_, Option<String>>(0),
-                    )
-                    .optional()?
-                    .flatten()
-                    .and_then(|p| p.trim().parse().ok());
-                // validate_target_price guarantees a positive decimal.
-                let target: f64 = target.parse().unwrap_or(0.0);
-                infer_target_direction(target, price).to_string()
-            }
-        }),
-    };
-    // The target is entered in today's units: it is also the entry value (ruling T18c).
+    let (primary, direction, second) = store_targets(buy, sell);
     let now = chrono::Utc::now().timestamp();
     let basis = basis_for_day(conn, &ticker, now)?;
     let n = conn.execute(
         "UPDATE watched_stocks
-         SET target_price = ?1, target_direction = ?2, updated_at = ?4, split_basis = ?5,
-             entry_target_price = ?1, entry_basis = ?5, entry_at = ?4
-         WHERE ticker = ?3",
-        rusqlite::params![normalized, direction, ticker, now, basis],
+         SET target_price = ?1, target_direction = ?2, second_target_price = ?3,
+             updated_at = ?5, split_basis = ?6,
+             entry_target_price = ?1, entry_second_target_price = ?3, entry_basis = ?6,
+             entry_at = ?5
+         WHERE ticker = ?4",
+        rusqlite::params![primary, direction, second, ticker, now, basis],
     )?;
     if n == 0 {
         return Err(AppError::NotFound(format!("watched stock {ticker}")));
@@ -206,38 +201,40 @@ pub fn follow_portfolio_stocks(conn: &Connection) -> Result<Vec<String>> {
 /// Overview table: every watchlist entry, enriched from stock_data when present
 pub fn list_watched_stocks(conn: &Connection) -> Result<Vec<WatchedStockRow>> {
     let mut stmt = conn.prepare(
-        "SELECT w.id, w.ticker, w.target_price, w.target_direction, w.notes,
+        "SELECT w.id, w.ticker, w.notes,
                 sd.short_name, sd.long_name, sd.currency, sd.original_price,
                 sd.previous_close, sd.fifty_two_week_low, sd.fifty_two_week_high,
                 sd.exchange, sd.fetched_at,
                 (SELECT si.id FROM stock_investments si WHERE si.ticker = w.ticker) AS held_investment_id,
-                w.created_at, sd.price_date
+                w.created_at, sd.price_date,
+                w.target_price, w.target_direction, w.second_target_price
          FROM watched_stocks w
          LEFT JOIN stock_data sd ON sd.ticker = w.ticker
          ORDER BY w.ticker",
     )?;
     let rows = stmt
         .query_map([], |r| {
-            let held_investment_id: Option<String> = r.get(14)?;
+            let held_investment_id: Option<String> = r.get(12)?;
+            let (buy_target_price, sell_target_price) = targets_at(r, 15)?;
             Ok(WatchedStockRow {
                 id: r.get(0)?,
                 ticker: r.get(1)?,
-                target_price: r.get(2)?,
-                target_direction: r.get(3)?,
-                notes: r.get(4)?,
-                short_name: r.get(5)?,
-                long_name: r.get(6)?,
-                currency: r.get(7)?,
-                current_price: r.get(8)?,
-                previous_close: r.get(9)?,
-                fifty_two_week_low: r.get(10)?,
-                fifty_two_week_high: r.get(11)?,
-                exchange: r.get(12)?,
-                price_fetched_at: r.get(13)?,
+                buy_target_price,
+                sell_target_price,
+                notes: r.get(2)?,
+                short_name: r.get(3)?,
+                long_name: r.get(4)?,
+                currency: r.get(5)?,
+                current_price: r.get(6)?,
+                previous_close: r.get(7)?,
+                fifty_two_week_low: r.get(8)?,
+                fifty_two_week_high: r.get(9)?,
+                exchange: r.get(10)?,
+                price_fetched_at: r.get(11)?,
                 is_held: held_investment_id.is_some(),
                 held_investment_id,
-                followed_at: r.get(15)?,
-                price_date: r.get(16)?,
+                followed_at: r.get(13)?,
+                price_date: r.get(14)?,
             })
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -305,8 +302,8 @@ pub fn get_stock_monitor_detail(conn: &Connection, ticker: &str) -> Result<Stock
     Ok(StockMonitorDetail {
         ticker,
         followed: watched.is_some(),
-        target_price: watched.as_ref().and_then(|w| w.target_price.clone()),
-        target_direction: watched.as_ref().and_then(|w| w.target_direction.clone()),
+        buy_target_price: watched.as_ref().and_then(|w| w.buy_target_price.clone()),
+        sell_target_price: watched.as_ref().and_then(|w| w.sell_target_price.clone()),
         followed_at: watched.as_ref().map(|w| w.created_at),
         notes: watched.map(|w| w.notes).unwrap_or_default(),
         short_name: d.0,
@@ -341,11 +338,13 @@ mod tests {
                 ticker TEXT NOT NULL UNIQUE,
                 target_price TEXT,
                 target_direction TEXT,
+                second_target_price TEXT,
                 notes TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL DEFAULT (unixepoch()),
                 updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
                 split_basis TEXT,
                 entry_target_price TEXT,
+                entry_second_target_price TEXT,
                 entry_basis TEXT,
                 entry_at INTEGER
             );
@@ -409,7 +408,7 @@ mod tests {
         let ws = follow(&conn, "bmw.de");
         assert_eq!(ws.ticker, "BMW.DE");
         assert_eq!(ws.notes, "");
-        assert!(ws.target_price.is_none());
+        assert!(ws.buy_target_price.is_none() && ws.sell_target_price.is_none());
     }
 
     #[test]
@@ -443,13 +442,68 @@ mod tests {
     }
 
     #[test]
-    fn set_target_price_updates_and_clears() {
+    fn set_targets_updates_and_clears_each_target() {
         let conn = setup_test_db();
         follow(&conn, "AAPL");
-        let ws = set_target_price(&conn, "AAPL", Some("250.50".to_string()), None).expect("set");
-        assert_eq!(ws.target_price.as_deref(), Some("250.50"));
-        let ws = set_target_price(&conn, "AAPL", None, None).expect("clear");
-        assert!(ws.target_price.is_none());
+        let ws =
+            set_targets(&conn, "AAPL", Some("150".into()), Some("250.50".into())).expect("set");
+        assert_eq!(ws.buy_target_price.as_deref(), Some("150"));
+        assert_eq!(ws.sell_target_price.as_deref(), Some("250.50"));
+        let ws = set_targets(&conn, "AAPL", None, Some("250.50".into())).expect("buy cleared");
+        assert_eq!(ws.buy_target_price, None);
+        assert_eq!(ws.sell_target_price.as_deref(), Some("250.50"));
+        let ws = set_targets(&conn, "AAPL", Some(" 140 ".into()), None).expect("sell cleared");
+        assert_eq!(ws.buy_target_price.as_deref(), Some("140"));
+        assert_eq!(ws.sell_target_price, None);
+        let ws = set_targets(&conn, "AAPL", None, None).expect("both cleared");
+        assert_eq!((ws.buy_target_price, ws.sell_target_price), (None, None));
+    }
+
+    /// The stored columns: the buy target is the primary one, the sell target the second one,
+    /// and both are also the entry values (what an older device sees is the buy target).
+    #[test]
+    fn both_targets_are_stored_with_the_buy_target_first() {
+        let conn = setup_test_db();
+        follow(&conn, "AAPL");
+        let stored = |conn: &Connection| -> Vec<Option<String>> {
+            conn.query_row(
+                "SELECT target_price, target_direction, second_target_price, entry_target_price,
+                        entry_second_target_price FROM watched_stocks WHERE ticker = 'AAPL'",
+                [],
+                |r| (0..5).map(|i| r.get(i)).collect(),
+            )
+            .unwrap()
+        };
+        let s = |v: &str| Some(v.to_string());
+        set_targets(&conn, "AAPL", s("150"), s("230")).unwrap();
+        assert_eq!(
+            stored(&conn),
+            vec![s("150"), s("below"), s("230"), s("150"), s("230")]
+        );
+        set_targets(&conn, "AAPL", None, s("230")).unwrap();
+        assert_eq!(
+            stored(&conn),
+            vec![s("230"), s("above"), None, s("230"), None]
+        );
+        set_targets(&conn, "AAPL", None, None).unwrap();
+        assert_eq!(stored(&conn), vec![None, None, None, None, None]);
+    }
+
+    #[test]
+    fn a_buy_target_at_or_above_the_sell_target_is_rejected() {
+        let conn = setup_test_db();
+        follow(&conn, "AAPL");
+        set_targets(&conn, "AAPL", Some("150".into()), Some("230".into())).unwrap();
+        let err = set_targets(&conn, "AAPL", Some("230".into()), Some("230".into())).unwrap_err();
+        assert!(
+            matches!(err, AppError::Validation(ref k) if k == "validation.buyTargetNotBelowSell")
+        );
+        let kept = get_watched(&conn, "AAPL").unwrap().unwrap();
+        assert_eq!(
+            kept.buy_target_price.as_deref(),
+            Some("150"),
+            "nothing written"
+        );
     }
 
     #[test]
@@ -501,28 +555,30 @@ mod tests {
         .unwrap();
         follow(&conn, "AAPL");
         update_notes(&conn, "AAPL", "# Thesis".to_string()).unwrap();
-        set_target_price(&conn, "AAPL", Some("250".to_string()), None).unwrap();
+        set_targets(&conn, "AAPL", None, Some("250".to_string())).unwrap();
 
         assert!(follow_portfolio_stocks(&conn).unwrap().is_empty());
         let kept = get_watched(&conn, "AAPL").unwrap().expect("still followed");
         assert_eq!(kept.notes, "# Thesis");
-        assert_eq!(kept.target_price.as_deref(), Some("250"));
+        assert_eq!(kept.sell_target_price.as_deref(), Some("250"));
     }
 
     #[test]
-    fn set_target_price_rejects_invalid() {
+    fn set_targets_rejects_invalid() {
         let conn = setup_test_db();
         follow(&conn, "AAPL");
         for bad in ["0", "-5", "abc"] {
-            let err = set_target_price(&conn, "AAPL", Some(bad.to_string()), None).unwrap_err();
-            assert!(matches!(err, AppError::Validation(_)), "input {bad}");
+            let err = set_targets(&conn, "AAPL", Some(bad.to_string()), None).unwrap_err();
+            assert!(matches!(err, AppError::Validation(_)), "buy {bad}");
+            let err = set_targets(&conn, "AAPL", None, Some(bad.to_string())).unwrap_err();
+            assert!(matches!(err, AppError::Validation(_)), "sell {bad}");
         }
     }
 
     #[test]
-    fn set_target_price_unknown_ticker_is_not_found() {
+    fn set_targets_unknown_ticker_is_not_found() {
         let conn = setup_test_db();
-        let err = set_target_price(&conn, "NOPE", Some("10".to_string()), None).unwrap_err();
+        let err = set_targets(&conn, "NOPE", Some("10".to_string()), None).unwrap_err();
         assert!(matches!(err, AppError::NotFound(_)));
     }
 
@@ -667,7 +723,13 @@ mod tests {
     fn detail_includes_watchlist_fields_when_followed() {
         let conn = setup_test_db();
         follow(&conn, "MSFT");
-        set_target_price(&conn, "MSFT", Some("500".to_string()), None).unwrap();
+        set_targets(
+            &conn,
+            "MSFT",
+            Some("380".to_string()),
+            Some("500".to_string()),
+        )
+        .unwrap();
         update_notes(&conn, "MSFT", "note".to_string()).unwrap();
         conn.execute(
             "INSERT INTO stock_investments (id, ticker, quantity, currency)
@@ -677,7 +739,8 @@ mod tests {
         .unwrap();
         let d = get_stock_monitor_detail(&conn, "MSFT").expect("detail");
         assert!(d.followed);
-        assert_eq!(d.target_price.as_deref(), Some("500"));
+        assert_eq!(d.buy_target_price.as_deref(), Some("380"));
+        assert_eq!(d.sell_target_price.as_deref(), Some("500"));
         assert_eq!(d.notes, "note");
         // no stock_data row — data fields None but detail still returned
         assert!(d.current_price.is_none());
@@ -685,86 +748,36 @@ mod tests {
         assert!(d.is_held);
     }
 
-    fn with_price(conn: &Connection, ticker: &str, price: &str) {
-        conn.execute(
-            "INSERT INTO stock_data (id, ticker, original_price, currency) VALUES (?1, ?2, ?3, 'USD')",
-            rusqlite::params![format!("sd-{ticker}"), ticker, price],
-        )
-        .expect("price row");
-    }
-
+    /// Rows an older version wrote list with the meaning they had: no direction is a sell target.
     #[test]
-    fn a_target_below_the_price_waits_for_a_dip() {
+    fn rows_written_by_older_versions_list_as_buy_or_sell() {
         let conn = setup_test_db();
-        follow_stock(
-            &conn,
-            &InsertWatchedStock {
-                ticker: "CAT".into(),
-            },
+        conn.execute_batch(
+            "INSERT INTO watched_stocks (id, ticker, target_price, target_direction) VALUES
+                ('w1', 'CAT', '600', 'below'),
+                ('w2', 'KO', '80', NULL),
+                ('w3', 'NVDA', '240', 'above');
+             UPDATE watched_stocks SET second_target_price = '230' WHERE id = 'w3';",
         )
         .unwrap();
-        with_price(&conn, "CAT", "845");
-        let ws = set_target_price(&conn, "CAT", Some("600".into()), None).unwrap();
-        assert_eq!(ws.target_direction.as_deref(), Some("below"));
-    }
-
-    #[test]
-    fn a_target_above_the_price_or_without_a_price_waits_for_a_rise() {
-        let conn = setup_test_db();
-        follow_stock(
-            &conn,
-            &InsertWatchedStock {
-                ticker: "CAT".into(),
-            },
-        )
-        .unwrap();
-        let ws = set_target_price(&conn, "CAT", Some("600".into()), None).unwrap();
-        assert_eq!(
-            ws.target_direction.as_deref(),
-            Some("above"),
-            "no price known"
-        );
-        with_price(&conn, "CAT", "500");
-        let ws = set_target_price(&conn, "CAT", Some("600".into()), None).unwrap();
-        assert_eq!(ws.target_direction.as_deref(), Some("above"));
-    }
-
-    #[test]
-    fn an_explicit_direction_wins_and_clearing_the_target_clears_it() {
-        let conn = setup_test_db();
-        follow_stock(
-            &conn,
-            &InsertWatchedStock {
-                ticker: "CAT".into(),
-            },
-        )
-        .unwrap();
-        with_price(&conn, "CAT", "845");
-        let ws = set_target_price(&conn, "CAT", Some("600".into()), Some("above".into())).unwrap();
-        assert_eq!(ws.target_direction.as_deref(), Some("above"));
         let rows = list_watched_stocks(&conn).unwrap();
-        assert_eq!(rows[0].target_direction.as_deref(), Some("above"));
-        let detail = get_stock_monitor_detail(&conn, "CAT").unwrap();
-        assert_eq!(detail.target_direction.as_deref(), Some("above"));
-        let ws = set_target_price(&conn, "CAT", None, Some("below".into())).unwrap();
-        assert_eq!(ws.target_price, None);
-        assert_eq!(ws.target_direction, None);
-    }
-
-    #[test]
-    fn an_unknown_direction_is_rejected() {
-        let conn = setup_test_db();
-        follow_stock(
-            &conn,
-            &InsertWatchedStock {
-                ticker: "CAT".into(),
-            },
-        )
-        .unwrap();
-        let err = set_target_price(&conn, "CAT", Some("600".into()), Some("sideways".into()))
-            .unwrap_err();
-        assert!(
-            matches!(err, AppError::Validation(ref k) if k == "validation.targetDirectionInvalid")
+        let pairs: Vec<_> = rows
+            .iter()
+            .map(|r| {
+                (
+                    r.ticker.as_str(),
+                    r.buy_target_price.as_deref(),
+                    r.sell_target_price.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            pairs,
+            vec![
+                ("CAT", Some("600"), None),
+                ("KO", None, Some("80")),
+                ("NVDA", None, Some("240")),
+            ]
         );
     }
 

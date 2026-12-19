@@ -563,7 +563,7 @@ async fn run_app() {
             commands::stock_monitor::get_portfolio_follow_candidates,
             commands::stock_monitor::follow_portfolio_stocks,
             commands::stock_monitor::unfollow_stock,
-            commands::stock_monitor::set_watched_target_price,
+            commands::stock_monitor::set_watched_targets,
             commands::stock_monitor::update_watched_notes,
             commands::stock_monitor::refresh_watched_stock_prices,
             commands::stock_monitor::get_stock_monitor_detail,

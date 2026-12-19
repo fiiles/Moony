@@ -595,10 +595,12 @@
       "closedBadge": "決済済み",
       "watchedEmpty": "ウォッチ中の銘柄はまだありません。",
       "loadFailed": "ポジションを読み込めませんでした。",
-      "target": "目標 {{price}}",
-      "targetReached": "目標に到達",
       "dayChange": "本日",
-      "watchedTabPlain": "ウォッチ中"
+      "watchedTabPlain": "ウォッチ中",
+      "buyTarget": "↓ {{price}}",
+      "sellTarget": "↑ {{price}}",
+      "buyReached": "↓ 到達",
+      "sellReached": "↑ 到達"
     },
     "crypto": {
       "largestNote": "暗号資産の{{share}}"
@@ -637,8 +639,6 @@
       "stats": {
         "noTarget": "目標未設定"
       },
-      "above": "上回る",
-      "below": "下回る",
       "openPosition": "保有銘柄を開く",
       "notesEmpty": "メモはまだありません。「編集」をタップしてリサーチメモを追加してください。Markdown が使えます。"
     },
@@ -1021,7 +1021,6 @@
     "avgPerMonth": "月平均",
     "yearlyInterest": "年間利息",
     "today": "本日",
-    "target": "目標",
     "sinceFollowing": "フォロー以降",
     "value": "評価額",
     "price": "価格",

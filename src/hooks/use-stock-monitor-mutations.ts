@@ -6,7 +6,6 @@ import { stockMonitorApi } from '@/lib/tauri-api';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { translateApiError } from '@/lib/translate-api-error';
-import type { TargetDirection } from '@shared/schema';
 
 export function useStockMonitorMutations() {
   const { t } = useTranslation('stockMonitor');
@@ -40,16 +39,16 @@ export function useStockMonitorMutations() {
     onError,
   });
 
-  const targetPriceMutation = useMutation({
+  const targetsMutation = useMutation({
     mutationFn: ({
       ticker,
-      targetPrice,
-      targetDirection,
+      buyTargetPrice,
+      sellTargetPrice,
     }: {
       ticker: string;
-      targetPrice: string | null;
-      targetDirection: TargetDirection | null;
-    }) => stockMonitorApi.setTargetPrice(ticker, targetPrice, targetDirection),
+      buyTargetPrice: string | null;
+      sellTargetPrice: string | null;
+    }) => stockMonitorApi.setTargets(ticker, buyTargetPrice, sellTargetPrice),
     onSuccess: () => {
       invalidate();
       toast(tc('status.success'));
@@ -105,7 +104,7 @@ export function useStockMonitorMutations() {
   return {
     followMutation,
     unfollowMutation,
-    targetPriceMutation,
+    targetsMutation,
     notesMutation,
     refreshMutation,
     refreshDetailMutation,

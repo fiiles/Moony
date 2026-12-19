@@ -653,10 +653,12 @@
       "closedBadge": "chiusa",
       "watchedEmpty": "Non stai ancora osservando nessuna azione.",
       "loadFailed": "Impossibile caricare le posizioni.",
-      "target": "obiettivo {{price}}",
-      "targetReached": "obiettivo raggiunto",
       "dayChange": "oggi",
-      "watchedTabPlain": "Osservate"
+      "watchedTabPlain": "Osservate",
+      "buyTarget": "↓ {{price}}",
+      "sellTarget": "↑ {{price}}",
+      "buyReached": "↓ raggiunto",
+      "sellReached": "↑ raggiunto"
     },
     "crypto": {
       "largestNote": "quota {{share}}"
@@ -697,8 +699,6 @@
       "stats": {
         "noTarget": "nessun obiettivo"
       },
-      "above": "Sopra",
-      "below": "Sotto",
       "openPosition": "Apri posizione",
       "notesEmpty": "Ancora nessuna nota. Tocca Modifica per aggiungere note di ricerca — il markdown funziona."
     },
@@ -1107,7 +1107,6 @@
     "avgPerMonth": "Media / mese",
     "yearlyInterest": "Interessi annui",
     "today": "Oggi",
-    "target": "Obiettivo",
     "sinceFollowing": "Dall'inizio",
     "value": "Valore",
     "price": "Prezzo",

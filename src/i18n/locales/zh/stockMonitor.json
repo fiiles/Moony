@@ -27,14 +27,16 @@
     },
     "changeToday": "单日涨跌",
     "range": "52 周区间",
-    "target": "目标价",
-    "setTarget": "设置目标价",
-    "targetReached": "已达到目标价 {{price}}",
-    "toTarget": "距目标价 {{pct}}",
-    "waitsBelow": "等待回落",
-    "waitsAbove": "等待上涨",
+    "target": "目标",
     "footer_other": "{{count}} 只股票 · 价格以各自货币计，不作换算",
-    "source": "来源 Yahoo Finance · 最多延迟 15 分钟"
+    "source": "来源 Yahoo Finance · 最多延迟 15 分钟",
+    "buy": "买入",
+    "sell": "卖出",
+    "buyReached": "买入 {{price}} 已达到",
+    "sellReached": "卖出 {{price}} 已达到",
+    "setTargets": "设置目标",
+    "addBuy": "+ 买入目标",
+    "addSell": "+ 卖出目标"
   },
   "empty": {
     "title": "没有关注的股票",
@@ -48,9 +50,9 @@
     "refreshShort": "刷新",
     "buy": "买入到投资组合",
     "openInPortfolio": "在投资组合中打开",
-    "setTarget": "设置目标价",
-    "editTarget": "编辑目标价",
-    "notes": "笔记"
+    "notes": "笔记",
+    "setTargets": "设置目标",
+    "editTargets": "编辑目标"
   },
   "unfollowConfirm": {
     "title": "取消关注 {{ticker}}？",
@@ -76,15 +78,14 @@
     "price": "价格",
     "today": "今日 {{change}} · 收盘 {{close}}",
     "on": "{{day}} {{change}} · 收盘 {{close}}",
-    "target": "目标价",
-    "toTarget": "还差 {{pct}}",
-    "targetReached": "已达到目标价",
     "periodChange": "涨跌 {{change}}",
     "legend": {
       "price": "价格",
-      "target": "目标价",
       "watchStart": "开始关注",
-      "trades": "买入与卖出"
+      "trades": "买入与卖出",
+      "targets": "目标价",
+      "buy": "买入目标",
+      "sell": "卖出目标"
     },
     "showTradesHint": "在走势线上显示您何时以何价格买入和卖出",
     "watchStartTarget": "目标价 {{price}}",
@@ -114,34 +115,49 @@
     "since": {
       "title": "自您开始关注以来",
       "change": "{{days}}内，价格从 {{price}} 变动了 <b>{{change}}</b>。",
-      "toTarget": "距目标价还差 {{amount}}。",
       "noData": "已关注 {{days}}；暂时没有当天的价格。",
-      "days_other": "{{count}} 天"
+      "days_other": "{{count}} 天",
+      "toBuy": "距买入目标还差 {{amount}}。",
+      "toSell": "距卖出目标还差 {{amount}}。"
     },
-    "followPrompt": "关注后即可设置目标价、记笔记，并在图表上看到开始关注的标记。"
+    "followPrompt": "关注后即可设置目标价、记笔记，并在图表上看到开始关注的标记。",
+    "targets": "目标",
+    "buyTarget": "买入目标",
+    "sellTarget": "卖出目标",
+    "buyReached": "已达到买入目标",
+    "sellReached": "已达到卖出目标",
+    "toBuy": "还需下跌 {{pct}}",
+    "toSell": "还需上涨 {{pct}}",
+    "otherBuy": "买入 {{price}}",
+    "otherSell": "卖出 {{price}}",
+    "otherReached": "已达到"
   },
   "target": {
     "label": "目标价",
     "set": "设置目标价",
     "edit": "编辑",
-    "clear": "删除目标价",
-    "save": "保存目标价",
+    "save": "保存目标",
     "cancel": "取消",
     "toTarget": "距目标价 {{pct}}",
     "placeholder": "例如 250.00",
     "title": "目标价",
-    "description": "您想采取行动的价格。股票一旦越过该价格，Moony 会将其列入概览的里程碑中。",
-    "field": "目标价",
+    "description": "您打算采取行动的价格。股价一旦达到其中之一，Moony 会在概览的里程碑中列出。",
     "hintCurrent": "当前价格 {{price}}",
-    "hintHigh": "52 周最高 {{price}}",
-    "directionLabel": "目标价等待的方向",
-    "directionBelow": "等待回落——买入 / 加仓",
-    "directionAbove": "等待上涨——卖出",
     "explainBelow": "当价格跌至 {{price}}（较今日价格 {{pct}}）时，Moony 会提醒您。",
     "explainAbove": "当价格涨至 {{price}}（较今日价格 {{pct}}）时，Moony 会提醒您。",
     "explainBelowNoPrice": "当价格跌至 {{price}} 时，Moony 会提醒您。",
     "explainAboveNoPrice": "当价格涨至 {{price}} 时，Moony 会提醒您。",
-    "explainReached": "价格已达到或越过此目标价——Moony 会立即将其列出。"
+    "titleFor": "目标价 · {{ticker}}",
+    "buyLabel": "买入",
+    "sellLabel": "卖出",
+    "buyHint": "等待下跌",
+    "sellHint": "等待上涨",
+    "clearField": "清除",
+    "clearBoth": "删除两个目标",
+    "errorOrder": "卖出目标必须高于买入目标（{{price}}）。",
+    "explainBuyReached": "股价已达到或低于买入目标——Moony 会立即列出。",
+    "explainSellReached": "股价已达到或高于卖出目标——Moony 会立即列出。",
+    "hintRange": "52周区间 {{low}} – {{high}}"
   },
   "notes": {
     "title": "笔记",
@@ -167,7 +183,8 @@
   "chart": {
     "noData": "此时间段没有图表数据",
     "currentPrice": "当前价格",
-    "targetLabel": "目标价 {{price}}"
+    "buyLabel": "买入 {{price}}",
+    "sellLabel": "卖出 {{price}}"
   },
   "toast": {
     "followed": "已关注 {{ticker}}",
@@ -185,12 +202,15 @@
     "heldNote_other": "其中 {{count}} 只在您的投资组合中",
     "heldNoteNone": "没有一只在您的投资组合中",
     "atTarget": "已达目标价",
-    "targetReached": "已达到目标价 {{price}}",
-    "toTarget": "距目标价 {{pct}}",
     "noTargets": "尚未设置目标价",
     "topToday": "今日涨幅最大",
     "topOn": "{{day}}涨幅最大",
     "worstNote": "最小：{{name}} {{change}}",
-    "noChanges": "无单日变动"
+    "noChanges": "无单日变动",
+    "toBuy": "距买入 {{pct}}",
+    "toSell": "距卖出 {{pct}}",
+    "buyReached": "买入 {{price}} 已达到",
+    "sellReached": "卖出 {{price}} 已达到",
+    "moreReached": "其他已达到：{{count}}"
   }
 }

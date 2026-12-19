@@ -1249,9 +1249,11 @@ pub(crate) mod test_db {
                 id TEXT PRIMARY KEY,
                 ticker TEXT NOT NULL UNIQUE,
                 target_price TEXT,
+                second_target_price TEXT,
                 updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
                 split_basis TEXT,
                 entry_target_price TEXT,
+                entry_second_target_price TEXT,
                 entry_basis TEXT,
                 entry_at INTEGER
             );

@@ -14,6 +14,7 @@ All notable changes to Moony are documented in this file. The format follows
 
 ### Changed
 
+- **Watchlist: a buy target and a sell target.** A watched stock can now have both: a buy target that waits for the price to fall to it and a sell target that waits for it to rise to it, each optional, the buy target below the sell target. The direction choice is gone; each target is its own milestone once reached. The table shows both targets under each other with their distance, the 52-week bar a tick for each, and the detail chart a line for each; the phone shows a badge for each. The AI assistant's `watchlist_set_target_price` tool is replaced by `watchlist_set_targets` with `buyTargetPrice` and `sellTargetPrice`. Devices on an older version keep syncing; they see and edit the first target only and leave the second one as it is.
 - **Phone: the privacy policy and the source code** are linked from the end of Settings.
 
 ### Fixed

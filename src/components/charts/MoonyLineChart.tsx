@@ -40,6 +40,13 @@ export interface LineTip {
   lines?: ReactNode[];
 }
 
+/** A horizontal reference line with its label (above the line unless `labelBelow`). */
+export interface ChartReference {
+  value: number;
+  label?: string;
+  color?: string;
+  labelBelow?: boolean;
+}
 export interface MoonyLineChartProps<E extends ChartEvent = ChartEvent> {
   points: LinePoint[];
   /** Zero baseline for "Vše"; otherwise truncated with 15 % headroom below (README §8). */
@@ -52,7 +59,9 @@ export interface MoonyLineChartProps<E extends ChartEvent = ChartEvent> {
   /** Tooltip for a hovered point; default: value + date (+ cost and return when `cost` exists). */
   renderTip?: (point: LinePoint) => LineTip;
   /** Horizontal reference ("Cílová cena", a target line). */
-  reference?: { value: number; label?: string; color?: string };
+  reference?: ChartReference;
+  /** Several horizontal references (a watch's buy and sell target); drawn after `reference`. */
+  references?: readonly ChartReference[];
   /** Time-trace events (single-entity charts only, README §9). */
   events?: E[];
   renderEventTip?: (cluster: EventCluster<E>) => LineTip;
@@ -135,6 +144,7 @@ export function MoonyLineChart<E extends ChartEvent = ChartEvent>({
   formatTick,
   renderTip,
   reference,
+  references,
   events,
   renderEventTip,
   hotEventId = null,
@@ -161,11 +171,15 @@ export function MoonyLineChart<E extends ChartEvent = ChartEvent>({
   const hasProjected = data.some((p) => p.projected !== undefined);
   const curve = step ? 'stepAfter' : 'linear';
 
+  const lines = useMemo(
+    () => [...(reference ? [reference] : []), ...(references ?? [])],
+    [reference, references]
+  );
   const domain = useMemo(() => {
     const values = data.flatMap((p) => (p.cost !== undefined ? [p.value, p.cost] : [p.value]));
-    if (reference) values.push(reference.value);
+    values.push(...lines.map((line) => line.value));
     return valueDomain(values, { zeroBaseline });
-  }, [data, zeroBaseline, reference]);
+  }, [data, zeroBaseline, lines]);
   const ticks = useMemo(() => niceTicks(domain[0], domain[1], 4), [domain]);
 
   const clusters = useMemo(
@@ -296,26 +310,27 @@ export function MoonyLineChart<E extends ChartEvent = ChartEvent>({
                 isAnimationActive={false}
               />
             )}
-            {reference && (
+            {lines.map((line, i) => (
               <ReferenceLine
-                y={reference.value}
-                stroke={reference.color ?? tk.gain}
+                key={i}
+                y={line.value}
+                stroke={line.color ?? tk.gain}
                 strokeDasharray="4 4"
                 strokeWidth={1.5}
                 ifOverflow="extendDomain"
                 label={
-                  reference.label
+                  line.label
                     ? {
-                        value: reference.label,
-                        position: 'insideTopRight',
-                        fill: reference.color ?? tk.gain,
+                        value: line.label,
+                        position: line.labelBelow ? 'insideBottomRight' : 'insideTopRight',
+                        fill: line.color ?? tk.gain,
                         fontSize: 10,
                         fontWeight: 650,
                       }
                     : undefined
                 }
               />
-            )}
+            ))}
             {last && (
               <ReferenceDot
                 x={last.t}

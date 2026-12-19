@@ -20,7 +20,7 @@ fixes. If a later release changes them incompatibly, the changelog says so.
   insurance, loans, real estate, budgets, cashflow, exchange rates, analytics and the stock
   watchlist. Write tools create records (accounts, bonds, loans, properties, other assets,
   insurance policies), bulk-import parsed bank statements and stock, crypto and other-asset
-  transactions, and change the watchlist (follow a stock, set a target price, update or append research notes).
+  transactions, and change the watchlist (follow a stock, set a buy and a sell target price, update or append research notes).
   Category suggestions arrive as *pending* suggestions that you confirm in the app.
 - **Bank import history.** Each validated nonempty MCP bank import call creates a record in the
   account's import history, just like a CSV upload. Pass the original statement's `fileName` when

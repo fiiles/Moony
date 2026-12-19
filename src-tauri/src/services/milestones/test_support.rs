@@ -114,6 +114,7 @@ pub(crate) fn setup() -> Connection {
             ticker TEXT NOT NULL UNIQUE,
             target_price TEXT,
             target_direction TEXT,
+            second_target_price TEXT,
             notes TEXT NOT NULL DEFAULT '',
             created_at INTEGER NOT NULL DEFAULT (unixepoch()),
             updated_at INTEGER NOT NULL DEFAULT (unixepoch())

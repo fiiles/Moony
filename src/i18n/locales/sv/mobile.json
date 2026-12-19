@@ -624,10 +624,12 @@
       "closedBadge": "stängt",
       "watchedEmpty": "Du bevakar inga aktier ännu.",
       "loadFailed": "Innehaven kunde inte läsas in.",
-      "target": "mål {{price}}",
-      "targetReached": "målet nått",
       "dayChange": "i dag",
-      "watchedTabPlain": "Bevakade"
+      "watchedTabPlain": "Bevakade",
+      "buyTarget": "↓ {{price}}",
+      "sellTarget": "↑ {{price}}",
+      "buyReached": "↓ nått",
+      "sellReached": "↑ nått"
     },
     "crypto": {
       "largestNote": "{{share}} av krypto"
@@ -667,8 +669,6 @@
       "stats": {
         "noTarget": "inget mål satt"
       },
-      "above": "Över",
-      "below": "Under",
       "openPosition": "Öppna innehavet",
       "notesEmpty": "Inga anteckningar ännu. Tryck på Redigera för att lägga till analysanteckningar — markdown fungerar."
     },
@@ -1064,7 +1064,6 @@
     "avgPerMonth": "Snitt / mån",
     "yearlyInterest": "Ränta / år",
     "today": "I dag",
-    "target": "Mål",
     "sinceFollowing": "Sedan start",
     "value": "Värde",
     "price": "Kurs",

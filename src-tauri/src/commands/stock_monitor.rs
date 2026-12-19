@@ -89,19 +89,21 @@ pub async fn unfollow_stock(db: State<'_, Database>, ticker: String) -> Result<(
     db.with_conn(|conn| stock_monitor::unfollow_stock(conn, &ticker))
 }
 
+/// Sets both targets of a followed stock; `None` clears one (spec
+/// 2026-12-18-watch-buy-sell-targets-design).
 #[tauri::command]
-pub async fn set_watched_target_price(
+pub async fn set_watched_targets(
     db: State<'_, Database>,
     ticker: String,
-    target_price: Option<String>,
-    target_direction: Option<String>,
+    buy_target_price: Option<String>,
+    sell_target_price: Option<String>,
 ) -> Result<WatchedStock> {
     db.with_conn(|conn| {
-        stock_monitor::set_target_price(
+        stock_monitor::set_targets(
             conn,
             &ticker,
-            target_price.clone(),
-            target_direction.clone(),
+            buy_target_price.clone(),
+            sell_target_price.clone(),
         )
     })
 }

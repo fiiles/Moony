@@ -3077,8 +3077,10 @@ export type TargetDirection = 'below' | 'above';
 export interface WatchedStock {
   id: string;
   ticker: string;
-  targetPrice: string | null;
-  targetDirection: TargetDirection | null;
+  /** The buy target: waits for the price to fall to it (TEXT money, native currency). */
+  buyTargetPrice: string | null;
+  /** The sell target: waits for the price to rise to it (TEXT money, native currency). */
+  sellTargetPrice: string | null;
   notes: string;
   createdAt: number;
   updatedAt: number;
@@ -3087,8 +3089,10 @@ export interface WatchedStock {
 export interface WatchedStockRow {
   id: string;
   ticker: string;
-  targetPrice: string | null;
-  targetDirection: TargetDirection | null;
+  /** The buy target: waits for the price to fall to it (TEXT money, native currency). */
+  buyTargetPrice: string | null;
+  /** The sell target: waits for the price to rise to it (TEXT money, native currency). */
+  sellTargetPrice: string | null;
   notes: string;
   shortName: string | null;
   longName: string | null;
@@ -3110,8 +3114,10 @@ export interface WatchedStockRow {
 export interface StockMonitorDetail {
   ticker: string;
   followed: boolean;
-  targetPrice: string | null;
-  targetDirection: TargetDirection | null;
+  /** The buy target: waits for the price to fall to it (TEXT money, native currency). */
+  buyTargetPrice: string | null;
+  /** The sell target: waits for the price to rise to it (TEXT money, native currency). */
+  sellTargetPrice: string | null;
   notes: string;
   shortName: string | null;
   longName: string | null;

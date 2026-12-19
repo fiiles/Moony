@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nákupní a prodejní cíl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..750&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../design-system/moony.css" />
+<style>
+/* Prototype only: a stock can wait for a buy price (below) and a sell price (above) at once.
+   Components come from ../design-system/moony.css; the additions below are marked NEW. */
+body { min-width: 1000px; color: var(--ink-2); }
+.proto { max-width: 1240px; margin: 0 auto; padding: 34px 24px 80px; }
+.eyebrow { margin: 0 0 10px; color: var(--ink-4); font-size: var(--fs-eyebrow); font-weight: 700; letter-spacing: var(--ls-eyebrow); text-transform: uppercase; }
+.proto h1 { margin: 0; color: var(--ink); font-size: 34px; font-weight: 580; letter-spacing: -0.06em; line-height: 1.05; }
+.lead { max-width: 760px; margin: 10px 0 20px; color: var(--ink-3); font-size: 14px; line-height: 1.55; }
+.ctl { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: flex-end; margin-bottom: 30px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-3); background: color-mix(in oklab, var(--paper) 60%, transparent); }
+.ctl__g { display: grid; gap: 6px; }
+.ctl__l { color: var(--ink-4); font-size: var(--fs-eyebrow); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.ctl__note { max-width: 420px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; line-height: 1.45; }
+.sec { margin: 0 0 12px; color: var(--ink); font-size: var(--fs-h2); font-weight: var(--fw-h2); letter-spacing: var(--ls-h2); }
+.sec small { margin-left: 8px; color: var(--ink-4); font-size: var(--fs-caption); font-weight: 500; letter-spacing: 0; }
+.block { margin-bottom: 42px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 40px; align-items: start; }
+
+/* Watchlist table */
+.wl .table__head, .wl .table__row { grid-template-columns: minmax(170px, 1.5fr) 110px 110px 150px minmax(210px, 1.6fr) 96px 36px; gap: 12px; }
+.wl .table__row { min-height: 60px; padding-block: 8px; cursor: pointer; }
+.wl .r { text-align: right; justify-self: end; }
+.name { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); }
+.logo { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--well-2); color: var(--ink-2); font-size: 10px; font-weight: 750; letter-spacing: -.02em; }
+.name b { display: block; overflow: hidden; font-size: var(--fs-table); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.name small, .cell-sub { display: block; margin-top: 3px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+.chg { display: inline-flex; align-items: center; height: 23px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 650; }
+.chg--gain { background: var(--gain-soft); color: var(--gain); } .chg--loss { background: var(--loss-soft); color: var(--loss); }
+.muted { color: var(--ink-5); }
+.linkish { padding: 0; border: 0; background: none; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 600; text-underline-offset: 3px; }
+.linkish:hover { color: var(--ink); text-decoration: underline; }
+.kebab { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--ink-4); }
+.kebab:hover { background: var(--well-2); color: var(--ink); }
+
+/* NEW: the range bar carries two ticks — buy (indigo, waits below) and sell (green, waits above) */
+.range { width: 110px; }
+.range__target--buy { background: var(--s2); }
+.range__target--sell { background: var(--gain); }
+.range-wrap { display: grid; justify-items: end; gap: 3px; }
+.range-wrap small { color: var(--ink-4); font-size: 10px; font-weight: 500; }
+
+/* NEW: target cell — one line per target */
+.tg { display: grid; justify-items: end; gap: 4px; }
+.tg__line { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+.tg__k { color: var(--ink-4); font-size: var(--fs-micro); font-weight: 650; }
+.tg__k i { font-style: normal; }
+.tg__k--buy i { color: var(--s2); } .tg__k--sell i { color: var(--gain); }
+.tg__v { color: var(--ink); font-size: var(--fs-table); font-weight: 650; }
+.tg__d { min-width: 44px; color: var(--ink-4); font-size: 10px; font-weight: 500; text-align: right; }
+.tg__add { opacity: 0; transition: opacity var(--t-fast); }
+.table__row:hover .tg__add, .tg__add:focus-visible { opacity: 1; }
+.tg__more { color: var(--ink-5); font-size: 10px; font-weight: 500; }
+
+/* Stats */
+.stats--3 { margin-bottom: 14px; }
+
+/* NEW: detail card — the 52-week ladder with both targets and the price */
+.ladder { position: relative; height: 94px; margin: 8px 4px 0; }
+.ladder__track { position: absolute; left: 0; right: 0; top: 44px; height: 4px; border-radius: 2px; background: var(--well-3); }
+.ladder__zone { position: absolute; top: 44px; height: 4px; border-radius: 2px; background: color-mix(in oklab, var(--chart-line) 22%, transparent); }
+.ladder__dot { position: absolute; top: 39px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--chart-line); box-shadow: 0 0 0 3px var(--paper); }
+.ladder__tick { position: absolute; top: 34px; width: 3px; height: 24px; margin-left: -1.5px; border-radius: 2px; }
+.ladder__tick--buy { background: var(--s2); } .ladder__tick--sell { background: var(--gain); }
+.ladder__lab { position: absolute; transform: translateX(-50%); white-space: nowrap; text-align: center; font-size: var(--fs-micro); line-height: 1.3; }
+.ladder__lab b { display: block; color: var(--ink); font-size: var(--fs-table); font-weight: 650; }
+.ladder__lab span { color: var(--ink-4); font-weight: 500; }
+.ladder__lab--top { top: 0; } .ladder__lab--bot { top: 62px; }
+.ladder__end { position: absolute; top: 62px; color: var(--ink-4); font-size: 10px; font-weight: 500; }
+.dcards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.dcard { padding: 14px 15px; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--well); }
+.dcard__k { display: flex; justify-content: space-between; color: var(--ink-3); font-size: var(--fs-caption); font-weight: 600; }
+.dcard__v { display: block; margin-top: 7px; color: var(--ink); font-size: var(--fs-stat); font-weight: var(--fw-stat); letter-spacing: var(--ls-stat); }
+.dcard__n { display: block; margin-top: 4px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+.dcard--empty .dcard__v { color: var(--ink-5); font-size: 15px; letter-spacing: 0; }
+.picker { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Milestones */
+.ms { display: grid; gap: 0; }
+.ms__row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 11px; align-items: center; padding: 11px 16px; border-top: 1px solid var(--line-soft); }
+.ms__row:first-child { border-top: 0; }
+.ms__ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--gain-soft); color: var(--gain); font-weight: 750; }
+.ms__ic--buy { background: color-mix(in oklab, var(--s2) 14%, var(--paper)); color: var(--s2); }
+.ms__row b { display: block; color: var(--ink); font-size: var(--fs-table); font-weight: 650; }
+.ms__row small { display: block; margin-top: 2px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+
+/* NEW: the target dialog with two fields */
+.tf { display: grid; gap: 14px; }
+.tf__f { padding: 13px 14px 12px; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper-2); }
+.tf__f.is-err { border-color: var(--loss); }
+.tf__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tf__label { display: flex; align-items: center; gap: 7px; color: var(--ink); font-size: var(--fs-table); font-weight: 650; }
+.tf__label i { font-style: normal; font-weight: 750; }
+.tf__label--buy i { color: var(--s2); } .tf__label--sell i { color: var(--gain); }
+.tf__label small { color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+.tf__x { padding: 2px 6px; border: 0; border-radius: 5px; background: none; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 600; }
+.tf__x:hover { background: var(--well-2); color: var(--ink); }
+.input-wrap .input { padding-left: 12px; padding-right: 46px; }
+.input { width: 100%; height: var(--control-h); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; outline: none; }
+.tf__explain { margin: 7px 0 0; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; line-height: 1.45; }
+.tf__explain.is-now { color: var(--gain); font-weight: 600; }
+.tf__explain.is-err { color: var(--loss); font-weight: 600; }
+.tf__hint { margin: 2px 0 2px; color: var(--ink-4); font-size: var(--fs-micro); font-weight: 500; }
+
+/* Phone */
+.phone { position: relative; width: 392px; height: 800px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 46px; background: var(--canvas); box-shadow: 0 28px 90px rgba(46, 42, 34, .17), 0 2px 7px rgba(46, 42, 34, .07); }
+.phone__status { display: flex; justify-content: space-between; padding: 16px 30px 0; height: 47px; color: var(--ink); font-size: 14px; font-weight: 650; }
+.phone__body { padding: 4px 16px 20px; }
+.phone h2 { margin: 6px 2px 4px; color: var(--ink); font-size: 30px; font-weight: 600; letter-spacing: -.05em; }
+.phone .psub { margin: 0 2px 14px; color: var(--ink-4); font-size: 12px; font-weight: 500; }
+.prows { overflow: hidden; border-radius: 15px; background: var(--paper); box-shadow: var(--sh-1); }
+.prow { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 64px; padding: 10px 14px; cursor: pointer; }
+.prow + .prow::before { content: ""; position: absolute; top: 0; left: 62px; right: 0; border-top: 1px solid var(--line-soft); }
+.prow:active { background: var(--well); }
+.prow .logo { width: 36px; height: 36px; border-radius: 50%; }
+.prow__t { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 650; }
+.prow__s { overflow: hidden; margin-top: 2px; color: var(--ink-4); font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.prow__v { color: var(--ink); font-size: 15px; font-weight: 650; text-align: right; }
+.prow__vs { margin-top: 2px; font-size: 12px; font-weight: 600; text-align: right; }
+.pbadge { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border-radius: 5px; background: var(--well-2); color: var(--ink-2); font-size: 11px; font-weight: 650; white-space: nowrap; }
+.pbadge--gain { background: var(--gain-soft); color: var(--gain); }
+.pbadge i { font-style: normal; }
+.pbadge--buy i { color: var(--s2); } .pbadge--sell i { color: var(--gain); }
+.sheet-scrim { position: absolute; inset: 0; z-index: 3; background: rgba(30, 29, 25, .45); opacity: 0; pointer-events: none; transition: opacity var(--t-base); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 10px 18px 34px; border-radius: 22px 22px 0 0; background: var(--paper); box-shadow: 0 -8px 30px rgba(0, 0, 0, .12); transform: translateY(105%); transition: transform var(--t-base) var(--ease); }
+.phone.is-sheet .sheet-scrim { opacity: 1; pointer-events: auto; }
+.phone.is-sheet .sheet { transform: none; }
+.sheet__grab { width: 38px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: var(--well-3); }
+.sheet__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.sheet__head h3 { margin: 0; color: var(--ink); font-size: 20px; font-weight: 620; letter-spacing: -.04em; }
+.sheet__head button { border: 0; background: none; color: var(--ink-3); font-size: 15px; font-weight: 600; }
+.sheet .tf__f { background: var(--well); border-color: transparent; }
+.sheet .input { height: 44px; font-size: 16px; }
+.sheet__save { width: 100%; height: 48px; margin-top: 16px; border: 0; border-radius: 13px; background: var(--dark-grad); box-shadow: var(--sh-dark); color: var(--ink-inverse); font-size: 16px; font-weight: 650; }
+.sheet__save[disabled] { opacity: .45; }
+.sheet__clear { width: 100%; height: 40px; margin-top: 6px; border: 0; background: none; color: var(--loss); font-size: 14px; font-weight: 600; }
+.qs { margin-top: 26px; padding: 16px 18px; border: 1px dashed var(--line-strong); border-radius: var(--r-3); color: var(--ink-3); font-size: 13px; line-height: 1.55; }
+.qs b { color: var(--ink); }
+.qs ol { margin: 6px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="proto">
+  <p class="eyebrow">Prototyp · sledované akcie · 18. 12. 2026</p>
+  <h1>Nákupní a prodejní cíl na jedné akcii</h1>
+  <p class="lead">Každá sledovaná akcie může mít dva cíle zároveň: <b>nákupní</b>, který čeká na pokles ceny, a <b>prodejní</b>, který čeká na růst. Volba směru zmizí, protože ho určuje druh cíle. Prototyp je klikací: otevři dialog z řádku nebo z menu ⋯, uprav cíle a sleduj, jak se změní tabulka, detail, milníky i iPhone. Ceny jsou ukázkové, v cizí měně se píšou kódem (profil je v EUR).</p>
+
+  <div class="ctl">
+    <div class="ctl__g">
+      <span class="ctl__l">Buňka „Cíle“ v přehledu</span>
+      <div class="seg seg--lg" id="variant">
+        <button class="seg__btn is-active" data-v="both">A · Oba pod sebou</button>
+        <button class="seg__btn" data-v="near">B · Jen bližší</button>
+      </div>
+    </div>
+    <div class="ctl__g">
+      <span class="ctl__l">Vzhled</span>
+      <div class="seg seg--lg" id="theme">
+        <button class="seg__btn is-active" data-t="light">Světlý</button>
+        <button class="seg__btn" data-t="dark">Tmavý</button>
+      </div>
+    </div>
+    <div class="ctl__g">
+      <span class="ctl__l">Data</span>
+      <button class="btn btn--sm" id="reset">Vrátit ukázková data</button>
+    </div>
+    <p class="ctl__note" id="variantNote"></p>
+  </div>
+
+  <!-- ===== Desktop: watchlist ===== -->
+  <section class="block">
+    <h2 class="sec">Desktop · Sledované <small>přehled</small></h2>
+    <div class="stats stats--3" id="stats"></div>
+    <div class="card card--table wl">
+      <div class="card__head">
+        <div>
+          <h3 class="card__title">Sledované</h3>
+          <p class="card__sub">Změna proti včerejšímu závěru · 52T rozpětí s aktuální cenou a cíli</p>
+        </div>
+      </div>
+      <div class="table">
+        <div class="table__head">
+          <span>Akcie</span><span class="r">Cena</span><span class="r">Denní změna</span><span class="r">52T rozpětí</span>
+          <span class="r sortable" id="sortTargets">Cíle ↑</span><span class="r">V portfoliu</span><span></span>
+        </div>
+        <div id="rows"></div>
+      </div>
+      <div class="table__foot"><span id="foot"></span><span>Zdroj Yahoo Finance · zpoždění do 15 minut</span></div>
+    </div>
+  </section>
+
+  <!-- ===== Desktop: detail + milestones | iPhone ===== -->
+  <section class="block two">
+    <div>
+      <h2 class="sec">Desktop · Detail akcie <small>karta „Cíle“</small></h2>
+      <div class="picker" id="picker" style="margin-bottom:12px"></div>
+      <div class="card"><div class="card__body" id="detail"></div></div>
+
+      <h2 class="sec" style="margin-top:34px">Přehled · Termíny <small>milník za každý dosažený cíl</small></h2>
+      <div class="card card--flat"><div class="ms" id="milestones"></div></div>
+
+      <div class="qs">
+        <b>K rozhodnutí</b>
+        <ol>
+          <li>Buňka „Cíle“: <b>A</b> (oba cíle pod sebou) nebo <b>B</b> (jen bližší cíl, druhý až v detailu)? Přepínač je nahoře.</li>
+          <li>Barvy značek: nákup indigo, prodej zelená. Zelená dnes znamená jen kladnou změnu, takže prodej je z obou sporný. Druhá možnost jsou obě značky šedé a odlišené jen šipkou.</li>
+          <li>Nákupní cíl nad prodejním dialog nepustí dál. Stačilo by jen upozornění?</li>
+          <li>Jeden ze dvou cílů dosažen: druhý zůstane vidět pod ním (A), nebo se ukáže jen ten dosažený (B).</li>
+        </ol>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="sec">iPhone · Majetek → Sledované</h2>
+      <div class="phone" id="phone">
+        <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <h2>Sledované</h2>
+          <p class="psub">Ťukni na řádek a otevře se list s cíli</p>
+          <div class="prows" id="prows"></div>
+        </div>
+        <div class="sheet-scrim" id="sheetScrim"></div>
+        <div class="sheet" id="sheet"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===== Desktop dialog ===== -->
+<div class="modal-scrim" id="scrim">
+  <div class="modal modal--sm" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div>
+</div>
+
+<script>
+const SEED = [
+  { t: 'AAPL', n: 'Apple', ex: 'NASDAQ', c: 'USD', p: 182.40, prev: 180.10, lo: 164.08, hi: 237.23, buy: 170, sell: 230, held: true },
+  { t: 'NVDA', n: 'NVIDIA', ex: 'NASDAQ', c: 'USD', p: 118.60, prev: 121.90, lo: 86.62, hi: 153.13, buy: 125, sell: 160, held: false },
+  { t: 'KO', n: 'Coca-Cola', ex: 'NYSE', c: 'USD', p: 71.20, prev: 70.85, lo: 57.93, hi: 73.53, buy: 60, sell: 70, held: true },
+  { t: 'MSFT', n: 'Microsoft', ex: 'NASDAQ', c: 'USD', p: 410.20, prev: 405.75, lo: 344.79, hi: 468.35, buy: null, sell: 450, held: false },
+  { t: 'ASML.AS', n: 'ASML Holding', ex: 'Amsterdam', c: 'EUR', p: 612.30, prev: 618.90, lo: 578.50, hi: 1021.80, buy: 600, sell: null, held: false },
+  { t: 'SAP.DE', n: 'SAP', ex: 'XETRA', c: 'EUR', p: 241.55, prev: 239.10, lo: 162.40, hi: 283.50, buy: null, sell: null, held: false },
+];
+let rows = structuredClone(SEED);
+let variant = 'both';
+let sortTargets = false;
+let detailTicker = 'AAPL';
+let editing = null; // { ticker, where: 'desk' | 'phone' }
+
+const nf = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pf = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const money = (v, c) => (c === 'EUR' ? nf.format(v) + ' €' : nf.format(v) + ' ' + c);
+const pct = (r, signed = true) => (signed ? (r > 0 ? '+' : r < 0 ? '−' : '') : '') + pf.format(Math.abs(r * 100)) + ' %';
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const byT = (t) => rows.find((r) => r.t === t);
+
+/** Each target of a row: buy waits for the price to fall to it, sell for it to rise. */
+function targets(r) {
+  const out = [];
+  if (r.buy != null) out.push({ kind: 'buy', price: r.buy, reached: r.p <= r.buy, dist: r.buy / r.p - 1 });
+  if (r.sell != null) out.push({ kind: 'sell', price: r.sell, reached: r.p >= r.sell, dist: r.sell / r.p - 1 });
+  return out;
+}
+/** The target that matters most now: a reached one first, then the closer one. */
+function nearest(r) {
+  const ts = targets(r);
+  return ts.sort((a, b) => (b.reached - a.reached) || Math.abs(a.dist) - Math.abs(b.dist))[0] ?? null;
+}
+const KIND = { buy: { arrow: '↓', word: 'Nákup', noun: 'nákupní cíl', verb: 'klesla na' }, sell: { arrow: '↑', word: 'Prodej', noun: 'prodejní cíl', verb: 'vystoupala na' } };
+
+/* ---------- desktop table ---------- */
+function rangeBar(r) {
+  const pos = (v) => Math.max(0, Math.min(100, ((v - r.lo) / (r.hi - r.lo)) * 100));
+  const ticks = targets(r).map((x) => `<span class="range__target range__target--${x.kind}" style="left:${pos(x.price)}%" title="${KIND[x.kind].word} ${money(x.price, r.c)}"></span>`).join('');
+  return `<div class="range-wrap"><span class="range" aria-label="52T rozpětí ${nf.format(r.lo)} – ${nf.format(r.hi)}"><span class="range__track"></span>${ticks}<span class="range__dot" style="left:${pos(r.p)}%"></span></span><small class="num">${nf.format(r.lo)} – ${nf.format(r.hi)}</small></div>`;
+}
+function targetLine(r, x) {
+  const k = KIND[x.kind];
+  if (x.reached) return `<span class="badge badge--gain">${k.arrow} ${k.word} ${money(x.price, r.c)} dosažen</span>`;
+  return `<span class="tg__line"><span class="tg__k tg__k--${x.kind}"><i aria-hidden="true">${k.arrow}</i> ${k.word}</span><b class="tg__v num">${money(x.price, r.c)}</b><span class="tg__d num">${pct(x.dist)}</span></span>`;
+}
+function targetCell(r) {
+  const ts = targets(r);
+  if (!ts.length) return `<button class="linkish" data-edit="${r.t}">Nastavit cíle</button>`;
+  if (variant === 'near') {
+    const n = nearest(r);
+    const other = ts.length > 1 ? `<span class="tg__more">+ ${KIND[ts.find((x) => x !== n).kind].noun}</span>` : '';
+    return `<div class="tg">${targetLine(r, n)}${other}</div>`;
+  }
+  const lines = ts.map((x) => targetLine(r, x)).join('');
+  const missing = r.buy == null ? 'buy' : r.sell == null ? 'sell' : null;
+  const add = missing ? `<button class="linkish tg__add" data-edit="${r.t}">+ ${KIND[missing].noun}</button>` : '';
+  return `<div class="tg">${lines}${add}</div>`;
+}
+function renderTable() {
+  let list = [...rows];
+  if (sortTargets) {
+    const key = (r) => { const n = nearest(r); return n ? (n.reached ? -1 : Math.abs(n.dist)) : Infinity; };
+    list.sort((a, b) => key(a) - key(b));
+  }
+  document.getElementById('rows').innerHTML = list.map((r) => {
+    const ch = r.p / r.prev - 1;
+    return `<div class="table__row" data-open="${r.t}">
+      <div class="name"><span class="logo">${esc(r.t.replace(/\..*/, '').slice(0, 4))}</span><div style="min-width:0"><b>${esc(r.n)}</b><small>${esc(r.t)} · ${esc(r.ex)}</small></div></div>
+      <div class="r num" style="color:var(--ink);font-weight:650">${money(r.p, r.c)}</div>
+      <div class="r num"><span class="chg chg--${ch >= 0 ? 'gain' : 'loss'}">${ch >= 0 ? '▲' : '▼'} ${pct(ch, false)}</span><span class="cell-sub">${(ch >= 0 ? '+' : '−') + nf.format(Math.abs(r.p - r.prev))} ${r.c === 'EUR' ? '€' : r.c}</span></div>
+      <div class="r">${rangeBar(r)}</div>
+      <div class="r">${targetCell(r)}</div>
+      <div class="r">${r.held ? '<span class="badge">V portfoliu</span>' : '<span class="muted">—</span>'}</div>
+      <div class="r"><button class="kebab" data-edit="${r.t}" title="Akce: ${targets(r).length ? 'Upravit cíle' : 'Nastavit cíle'}">⋯</button></div>
+    </div>`;
+  }).join('');
+  document.getElementById('foot').textContent = `${rows.length} akcií · ceny v původní měně, bez přepočtu`;
+  document.getElementById('sortTargets').textContent = sortTargets ? 'Cíle ↑ (nejbližší)' : 'Cíle';
+}
+function renderStats() {
+  const all = rows.flatMap((r) => targets(r).map((x) => ({ r, x })));
+  const reached = all.filter((a) => a.x.reached);
+  const pending = all.filter((a) => !a.x.reached).sort((a, b) => Math.abs(a.x.dist) - Math.abs(b.x.dist));
+  const top = [...rows].sort((a, b) => b.p / b.prev - a.p / a.prev)[0];
+  const atNote = reached.length
+    ? reached.map((a) => `${a.r.t} ${KIND[a.x.kind].noun} dosažen`).join(' · ')
+    : pending[0] ? `${pending[0].r.t} ${pct(Math.abs(pending[0].x.dist), false)} k ${KIND[pending[0].x.kind].noun.replace('cíl', 'cíli')}` : 'zatím bez cílových cen';
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><span class="stat__label">Sledované akcie</span><b class="stat__value num">${rows.length}</b><span class="stat__note">${rows.filter((r) => r.held).length} z nich držíte v portfoliu</span></div>
+    <div class="stat"><span class="stat__label">U cílové ceny</span><b class="stat__value num">${reached.length} z ${all.length}</b><span class="stat__note">${esc(atNote)}</span></div>
+    <div class="stat"><span class="stat__label">Dnes nejvíc</span><b class="stat__value num" style="color:var(--gain)">${top.t} ${pct(top.p / top.prev - 1)}</b><span class="stat__note">cíle se počítají zvlášť: nákupní i prodejní</span></div>`;
+}
+
+/* ---------- detail ---------- */
+function renderDetail() {
+  document.getElementById('picker').innerHTML = rows.map((r) => `<button class="btn btn--sm${r.t === detailTicker ? ' btn--primary' : ''}" data-pick="${r.t}">${esc(r.t)}</button>`).join('');
+  const r = byT(detailTicker);
+  const pos = (v) => Math.max(0, Math.min(100, ((v - r.lo) / (r.hi - r.lo)) * 100));
+  const ts = targets(r);
+  const zone = r.buy != null && r.sell != null ? `<span class="ladder__zone" style="left:${pos(r.buy)}%;width:${pos(r.sell) - pos(r.buy)}%"></span>` : '';
+  const ticks = ts.map((x) => `<span class="ladder__tick ladder__tick--${x.kind}" style="left:${pos(x.price)}%"></span><span class="ladder__lab ladder__lab--bot" style="left:${pos(x.price)}%"><b class="num">${KIND[x.kind].arrow} ${nf.format(x.price)}</b><span>${KIND[x.kind].word.toLowerCase()}</span></span>`).join('');
+  const card = (kind) => {
+    const x = ts.find((y) => y.kind === kind);
+    const k = KIND[kind];
+    const title = kind === 'buy' ? 'Nákupní cíl' : 'Prodejní cíl';
+    if (!x) return `<div class="dcard dcard--empty"><span class="dcard__k">${title}<button class="linkish" data-edit="${r.t}">Nastavit</button></span><b class="dcard__v">Bez cíle</b><span class="dcard__n">${kind === 'buy' ? 'Cena, za kterou chcete koupit nebo přikoupit.' : 'Cena, za kterou chcete prodat.'}</span></div>`;
+    const note = x.reached ? `Dosažen · cena ${k.verb.replace(' na', '')} ${kind === 'buy' ? 'pod' : 'nad'} cíl` : `${pct(x.dist)} od dnešní ceny`;
+    return `<div class="dcard"><span class="dcard__k">${title}<button class="linkish" data-edit="${r.t}">Upravit</button></span><b class="dcard__v num">${k.arrow} ${money(x.price, r.c)}</b><span class="dcard__n" style="${x.reached ? 'color:var(--gain);font-weight:600' : ''}">${note}</span></div>`;
+  };
+  document.getElementById('detail').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div><b style="color:var(--ink);font-size:var(--fs-h3);font-weight:620;letter-spacing:-.04em">${esc(r.n)} · cíle</b><div class="cell-sub num">52T rozpětí ${money(r.lo, r.c)} – ${money(r.hi, r.c)}${ts.length ? ' s cíli' : ''}</div></div>
+      <button class="btn btn--sm" data-edit="${r.t}">${ts.length ? 'Upravit cíle' : 'Nastavit cíle'}</button>
+    </div>
+    <div class="ladder">
+      <span class="ladder__track"></span>${zone}${ticks}
+      <span class="ladder__dot" style="left:${pos(r.p)}%"></span>
+      <span class="ladder__lab ladder__lab--top" style="left:${pos(r.p)}%"><b class="num">${nf.format(r.p)}</b><span>dnes</span></span>
+    </div>
+    <div class="dcards">${card('buy')}${card('sell')}</div>`;
+}
+
+/* ---------- milestones ---------- */
+function renderMilestones() {
+  const hits = rows.flatMap((r) => targets(r).filter((x) => x.reached).map((x) => ({ r, x })));
+  document.getElementById('milestones').innerHTML = hits.length
+    ? hits.map(({ r, x }) => `<div class="ms__row"><span class="ms__ic${x.kind === 'buy' ? ' ms__ic--buy' : ''}">${KIND[x.kind].arrow}</span><div><b>${esc(r.n)} ${KIND[x.kind].verb} ${KIND[x.kind].noun} ${money(x.price, r.c)}</b><small>Cena teď ${money(r.p, r.c)} · ${x.kind === 'buy' ? 'čas zvážit nákup' : 'čas zvážit prodej'}</small></div><span style="display:flex;gap:6px"><button class="btn btn--sm">${x.kind === 'buy' ? 'Koupit' : 'Prodat'}</button><button class="btn btn--sm btn--ghost">Hotovo</button></span></div>`).join('')
+    : '<div class="ms__row"><span></span><div><small>Žádný cíl teď není dosažen.</small></div><span></span></div>';
+}
+
+/* ---------- iPhone ---------- */
+function phoneBadges(r) {
+  const ts = targets(r);
+  if (!ts.length) return '';
+  const show = variant === 'near' ? [nearest(r)] : ts;
+  return show.map((x) => x.reached
+    ? `<span class="pbadge pbadge--gain">${KIND[x.kind].arrow} dosažen</span>`
+    : `<span class="pbadge pbadge--${x.kind}"><i>${KIND[x.kind].arrow}</i>${nf.format(x.price).replace(/,00$/, '')}</span>`).join('');
+}
+function renderPhone() {
+  document.getElementById('prows').innerHTML = rows.map((r) => {
+    const ch = r.p / r.prev - 1;
+    return `<div class="prow" data-sheet="${r.t}"><span class="logo">${esc(r.t.replace(/\..*/, '').slice(0, 4))}</span>
+      <div style="min-width:0"><div class="prow__t">${esc(r.t.replace(/\..*/, ''))}${phoneBadges(r)}</div><div class="prow__s">${esc(r.n)}</div></div>
+      <div><div class="prow__v num">${money(r.p, r.c)}</div><div class="prow__vs num" style="color:var(--${ch >= 0 ? 'gain' : 'loss'})">${ch >= 0 ? '▲' : '▼'} ${pct(ch, false)} dnes</div></div></div>`;
+  }).join('');
+}
+
+/* ---------- the target form (dialog + sheet) ---------- */
+function parse(s) { const v = parseFloat(String(s).trim().replace(/\s/g, '').replace(',', '.')); return isFinite(v) && v > 0 ? v : null; }
+function explain(r, kind, v) {
+  if (v == null) return { text: kind === 'buy' ? 'Prázdné pole = bez nákupního cíle.' : 'Prázdné pole = bez prodejního cíle.', cls: '' };
+  if (kind === 'buy') return r.p <= v
+    ? { text: 'Cena už je na nákupním cíli nebo pod ním. Moony ji hned ukáže mezi termíny.', cls: 'is-now' }
+    : { text: `Upozorním, až cena klesne na ${money(v, r.c)} (${pct(v / r.p - 1)} od dnešní ceny).`, cls: '' };
+  return r.p >= v
+    ? { text: 'Cena už je na prodejním cíli nebo nad ním. Moony ji hned ukáže mezi termíny.', cls: 'is-now' }
+    : { text: `Upozorním, až cena vystoupá na ${money(v, r.c)} (${pct(v / r.p - 1)} od dnešní ceny).`, cls: '' };
+}
+function field(r, kind, val, phone) {
+  const k = KIND[kind];
+  const title = kind === 'buy' ? 'Nákupní cíl' : 'Prodejní cíl';
+  const sub = kind === 'buy' ? 'koupit / přikoupit při poklesu' : 'prodat při růstu';
+  return `<div class="tf__f" data-f="${kind}">
+    <div class="tf__head"><label class="tf__label tf__label--${kind}" for="f-${kind}-${phone ? 'p' : 'd'}"><i aria-hidden="true">${k.arrow}</i>${title} <small>${sub}</small></label>
+      <button type="button" class="tf__x" data-clear="${kind}">Vymazat</button></div>
+    <div class="input-wrap"><input class="input num" id="f-${kind}-${phone ? 'p' : 'd'}" data-in="${kind}" inputmode="decimal" placeholder="${kind === 'buy' ? 'např. ' + nf.format(Math.floor(r.p * 0.9)) : 'např. ' + nf.format(Math.ceil(r.p * 1.15))}" value="${val == null ? '' : nf.format(val).replace(/\s/g, '')}" /><span class="unit">${r.c}</span></div>
+    <p class="tf__explain" data-ex="${kind}"></p></div>`;
+}
+function formBody(r, phone) {
+  return `<div class="tf">
+    <p class="tf__hint num">Aktuální cena ${money(r.p, r.c)} · 52T rozpětí ${nf.format(r.lo)} – ${nf.format(r.hi)}</p>
+    ${field(r, 'buy', r.buy, phone)}${field(r, 'sell', r.sell, phone)}</div>`;
+}
+/** Wires a rendered form: live explanations, cross-check (buy below sell), save button state. */
+function wire(root, r, saveBtn) {
+  const read = () => ({ buy: parse(root.querySelector('[data-in="buy"]').value), sell: parse(root.querySelector('[data-in="sell"]').value) });
+  const update = () => {
+    const v = read();
+    const bad = v.buy != null && v.sell != null && v.buy >= v.sell;
+    for (const kind of ['buy', 'sell']) {
+      const ex = explain(r, kind, v[kind]);
+      const p = root.querySelector(`[data-ex="${kind}"]`);
+      const f = root.querySelector(`[data-f="${kind}"]`);
+      const err = bad && kind === 'sell';
+      p.textContent = err ? `Prodejní cíl má být nad nákupním (${money(v.buy, r.c)}).` : ex.text;
+      p.className = 'tf__explain ' + (err ? 'is-err' : ex.cls);
+      f.classList.toggle('is-err', err);
+      root.querySelector(`[data-clear="${kind}"]`).style.visibility = root.querySelector(`[data-in="${kind}"]`).value ? 'visible' : 'hidden';
+    }
+    saveBtn.disabled = bad;
+    return { v, bad };
+  };
+  root.addEventListener('input', update);
+  root.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-clear]');
+    if (!c) return;
+    const inp = root.querySelector(`[data-in="${c.dataset.clear}"]`);
+    inp.value = ''; inp.focus(); update();
+  });
+  update();
+  return () => update();
+}
+
+function openDesk(t) {
+  const r = byT(t); editing = { ticker: t, where: 'desk' };
+  const has = r.buy != null || r.sell != null;
+  const modal = document.getElementById('modal');
+  modal.innerHTML = `<form id="dForm">
+    <div class="modal__head"><div><h2 id="mTitle">Cílové ceny · ${esc(r.t)}</h2><p>Ceny, při kterých chcete jednat. Až je akcie překročí, Moony ji ukáže mezi termíny na přehledu.</p></div><button type="button" class="modal__close" data-close aria-label="Zavřít">✕</button></div>
+    <div class="modal__body">${formBody(r, false)}</div>
+    <div class="modal__foot">${has ? '<button type="button" class="btn btn--danger" data-clearall>Smazat oba cíle</button>' : '<span></span>'}
+      <div class="actions" style="display:flex;gap:8px"><button type="button" class="btn btn--ghost" data-close>Zrušit</button><button type="submit" class="btn btn--primary" id="dSave">Uložit cíle</button></div></div></form>`;
+  const form = modal.querySelector('form');
+  const check = wire(form, r, form.querySelector('#dSave'));
+  form.addEventListener('submit', (e) => { e.preventDefault(); const { v, bad } = check(); if (bad) return; save(t, v); closeDesk(); });
+  form.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeDesk));
+  form.querySelector('[data-clearall]')?.addEventListener('click', () => { save(t, { buy: null, sell: null }); closeDesk(); });
+  document.getElementById('scrim').classList.add('is-open');
+  setTimeout(() => form.querySelector(r.buy == null && r.sell != null ? '[data-in="buy"]' : r.sell == null && r.buy != null ? '[data-in="sell"]' : '[data-in="buy"]').focus(), 60);
+}
+function closeDesk() { document.getElementById('scrim').classList.remove('is-open'); editing = null; }
+
+function openSheet(t) {
+  const r = byT(t);
+  const has = r.buy != null || r.sell != null;
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `<div class="sheet__grab"></div><form id="pForm">
+    <div class="sheet__head"><h3>Cíle · ${esc(r.t.replace(/\..*/, ''))}</h3><button type="button" data-close>Zavřít</button></div>
+    ${formBody(r, true)}
+    <button type="submit" class="sheet__save" id="pSave">Uložit cíle</button>
+    ${has ? '<button type="button" class="sheet__clear" data-clearall>Smazat oba cíle</button>' : ''}</form>`;
+  const form = sheet.querySelector('form');
+  const check = wire(form, r, form.querySelector('#pSave'));
+  form.addEventListener('submit', (e) => { e.preventDefault(); const { v, bad } = check(); if (bad) return; save(t, v); closeSheet(); });
+  form.querySelector('[data-close]').addEventListener('click', closeSheet);
+  form.querySelector('[data-clearall]')?.addEventListener('click', () => { save(t, { buy: null, sell: null }); closeSheet(); });
+  document.getElementById('phone').classList.add('is-sheet');
+}
+function closeSheet() { document.getElementById('phone').classList.remove('is-sheet'); }
+
+function save(t, v) { const r = byT(t); r.buy = v.buy; r.sell = v.sell; detailTicker = t; renderAll(); }
+
+/* ---------- wiring ---------- */
+const NOTES = {
+  both: 'A: každý cíl má vlastní řádek se vzdáleností od ceny. Když chybí jeden z cílů, po najetí na řádek se nabídne „+ prodejní / nákupní cíl“.',
+  near: 'B: v buňce je jen cíl, který je ceně blíž, nebo ten dosažený. Druhý připomíná šedá poznámka a celý je vidět v detailu. Na iPhonu stejně tak jeden odznak.',
+};
+function renderAll() {
+  renderStats(); renderTable(); renderDetail(); renderMilestones(); renderPhone();
+  document.getElementById('variantNote').textContent = NOTES[variant];
+}
+document.getElementById('variant').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  variant = b.dataset.v;
+  document.querySelectorAll('#variant .seg__btn').forEach((x) => x.classList.toggle('is-active', x === b));
+  renderAll();
+});
+document.getElementById('theme').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  document.documentElement.dataset.theme = b.dataset.t;
+  document.querySelectorAll('#theme .seg__btn').forEach((x) => x.classList.toggle('is-active', x === b));
+});
+document.getElementById('reset').addEventListener('click', () => { rows = structuredClone(SEED); renderAll(); });
+document.getElementById('sortTargets').addEventListener('click', () => { sortTargets = !sortTargets; renderTable(); });
+document.addEventListener('click', (e) => {
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { e.stopPropagation(); openDesk(ed.dataset.edit); return; }
+  const op = e.target.closest('[data-open]');
+  if (op) { detailTicker = op.dataset.open; renderDetail(); document.getElementById('detail').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const pk = e.target.closest('[data-pick]');
+  if (pk) { detailTicker = pk.dataset.pick; renderDetail(); return; }
+  const sh = e.target.closest('[data-sheet]');
+  if (sh) { openSheet(sh.dataset.sheet); return; }
+});
+document.getElementById('scrim').addEventListener('click', (e) => { if (e.target.id === 'scrim') closeDesk(); });
+document.getElementById('sheetScrim').addEventListener('click', closeSheet);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDesk(); closeSheet(); } });
+renderAll();
+</script>
+</body>
+</html>

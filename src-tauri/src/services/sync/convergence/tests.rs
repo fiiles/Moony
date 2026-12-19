@@ -48,7 +48,7 @@ const SEED_OPS: [&str; 42] = [
     "investments::bulk_create_stock_transactions",
     "stock_dividends::create",
     "stock_monitor::follow_stock",
-    "stock_monitor::set_target_price",
+    "stock_monitor::set_targets",
     "stock_tags::create_group",
     "stock_tags::create_tag",
     "stock_tags::set_investment_tags",

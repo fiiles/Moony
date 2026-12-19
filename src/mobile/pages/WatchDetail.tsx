@@ -20,7 +20,8 @@ import {
   dayChange,
   SESSION_DAY_FORMAT,
   sessionDayBeforeToday,
-  targetDistance,
+  closestTarget,
+  watchTargets,
 } from '@/utils/stock-monitor';
 import { positionTradeEvents } from '@/utils/trade-events';
 import { Chip } from '@/components/ui/chip';
@@ -56,7 +57,6 @@ import {
   watchPriceText,
   watchRange,
   watchSincePeriod,
-  watchTargetState,
 } from '@/mobile/lib/watch-detail';
 import { ConfirmSheet } from '@/mobile/sheets/ConfirmSheet';
 import { WatchTargetSheet } from '@/mobile/sheets/WatchTargetSheet';
@@ -167,7 +167,14 @@ export default function WatchDetail() {
 
   const currency = detail?.currency ?? null;
   const current = priceOf(detail?.currentPrice ?? null);
-  const targetValue = priceOf(detail?.targetPrice ?? null);
+  // The buy and the sell target; the hero's dashed line is the closest one
+  const targets = watchTargets(
+    current,
+    detail?.buyTargetPrice ?? null,
+    detail?.sellTargetPrice ?? null
+  );
+  const closest = closestTarget(targets);
+  const targetValue = closest?.price ?? null;
   const fetchedAt = detail?.priceFetchedAt ?? null;
   const points = useMemo(
     () => watchPoints(series ?? NO_POINTS, from, current, fetchedAt, targetValue, nowSec),
@@ -234,8 +241,8 @@ export default function WatchDetail() {
   } else if (isLoading || !detail || current === null) {
     body = <ClassSkeleton />;
   } else {
-    const hasTarget = targetValue !== null;
-    const targetState = watchTargetState(current, targetValue, detail.targetDirection);
+    const hasTarget = closest !== null;
+    const other = targets.find((x) => x !== closest) ?? null;
     const price = (value: number) => watchPriceText(fmt, value, currency);
 
     // The change over the shown line; "vs 3. 10." when it starts later than its period
@@ -248,7 +255,6 @@ export default function WatchDetail() {
 
     const today = dayChange(detail.currentPrice, detail.previousClose);
     const sessionDay = sessionDayBeforeToday(detail.priceDate);
-    const distance = targetDistance(detail.currentPrice, detail.targetPrice);
     const watchPrice =
       followedAt !== null && sinceSeries ? watchPriceAt(sinceSeries, followedAt) : null;
     const sinceChange = watchPrice !== null ? changeFromReference(current, watchPrice) : null;
@@ -265,18 +271,31 @@ export default function WatchDetail() {
         note: today ? watchPriceText(fmt, today.abs, currency, true) : undefined,
       },
       {
-        label: t('stat.target'),
-        value: targetValue !== null ? price(targetValue) : '—',
-        note:
-          targetState === 'reached'
-            ? t('wealth.stocks.targetReached')
-            : targetState === 'pending'
-              ? distance !== null
-                ? tm('detail.toTarget', { pct: fmt.percent(Math.abs(distance) / 100, 1) })
-                : undefined
-              : followed
-                ? t('wealth.watch.stats.noTarget')
-                : undefined,
+        label:
+          closest === null || other !== null
+            ? tm('detail.targets')
+            : tm(closest.kind === 'buy' ? 'detail.buyTarget' : 'detail.sellTarget'),
+        value: closest ? `${closest.kind === 'buy' ? '↓' : '↑'} ${price(closest.price)}` : '—',
+        // The tile is narrow: the distance as a signed percent, then the other target as the
+        // row's badge writes it ("−7,9 % · ↑ 200")
+        note: closest
+          ? [
+              closest.reached
+                ? tm('detail.otherReached')
+                : closest.distance !== null
+                  ? fmt.percent(closest.distance, 1, { signed: true })
+                  : null,
+              other
+                ? `${other.kind === 'buy' ? '↓' : '↑'} ${fmt.number(other.price, {
+                    maximumFractionDigits: 2,
+                  })}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || undefined
+          : followed
+            ? t('wealth.watch.stats.noTarget')
+            : undefined,
       },
       {
         label: t('stat.sinceFollowing'),
@@ -326,7 +345,14 @@ export default function WatchDetail() {
               items={[
                 { label: tm('detail.legend.price'), swatch: { kind: 'line' } },
                 ...(hasTarget
-                  ? [{ label: tm('detail.legend.target'), swatch: { kind: 'dash' as const } }]
+                  ? [
+                      {
+                        label: tm(
+                          closest?.kind === 'buy' ? 'detail.legend.buy' : 'detail.legend.sell'
+                        ),
+                        swatch: { kind: 'dash' as const },
+                      },
+                    ]
                   : []),
                 ...(showTrades && tradeEvents.length > 0
                   ? [
@@ -359,7 +385,7 @@ export default function WatchDetail() {
           primary={
             followed
               ? {
-                  label: hasTarget ? tm('actions.editTarget') : tm('actions.setTarget'),
+                  label: hasTarget ? tm('actions.editTargets') : tm('actions.setTargets'),
                   icon: Target,
                   onClick: () => setTargetOpen(true),
                 }
@@ -409,9 +435,10 @@ export default function WatchDetail() {
             ticker={detail.ticker}
             currency={currency}
             currentPrice={current}
+            low52={priceOf(detail.fiftyTwoWeekLow)}
             high52={priceOf(detail.fiftyTwoWeekHigh)}
-            targetPrice={detail.targetPrice}
-            targetDirection={detail.targetDirection}
+            buyTargetPrice={detail.buyTargetPrice}
+            sellTargetPrice={detail.sellTargetPrice}
           />
           <AddInvestmentModal open={buyOpen} onOpenChange={setBuyOpen} initial={buyInitial} />
         </>

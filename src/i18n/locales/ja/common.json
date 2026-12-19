@@ -184,7 +184,6 @@
     "averagePriceNonNegative": "平均価格は負の値にできません",
     "tickerInvalid": "有効なティッカーシンボルを入力してください",
     "targetPricePositive": "目標価格は正の数にしてください",
-    "targetDirectionInvalid": "目標が下落を待つのか、上昇を待つのかを選択してください。",
     "notesTooLong": "メモが長すぎます（最大100 KB）",
     "invalidChartPeriod": "グラフの期間が正しくありません",
     "insuranceTypeRequired": "保険の種類を選択してください",
@@ -420,7 +419,8 @@
     "syncHostedDeleteManaged": "このサーバーではアプリから同期データを削除できません。",
     "syncHostedDeleteOtherProfiles": "このサーバーには別のプロファイルも同期されています。先にそのプロファイルの同期データをそのデバイスから削除してください。",
     "instrumentRequired": "一覧から投資先を選ぶか、ティッカーを入力してください。",
-    "instrumentNotStorable": "この銘柄はポートフォリオに追加できません（指数、またはMoonyが保存できないシンボルです）。別のものを選んでください。"
+    "instrumentNotStorable": "この銘柄はポートフォリオに追加できません（指数、またはMoonyが保存できないシンボルです）。別のものを選んでください。",
+    "buyTargetNotBelowSell": "買い目標は売り目標より下にしてください。"
   },
   "auth": {
     "wrongPassword": "入力したパスワードが正しくありません。もう一度お試しください。",

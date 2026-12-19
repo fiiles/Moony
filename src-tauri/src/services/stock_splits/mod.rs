@@ -42,7 +42,7 @@ pub(crate) struct SplitScaled {
     pub table: &'static str,
     /// `(current column, entry column)`.
     pub columns: &'static [(&'static str, &'static str)],
-    /// Whether a row may have no value at all (a watch without a target).
+    /// Whether a row may lack a value (a watch without one or both targets).
     pub optional: bool,
 }
 
@@ -65,7 +65,10 @@ pub(crate) const SPLIT_SCALED: [SplitScaled; 4] = [
     },
     SplitScaled {
         table: "watched_stocks",
-        columns: &[("target_price", "entry_target_price")],
+        columns: &[
+            ("target_price", "entry_target_price"),
+            ("second_target_price", "entry_second_target_price"),
+        ],
         optional: true,
     },
     SplitScaled {
@@ -75,7 +78,8 @@ pub(crate) const SPLIT_SCALED: [SplitScaled; 4] = [
     },
 ];
 
-/// The per-share side data of [`SPLIT_SCALED`]: one value column each.
+/// The per-share side data of [`SPLIT_SCALED`]: the watch has two value columns (its buy and sell
+/// target), the overrides one each.
 fn side_data() -> &'static [SplitScaled] {
     &SPLIT_SCALED[1..]
 }
@@ -480,53 +484,75 @@ fn derive_in(conn: &Connection, ticker: &str) -> Result<ReconcileReport> {
     }
 
     for side in side_data() {
-        let (table, [(column, entry_column)]) = (side.table, side.columns) else {
-            return Err(AppError::Internal(format!(
-                "{} must have one split-scaled column",
-                side.table
-            )));
-        };
+        let table = side.table;
+        let (columns, entry_columns): (Vec<&str>, Vec<&str>) = side.columns.iter().copied().unzip();
+        let count = columns.len();
         let side_rows = {
             let mut stmt = conn.prepare(&format!(
-                "SELECT id, entry_at, {entry_column}, entry_basis, {column}, split_basis
-                 FROM {table} WHERE ticker = ?1 ORDER BY id"
+                "SELECT id, entry_at, entry_basis, split_basis, {}, {}
+                 FROM {table} WHERE ticker = ?1 ORDER BY id",
+                entry_columns.join(", "),
+                columns.join(", "),
             ))?;
             let rows = stmt
                 .query_map([ticker], |r| {
+                    let texts = (0..2 * count)
+                        .map(|i| r.get::<_, Option<String>>(4 + i))
+                        .collect::<std::result::Result<Vec<_>, _>>()?;
                     Ok((
                         r.get::<_, String>(0)?,
                         r.get::<_, Option<i64>>(1)?,
                         r.get::<_, Option<String>>(2)?,
                         r.get::<_, Option<String>>(3)?,
-                        (
-                            r.get::<_, Option<String>>(4)?,
-                            r.get::<_, Option<String>>(5)?,
-                        ),
+                        texts,
                     ))
                 })?
                 .collect::<std::result::Result<Vec<_>, _>>()?;
             rows
         };
-        for (id, entry_at, entry, entry_basis, stored) in side_rows {
+        for (id, entry_at, entry_basis, stored_basis, mut texts) in side_rows {
+            let stored = texts.split_off(count);
+            let entries = texts;
             // A watch without a target has no entry value (and no current one); an override
             // always has its value.
-            if entry.is_none() && !side.optional {
+            if !side.optional && entries.iter().any(Option::is_none) {
                 return Err(no_entry(table, &id));
             }
             let entry_basis = decode_basis(entry_basis.as_deref())?;
             let derived = derive(&splits, &entry_basis, |day| {
                 entry_at.is_some_and(|at| at < day)
             })?;
-            let value = entry
-                .map(|value| derived.scale_inverse(&value))
-                .transpose()?;
+            let values = entries
+                .iter()
+                .map(|entry| {
+                    entry
+                        .as_ref()
+                        .map(|value| derived.scale_inverse(value))
+                        .transpose()
+                })
+                .collect::<Result<Vec<_>>>()?;
             let split_basis = encode_basis(&derived.target)?;
-            if (&value, &split_basis) == (&stored.0, &stored.1) {
+            if (&values, &split_basis) == (&stored, &stored_basis) {
                 continue;
             }
+            let sets = columns
+                .iter()
+                .enumerate()
+                .map(|(i, column)| format!("{column} = ?{}", i + 3))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let mut params: Vec<rusqlite::types::Value> = vec![
+                id.into(),
+                split_basis.map_or(rusqlite::types::Value::Null, Into::into),
+            ];
+            params.extend(
+                values
+                    .into_iter()
+                    .map(|v| v.map_or(rusqlite::types::Value::Null, Into::into)),
+            );
             conn.execute(
-                &format!("UPDATE {table} SET {column} = ?2, split_basis = ?3 WHERE id = ?1"),
-                params![id, value, split_basis],
+                &format!("UPDATE {table} SET split_basis = ?2, {sets} WHERE id = ?1"),
+                rusqlite::params_from_iter(params),
             )?;
             report.rows += 1;
         }
@@ -1115,11 +1141,14 @@ mod tests {
                 id TEXT PRIMARY KEY,
                 ticker TEXT NOT NULL UNIQUE,
                 target_price TEXT,
+                target_direction TEXT,
+                second_target_price TEXT,
                 notes TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL DEFAULT (unixepoch()),
                 updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
                 split_basis TEXT,
                 entry_target_price TEXT,
+                entry_second_target_price TEXT,
                 entry_basis TEXT,
                 entry_at INTEGER
             );
@@ -1157,6 +1186,7 @@ mod tests {
             CREATE TRIGGER entered_target AFTER INSERT ON watched_stocks
                 WHEN NEW.entry_target_price IS NULL BEGIN
                 UPDATE watched_stocks SET entry_target_price = NEW.target_price,
+                    entry_second_target_price = NEW.second_target_price,
                     entry_basis = NEW.split_basis, entry_at = NEW.updated_at WHERE id = NEW.id;
             END;
             CREATE TRIGGER entered_dividend AFTER INSERT ON dividend_overrides
@@ -1666,8 +1696,9 @@ mod tests {
         conn.execute_batch(&format!(
             "INSERT INTO stock_price_overrides (id, ticker, price, currency, updated_at)
                  VALUES ('o1', 'AAPL', '170.2', 'USD', {old});
-             INSERT INTO watched_stocks (id, ticker, target_price, updated_at)
-                 VALUES ('w1', 'AAPL', '180', {old});
+             INSERT INTO watched_stocks
+                 (id, ticker, target_price, target_direction, second_target_price, updated_at)
+                 VALUES ('w1', 'AAPL', '180', 'below', '230.3', {old});
              INSERT INTO dividend_overrides (id, ticker, yearly_dividend_sum, currency, updated_at)
                  VALUES ('d1', 'AAPL', '0.92', 'USD', {old});",
             old = day(150),
@@ -1679,15 +1710,22 @@ mod tests {
             (
                 text("SELECT price FROM stock_price_overrides WHERE id = 'o1'"),
                 text("SELECT target_price FROM watched_stocks WHERE id = 'w1'"),
+                text("SELECT second_target_price FROM watched_stocks WHERE id = 'w1'"),
                 text("SELECT yearly_dividend_sum FROM dividend_overrides WHERE id = 'd1'"),
             )
         };
         let original = side_data();
 
         apply(&conn, &id).unwrap();
+        // Both targets of the watch are scaled (the sell target half-up: 230.3 / 4 = 57.575).
         assert_eq!(
             side_data(),
-            ("42.55".to_string(), "45".to_string(), "0.23".to_string())
+            (
+                "42.55".to_string(),
+                "45".to_string(),
+                "57.575".to_string(),
+                "0.23".to_string()
+            )
         );
         assert_eq!(row(&conn, &other_buy), pair("7", "310.5"));
         assert_eq!(row(&conn, &other_sell), pair("2", "320"));
@@ -2538,8 +2576,7 @@ mod split_basis_tests {
             },
         )
         .unwrap();
-        stock_monitor::set_target_price(&conn, "AAPL", Some("50".into()), Some("above".into()))
-            .unwrap();
+        stock_monitor::set_targets(&conn, "AAPL", None, Some("50".into())).unwrap();
         assert_eq!(basis(&conn, "watched_stocks", &watched.id), None);
 
         // The basis follows the write's own stamp: one dated before the split carries it.

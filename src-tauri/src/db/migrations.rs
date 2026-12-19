@@ -107,6 +107,7 @@ fn all_migrations() -> Vec<(&'static str, &'static str)> {
         ("040_sync_device_removal", MIGRATION_040),
         ("041_sync_recovery_kit", MIGRATION_041),
         ("042_sync_range_notes", MIGRATION_042),
+        ("043_watch_second_target", MIGRATION_043),
     ]
 }
 
@@ -3408,11 +3409,11 @@ mod migration_029 {
     }
 
     #[test]
-    fn the_chain_now_has_42_migrations() {
-        assert_eq!(known_migration_names().len(), 42);
+    fn the_chain_now_has_43_migrations() {
+        assert_eq!(known_migration_names().len(), 43);
         assert_eq!(
             known_migration_names().last(),
-            Some(&"042_sync_range_notes")
+            Some(&"043_watch_second_target")
         );
     }
 }
@@ -3593,6 +3594,49 @@ CREATE TABLE sync_epochs (epoch INTEGER PRIMARY KEY, rotation_head INTEGER NOT N
 INSERT INTO sync_epochs (epoch, rotation_head, adopted_at)
     SELECT key_epoch, 0, strftime('%s','now') FROM sync_state WHERE key_epoch IS NOT NULL;
 "#;
+
+/// 043: a sell target next to a buy target on one watched stock (spec
+/// 2026-12-18-watch-buy-sell-targets-design §2). `entry_second_target_price` (Synced, in the target
+/// column group): the sell target as entered, set only while the primary target
+/// (`target_price`, `target_direction = 'below'`) is the buy target. `second_target_price`
+/// (recomputed): its current-unit value, derived by the split reconcile like `target_price`.
+/// Additive: an older device sees and edits the primary target only.
+pub(crate) const MIGRATION_043: &str = r#"
+ALTER TABLE watched_stocks ADD COLUMN entry_second_target_price TEXT;
+ALTER TABLE watched_stocks ADD COLUMN second_target_price TEXT;
+"#;
+
+#[cfg(test)]
+mod migration_043 {
+    use super::*;
+
+    #[test]
+    fn an_existing_target_keeps_its_meaning_and_has_no_second_target() {
+        let conn = Connection::open_in_memory().expect("in-memory db");
+        let all = all_migrations();
+        let before: Vec<_> = all
+            .iter()
+            .copied()
+            .filter(|(name, _)| *name < "043_watch_second_target")
+            .collect();
+        run_chain(&conn, &before).expect("chain to 042");
+        conn.execute_batch(
+            "INSERT INTO watched_stocks (id, ticker, target_price, target_direction,
+                 entry_target_price) VALUES ('w1', 'AAPL', '150', 'below', '150')",
+        )
+        .expect("watch row");
+        run_chain(&conn, &all).expect("043");
+        let row: (String, String, Option<String>, Option<String>) = conn
+            .query_row(
+                "SELECT target_price, target_direction, entry_second_target_price,
+                        second_target_price FROM watched_stocks WHERE id = 'w1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .expect("row");
+        assert_eq!(row, ("150".into(), "below".into(), None, None));
+    }
+}
 
 /// 042: local notes for a key change's range and for handled positions (spec
 /// 2026-11-20-sync-audit-2-fixes-design §2.3, rules 6 and 9a); all Local. `sync_range_notes`: per

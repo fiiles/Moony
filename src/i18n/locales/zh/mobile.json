@@ -595,10 +595,12 @@
       "closedBadge": "已平仓",
       "watchedEmpty": "您还没有关注任何股票。",
       "loadFailed": "无法加载持仓。",
-      "target": "目标价 {{price}}",
-      "targetReached": "已达目标价",
       "dayChange": "今日",
-      "watchedTabPlain": "关注"
+      "watchedTabPlain": "关注",
+      "buyTarget": "↓ {{price}}",
+      "sellTarget": "↑ {{price}}",
+      "buyReached": "↓ 已达到",
+      "sellReached": "↑ 已达到"
     },
     "crypto": {
       "largestNote": "占加密货币 {{share}}"
@@ -637,8 +639,6 @@
       "stats": {
         "noTarget": "未设置目标价"
       },
-      "above": "高于",
-      "below": "低于",
       "openPosition": "打开持仓",
       "notesEmpty": "还没有笔记。点按“编辑”添加研究笔记，支持 Markdown。"
     },
@@ -1021,7 +1021,6 @@
     "avgPerMonth": "月均",
     "yearlyInterest": "年利息",
     "today": "今日",
-    "target": "目标价",
     "sinceFollowing": "关注以来",
     "value": "价值",
     "price": "价格",

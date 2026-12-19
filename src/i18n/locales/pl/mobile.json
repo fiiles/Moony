@@ -682,10 +682,12 @@
       "closedBadge": "zamknięta",
       "watchedEmpty": "Nie obserwujesz jeszcze żadnych akcji.",
       "loadFailed": "Nie udało się wczytać pozycji.",
-      "target": "cel {{price}}",
-      "targetReached": "cel osiągnięty",
       "dayChange": "dziś",
-      "watchedTabPlain": "Obserwowane"
+      "watchedTabPlain": "Obserwowane",
+      "buyTarget": "↓ {{price}}",
+      "sellTarget": "↑ {{price}}",
+      "buyReached": "↓ osiągnięty",
+      "sellReached": "↑ osiągnięty"
     },
     "crypto": {
       "largestNote": "{{share}} krypto"
@@ -727,8 +729,6 @@
       "stats": {
         "noTarget": "brak celu"
       },
-      "above": "Powyżej",
-      "below": "Poniżej",
       "openPosition": "Otwórz pozycję",
       "notesEmpty": "Brak notatek. Stuknij Edytuj, aby dodać notatki z analizy — markdown działa."
     },
@@ -1150,7 +1150,6 @@
     "avgPerMonth": "Na miesiąc",
     "yearlyInterest": "Odsetki / rok",
     "today": "Dziś",
-    "target": "Cel",
     "sinceFollowing": "Od obserwacji",
     "value": "Wartość",
     "price": "Cena",

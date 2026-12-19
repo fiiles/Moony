@@ -970,7 +970,7 @@ CREATE TABLE watched_stocks (
     notes TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     updated_at INTEGER NOT NULL DEFAULT (unixepoch())
-, target_direction TEXT CHECK (target_direction IN ('below', 'above')), split_basis TEXT, entry_target_price TEXT, entry_basis TEXT, entry_at INTEGER)
+, target_direction TEXT CHECK (target_direction IN ('below', 'above')), split_basis TEXT, entry_target_price TEXT, entry_basis TEXT, entry_at INTEGER, entry_second_target_price TEXT, second_target_price TEXT)
 
 == data transaction_categories ==
 cat_dining | Dining & Restaurants | utensils | #FF9800 | NULL | 2 | 1 | expense

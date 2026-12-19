@@ -184,7 +184,6 @@
     "averagePriceNonNegative": "平均价格不能为负数",
     "tickerInvalid": "请输入有效的股票代码",
     "targetPricePositive": "目标价必须为正数",
-    "targetDirectionInvalid": "请选择目标价是等待下跌还是上涨。",
     "notesTooLong": "备注过长（最多 100 KB）",
     "invalidChartPeriod": "图表时间段无效",
     "insuranceTypeRequired": "请选择保险类型",
@@ -420,7 +419,8 @@
     "syncHostedDeleteManaged": "此服务器不允许在应用中删除已同步的数据。",
     "syncHostedDeleteOtherProfiles": "此服务器上还同步着另一个配置文件。请先在其设备上删除该配置文件的已同步数据。",
     "instrumentRequired": "请从列表中选择投资，或输入其代码。",
-    "instrumentNotStorable": "无法将此项添加到投资组合（指数，或 Moony 无法保存的代码）。请选择其他项。"
+    "instrumentNotStorable": "无法将此项添加到投资组合（指数，或 Moony 无法保存的代码）。请选择其他项。",
+    "buyTargetNotBelowSell": "买入目标必须低于卖出目标。"
   },
   "auth": {
     "wrongPassword": "您输入的密码不正确，请重试。",

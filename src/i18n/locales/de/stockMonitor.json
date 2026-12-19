@@ -19,7 +19,7 @@
     "pricesNeverUpdated": "Kurse wurden noch nicht abgerufen",
     "fiftyTwoWeekHigh": "52-Wochen-Hoch",
     "title": "Beobachtet",
-    "sub": "Änderung gegenüber dem Vortagesschluss · 52-Wochen-Spanne mit aktuellem Kurs und Ziel",
+    "sub": "Änderung gegenüber dem Vortagesschluss · 52-Wochen-Spanne mit aktuellem Kurs und Zielen",
     "search": "Beobachtete Aktien durchsuchen",
     "noResults": {
       "title": "Nichts gefunden",
@@ -27,15 +27,17 @@
     },
     "changeToday": "Tagesänderung",
     "range": "52-W-Spanne",
-    "target": "Ziel",
-    "setTarget": "Ziel festlegen",
-    "targetReached": "Ziel {{price}} erreicht",
-    "toTarget": "{{pct}} bis zum Ziel",
-    "waitsBelow": "wartet auf einen Rücksetzer",
-    "waitsAbove": "wartet auf einen Anstieg",
+    "target": "Ziele",
     "footer_one": "{{count}} Aktie · Kurse in ihrer eigenen Währung, keine Umrechnung",
     "footer_other": "{{count}} Aktien · Kurse in ihrer eigenen Währung, keine Umrechnung",
-    "source": "Quelle Yahoo Finance · bis zu 15 Minuten verzögert"
+    "source": "Quelle Yahoo Finance · bis zu 15 Minuten verzögert",
+    "buy": "Kauf",
+    "sell": "Verkauf",
+    "buyReached": "Kauf {{price}} erreicht",
+    "sellReached": "Verkauf {{price}} erreicht",
+    "setTargets": "Ziele festlegen",
+    "addBuy": "+ Kaufziel",
+    "addSell": "+ Verkaufsziel"
   },
   "empty": {
     "title": "Keine beobachteten Aktien",
@@ -49,9 +51,9 @@
     "refreshShort": "Aktualisieren",
     "buy": "Ins Portfolio kaufen",
     "openInPortfolio": "Im Portfolio öffnen",
-    "setTarget": "Ziel festlegen",
-    "editTarget": "Ziel bearbeiten",
-    "notes": "Notizen"
+    "notes": "Notizen",
+    "setTargets": "Ziele festlegen",
+    "editTargets": "Ziele bearbeiten"
   },
   "unfollowConfirm": {
     "title": "{{ticker}} nicht mehr beobachten?",
@@ -77,15 +79,14 @@
     "price": "Kurs",
     "today": "{{change}} heute · Schluss {{close}}",
     "on": "{{change}} am {{day}} · Schluss {{close}}",
-    "target": "Kursziel",
-    "toTarget": "noch {{pct}}",
-    "targetReached": "Ziel erreicht",
     "periodChange": "Änderung {{change}}",
     "legend": {
       "price": "Kurs",
-      "target": "Kursziel",
       "watchStart": "Beobachtungsbeginn",
-      "trades": "Käufe und Verkäufe"
+      "trades": "Käufe und Verkäufe",
+      "targets": "Kursziele",
+      "buy": "Kaufziel",
+      "sell": "Verkaufsziel"
     },
     "showTradesHint": "Im Verlauf zeigen, wann und zu welchem Kurs Sie gekauft und verkauft haben",
     "watchStartTarget": "Ziel {{price}}",
@@ -115,35 +116,50 @@
     "since": {
       "title": "Seit Beobachtungsbeginn",
       "change": "Über {{days}} hinweg hat sich der Kurs, ausgehend von {{price}}, um <b>{{change}}</b> verändert.",
-      "toTarget": "Bis zum Ziel fehlen {{amount}}.",
       "noData": "Beobachtungsdauer: {{days}}; der Kurs von damals liegt noch nicht vor.",
       "days_one": "{{count}} Tag",
-      "days_other": "{{count}} Tage"
+      "days_other": "{{count}} Tage",
+      "toBuy": "Noch {{amount}} bis zum Kaufziel.",
+      "toSell": "Noch {{amount}} bis zum Verkaufsziel."
     },
-    "followPrompt": "Mit dem Beobachten erhalten Sie ein Kursziel, Notizen und die Markierung des Beobachtungsbeginns im Diagramm."
+    "followPrompt": "Mit dem Beobachten erhalten Sie ein Kursziel, Notizen und die Markierung des Beobachtungsbeginns im Diagramm.",
+    "targets": "Ziele",
+    "buyTarget": "Kaufziel",
+    "sellTarget": "Verkaufsziel",
+    "buyReached": "Kaufziel erreicht",
+    "sellReached": "Verkaufsziel erreicht",
+    "toBuy": "noch {{pct}} Rückgang",
+    "toSell": "noch {{pct}} Anstieg",
+    "otherBuy": "Kauf {{price}}",
+    "otherSell": "Verkauf {{price}}",
+    "otherReached": "erreicht"
   },
   "target": {
     "label": "Kursziel",
     "set": "Ziel festlegen",
     "edit": "Bearbeiten",
-    "clear": "Ziel löschen",
-    "save": "Ziel speichern",
+    "save": "Ziele speichern",
     "cancel": "Abbrechen",
     "toTarget": "{{pct}} bis zum Ziel",
     "placeholder": "z. B. 250,00",
-    "title": "Kursziel",
-    "description": "Der Kurs, bei dem Sie handeln möchten. Sobald die Aktie ihn überschreitet, führt Moony sie in der Übersicht unter den Meilensteinen auf.",
-    "field": "Ziel",
+    "title": "Kursziele",
+    "description": "Die Kurse, bei denen Sie handeln möchten. Sobald die Aktie einen erreicht, führt Moony sie in der Übersicht unter den Meilensteinen auf.",
     "hintCurrent": "Aktueller Kurs {{price}}",
-    "hintHigh": "52-W-Hoch {{price}}",
-    "directionLabel": "Worauf das Ziel wartet",
-    "directionBelow": "Wartet auf einen Rücksetzer – kaufen / zukaufen",
-    "directionAbove": "Wartet auf einen Anstieg – verkaufen",
     "explainBelow": "Moony erinnert Sie, wenn der Kurs auf {{price}} fällt ({{pct}} vom heutigen Kurs).",
     "explainAbove": "Moony erinnert Sie, wenn der Kurs auf {{price}} steigt ({{pct}} vom heutigen Kurs).",
     "explainBelowNoPrice": "Moony erinnert Sie, wenn der Kurs auf {{price}} fällt.",
     "explainAboveNoPrice": "Moony erinnert Sie, wenn der Kurs auf {{price}} steigt.",
-    "explainReached": "Der Kurs liegt bereits auf oder jenseits dieses Ziels – Moony führt es sofort auf."
+    "titleFor": "Kursziele · {{ticker}}",
+    "buyLabel": "Kauf",
+    "sellLabel": "Verkauf",
+    "buyHint": "wartet auf einen Rückgang",
+    "sellHint": "wartet auf einen Anstieg",
+    "clearField": "Leeren",
+    "clearBoth": "Beide Ziele löschen",
+    "errorOrder": "Das Verkaufsziel muss über dem Kaufziel liegen ({{price}}).",
+    "explainBuyReached": "Der Kurs liegt bereits auf oder unter dem Kaufziel – Moony führt es sofort auf.",
+    "explainSellReached": "Der Kurs liegt bereits auf oder über dem Verkaufsziel – Moony führt es sofort auf.",
+    "hintRange": "52-W-Spanne {{low}} – {{high}}"
   },
   "notes": {
     "title": "Notizen",
@@ -170,7 +186,8 @@
   "chart": {
     "noData": "Keine Diagrammdaten für diesen Zeitraum",
     "currentPrice": "Aktueller Kurs",
-    "targetLabel": "Ziel {{price}}"
+    "buyLabel": "Kauf {{price}}",
+    "sellLabel": "Verkauf {{price}}"
   },
   "toast": {
     "followed": "{{ticker}} wird jetzt beobachtet",
@@ -190,12 +207,15 @@
     "heldNote_other": "{{count}} davon sind in Ihrem Portfolio",
     "heldNoteNone": "keine davon ist in Ihrem Portfolio",
     "atTarget": "Am Kursziel",
-    "targetReached": "Ziel {{price}} erreicht",
-    "toTarget": "{{pct}} bis zum Ziel",
     "noTargets": "noch keine Kursziele",
     "topToday": "Stärkster heute",
     "topOn": "Stärkster am {{day}}",
     "worstNote": "schwächster {{name}} {{change}}",
-    "noChanges": "keine Tagesänderung"
+    "noChanges": "keine Tagesänderung",
+    "toBuy": "{{pct}} bis zum Kauf",
+    "toSell": "{{pct}} bis zum Verkauf",
+    "buyReached": "Kauf bei {{price}} erreicht",
+    "sellReached": "Verkauf bei {{price}} erreicht",
+    "moreReached": "weitere erreicht: {{count}}"
   }
 }

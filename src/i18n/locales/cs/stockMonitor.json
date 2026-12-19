@@ -19,7 +19,7 @@
     "pricesUpdatedAt": "Ceny aktualizovány {{time}}",
     "pricesNeverUpdated": "Ceny ještě nebyly načteny",
     "title": "Sledované",
-    "sub": "Změna proti včerejšímu závěru · 52T rozpětí s aktuální cenou a cílem",
+    "sub": "Změna proti včerejšímu závěru · 52T rozpětí s aktuální cenou a cíli",
     "search": "Hledat ve sledovaných",
     "noResults": {
       "title": "Nic nenalezeno",
@@ -27,16 +27,18 @@
     },
     "changeToday": "Denní změna",
     "range": "52T rozpětí",
-    "target": "Cíl",
-    "setTarget": "Nastavit cíl",
-    "targetReached": "Cíl {{price}} dosažen",
-    "toTarget": "{{pct}} k cíli",
-    "waitsBelow": "čeká na pokles",
-    "waitsAbove": "čeká na růst",
+    "target": "Cíle",
     "footer_one": "{{count}} akcie · ceny v původní měně, bez přepočtu",
     "footer_few": "{{count}} akcie · ceny v původní měně, bez přepočtu",
     "footer_other": "{{count}} akcií · ceny v původní měně, bez přepočtu",
-    "source": "Zdroj Yahoo Finance · zpoždění do 15 minut"
+    "source": "Zdroj Yahoo Finance · zpoždění do 15 minut",
+    "buy": "nákup",
+    "sell": "prodej",
+    "buyReached": "Nákup {{price}} dosažen",
+    "sellReached": "Prodej {{price}} dosažen",
+    "setTargets": "Nastavit cíle",
+    "addBuy": "+ nákupní cíl",
+    "addSell": "+ prodejní cíl"
   },
   "empty": {
     "title": "Žádné sledované akcie",
@@ -50,9 +52,9 @@
     "refreshShort": "Aktualizovat",
     "buy": "Koupit do portfolia",
     "openInPortfolio": "Otevřít v portfoliu",
-    "setTarget": "Nastavit cíl",
-    "editTarget": "Upravit cíl",
-    "notes": "Poznámky"
+    "notes": "Poznámky",
+    "setTargets": "Nastavit cíle",
+    "editTargets": "Upravit cíle"
   },
   "unfollowConfirm": {
     "title": "Přestat sledovat {{ticker}}?",
@@ -78,15 +80,14 @@
     "price": "Cena",
     "today": "{{change}} dnes · závěr {{close}}",
     "on": "{{change}} {{day}} · závěr {{close}}",
-    "target": "Cílová cena",
-    "toTarget": "zbývá {{pct}}",
-    "targetReached": "cíl dosažen",
     "periodChange": "změna {{change}}",
     "legend": {
       "price": "Cena",
-      "target": "Cílová cena",
       "watchStart": "Začátek sledování",
-      "trades": "Nákupy a prodeje"
+      "trades": "Nákupy a prodeje",
+      "targets": "Cílové ceny",
+      "buy": "Nákupní cíl",
+      "sell": "Prodejní cíl"
     },
     "showTradesHint": "Ukázat na křivce, kdy a za kolik jste nakupovali a prodávali",
     "watchStartTarget": "cíl {{price}}",
@@ -116,36 +117,51 @@
     "since": {
       "title": "Od začátku sledování",
       "change": "Za {{days}} se cena změnila z {{price}} o <b>{{change}}</b>.",
-      "toTarget": "K cíli zbývá {{amount}}.",
       "noData": "Sledujete {{days}}; cena z té doby zatím není k dispozici.",
       "days_one": "{{count}} den",
       "days_few": "{{count}} dny",
-      "days_other": "{{count}} dní"
+      "days_other": "{{count}} dní",
+      "toBuy": "K nákupnímu cíli zbývá {{amount}}.",
+      "toSell": "K prodejnímu cíli zbývá {{amount}}."
     },
-    "followPrompt": "Sledováním získáte cílovou cenu, poznámky a značku začátku sledování v grafu."
+    "followPrompt": "Sledováním získáte cílovou cenu, poznámky a značku začátku sledování v grafu.",
+    "targets": "Cíle",
+    "buyTarget": "Nákupní cíl",
+    "sellTarget": "Prodejní cíl",
+    "buyReached": "nákupní cíl dosažen",
+    "sellReached": "prodejní cíl dosažen",
+    "toBuy": "zbývá pokles o {{pct}}",
+    "toSell": "zbývá růst o {{pct}}",
+    "otherBuy": "nákup {{price}}",
+    "otherSell": "prodej {{price}}",
+    "otherReached": "dosažen"
   },
   "target": {
     "label": "Cílová cena",
     "set": "Nastavit cíl",
     "edit": "Upravit",
-    "clear": "Smazat cíl",
-    "save": "Uložit cíl",
+    "save": "Uložit cíle",
     "cancel": "Zrušit",
     "toTarget": "{{pct}} k cíli",
     "placeholder": "např. 250.00",
-    "title": "Cílová cena",
-    "description": "Cena, při které chcete jednat. Až ji akcie překročí, Moony ji ukáže mezi termíny na přehledu.",
-    "field": "Cíl",
+    "title": "Cílové ceny",
+    "description": "Ceny, při kterých chcete jednat. Až na některou akcie dosáhne, Moony ji ukáže mezi termíny na přehledu.",
     "hintCurrent": "Aktuální cena {{price}}",
-    "hintHigh": "52T maximum {{price}}",
-    "directionLabel": "Na co cíl čeká",
-    "directionBelow": "Čekám na pokles – koupit / přikoupit",
-    "directionAbove": "Čekám na růst – prodat",
     "explainBelow": "Upozorním, až cena klesne na {{price}} ({{pct}} od dnešní ceny).",
     "explainAbove": "Upozorním, až cena vystoupá na {{price}} ({{pct}} od dnešní ceny).",
     "explainBelowNoPrice": "Upozorním, až cena klesne na {{price}}.",
     "explainAboveNoPrice": "Upozorním, až cena vystoupá na {{price}}.",
-    "explainReached": "Cena už je na cíli nebo za ním – Moony ji hned ukáže mezi termíny."
+    "titleFor": "Cílové ceny · {{ticker}}",
+    "buyLabel": "Nákup",
+    "sellLabel": "Prodej",
+    "buyHint": "čeká na pokles",
+    "sellHint": "čeká na růst",
+    "clearField": "Vymazat",
+    "clearBoth": "Smazat oba cíle",
+    "errorOrder": "Prodejní cíl musí být nad nákupním ({{price}}).",
+    "explainBuyReached": "Cena už je na nákupním cíli nebo pod ním – Moony ho hned ukáže mezi termíny.",
+    "explainSellReached": "Cena už je na prodejním cíli nebo nad ním – Moony ho hned ukáže mezi termíny.",
+    "hintRange": "52T rozpětí {{low}} – {{high}}"
   },
   "notes": {
     "title": "Poznámky",
@@ -173,7 +189,8 @@
   "chart": {
     "noData": "Pro toto období nejsou k dispozici žádná data",
     "currentPrice": "Aktuální cena",
-    "targetLabel": "Cíl {{price}}"
+    "buyLabel": "Nákup {{price}}",
+    "sellLabel": "Prodej {{price}}"
   },
   "toast": {
     "followed": "Nyní sledujete {{ticker}}",
@@ -196,12 +213,15 @@
     "heldNote_other": "{{count}} z nich držíte v portfoliu",
     "heldNoteNone": "žádnou z nich nedržíte v portfoliu",
     "atTarget": "U cílové ceny",
-    "targetReached": "cíl {{price}} dosažen",
-    "toTarget": "{{pct}} k cíli",
     "noTargets": "zatím bez cílových cen",
     "topToday": "Dnes nejvíc",
     "topOn": "Nejvíc {{day}}",
     "worstNote": "nejméně {{name}} {{change}}",
-    "noChanges": "bez denní změny"
+    "noChanges": "bez denní změny",
+    "toBuy": "{{pct}} k nákupu",
+    "toSell": "{{pct}} k prodeji",
+    "buyReached": "nákup {{price}} dosažen",
+    "sellReached": "prodej {{price}} dosažen",
+    "moreReached": "dosažené další: {{count}}"
   }
 }

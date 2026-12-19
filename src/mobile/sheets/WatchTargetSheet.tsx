@@ -1,47 +1,41 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TargetDirection } from '@shared/schema';
 import { Button } from '@/components/ui/button';
 import { useStockMonitorMutations } from '@/hooks/use-stock-monitor-mutations';
 import { useFormat } from '@/lib/use-format';
-import { targetReached } from '@/utils/stock-monitor';
+import { TARGET_DIRECTION, targetReached, type TargetKind } from '@/utils/stock-monitor';
 import { AmountField } from '@/mobile/components/AmountField';
 import { FOOTER_GHOST, FOOTER_PRIMARY } from '@/mobile/components/import/styles';
-import { Segment } from '@/mobile/components/Segment';
 import { Sheet } from '@/mobile/components/Sheet';
 import { limitAmountText } from '@/mobile/lib/budget-limit';
 import { amountInputText } from '@/mobile/lib/amount-input';
-import {
-  priceOf,
-  watchPriceText,
-  watchTargetDirection,
-  watchTargetForm,
-} from '@/mobile/lib/watch-detail';
+import { priceOf, watchPriceText, watchTargetsForm } from '@/mobile/lib/watch-detail';
 
 interface WatchTargetSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   ticker: string;
-  /** The stock's own currency: the unit of the field and of every price the sheet writes. */
+  /** The stock's own currency: the unit of the fields and of every price the sheet writes. */
   currency: string | null;
-  /** Today's price; `null` when there is none (the direction then cannot be inferred). */
+  /** Today's price; `null` when there is none. */
   currentPrice: number | null;
-  /** The 52-week high, a hint for how far a target may reach. */
+  /** The 52-week range, a hint for how far a target may reach. */
+  low52: number | null;
   high52: number | null;
-  /** The target the stock has now, decimal text; `null` when there is none. */
-  targetPrice: string | null;
-  targetDirection: TargetDirection | null;
+  /** The targets the stock has now, decimal text; `null` where there is none. */
+  buyTargetPrice: string | null;
+  sellTargetPrice: string | null;
 }
 
 /**
- * "Cílová cena" (spec §8.8, the desktop's `TargetPriceDialog` as a sheet): one field with the
- * stock's currency inside it and today's price and the 52-week high as the hint, the direction —
- * Nad · Pod, chosen for the person from the typed price until they pick one — with a sentence on
- * what Moony will remind them of, and Uložit. When a target exists, "Smazat cíl" removes it. The
- * prices are Yahoo's public numbers; the target is a
- * price of that stock, not an amount of the person's. A save needs a positive number; the error
- * stands under the field once a save has been tried. Every opening starts over from the stored
- * target.
+ * "Cílové ceny" (spec 2026-12-18-watch-buy-sell-targets-design, the desktop's `TargetPriceDialog`
+ * as a sheet): a buy target that waits for the price to fall to it and a sell target that waits
+ * for it to rise to it, each its own field with the stock's currency inside it and a sentence on
+ * what Moony will remind the person of. An empty field is no target; both set, the buy target must
+ * be below the sell target. When a target exists, "Smazat oba cíle" removes both. The prices are
+ * Yahoo's public numbers; a target is a price of that stock, not an amount of the person's. The
+ * errors stand under their field once a save has been tried. Every opening starts over from the
+ * stored targets.
  */
 export function WatchTargetSheet({
   open,
@@ -49,22 +43,22 @@ export function WatchTargetSheet({
   ticker,
   currency,
   currentPrice,
+  low52,
   high52,
-  targetPrice,
-  targetDirection,
+  buyTargetPrice,
+  sellTargetPrice,
 }: WatchTargetSheetProps) {
-  const { t } = useTranslation('mobile');
   const { t: tm } = useTranslation('stockMonitor');
   const { t: tc } = useTranslation('common');
   const fmt = useFormat();
-  const { targetPriceMutation } = useStockMonitorMutations();
+  const { targetsMutation } = useStockMonitorMutations();
   const formId = useId();
 
   const locale = useTranslation().i18n.language;
-  const draftText = () =>
-    targetPrice ? amountInputText(limitAmountText(targetPrice), locale) : '';
-  const [draft, setDraft] = useState(draftText);
-  const [chosen, setChosen] = useState<TargetDirection | null>(null);
+  const draftOf = (stored: string | null) =>
+    stored ? amountInputText(limitAmountText(stored), locale) : '';
+  const initial = () => ({ buy: draftOf(buyTargetPrice), sell: draftOf(sellTargetPrice) });
+  const [drafts, setDrafts] = useState<Record<TargetKind, string>>(initial);
   const [attempted, setAttempted] = useState(false);
 
   // Every opening starts over
@@ -72,68 +66,68 @@ export function WatchTargetSheet({
   if (open !== openedFor) {
     setOpenedFor(open);
     if (open) {
-      setDraft(draftText());
-      setChosen(null);
+      setDrafts(initial());
       setAttempted(false);
     }
   }
 
-  const form = watchTargetForm(draft);
+  const form = watchTargetsForm(drafts.buy, drafts.sell);
   const current = currentPrice !== null && currentPrice > 0 ? currentPrice : null;
-  const storedPrice = priceOf(targetPrice);
-  const direction = watchTargetDirection({
-    chosen,
-    draft: form.price,
-    current,
-    stored:
-      storedPrice !== null && targetDirection !== null
-        ? { price: storedPrice, direction: targetDirection }
-        : null,
-  });
-  const hasTarget = storedPrice !== null;
+  const hasTarget = priceOf(buyTargetPrice) !== null || priceOf(sellTargetPrice) !== null;
   const price = (value: number) => watchPriceText(fmt, value, currency);
 
-  const explain =
-    form.price === null
-      ? null
-      : current === null
-        ? tm(direction === 'below' ? 'target.explainBelowNoPrice' : 'target.explainAboveNoPrice', {
-            price: price(form.price),
-          })
-        : targetReached(current, form.price, direction)
-          ? tm('target.explainReached')
-          : tm(direction === 'below' ? 'target.explainBelow' : 'target.explainAbove', {
-              price: price(form.price),
-              pct: fmt.percent(form.price / current - 1, 1, { signed: true }),
-            });
+  const explain = (kind: TargetKind) => {
+    const text = form[kind];
+    if (text === null) return null;
+    const value = Number(text);
+    const below = kind === 'buy';
+    if (current === null) {
+      return tm(below ? 'target.explainBelowNoPrice' : 'target.explainAboveNoPrice', {
+        price: price(value),
+      });
+    }
+    if (targetReached(current, value, TARGET_DIRECTION[kind])) {
+      return tm(below ? 'target.explainBuyReached' : 'target.explainSellReached');
+    }
+    return tm(below ? 'target.explainBelow' : 'target.explainAbove', {
+      price: price(value),
+      pct: fmt.percent(value / current - 1, 1, { signed: true }),
+    });
+  };
+  const errorOf = (kind: TargetKind) => {
+    const error = kind === 'buy' ? form.buyError : form.sellError;
+    if (error === undefined) return undefined;
+    // The order is said at once, like the desktop; a typo only once a save was tried
+    if (error === 'order') {
+      return form.buy !== null
+        ? tm('target.errorOrder', { price: price(Number(form.buy)) })
+        : undefined;
+    }
+    if (!attempted) return undefined;
+    return error === 'invalid' ? tc('validation.invalidPrice') : tc('validation.pricePositive');
+  };
   const hint = [
     current !== null ? tm('target.hintCurrent', { price: price(current) }) : null,
-    high52 !== null ? tm('target.hintHigh', { price: price(high52) }) : null,
+    low52 !== null && high52 !== null
+      ? tm('target.hintRange', { low: price(low52), high: price(high52) })
+      : null,
   ].filter(Boolean);
-
-  const errorText =
-    attempted && form.error !== undefined
-      ? {
-          required: tc('validation.priceRequired'),
-          invalid: tc('validation.invalidPrice'),
-          positive: tc('validation.pricePositive'),
-        }[form.error]
-      : undefined;
+  const invalid = form.buyError !== undefined || form.sellError !== undefined;
 
   const close = () => onOpenChange(false);
   const submit = () => {
     // A second Enter while the save runs must not save twice (`loading` only blocks taps)
-    if (targetPriceMutation.isPending) return;
+    if (targetsMutation.isPending) return;
     setAttempted(true);
-    if (form.text === null) return;
-    targetPriceMutation.mutate(
-      { ticker, targetPrice: form.text, targetDirection: direction },
+    if (invalid) return;
+    targetsMutation.mutate(
+      { ticker, buyTargetPrice: form.buy, sellTargetPrice: form.sell },
       { onSuccess: close }
     );
   };
   const remove = () =>
-    targetPriceMutation.mutate(
-      { ticker, targetPrice: null, targetDirection: null },
+    targetsMutation.mutate(
+      { ticker, buyTargetPrice: null, sellTargetPrice: null },
       { onSuccess: close }
     );
 
@@ -152,7 +146,7 @@ export function WatchTargetSheet({
             type="submit"
             form={formId}
             className={FOOTER_PRIMARY}
-            loading={targetPriceMutation.isPending}
+            loading={targetsMutation.isPending}
           >
             {tm('target.save')}
           </Button>
@@ -167,38 +161,37 @@ export function WatchTargetSheet({
           submit();
         }}
       >
-        <AmountField
-          label={tm('target.field')}
-          aria-label={tm('target.field')}
-          unit={currency ?? ''}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="0"
-          hint={hint.length > 0 ? `${hint.join(' · ')}.` : undefined}
-          error={errorText}
-        />
-        <span className="mx-0.5 mb-1.5 mt-4 block text-m-sub font-semibold text-ink-2">
-          {tm('target.directionLabel')}
-        </span>
-        <Segment<TargetDirection>
-          value={direction}
-          options={[
-            { value: 'above', label: t('wealth.watch.above') },
-            { value: 'below', label: t('wealth.watch.below') },
-          ]}
-          onChange={setChosen}
-          label={tm('target.directionLabel')}
-        />
-        {explain && <p className="mx-0.5 mb-0 mt-2 text-m-caption text-ink-3">{explain}</p>}
+        {hint.length > 0 && (
+          <p className="mx-0.5 mb-3 mt-0 text-m-caption text-ink-3">{`${hint.join(' · ')}.`}</p>
+        )}
+        {(['buy', 'sell'] as const).map((kind) => {
+          const name = tm(kind === 'buy' ? 'target.buyLabel' : 'target.sellLabel');
+          const error = errorOf(kind);
+          const note = error === undefined ? explain(kind) : null;
+          return (
+            <div key={kind} className={kind === 'sell' ? 'mt-4' : undefined}>
+              <AmountField
+                label={`${kind === 'buy' ? '↓' : '↑'} ${name}`}
+                aria-label={name}
+                unit={currency ?? ''}
+                value={drafts[kind]}
+                onChange={(event) => setDrafts((d) => ({ ...d, [kind]: event.target.value }))}
+                placeholder={tm(kind === 'buy' ? 'target.buyHint' : 'target.sellHint')}
+                error={error}
+              />
+              {note && <p className="mx-0.5 mb-0 mt-1.5 text-m-caption text-ink-3">{note}</p>}
+            </div>
+          );
+        })}
         {hasTarget && (
           <Button
             type="button"
             variant="ghost"
             className="mt-3 h-auto min-h-11 w-full whitespace-normal rounded-[10px] py-2 text-m-row text-loss"
-            disabled={targetPriceMutation.isPending}
+            disabled={targetsMutation.isPending}
             onClick={remove}
           >
-            {tm('target.clear')}
+            {tm('target.clearBoth')}
           </Button>
         )}
       </form>

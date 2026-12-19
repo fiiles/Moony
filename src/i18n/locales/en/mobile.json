@@ -624,10 +624,12 @@
       "closedBadge": "closed",
       "watchedEmpty": "You are not watching any stocks yet.",
       "loadFailed": "Positions could not be loaded.",
-      "target": "target {{price}}",
-      "targetReached": "target reached",
       "dayChange": "today",
-      "watchedTabPlain": "Watched"
+      "watchedTabPlain": "Watched",
+      "buyTarget": "↓ {{price}}",
+      "sellTarget": "↑ {{price}}",
+      "buyReached": "↓ reached",
+      "sellReached": "↑ reached"
     },
     "crypto": {
       "largestNote": "{{share}} of crypto"
@@ -667,8 +669,6 @@
       "stats": {
         "noTarget": "no target set"
       },
-      "above": "Above",
-      "below": "Below",
       "openPosition": "Open position",
       "notesEmpty": "No notes yet. Tap Edit to add research notes — markdown works."
     },
@@ -1064,7 +1064,6 @@
     "avgPerMonth": "Average / mo",
     "yearlyInterest": "Interest / yr",
     "today": "Today",
-    "target": "Target",
     "sinceFollowing": "Since added",
     "value": "Value",
     "price": "Price",

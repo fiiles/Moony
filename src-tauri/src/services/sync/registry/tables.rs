@@ -141,9 +141,10 @@ pub(super) static TABLES: &[TableSpec] = &[
     TableSpec {
         name: "watched_stocks",
         class: TableClass::Synced,
-        recomputed: &["target_price", "split_basis"],
+        recomputed: &["target_price", "second_target_price", "split_basis"],
         groups: &[&[
             "entry_target_price",
+            "entry_second_target_price",
             "target_direction",
             "entry_basis",
             "entry_at",

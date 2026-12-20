@@ -13,6 +13,12 @@ in AES-256 encrypted SQLite databases (SQLCipher). Optional sync between a user'
 goes through a sync server the user runs and carries only data encrypted on the devices. No
 telemetry.
 
+This repository is public. The sync server is a separate public repository, `fiiles/moony-sync`;
+its `DESIGN.md` is authoritative for the sync API, and the app is built against it, so a change
+to what the app sends or expects is made there too, never on one side only. The Moony cloud
+service is private: the app takes plan names and prices from the service at run time, and no
+price, payment-provider detail or internal note about it is written into this repository.
+
 ## Commands
 
 ```bash
@@ -66,12 +72,19 @@ cd src-tauri && cargo test         # Rust tests
 | `docs/design-system/` | UI design reference: tokens, component contract, style guide |
 | `docs/specs/` | Frozen snapshots of past designs — never current truth |
 | `docs/plans/` | Plans of work not yet merged; deleted once the work is merged |
+| `CHANGELOG.md` | What users get: *Unreleased* is merged work no release has yet; its "Built, switched off" part is in the code and off in release builds |
 
 ## Workflow
 
 - Tiered process per `docs/standards/workflow.md`: feature → spec + plan; small fix → TDD + verify.
 - Specs go in `docs/specs/`, plans in `docs/plans/`; a plan is deleted from `main` once its work is merged.
 - Gates: fast pre-commit / heavy pre-push / authoritative CI.
+- A user-visible change gets its *Unreleased* entry in `CHANGELOG.md` in the same branch, and the
+  public descriptions (README, `ROADMAP.md`, the overview above, `bundle.longDescription`,
+  `docs/mcp.md`) change with the code that makes them untrue. `src/public-docs.test.ts` checks the
+  claims a machine can compare; the release playbook's pre-flight covers the rest.
+- A feature behind a flag that is off in release builds is listed under "Built, switched off" in
+  the changelog and under "In development" in the roadmap until the release that switches it on.
 - A git worktree whose branch is merged into `main` is removed right away, builds included,
   to save disk space → `docs/standards/workflow.md` section 6.
 

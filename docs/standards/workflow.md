@@ -44,7 +44,9 @@ A task is done when all of the following hold:
    co-located tests for new pure functions, service tests for new Rust logic).
 3. **All ten locales updated** for any user-facing string (`docs/standards/i18n.md`).
 4. **Docs updated** if behavior changed: README for features,
-   `docs/architecture/database.md` for tables, an ADR for architectural decisions.
+   `docs/architecture/database.md` for tables, an ADR for architectural decisions, and an
+   *Unreleased* entry in `CHANGELOG.md` for anything a user can see (under "Built, switched
+   off" while a flag keeps it out of release builds).
 5. **Worktree removed** if the work ran in its own git worktree and its branch is now
    merged into `main` (section 6).
 
@@ -57,6 +59,10 @@ A task is done when all of the following hold:
 - **Standards, architecture docs, and ADRs are living docs** — update them in the same
   PR/commit that invalidates them. ADRs themselves are immutable; superseding one means
   writing a new ADR that links back.
+- **Public descriptions say what the released app does**: the README, `ROADMAP.md`, the
+  overview in `AGENTS.md`, `bundle.longDescription` and `docs/mcp.md`. Counts and flags in
+  them are checked by `src/public-docs.test.ts`; add a check there when a new countable claim
+  enters one of them.
 - **Never state file sizes or line numbers in living docs** — they rot immediately.
   Name files by role instead ("the budgeting service", not "budgeting.rs, 686 lines").
 

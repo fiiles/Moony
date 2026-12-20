@@ -60,9 +60,14 @@ npm run licenses
 Then, by hand:
 
 - [ ] `CHANGELOG.md`: move the *Unreleased* entries under the new version heading with today's
-      date and leave a fresh, empty *Unreleased* section above it. The release page shows that
+      date and leave a fresh *Unreleased* section above it. The release page shows that
       section under "What's new" (and the update dialog links there), so write it for users; the
-      release run fails when the version has no section.
+      release run fails when the version has no section. Entries under "Built, switched off"
+      stay in *Unreleased*: they describe what is in the code and off in release builds, and
+      each moves into a version only with the release that switches it on. Compare
+      `git log <last tag>..HEAD` with the entries first: work merged by several sessions is not
+      always written down (`src/public-docs.test.ts` fails when a released section holds a
+      switched-off entry).
 - [ ] `PRIVACY.md` and the README privacy section still match the code (new network request,
       new stored data?).
 - [ ] The public descriptions of Moony match what this release ships. Read them against the

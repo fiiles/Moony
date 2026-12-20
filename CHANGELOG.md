@@ -10,7 +10,7 @@ All notable changes to Moony are documented in this file. The format follows
 
 - **Storage overview.** Settings → Data and backups shows how much space your data take on this device: the database, the photos and documents of your properties, insurance documents and the backups Moony made itself. "What takes up space" lists the largest items and opens the place where each can be deleted. With sync on it also shows how much of the sync server's limit is used (a sync server 1.1 or newer), with a quiet notice from 80 %. When the server is full, only new documents and photos wait on the device where they were added while everything else keeps syncing, and you get one notification when they start waiting and one when they have been sent. The phone shows the same in its settings.
 - **Moony cloud connection codes.** A connection code from Moony cloud now works in the sync setup on the computer and the phone, and the sync screen shows what it knows about your access: the plan and its size, until when it runs or that it has no end, and, once it ended, the day the server deletes its copy. A notice tells you when access ends soon or has ended, and one notification when sync stops because of it and one when it runs again. Turning sync off keeps your Moony cloud account number on that device so you can continue with it later; "Delete data in Moony cloud", on the computer and the phone, deletes the account and its data on the server for every device and leaves your data on the devices.
-- **Moony cloud plans and payments.** On the computer, the sync screen lets you choose a Moony cloud plan and pay on the payment page in your browser; the app moves on by itself once the payment arrives. You can manage the subscription and change the plan from the subscription page, and every state is shown: a free trial and when it ends, the next renewal, a failed payment and until when it is retried, a cancelled subscription and until when it runs, and an ended one with "Renew". The storage card offers a larger plan when your data come near the limit. Deleting your data in Moony cloud says that the subscription is cancelled with it and that the paid period is not refunded. The phone shows the same states as facts and never offers a purchase. This is behind the Moony cloud flag, which is off in release builds.
+- **Phone: add payments to a spending plan from every account at once.** An open plan has "Add payments" by its payments and in its menu. The sheet lists the payments of all accounts by day; you can search by counterparty or category and narrow the list to payments without a plan, to one account or to a period, and what you chose stays chosen when a filter changes. Incoming payments are offered too and lower what the plan has spent. The button shows the total in the plan's currency, and Undo takes the step back.
 
 ### Changed
 
@@ -24,6 +24,15 @@ All notable changes to Moony are documented in this file. The format follows
 - **Phone: a form field near the bottom** scrolls fully above the form's buttons when the keyboard opens.
 - **Phone: first run.** Its text no longer runs through the clock while you scroll.
 - **Android: devices without a camera** can install the app, and the system's date picker has Moony's colours.
+- **Phone: a long payment list stays smooth.** A list of payments scrolled a year back no longer slows down, and the thin light lines between its rows in dark mode are gone.
+- **Phone: a spending plan category that brought money back** shows the amount as a gain instead of a negative spend with 0 %.
+
+### Built, switched off
+
+In the code and off in release builds. An entry stays here, under *Unreleased*, when a version is
+cut, and moves into a version's section with the release that switches it on.
+
+- **Moony cloud plans and payments.** On the computer, the sync screen lets you choose a Moony cloud plan and pay on the payment page in your browser; the app moves on by itself once the payment arrives. You can manage the subscription and change the plan from the subscription page, and every state is shown: a free trial and when it ends, the next renewal, a failed payment and until when it is retried, a cancelled subscription and until when it runs, and an ended one with "Renew". The storage card offers a larger plan when your data come near the limit. Deleting your data in Moony cloud says that the subscription is cancelled with it and that the paid period is not refunded. The phone shows the same states as facts and never offers a purchase. This is behind the Moony cloud flag, which is off in release builds.
 
 ## [1.6.0] - 2026-12-11
 

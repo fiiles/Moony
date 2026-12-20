@@ -30,7 +30,7 @@
     "copyright": "Copyright © 2024-2026 Filip Král",
     "category": "Finance",
     "shortDescription": "Private personal finance manager with an encrypted local database",
-    "longDescription": "Moony is a privacy-focused personal wealth manager. Track bank accounts, stocks, crypto, bonds, loans, real estate and insurance in one place. Your data stays on your device in an AES-256 encrypted SQLCipher database; there is no cloud sync.",
+    "longDescription": "Moony is a privacy-focused personal wealth manager. Track bank accounts, stocks, crypto, bonds, loans, real estate and insurance in one place. Your data stays on your device in an AES-256 encrypted SQLCipher database. Optional sync between your own devices goes through a sync server you run yourself and carries only data encrypted on your devices.",
     "licenseFile": "../LICENSE",
     "targets": ["app", "dmg", "nsis", "deb", "rpm", "appimage"],
     "createUpdaterArtifacts": true,

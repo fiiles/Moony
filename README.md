@@ -4,23 +4,24 @@
 
 # Moony
 
-**Your whole net worth. Only on your computer.**
+**Your whole net worth. Only on your devices.**
 
 [![CI](https://github.com/fiiles/Moony/actions/workflows/ci.yml/badge.svg)](https://github.com/fiiles/Moony/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/fiiles/Moony?display_name=tag)](https://github.com/fiiles/Moony/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
 
-macOS · Windows · Linux · ten languages
+macOS · Windows · Linux · iPhone · ten languages
 
 </div>
 
 Moony tracks your bank accounts, stocks, crypto, bonds, real estate, loans and insurance in one
-net-worth view, in ten languages and 45 currencies. There is no account and no cloud: your
-records, photos and documents live AES-256 encrypted on your computer (exports and copies you
-open in other apps are readable, see [Privacy and security](#privacy-and-security-at-a-glance)).
-Optional device sync goes through a sync server you run yourself and carries only data encrypted
-on your devices. The app contacts the internet only for market data, update checks and, if you
-set it up, your sync server, all listed in [PRIVACY.md](./PRIVACY.md).
+net-worth view, in ten languages and 45 currencies, on your computer and on your iPhone. There is
+no account and no cloud: your records, photos and documents live AES-256 encrypted on your own
+devices (exports and copies you open in other apps are readable, see
+[Privacy and security](#privacy-and-security-at-a-glance)). Optional device sync goes through a
+sync server you run yourself and carries only data encrypted on your devices. The app contacts
+the internet only for market data, update checks and, if you set it up, your sync server, all
+listed in [PRIVACY.md](./PRIVACY.md).
 
 <p align="center"><img src="docs/screenshots/dashboard.png" alt="Overview page with the net worth and its history over time" width="800"></p>
 <p align="center"><img src="docs/screenshots/cashflow.png" alt="Cashflow report with income and expenses by month and by category" width="260"> <img src="docs/screenshots/account-detail.png" alt="Bank account detail page with the monthly flows and the ledger" width="260"> <img src="docs/screenshots/stocks-analysis.png" alt="Stock analysis with time-weighted and money-weighted return and the positions split by tag" width="260"></p>
@@ -32,8 +33,9 @@ The screenshots show a sample profile (synthetic data).
 
 Moony is for people with several accounts, investments, loans and insurance policies who want
 one net-worth number and do not want to hand their statements to a service. It is not the
-right tool today if you need automatic bank sync (you import bank statements or enter data yourself), a phone or
-tablet app, or a budget shared by a household (one profile per person; sync keeps one person's own
+right tool today if you need automatic bank sync (you import bank statements or enter data yourself), an
+Android or iPad app (the phone app is for iPhone; Android is in development, see
+[ROADMAP.md](./ROADMAP.md)), or a budget shared by a household (one profile per person; sync keeps one person's own
 devices in step and needs a sync server you run, see [PRIVACY.md](./PRIVACY.md#device-sync-optional)).
 
 ## What it does
@@ -90,9 +92,11 @@ header row only. A new bank is one small JSON file, see
 
 ## Download and install
 
-Get the installer from the [latest release](https://github.com/fiiles/Moony/releases/latest)
+Get the desktop installer from the [latest release](https://github.com/fiiles/Moony/releases/latest)
 (all versions: [Releases](https://github.com/fiiles/Moony/releases)). Builds: macOS (Apple
-Silicon and Intel), Windows (x64), Linux (x86_64 and ARM64/aarch64, built on Ubuntu 24.04).
+Silicon and Intel), Windows (x64), Linux (x86_64 and ARM64/aarch64, built on Ubuntu 24.04). The
+iPhone app is on the [App Store](https://apps.apple.com/app/moony-finance/id6837599050) as
+"Moony Finance".
 
 > **The Windows installer is not code-signed yet.** Signing needs a Windows code-signing
 > certificate, which the project does not have; it is planned (see [ROADMAP.md](./ROADMAP.md)).
@@ -139,13 +143,28 @@ Silicon and Intel), Windows (x64), Linux (x86_64 and ARM64/aarch64, built on Ubu
 
 </details>
 
+<details>
+<summary><strong>iPhone</strong></summary>
+
+Install [Moony Finance](https://apps.apple.com/app/moony-finance/id6837599050) from the App
+Store (free, iOS 15 or newer). It is a full app with its own encrypted data and needs no
+computer. If you already use Moony on a computer, restore a backup on the phone or keep both in
+step with [device sync](./PRIVACY.md#device-sync-optional). What differs from the desktop app is
+in [PRIVACY.md](./PRIVACY.md#the-phone-app-iphone-and-android).
+
+</details>
+
 ## Try it with sample data
 
-A downloadable demo profile is planned ([ROADMAP.md](./ROADMAP.md)). For now you need the Rust
-toolchain to generate one with synthetic finances: `cd src-tauri && cargo run --bin seed_demo`
-writes `../demo-home/` (unlock password `demo1234`). How to run the app against it is in
-[CONTRIBUTING.md](./CONTRIBUTING.md#demo-data). Never point the generator at a folder that holds
-real data.
+Moony ships with a sample profile, so you can look around before you enter anything. The first
+run offers it as the first choice, on the computer and on the phone: a made-up household with
+years of history, kept apart from your own data and clearly marked as a sample. Creating your
+own profile removes it.
+
+Contributors can also generate a demo data folder from the source:
+`cd src-tauri && cargo run --bin seed_demo` writes `../demo-home/` (unlock password `demo1234`).
+How to run the app against it is in [CONTRIBUTING.md](./CONTRIBUTING.md#demo-data). Never point
+the generator at a folder that holds real data.
 
 ## First run and updates
 
@@ -157,7 +176,8 @@ password; you confirm it with one checkbox). The statement import follows on the
 first step of "Getting started". "Accounts & cashflow" is one of the four areas and can be switched
 off; nothing is deleted when it is, and net worth still counts the cash. After you unlock Moony it asks GitHub
 whether a newer version exists and offers a one-click update, verified against the project's
-public key; switch the check off in *Settings → Security → Updates*.
+public key; switch the check off in *Settings → Security → Updates*. The phone app makes no such
+check: it updates through the App Store.
 
 ## Privacy and security at a glance
 
@@ -169,7 +189,7 @@ The checkable version is **[PRIVACY.md](./PRIVACY.md)**; vulnerabilities go thro
 - **Optional device sync.** Through a sync server you run yourself; changes, photos and documents
   are encrypted on your device before they leave it, so the server cannot read them. Off until
   you set it up.
-- **What leaves your computer.** Ticker symbols, ISINs, crypto symbols, search text, currencies and
+- **What leaves your device.** Ticker symbols, ISINs, crypto symbols, search text, currencies and
   date ranges go to Yahoo Finance and Frankfurter for prices and rates; company logos come from
   Yahoo's image server (`s.yimg.com`) and, for tickers Yahoo has no logo for, from Financial
   Modeling Prep, which then learns those tickers; the ECB's daily rates are downloaded, and the
@@ -184,7 +204,7 @@ The checkable version is **[PRIVACY.md](./PRIVACY.md)**; vulnerabilities go thro
 
 ## Data and backups
 
-Your data lives in one folder per user, named after the app identifier `com.moonyfinance.desktop`
+On a computer, your data lives in one folder per user, named after the app identifier `com.moonyfinance.desktop`
 (`~/Library/Application Support/` on macOS, `%APPDATA%\` on Windows, `~/.local/share/` on Linux).
 It holds the database (`moony.db`), the encrypted attachments (`attachments.db`) and the key files
 (`salt`, `key.enc`, `recovery.enc`). **Settings → Data and backups** shows the exact path, the state
@@ -202,11 +222,16 @@ Moony never uploads your records or backups, so keep your own copies; the recove
 only together with the key files. *Settings → Account → Delete data…* does not remove
 `pre-restore-*` folders, see [PRIVACY.md](./PRIVACY.md#deleting-your-data).
 
+On the iPhone the data stays in the app's own storage and is left out of iCloud and computer
+backups, so a Moony backup you save yourself (or sync) is the only copy outside the phone, see
+[PRIVACY.md](./PRIVACY.md#the-phone-app-iphone-and-android).
+
 ## AI assistant (MCP), optional
 
-Moony can serve your data to an AI assistant such as Claude over the Model Context Protocol. It
-is off by default, listens on `127.0.0.1` only, needs the app to be unlocked and a bearer token,
-and offers 44 tools that read and, in part, write your data. The assistant processes whatever it
+The desktop app can serve your data to an AI assistant such as Claude over the Model Context
+Protocol (the phone app has no such server). It is off by default, listens on `127.0.0.1` only,
+needs the app to be unlocked and a bearer token, and offers 45 tools that read and, in part,
+write your data. The assistant processes whatever it
 reads, usually in its provider's cloud ([setup](./docs/mcp.md)).
 
 ## Data sources and attribution

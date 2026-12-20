@@ -65,6 +65,13 @@ Then, by hand:
       release run fails when the version has no section.
 - [ ] `PRIVACY.md` and the README privacy section still match the code (new network request,
       new stored data?).
+- [ ] The public descriptions of Moony match what this release ships. Read them against the
+      changelog section of the release: the README (the line of platforms under the title,
+      "Who it is for", "Download and install", "Try it with sample data", "First run and
+      updates" and the number of MCP tools), `ROADMAP.md` ("Today" says what exists, and nothing
+      that shipped is left under "Next" or "In development"), the project overview in
+      `AGENTS.md`, `bundle.longDescription` in `src-tauri/tauri.conf.json` and the tool count in
+      `docs/mcp.md` (`grep -c '#\[tool(' src-tauri/src/services/mcp/mod.rs`).
 - [ ] `npm run tauri build` works locally and the installer starts, unlocks the demo profile
       (`CONTRIBUTING.md` → "Demo data") and shows the new version in the About dialog.
       Artifacts land in `src-tauri/target/release/bundle/`.
@@ -235,7 +242,9 @@ delete the draft under *Releases*, then the tag
 7. **Update the website right away** (every published release, never skipped): in the site
    repository `fiiles/moony-site` run `npm run content:sync` (download links, changelog, privacy
    and security snapshots of the newest release; it refuses a release that lacks an installer),
-   update the hand-written English and Czech copy for what the release added or changed, then
+   update the hand-written English and Czech copy for what the release added or changed (a
+   changed first run means the wizard steps in the Help and on the Download page, in every
+   language; a changed tagline means the link preview image `public/og/moony-preview.jpg` too), then
    `npm test && npm run build`, commit and push. Cloudflare deploys moonyfinance.com from `main`.
 8. Once an older version exists, install it on a machine, open Moony, let it check for updates
    and run the update end to end (download, signature verification, restart).

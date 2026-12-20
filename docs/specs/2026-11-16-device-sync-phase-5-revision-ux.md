@@ -742,7 +742,7 @@ synchronizační účet, číslo účtu (own server).
 
 ### 7.3 Revised tasks (replace plan Tasks 11–24)
 
-Global constraints of the plan stay. Relay tasks work in `/Users/filipkral/Programování/FinanceApp/Moony-relay`
+Global constraints of the plan stay. Relay tasks work in the sync server's repository (`../Moony-relay`, a checkout next to this one)
 on a branch `feat/recovery-kit` from its main (never push; the owner merges); gates `npm run lint &&
 npm run typecheck && npm test` (and `npm --prefix admin-ui test` for Task 12).
 

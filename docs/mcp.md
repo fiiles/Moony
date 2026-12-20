@@ -16,7 +16,7 @@ fixes. If a later release changes them incompatibly, the changelog says so.
 - **Token authentication.** Every request must carry a bearer token that is generated once and
   stored inside the encrypted database. Anyone with the token can read and modify that data:
   treat it like a password.
-- **44 tools: reads and writes.** Read tools cover the portfolio, investments, crypto, banking,
+- **45 tools: reads and writes.** Read tools cover the portfolio, investments, crypto, banking,
   insurance, loans, real estate, budgets, cashflow, exchange rates, analytics and the stock
   watchlist. Write tools create records (accounts, bonds, loans, properties, other assets,
   insurance policies), bulk-import parsed bank statements and stock, crypto and other-asset

@@ -25,6 +25,7 @@ mod lanes;
 mod payments;
 mod pull;
 mod push;
+mod quarantine_exit;
 mod rekey_audit2;
 mod rekey_fixture;
 mod rekey_gate;

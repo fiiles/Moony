@@ -248,6 +248,12 @@ export function useDeviceSyncMutations() {
     mutationFn: deviceSyncApi.hideFormerDevices,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['device-sync-devices'] }),
   });
+  // The device list was on screen: the status drops the plain notices the list now holds. The
+  // list itself is not re-read (its marks stay as they are for seven days more).
+  const listShown = useMutation<void, Error, { deviceIds: string[]; kit: boolean }>({
+    mutationFn: ({ deviceIds, kit }) => deviceSyncApi.listShown(deviceIds, kit),
+    onSuccess: refreshSyncState,
+  });
   const printRecoveryKit = useMutation({ mutationFn: deviceSyncApi.printRecoveryKit });
   // The typed code is a variable: gcTime 0 keeps it out of the cache.
   const checkRecoveryKit = useMutation<KitCheck, Error, string>({
@@ -281,6 +287,7 @@ export function useDeviceSyncMutations() {
     removeDevicesWithPassword,
     keepDevice,
     hideFormerDevices,
+    listShown,
     printRecoveryKit,
     checkRecoveryKit,
     dismissNotice,

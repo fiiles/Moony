@@ -417,6 +417,40 @@ describe('statusPopoverLines', () => {
     expect(lines[3]).toMatchObject({ key: 'popover.line.kitUsed', dates: ['at'] });
   });
 
+  it('adds a line for changes after a removal and for a removal that did not finish', () => {
+    const lines = statusPopoverLines({
+      ...base,
+      keyChangeOverrun: { at: now },
+      removalNotDone: { by: 'Mac', devices: ['Phone'], alreadyRemoved: false, kitReplaced: false },
+    });
+    expect(lines).toEqual([
+      { kind: 'overrun', key: 'popover.line.overrun', values: {}, dates: [] },
+      { kind: 'removalNotDone', key: 'popover.line.removalNotDone', values: {}, dates: [] },
+    ]);
+  });
+
+  it('orders the lines: afterKitJoin, overrun, removalNotDone, removalNotice, newDevices, kitUsed', () => {
+    const lines = statusPopoverLines({
+      ...base,
+      removedNotice: { by: 'Mac', at: now, unsent: 0, left: false },
+      afterKitJoin: { devices: [{ id: 'a', name: 'Mac' }], newestChangeAt: now },
+      keyChangeOverrun: { at: null },
+      removalNotDone: { by: null, devices: ['Phone'], alreadyRemoved: false, kitReplaced: false },
+      removalNotice: { by: 'Mac', at: now, removed: ['Phone'], kitReplaced: false },
+      newDevices: [{ id: 'a', name: 'Pad', by: 'Mac', at: now, viaKit: false, lateVouch: false }],
+      kitUsed: now - 100,
+    });
+    expect(lines.map((l) => l.kind)).toEqual([
+      'removed',
+      'afterKitJoin',
+      'overrun',
+      'removalNotDone',
+      'removalNotice',
+      'newDevices',
+      'kitUsed',
+    ]);
+  });
+
   it('says a new kit when the key change removed nobody', () => {
     const [line] = statusPopoverLines({
       ...base,

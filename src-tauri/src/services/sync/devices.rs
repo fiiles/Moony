@@ -11,6 +11,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use super::hlc::{unpack, DeviceId};
 use super::identity::trust::{self, TrustEntry, TrustState};
 use super::identity::{CertKind, Certificate, Record, RecordType};
+use super::news::{self, NewsKind};
 use super::rekey::{self, rotate};
 use super::state;
 use crate::error::{AppError, Result};
@@ -175,13 +176,19 @@ fn record_facts(value: Option<&str>) -> Option<(RecordType, i64, DeviceId)> {
 ///   device that connected again which still writes changes (a copy). A superseded ID that wrote
 ///   nothing since its successor appeared is not listed at all (O11).
 /// * **Former**: a `left` or `removed` entry (or a row marked removed that was never pinned),
-///   listed for `FORMER_LISTED_SECS` after its state time.
+///   listed for `FORMER_LISTED_SECS` after its state time, and whatever its age while it is news
+///   (`news`: another device removed it and the list was not shown with it yet, or was shown
+///   less than seven days ago).
+///
+/// `is_news` marks a row the list is the record of (design of 2026-11-21 §5): an active or
+/// "Zkontrolujte" row of a device this device did not add itself, a former row of a device
+/// another device removed. `added_at` is when this device first verified the device.
 ///
 /// `last_active_at` of this device is its last successful sync; of another, the newest clock
 /// stamp it wrote (unix seconds).
 ///
 /// A former device the person took off the list here (`hide_former_devices`) is left out. Only a
-/// former one: the same ID listed as anything else shows again.
+/// former one: the same ID listed as anything else shows again. Reads only.
 pub fn list_devices(conn: &Connection, now: i64) -> Result<Vec<SyncDevice>> {
     let hidden = hidden_devices(conn)?;
     let mut devices = all_devices(conn, now)?;
@@ -204,22 +211,29 @@ fn hidden_devices(conn: &Connection) -> Result<HashSet<String>> {
 /// The `sync_devices` rows and the trust store's `left` / `removed` entries stay as they are, so
 /// whatever such a device sends later is still refused (ADR 0032). A device that is not former now
 /// (or not listed at all) is passed over; the stored set keeps only devices the list would still
-/// show as former, so it never outgrows the 30-day former group. Returns how many came off.
+/// show as former, so it never outgrows the former group. A former device that is news the list
+/// was not shown with yet is passed over too ("Odstranit vše" cannot take away a removal the
+/// person has not had in front of them); a device that comes off takes its news with it. Returns
+/// how many came off.
 pub fn hide_former_devices(conn: &Connection, devices: &[DeviceId], now: i64) -> Result<usize> {
     let former: HashSet<String> = all_devices(conn, now)?
         .into_iter()
         .filter(|d| d.status == SyncDeviceStatus::Former)
         .map(|d| d.id)
         .collect();
+    let current = news::current(conn, now)?;
     let mut hidden = hidden_devices(conn)?;
     hidden.retain(|id| former.contains(id));
     let before = hidden.len();
-    hidden.extend(
-        devices
-            .iter()
-            .map(DeviceId::to_hex)
-            .filter(|id| former.contains(id)),
-    );
+    for device in devices {
+        let id = device.to_hex();
+        if !former.contains(&id) || news::is_unseen(&current, NewsKind::Removed, Some(&id)) {
+            continue;
+        }
+        if hidden.insert(id) {
+            news::forget(conn, *device)?;
+        }
+    }
     let added = hidden.len() - before;
     let mut stored: Vec<String> = hidden.into_iter().collect();
     stored.sort();
@@ -300,6 +314,7 @@ fn all_devices(conn: &Connection, now: i64) -> Result<Vec<SyncDevice>> {
     let removing: HashSet<DeviceId> = rotate::pending_removals(conn)?.into_iter().collect();
     // A profile with no vault bound has no certificates to recognise a Kit's row by.
     let vault = trust::vault_id(conn).ok();
+    let current_news = news::current(conn, now)?;
 
     let mut devices = Vec::new();
     for row in rows {
@@ -389,7 +404,18 @@ fn all_devices(conn: &Connection, now: i64) -> Result<Vec<SyncDevice>> {
         } else {
             (SyncDeviceStatus::Active, None, None, None, None)
         };
+        let is_news = !this_device
+            && news::is_news(
+                &current_news,
+                if status == SyncDeviceStatus::Former {
+                    NewsKind::Removed
+                } else {
+                    NewsKind::Added
+                },
+                Some(&row.id),
+            );
         if status == SyncDeviceStatus::Former
+            && !is_news
             && state_at.is_some_and(|at| now.saturating_sub(at) > FORMER_LISTED_SECS)
         {
             continue;
@@ -431,6 +457,8 @@ fn all_devices(conn: &Connection, now: i64) -> Result<Vec<SyncDevice>> {
             platform: row.platform,
             app_version: row.app_version,
             joined_at: row.joined_at,
+            added_at: entry.map(|e| e.pinned_at),
+            is_news,
             last_active_at,
             this_device,
             removal_pending: removing.contains(&device),

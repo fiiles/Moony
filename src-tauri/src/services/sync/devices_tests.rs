@@ -10,6 +10,7 @@ use super::identity::cert::{self, CertFields, CertKind, Certificate, TicketSecre
 use super::identity::trust::{self, SeenWhat, TrustState};
 use super::identity::{sign_pub, KitKeys, KitSecret, Record, RecordType, SignSeed};
 use super::keys::VaultId;
+use super::news::{self, NewsKind};
 use super::registry::APP_CONFIG_SYNCED_KEYS;
 use super::state;
 use super::test_support::migrated;
@@ -540,4 +541,106 @@ fn a_hidden_value_that_does_not_read_hides_nothing() {
         hidden_value(&conn),
         Some(serde_json::to_string(&[D.id().to_hex()]).unwrap())
     );
+}
+
+// ── The list is the record (design of 2026-11-21 §5) ────────────────────────────────────────
+
+#[test]
+fn the_list_marks_an_added_device_as_news_and_carries_when_it_was_first_verified() {
+    let conn = profile(true);
+    row(&conn, B, Some(&B.paired_by(ME, 0x70)));
+    trust::refresh(&conn, NOW).unwrap();
+    // C was added by B: this device verified it five days after it joined.
+    row(&conn, C, Some(&C.paired_by(B, 0x71)));
+    trust::refresh(&conn, NOW + 5 * DAY).unwrap();
+
+    let list = list_devices(&conn, NOW + 5 * DAY).unwrap();
+
+    let c = of(&list, C);
+    assert!(c.is_news);
+    assert_eq!(c.added_at, Some(NOW + 5 * DAY));
+    assert_ne!(
+        c.added_at,
+        Some(c.joined_at),
+        "not the date the device wrote"
+    );
+    // A device added here is no news, and still carries its first-verified date.
+    let b = of(&list, B);
+    assert!(!b.is_news);
+    assert_eq!(b.added_at, Some(NOW));
+    assert!(!of(&list, ME).is_news);
+}
+
+#[test]
+fn a_row_without_a_pinned_certificate_has_no_added_date() {
+    let conn = profile(true);
+    row(&conn, B, None);
+    let list = listed(&conn);
+    assert_eq!(of(&list, B).added_at, None);
+    assert!(!of(&list, B).is_news);
+}
+
+/// E was removed 40 days ago by another device and this device only learned of it now.
+fn with_an_old_removal_as_news() -> Connection {
+    let conn = profile(true);
+    row(&conn, B, Some(&B.paired_by(ME, 0x70)));
+    row(&conn, E, Some(&E.paired_by(ME, 0x72)));
+    trust::refresh(&conn, NOW - 50 * DAY).unwrap();
+    set_record(&conn, E, "removal_record", &B.removes_at(E, NOW - 40 * DAY));
+    trust::refresh(&conn, NOW).unwrap();
+    news::note(&conn, NewsKind::Removed, Some(E.id()), NOW).unwrap();
+    conn
+}
+
+#[test]
+fn a_former_row_that_is_news_outlives_thirty_days() {
+    let conn = with_an_old_removal_as_news();
+    let list = listed(&conn);
+    let e = of(&list, E);
+    assert_eq!(e.status, SyncDeviceStatus::Former);
+    assert!(e.is_news);
+    // Unseen for another sixty days: still listed.
+    let later = list_devices(&conn, NOW + 60 * DAY).unwrap();
+    assert!(of(&later, E).is_news);
+}
+
+#[test]
+fn a_former_row_goes_seven_days_after_it_was_shown() {
+    let conn = with_an_old_removal_as_news();
+    news::shown(&conn, NOW + DAY, &[E.id().to_hex()], false).unwrap();
+    let list = list_devices(&conn, NOW + 8 * DAY).unwrap();
+    assert!(of(&list, E).is_news, "seven days after it was shown");
+    let list = list_devices(&conn, NOW + 8 * DAY + 1).unwrap();
+    assert!(
+        !list.iter().any(|d| d.id == E.id().to_hex()),
+        "its thirty days were over long ago"
+    );
+}
+
+#[test]
+fn an_added_entry_does_not_mark_a_former_row_nor_a_removed_one_an_active_row() {
+    let conn = with_former_devices();
+    news::note(&conn, NewsKind::Added, Some(E.id()), NOW).unwrap();
+    news::note(&conn, NewsKind::Removed, Some(B.id()), NOW).unwrap();
+    let list = listed(&conn);
+    assert!(!of(&list, E).is_news);
+    assert!(!of(&list, B).is_news);
+}
+
+#[test]
+fn an_unseen_former_row_is_not_hidden_by_hide_all() {
+    let conn = with_former_devices();
+    news::note(&conn, NewsKind::Removed, Some(E.id()), NOW).unwrap();
+
+    let hidden = hide_former_devices(&conn, &[D.id(), E.id()], NOW).unwrap();
+
+    assert_eq!(hidden, 1, "only D came off");
+    let list = listed(&conn);
+    assert!(list.iter().any(|d| d.id == E.id().to_hex()));
+    assert!(!list.iter().any(|d| d.id == D.id().to_hex()));
+    // Once the list was shown with it, the person may take it off, and its news goes with it.
+    news::shown(&conn, NOW, &[E.id().to_hex()], false).unwrap();
+    assert_eq!(hide_former_devices(&conn, &[E.id()], NOW).unwrap(), 1);
+    assert!(!listed(&conn).iter().any(|d| d.id == E.id().to_hex()));
+    assert!(news::current(&conn, NOW).unwrap().is_empty());
 }

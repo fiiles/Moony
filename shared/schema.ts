@@ -245,6 +245,8 @@ export interface SyncKitInfo {
   storage: SyncKitStorage | null;
   /** The minute the sync server says it was last read (unix seconds). */
   lastReadAt: number | null;
+  /** Another device made this kit and the device list was not shown with it yet, or was shown less than seven days ago. */
+  isNews: boolean;
 }
 
 /** One device the Kit joiner's hold names (`id` as in `SyncDevice.id`). */
@@ -261,7 +263,7 @@ export interface SyncAfterKitJoin {
 
 /** Which notice `sync_dismiss_notice` dismisses. */
 export type SyncNoticeKind =
-  'removal' | 'removed' | 'removalNotDone' | 'keyChangeOverrun' | 'newDevices' | 'kitUsed';
+  'removed' | 'removalNotDone' | 'keyChangeOverrun' | 'newDevices' | 'kitUsed';
 
 /**
  * Why documents and photos do not move while ordinary sync goes on (ADR 0030): `noRoom` (the
@@ -359,6 +361,10 @@ export interface SyncDevice {
   platform: string;
   appVersion: string;
   joinedAt: number;
+  /** Unix seconds: when this device first verified the device (the date "Přidáno …" shows); `null` without a pinned certificate. */
+  addedAt: number | null;
+  /** The row is news: a device this device did not add itself, or one another device removed, until the list was shown with it and seven days more. */
+  isNews: boolean;
   /** Unix seconds: this device's last successful sync, or the newest change another device wrote. */
   lastActiveAt: number | null;
   thisDevice: boolean;

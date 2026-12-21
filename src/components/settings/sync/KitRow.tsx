@@ -13,15 +13,17 @@ import { CheckKitDialog } from '@/components/settings/sync/CheckKitDialog';
 import { NewKitDialog } from '@/components/settings/sync/NewKitDialog';
 import { ServerNeededNote } from '@/components/settings/sync/ServerNeededNote';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { WRAP_BUTTON } from '@/components/settings/sync/wrap-button';
 
 /**
  * The recovery kit in Settings → Sync (spec §6.3): when it was made and where it is kept, when the
  * server says it was last read ("Vím o tom" quiets a read nobody explains), "Ověřit sadu" and
- * "Vytvořit novou…". A kit the person never kept ("neuložená") and no usable kit at all both lead to
- * the new-kit dialog, which makes a kit when none exists. A new kit is a key change, so it waits
- * while another one of this device is still finishing (`removalAvailable`).
+ * "Vytvořit novou…". A kit another device made is marked "Nová" while it is news, with "Dřívější
+ * sada už neplatí." after its line. A kit the person never kept ("neuložená") and no usable kit at
+ * all both lead to the new-kit dialog, which makes a kit when none exists. A new kit is a key
+ * change, so it waits while another one of this device is still finishing (`removalAvailable`).
  */
 export function KitRow({ status }: { status: SyncStatus }) {
   const { t } = useTranslation('deviceSync');
@@ -51,7 +53,12 @@ export function KitRow({ status }: { status: SyncStatus }) {
       <div className="grid gap-3 border-b border-line-soft py-3 last:border-b-0">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1 basis-64">
-            <b className="block text-body font-600 text-ink">{t('kit.title')}</b>
+            <b className="block text-body font-600 text-ink">
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {t('kit.title')}
+                {kit?.isNews && <Badge variant="default">{t('kit.newBadge')}</Badge>}
+              </span>
+            </b>
             <small className="mt-0.5 block text-caption text-ink-4" data-testid="kit-row-hint">
               {state === 'none' && t('kit.none')}
               {state === 'unsaved' && t('kit.unsaved')}
@@ -62,6 +69,7 @@ export function KitRow({ status }: { status: SyncStatus }) {
                     : t('kit.createdNoName', { date: day(kit.createdAt) })}
                 </>
               )}
+              {kit?.isNews && <> {t('kit.replacedNote')}</>}
             </small>
             {kit && kit.storage !== null && (
               <small className="mt-0.5 block text-caption text-ink-4">

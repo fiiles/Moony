@@ -42,7 +42,9 @@
       "removalNotice": "{{by}} quitó {{names}}.",
       "newKit": "{{by}} creó un nuevo kit de recuperación.",
       "newDevices": "Dispositivos nuevos: {{names}}.",
-      "kitUsed": "El kit de recuperación se usó el {{at}}."
+      "kitUsed": "El kit de recuperación se usó el {{at}}.",
+      "overrun": "Llegaron más cambios después de quitar un dispositivo.",
+      "removalNotDone": "No se terminó de quitar un dispositivo."
     }
   },
   "status": {
@@ -387,7 +389,8 @@
       "activity": "Última actividad",
       "version": "Versión",
       "joined": "Conexión"
-    }
+    },
+    "new": "Nuevo"
   },
   "pairing": {
     "addTitle": "Añadir un dispositivo",
@@ -648,7 +651,9 @@
     "make": "Crear un kit",
     "used": "Tu kit de recuperación se usó el {{date}}, pero ningún dispositivo se conectó con él. Si no fuiste tú, otra persona lo tiene: crea uno nuevo.",
     "usedKnown": "Lo sé",
-    "notShown": "No se pudo mostrar el nuevo kit de recuperación. Créalo de nuevo."
+    "notShown": "No se pudo mostrar el nuevo kit de recuperación. Créalo de nuevo.",
+    "newBadge": "Nuevo",
+    "replacedNote": "El kit anterior ya no sirve."
   },
   "check": {
     "title": "Comprobar tu kit de recuperación",
@@ -675,22 +680,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "{{by}} quitó {{names}} ({{date}}).",
-      "newKit": "{{by}} creó un kit de recuperación nuevo ({{date}}); el anterior ya no sirve.",
-      "kitToo": "También creó un kit de recuperación nuevo; el anterior ya no sirve."
-    },
     "notDone": {
       "changed": "No se terminó de quitar {{devices}}: {{by}} cambió mientras tanto la lista de dispositivos. Revísala e inténtalo de nuevo.",
-      "alreadyRemoved": "{{by}} quitó {{devices}} mientras tanto.",
       "refused": "El servidor de sincronización rechazó quitar el dispositivo. Inténtalo de nuevo.",
       "kit": "El kit de recuperación nuevo no llegó a funcionar; créalo de nuevo."
     },
-    "overrun": "El servidor de sincronización envió a este dispositivo cambios que no debía enviar después de que se quitara un dispositivo el {{date}}, y Moony los aplicó. Si quitaste ese dispositivo porque te lo robaron, revisa los cambios de los últimos días.",
-    "overrunNoDate": "El servidor de sincronización envió a este dispositivo cambios que no debía enviar después de que se quitara un dispositivo, y Moony los aplicó. Si quitaste ese dispositivo porque te lo robaron, revisa los cambios de los últimos días.",
+    "overrun": "Después de que se quitara un dispositivo el {{date}}, aquí todavía llegaron cambios que ya no debían llegar, y Moony los aplicó. Si quitaste ese dispositivo porque te lo robaron, repasa los cambios de los últimos días.",
+    "overrunNoDate": "Después de que se quitara un dispositivo, aquí todavía llegaron cambios que ya no debían llegar, y Moony los aplicó. Si quitaste ese dispositivo porque te lo robaron, repasa los cambios de los últimos días.",
     "newDevice": {
-      "added": "Se añadió {{name}} desde {{by}} el {{date}}.",
-      "lateVouch": "Se añadió {{name}}. Lo añadió {{by}}, que ya no sincroniza. Si no reconoces {{name}}, quítalo.",
       "kitTitle": "Un dispositivo se unió con tu kit de recuperación",
       "kit": "{{name}} se unió el {{date}}. Si no fuiste tú, otra persona tiene tu kit.",
       "mine": "Fui yo",

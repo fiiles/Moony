@@ -38,7 +38,9 @@
       "removalNotice": "{{by}} removed {{names}}.",
       "newKit": "{{by}} made a new recovery kit.",
       "newDevices": "New devices: {{names}}.",
-      "kitUsed": "The recovery kit was used on {{at}}."
+      "kitUsed": "The recovery kit was used on {{at}}.",
+      "overrun": "More changes arrived after a device was removed.",
+      "removalNotDone": "Removing a device didn't finish."
     }
   },
   "status": {
@@ -376,7 +378,8 @@
       "activity": "Last active",
       "version": "Version",
       "joined": "Joined"
-    }
+    },
+    "new": "New"
   },
   "pairing": {
     "addTitle": "Add a device",
@@ -629,7 +632,9 @@
     "make": "Make a kit",
     "used": "Your recovery kit was used on {{date}}, but no device joined with it. If it wasn't you, someone else has it: make a new one.",
     "usedKnown": "I know about it",
-    "notShown": "The new recovery kit couldn't be shown. Make it again."
+    "notShown": "The new recovery kit couldn't be shown. Make it again.",
+    "newBadge": "New",
+    "replacedNote": "The earlier kit no longer works."
   },
   "check": {
     "title": "Check your recovery kit",
@@ -656,22 +661,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "{{by}} removed {{names}} ({{date}}).",
-      "newKit": "{{by}} made a new recovery kit ({{date}}); the old one no longer works.",
-      "kitToo": "It also made a new recovery kit; the old one no longer works."
-    },
     "notDone": {
       "changed": "Removing {{devices}} didn't finish: {{by}} changed the device list in the meantime. Check it and try again.",
-      "alreadyRemoved": "{{by}} removed {{devices}} in the meantime.",
       "refused": "The sync server refused the removal. Try again.",
       "kit": "The new recovery kit didn't start working; make it again."
     },
-    "overrun": "The sync server sent this device changes it shouldn't have after a device was removed on {{date}}, and Moony applied them. If you removed that device because it was stolen, check the changes of the last few days.",
-    "overrunNoDate": "The sync server sent this device changes it shouldn't have after a device was removed, and Moony applied them. If you removed that device because it was stolen, check the changes of the last few days.",
+    "overrun": "After a device was removed on {{date}}, changes that should no longer have arrived still reached this device, and Moony applied them. If you removed that device because it was stolen, go through the changes of the last few days.",
+    "overrunNoDate": "After a device was removed, changes that should no longer have arrived still reached this device, and Moony applied them. If you removed that device because it was stolen, go through the changes of the last few days.",
     "newDevice": {
-      "added": "{{name}} was added from {{by}} on {{date}}.",
-      "lateVouch": "{{name}} was added. {{by}} added it and no longer syncs. If you don't recognise {{name}}, remove it.",
       "kitTitle": "A device joined with your recovery kit",
       "kit": "{{name}} joined on {{date}}. If it wasn't you, someone else has your kit.",
       "mine": "That was me",

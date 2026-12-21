@@ -46,7 +46,9 @@
       "removalNotice": "Zařízení {{by}} odebralo {{names}}.",
       "newKit": "Zařízení {{by}} vytvořilo novou záchrannou sadu.",
       "newDevices": "Nová zařízení: {{names}}.",
-      "kitUsed": "Záchranná sada byla použita {{at}}."
+      "kitUsed": "Záchranná sada byla použita {{at}}.",
+      "overrun": "Po odebrání zařízení dorazily další změny.",
+      "removalNotDone": "Odebrání zařízení se nedokončilo."
     }
   },
   "status": {
@@ -398,7 +400,8 @@
       "activity": "Poslední aktivita",
       "version": "Verze",
       "joined": "Připojení"
-    }
+    },
+    "new": "Nové"
   },
   "pairing": {
     "addTitle": "Přidat zařízení",
@@ -664,7 +667,9 @@
     "make": "Vytvořit sadu",
     "used": "Záchranná sada byla použita {{date}}, ale žádné zařízení se jí nepřipojilo. Pokud jste to nebyli vy, má ji někdo další: vytvořte si novou.",
     "usedKnown": "Vím o tom",
-    "notShown": "Novou záchrannou sadu se nepodařilo ukázat. Vytvořte si ji znovu."
+    "notShown": "Novou záchrannou sadu se nepodařilo ukázat. Vytvořte si ji znovu.",
+    "newBadge": "Nová",
+    "replacedNote": "Dřívější sada už neplatí."
   },
   "check": {
     "title": "Ověřit záchrannou sadu",
@@ -691,22 +696,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "Zařízení {{by}} odebralo {{names}} ({{date}}).",
-      "newKit": "Zařízení {{by}} vytvořilo novou záchrannou sadu ({{date}}); stará už neplatí.",
-      "kitToo": "Vytvořilo také novou záchrannou sadu; stará už neplatí."
-    },
     "notDone": {
       "changed": "Odebrání zařízení {{devices}} se nedokončilo: seznam zařízení mezitím změnilo zařízení {{by}}. Zkontrolujte ho a zkuste to znovu.",
-      "alreadyRemoved": "Zařízení {{by}} mezitím odebralo {{devices}}.",
       "refused": "Synchronizační server odebrání odmítl. Zkuste to znovu.",
       "kit": "Nová záchranná sada nezačala platit; vytvořte si ji znovu."
     },
-    "overrun": "Synchronizační server poslal tomuto zařízení změny, které po odebrání zařízení {{date}} poslat neměl, a Moony je použila. Pokud jste zařízení odebrali kvůli krádeži, zkontrolujte změny z posledních dní.",
-    "overrunNoDate": "Synchronizační server poslal tomuto zařízení změny, které po odebrání zařízení poslat neměl, a Moony je použila. Pokud jste zařízení odebrali kvůli krádeži, zkontrolujte změny z posledních dní.",
+    "overrun": "Po odebrání zařízení {{date}} sem ještě dorazily změny, které už dorazit neměly, a Moony je použila. Pokud jste zařízení odebrali kvůli krádeži, projděte změny z posledních dní.",
+    "overrunNoDate": "Po odebrání zařízení sem ještě dorazily změny, které už dorazit neměly, a Moony je použila. Pokud jste zařízení odebrali kvůli krádeži, projděte změny z posledních dní.",
     "newDevice": {
-      "added": "Přibylo zařízení {{name}}, přidané ze zařízení {{by}} {{date}}.",
-      "lateVouch": "Přibylo zařízení {{name}}. Přidalo ho zařízení {{by}}, které už se nesynchronizuje. Pokud {{name}} nepoznáváte, odeberte ho.",
       "kitTitle": "Zařízení se připojilo záchrannou sadou",
       "kit": "Zařízení {{name}} se připojilo {{date}}. Pokud jste to nebyli vy, má vaši sadu někdo další.",
       "mine": "To jsem já",

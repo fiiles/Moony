@@ -34,7 +34,9 @@ import { translateApiError } from '@/lib/translate-api-error';
 import { consentOf } from '@/utils/replace-impact';
 import { skipGapTexts } from '@/utils/device-sync-problem';
 import { removalAvailable } from '@/utils/sync-removal';
+import { useReportListShown } from '@/hooks/use-report-list-shown';
 import { useServerGate } from '@/hooks/use-server-gate';
+import { formerHasNews } from '@/utils/sync-devices';
 import { useFormat } from '@/lib/use-format';
 import {
   IMPACT_CHANGED_KEY,
@@ -128,6 +130,14 @@ export default function SyncSection() {
   /** The device whose sheet is open (by ID: the sheet reads the live list), and the folded group's sheet. */
   const [viewing, setViewing] = useState<string | null>(null);
   const [formerOpen, setFormerOpen] = useState(false);
+  // The device rows and the kit are on this page while sync is on; the former devices only while
+  // their sheet is open
+  useReportListShown(
+    groups,
+    formerOpen,
+    status?.recoveryKit,
+    status !== undefined && syncIsOn(feature.enabled, status)
+  );
   /** The devices whose removal sheet is open. */
   const [removing, setRemoving] = useState<{ ids: string[]; names: string[] } | null>(null);
   /** A repair that could not send every change: re-syncing is offered next to it. */
@@ -369,6 +379,7 @@ export default function SyncSection() {
           <SyncDeviceRows
             devices={[...(groups?.active ?? []), ...(groups?.check ?? [])]}
             formerCount={groups?.former.length ?? 0}
+            formerNews={formerHasNews(groups?.former ?? [])}
             onRename={setRenaming}
             onOpen={(device) => setViewing(device.id)}
             onOpenFormer={() => setFormerOpen(true)}

@@ -400,6 +400,10 @@ pub struct SyncKitInfo {
     pub storage: Option<SyncKitStorage>,
     #[serde(rename = "lastReadAt")]
     pub last_read_at: Option<i64>,
+    /// Another device made this kit and the list was not shown with it yet, or was shown less
+    /// than seven days ago.
+    #[serde(rename = "isNews")]
+    pub is_news: bool,
 }
 
 /// One device the Kit joiner's hold names: its ID (32 lowercase hex characters, as in
@@ -425,9 +429,6 @@ pub struct SyncAfterKitJoin {
 /// Which notice `sync_dismiss_notice` dismisses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub enum SyncNoticeKind {
-    /// `removalNotice`.
-    #[serde(rename = "removal")]
-    Removal,
     /// `removedNotice`.
     #[serde(rename = "removed")]
     Removed,
@@ -549,6 +550,15 @@ pub struct SyncDevice {
     pub app_version: String,
     #[serde(rename = "joinedAt")]
     pub joined_at: i64,
+    /// When this device first verified the device (unix seconds, this device's clock): the date
+    /// "Přidáno …" shows, which the added device cannot choose. `None` without a pinned
+    /// certificate.
+    #[serde(rename = "addedAt")]
+    pub added_at: Option<i64>,
+    /// The row is news (design of 2026-11-21 §5): a device this device did not add itself, or a
+    /// device another device removed, until the list was shown with it and seven days more.
+    #[serde(rename = "isNews")]
+    pub is_news: bool,
     /// The last successful sync of this device, or the newest change another device wrote
     /// (unix seconds); `None` before either.
     #[serde(rename = "lastActiveAt")]

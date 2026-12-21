@@ -57,6 +57,8 @@ const device = (id: string): SyncDevice => ({
   platform: 'macos',
   appVersion: '1.0.0',
   joinedAt: now - 1_000,
+  addedAt: null,
+  isNews: false,
   lastActiveAt: null,
   thisDevice: false,
   held: false,

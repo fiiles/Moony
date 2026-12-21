@@ -3,47 +3,29 @@ import type {
   SyncDevice,
   SyncNewDevice,
   SyncRemovalNotDone,
-  SyncRemovalNotice,
   SyncRemovedNotice,
 } from '@shared/schema';
 
 /**
- * The `deviceSync` key of a removal notice's sentence, and whether the "also made a new recovery
- * kit" sentence follows: a change that removed nobody and made a kit reads as the new-kit sentence.
+ * The `deviceSync` key of a removal that did not happen: a new recovery kit that never started
+ * working, another device that changed the list meanwhile, or the sync server's refusal (`by` is
+ * `null`). A removal another device finished meanwhile is no notice: the removed devices' rows
+ * say it (the backend leaves it out of the status).
  */
-export function removalNoticeText(notice: Pick<SyncRemovalNotice, 'removed' | 'kitReplaced'>): {
-  key: 'notice.removal.removed' | 'notice.removal.newKit';
-  kitToo: boolean;
-} {
-  if (notice.removed.length === 0 && notice.kitReplaced) {
-    return { key: 'notice.removal.newKit', kitToo: false };
-  }
-  return { key: 'notice.removal.removed', kitToo: notice.kitReplaced };
+export function removalNotDoneText(
+  notice: Pick<SyncRemovalNotDone, 'by' | 'kitReplaced'>
+): 'notice.notDone.kit' | 'notice.notDone.changed' | 'notice.notDone.refused' {
+  if (notice.kitReplaced) return 'notice.notDone.kit';
+  return notice.by === null ? 'notice.notDone.refused' : 'notice.notDone.changed';
 }
 
 /**
- * The `deviceSync` key of a removal that did not happen: a new recovery kit that never started
- * working, the other device that removed them meanwhile, the one that changed the list meanwhile,
- * or the sync server's refusal (`by` is `null`).
+ * The new devices that get a box: those that joined with the recovery kit (for a stolen kit, the
+ * only thing that tells the person). A device added from another device is read from its row in
+ * the device list, marked "Nové"; one added by a device that has left carries "Zkontrolujte" there.
  */
-export function removalNotDoneText(
-  notice: Pick<SyncRemovalNotDone, 'by' | 'alreadyRemoved' | 'kitReplaced'>
-):
-  | 'notice.notDone.kit'
-  | 'notice.notDone.alreadyRemoved'
-  | 'notice.notDone.changed'
-  | 'notice.notDone.refused' {
-  if (notice.kitReplaced) return 'notice.notDone.kit';
-  if (notice.by === null) return 'notice.notDone.refused';
-  return notice.alreadyRemoved ? 'notice.notDone.alreadyRemoved' : 'notice.notDone.changed';
-}
-
-/** How a new device is announced: joined with the kit, added by a device that left (a late vouch), or added by one. */
-export type NewDeviceKind = 'kit' | 'lateVouch' | 'added';
-
-export function newDeviceKind(device: Pick<SyncNewDevice, 'viaKit' | 'lateVouch'>): NewDeviceKind {
-  if (device.viaKit) return 'kit';
-  return device.lateVouch ? 'lateVouch' : 'added';
+export function kitJoins<T extends Pick<SyncNewDevice, 'viaKit'>>(devices: readonly T[]): T[] {
+  return devices.filter((device) => device.viaKit);
 }
 
 /**

@@ -38,7 +38,9 @@
       "removalNotice": "{{by}} fjernet {{names}}.",
       "newKit": "{{by}} lagde et nytt gjenopprettingssett.",
       "newDevices": "Nye enheter: {{names}}.",
-      "kitUsed": "Gjenopprettingssettet ble brukt {{at}}."
+      "kitUsed": "Gjenopprettingssettet ble brukt {{at}}.",
+      "overrun": "Det kom flere endringer etter at en enhet ble fjernet.",
+      "removalNotDone": "Fjerningen av en enhet ble ikke fullført."
     }
   },
   "status": {
@@ -376,7 +378,8 @@
       "activity": "Sist aktiv",
       "version": "Versjon",
       "joined": "Tilkobling"
-    }
+    },
+    "new": "Ny"
   },
   "pairing": {
     "addTitle": "Legg til en enhet",
@@ -629,7 +632,9 @@
     "make": "Lag et sett",
     "used": "Gjenopprettingssettet ditt ble brukt {{date}}, men ingen enhet koblet seg til med det. Hvis det ikke var deg, har noen andre det: lag et nytt.",
     "usedKnown": "Jeg vet om det",
-    "notShown": "Det nye gjenopprettingssettet kunne ikke vises. Lag det på nytt."
+    "notShown": "Det nye gjenopprettingssettet kunne ikke vises. Lag det på nytt.",
+    "newBadge": "Nytt",
+    "replacedNote": "Det forrige settet gjelder ikke lenger."
   },
   "check": {
     "title": "Kontroller gjenopprettingssettet",
@@ -656,22 +661,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "{{by}} fjernet {{names}} ({{date}}).",
-      "newKit": "{{by}} laget et nytt gjenopprettingssett ({{date}}); det gamle gjelder ikke lenger.",
-      "kitToo": "Den laget også et nytt gjenopprettingssett; det gamle gjelder ikke lenger."
-    },
     "notDone": {
       "changed": "Fjerningen av {{devices}} ble ikke fullført: {{by}} endret enhetslisten i mellomtiden. Sjekk den og prøv igjen.",
-      "alreadyRemoved": "{{by}} fjernet {{devices}} i mellomtiden.",
       "refused": "Synkroniseringsserveren avviste fjerningen. Prøv igjen.",
       "kit": "Det nye gjenopprettingssettet trådte ikke i kraft; lag det på nytt."
     },
-    "overrun": "Synkroniseringsserveren sendte denne enheten endringer den ikke skulle ha sendt etter at en enhet ble fjernet {{date}}, og Moony tok dem i bruk. Hvis du fjernet enheten fordi den ble stjålet, bør du sjekke endringene fra de siste dagene.",
-    "overrunNoDate": "Synkroniseringsserveren sendte denne enheten endringer den ikke skulle ha sendt etter at en enhet ble fjernet, og Moony tok dem i bruk. Hvis du fjernet enheten fordi den ble stjålet, bør du sjekke endringene fra de siste dagene.",
+    "overrun": "Etter at en enhet ble fjernet {{date}}, kom det fortsatt endringer hit som ikke lenger skulle ha kommet, og Moony tok dem i bruk. Hvis du fjernet enheten fordi den ble stjålet, bør du gå gjennom endringene fra de siste dagene.",
+    "overrunNoDate": "Etter at en enhet ble fjernet, kom det fortsatt endringer hit som ikke lenger skulle ha kommet, og Moony tok dem i bruk. Hvis du fjernet enheten fordi den ble stjålet, bør du gå gjennom endringene fra de siste dagene.",
     "newDevice": {
-      "added": "{{name}} ble lagt til fra {{by}} {{date}}.",
-      "lateVouch": "{{name}} ble lagt til. {{by}} la den til og synkroniserer ikke lenger. Hvis du ikke kjenner igjen {{name}}, fjern den.",
       "kitTitle": "En enhet koblet seg til med gjenopprettingssettet ditt",
       "kit": "{{name}} koblet seg til {{date}}. Hvis det ikke var deg, har noen andre settet ditt.",
       "mine": "Det var meg",

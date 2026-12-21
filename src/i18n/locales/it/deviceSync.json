@@ -42,7 +42,9 @@
       "removalNotice": "{{by}} ha rimosso {{names}}.",
       "newKit": "{{by}} ha creato un nuovo kit di ripristino.",
       "newDevices": "Nuovi dispositivi: {{names}}.",
-      "kitUsed": "Il kit di ripristino è stato usato il {{at}}."
+      "kitUsed": "Il kit di ripristino è stato usato il {{at}}.",
+      "overrun": "Dopo la rimozione di un dispositivo sono arrivate altre modifiche.",
+      "removalNotDone": "La rimozione di un dispositivo non è stata completata."
     }
   },
   "status": {
@@ -387,7 +389,8 @@
       "activity": "Ultima attività",
       "version": "Versione",
       "joined": "Collegamento"
-    }
+    },
+    "new": "Nuovo"
   },
   "pairing": {
     "addTitle": "Aggiungi un dispositivo",
@@ -648,7 +651,9 @@
     "make": "Crea un kit",
     "used": "Il tuo kit di ripristino è stato usato il {{date}}, ma nessun dispositivo si è collegato con esso. Se non sei stato tu, qualcun altro ce l'ha: creane uno nuovo.",
     "usedKnown": "Lo so",
-    "notShown": "Non è stato possibile mostrare il nuovo kit di ripristino. Crealo di nuovo."
+    "notShown": "Non è stato possibile mostrare il nuovo kit di ripristino. Crealo di nuovo.",
+    "newBadge": "Nuovo",
+    "replacedNote": "Il kit precedente non vale più."
   },
   "check": {
     "title": "Verifica il tuo kit di ripristino",
@@ -675,22 +680,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "{{by}} ha rimosso {{names}} ({{date}}).",
-      "newKit": "{{by}} ha creato un nuovo kit di ripristino ({{date}}); il vecchio non vale più.",
-      "kitToo": "Ha creato anche un nuovo kit di ripristino; il vecchio non vale più."
-    },
     "notDone": {
       "changed": "La rimozione di {{devices}} non è stata completata: nel frattempo {{by}} ha modificato l'elenco dei dispositivi. Controllalo e riprova.",
-      "alreadyRemoved": "Nel frattempo {{by}} ha rimosso {{devices}}.",
       "refused": "Il server di sincronizzazione ha rifiutato la rimozione. Riprova.",
       "kit": "Il nuovo kit di ripristino non è entrato in vigore; crealo di nuovo."
     },
-    "overrun": "Il server di sincronizzazione ha inviato a questo dispositivo modifiche che non avrebbe dovuto inviare dopo la rimozione di un dispositivo il {{date}}, e Moony le ha applicate. Se hai rimosso quel dispositivo perché è stato rubato, controlla le modifiche degli ultimi giorni.",
-    "overrunNoDate": "Il server di sincronizzazione ha inviato a questo dispositivo modifiche che non avrebbe dovuto inviare dopo la rimozione di un dispositivo, e Moony le ha applicate. Se hai rimosso quel dispositivo perché è stato rubato, controlla le modifiche degli ultimi giorni.",
+    "overrun": "Dopo la rimozione di un dispositivo il {{date}}, qui sono arrivate ancora modifiche che non dovevano più arrivare, e Moony le ha applicate. Se hai rimosso quel dispositivo perché è stato rubato, ripassa le modifiche degli ultimi giorni.",
+    "overrunNoDate": "Dopo la rimozione di un dispositivo, qui sono arrivate ancora modifiche che non dovevano più arrivare, e Moony le ha applicate. Se hai rimosso quel dispositivo perché è stato rubato, ripassa le modifiche degli ultimi giorni.",
     "newDevice": {
-      "added": "Il dispositivo {{name}} è stato aggiunto da {{by}} il {{date}}.",
-      "lateVouch": "Il dispositivo {{name}} è stato aggiunto da {{by}}, che non sincronizza più. Se non riconosci {{name}}, rimuovilo.",
       "kitTitle": "Un dispositivo si è unito con il tuo kit di ripristino",
       "kit": "Il dispositivo {{name}} si è unito il {{date}}. Se non sei stato tu, qualcun altro ha il tuo kit.",
       "mine": "Sono stato io",

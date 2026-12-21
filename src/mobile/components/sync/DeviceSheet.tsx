@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import type { SyncDevice } from '@shared/schema';
 import { useFormat } from '@/lib/use-format';
 import {
+  addedDate,
   canKeepDevice,
   canRemoveDevice,
   checkReasonKey,
@@ -104,7 +105,7 @@ export function DeviceSheet({
             {viaKey && (
               <KeyValueRow
                 label={t('devices.sheet.joined')}
-                value={t(viaKey, { date: day(shown.joinedAt), name: shown.addedBy ?? '' })}
+                value={t(viaKey, { date: day(addedDate(shown)), name: shown.addedBy ?? '' })}
                 stack
               />
             )}

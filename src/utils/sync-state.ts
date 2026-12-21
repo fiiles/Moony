@@ -238,7 +238,13 @@ export function syncProblemState(status: SyncStatus | undefined): SyncProblemSta
 }
 
 export type PopoverLineKind =
-  'removed' | 'afterKitJoin' | 'removalNotice' | 'newDevices' | 'kitUsed';
+  | 'removed'
+  | 'afterKitJoin'
+  | 'overrun'
+  | 'removalNotDone'
+  | 'removalNotice'
+  | 'newDevices'
+  | 'kitUsed';
 
 /** One extra line of the top-bar "Stav dat" popover: its `deviceSync` key, text values and unix-second dates to format. */
 export interface PopoverLine {
@@ -251,8 +257,11 @@ export interface PopoverLine {
 
 /**
  * The lines the popover adds for notices: this device was removed (readable with sync off), the
- * Kit joiner's decision, another device's key change, new devices and a used recovery kit; one
- * line each, in that order.
+ * Kit joiner's decision, changes applied past a removal, a removal that did not happen, another
+ * device's key change, new devices and a used recovery kit; one line each, in that order. The
+ * lines of the boxes last as long as their boxes; the two for what the device list records
+ * (another device's key change, devices added from another device) end once the list was on
+ * screen, without a click.
  */
 export function statusPopoverLines(status: SyncStatus | undefined): PopoverLine[] {
   if (!status) return [];
@@ -268,6 +277,17 @@ export function statusPopoverLines(status: SyncStatus | undefined): PopoverLine[
   if (status.phase === 'off' || status.phase === 'settingUp') return lines;
   if (status.afterKitJoin) {
     lines.push({ kind: 'afterKitJoin', key: 'popover.line.afterKitJoin', values: {}, dates: [] });
+  }
+  if (status.keyChangeOverrun) {
+    lines.push({ kind: 'overrun', key: 'popover.line.overrun', values: {}, dates: [] });
+  }
+  if (status.removalNotDone) {
+    lines.push({
+      kind: 'removalNotDone',
+      key: 'popover.line.removalNotDone',
+      values: {},
+      dates: [],
+    });
   }
   const notice = status.removalNotice;
   if (notice) {

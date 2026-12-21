@@ -4184,6 +4184,17 @@ id: string; name: string;
  */
 platform: string; appVersion: string; joinedAt: number; 
 /**
+ * When this device first verified the device (unix seconds, this device's clock): the date
+ * "Přidáno …" shows, which the added device cannot choose. `None` without a pinned
+ * certificate.
+ */
+addedAt: number | null; 
+/**
+ * The row is news (design of 2026-11-21 §5): a device this device did not add itself, or a
+ * device another device removed, until the list was shown with it and seven days more.
+ */
+isNews: boolean; 
+/**
  * The last successful sync of this device, or the newest change another device wrote
  * (unix seconds); `None` before either.
  */
@@ -4302,7 +4313,12 @@ export type SyncKeyChangeOverrun = { at: number | null }
  * device (`None`: not on this device's list any more), where it was stored (`None`: the person
  * did nothing with it: "neuložená"), and when the sync server says it was last read.
  */
-export type SyncKitInfo = { createdAt: number; createdBy: string | null; storage: SyncKitStorage | null; lastReadAt: number | null }
+export type SyncKitInfo = { createdAt: number; createdBy: string | null; storage: SyncKitStorage | null; lastReadAt: number | null; 
+/**
+ * Another device made this kit and the list was not shown with it yet, or was shown less
+ * than seven days ago.
+ */
+isNews: boolean }
 
 /**
  * Where the person keeps the recovery kit, as far as Moony saw (the strongest value wins).
@@ -4327,10 +4343,6 @@ export type SyncNewDevice = { id: string; name: string; by: string; at: number; 
  * Which notice `sync_dismiss_notice` dismisses.
  */
 export type SyncNoticeKind = 
-/**
- * `removalNotice`.
- */
-"removal" | 
 /**
  * `removedNotice`.
  */

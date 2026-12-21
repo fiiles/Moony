@@ -11,6 +11,7 @@ import { kitRowState, kitStorageKey } from '@/utils/sync-kit';
 import { removalAvailable } from '@/utils/sync-removal';
 import { useServerGate } from '@/hooks/use-server-gate';
 import { InlineAlert } from '@/mobile/components/InlineAlert';
+import { RowBadge } from '@/mobile/components/RowBadge';
 import { SectionHead } from '@/mobile/components/SectionHead';
 import { CheckKitSheet } from '@/mobile/components/sync/CheckKitSheet';
 import { NewKitSheet } from '@/mobile/components/sync/NewKitSheet';
@@ -22,9 +23,11 @@ const BUTTON =
 /**
  * The recovery kit in Nastavení → Sync (spec §6.3), the phone's counterpart of the desktop's `KitRow`:
  * when it was made and where it is kept, when the server says it was last read ("Vím o tom" quiets a
- * read nobody explains), "Ověřit sadu" and "Vytvořit novou…". A kit the person never kept
- * ("neuložená") and no usable kit at all both lead to the new-kit sheet, which makes a kit when none
- * exists. A new kit is a key change, so it waits while another one of this device is finishing.
+ * read nobody explains), "Ověřit sadu" and "Vytvořit novou…". A kit another device made is marked
+ * "Nová" while it is news, with "Dřívější sada už neplatí." after its line. A kit the person never
+ * kept ("neuložená") and no usable kit at all both lead to the new-kit sheet, which makes a kit
+ * when none exists. A new kit is a key change, so it waits while another one of this device is
+ * finishing.
  */
 export function KitSection({ status }: { status: SyncStatus }) {
   const { t } = useTranslation('deviceSync');
@@ -85,7 +88,15 @@ export function KitSection({ status }: { status: SyncStatus }) {
           <span data-testid="kit-used-notice">{t('kit.used', { date: day(status.kitUsed) })}</span>
         </InlineAlert>
       )}
-      <p className="mx-0.5 mb-2.5 mt-0 text-m-lead text-ink-2">{text}</p>
+      <p className="mx-0.5 mb-2.5 mt-0 text-m-lead text-ink-2">
+        {kit?.isNews && (
+          <RowBadge line="sub" className="mr-1.5">
+            {t('kit.newBadge')}
+          </RowBadge>
+        )}
+        {text}
+        {kit?.isNews && <> {t('kit.replacedNote')}</>}
+      </p>
       {kit && kit.storage !== null && (
         <p className="mx-0.5 mb-1 mt-0 text-m-sub text-ink-3">
           {t('kit.keptLine', { where: t(kitStorageKey(kit.storage)) })}

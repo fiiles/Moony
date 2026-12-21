@@ -38,7 +38,9 @@
       "removalNotice": "{{by}} hat {{names}} entfernt.",
       "newKit": "{{by}} hat ein neues Wiederherstellungs-Kit erstellt.",
       "newDevices": "Neue Geräte: {{names}}.",
-      "kitUsed": "Das Wiederherstellungs-Kit wurde am {{at}} verwendet."
+      "kitUsed": "Das Wiederherstellungs-Kit wurde am {{at}} verwendet.",
+      "overrun": "Nach dem Entfernen eines Geräts sind weitere Änderungen angekommen.",
+      "removalNotDone": "Das Entfernen eines Geräts wurde nicht abgeschlossen."
     }
   },
   "status": {
@@ -376,7 +378,8 @@
       "activity": "Zuletzt aktiv",
       "version": "Version",
       "joined": "Verbunden"
-    }
+    },
+    "new": "Neu"
   },
   "pairing": {
     "addTitle": "Gerät hinzufügen",
@@ -629,7 +632,9 @@
     "make": "Kit erstellen",
     "used": "Ihr Wiederherstellungs-Kit wurde am {{date}} verwendet, aber kein Gerät hat sich damit verbunden. Waren Sie es nicht, hat jemand anderes es: Erstellen Sie ein neues.",
     "usedKnown": "Ist mir bekannt",
-    "notShown": "Das neue Wiederherstellungs-Kit konnte nicht angezeigt werden. Erstellen Sie es noch einmal."
+    "notShown": "Das neue Wiederherstellungs-Kit konnte nicht angezeigt werden. Erstellen Sie es noch einmal.",
+    "newBadge": "Neu",
+    "replacedNote": "Das frühere Kit gilt nicht mehr."
   },
   "check": {
     "title": "Wiederherstellungs-Kit prüfen",
@@ -656,22 +661,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "{{by}} hat {{names}} entfernt ({{date}}).",
-      "newKit": "{{by}} hat ein neues Wiederherstellungs-Kit erstellt ({{date}}); das alte gilt nicht mehr.",
-      "kitToo": "Es hat auch ein neues Wiederherstellungs-Kit erstellt; das alte gilt nicht mehr."
-    },
     "notDone": {
       "changed": "Das Entfernen von {{devices}} wurde nicht abgeschlossen: {{by}} hat die Geräteliste inzwischen geändert. Prüfen Sie sie und versuchen Sie es erneut.",
-      "alreadyRemoved": "{{by}} hat {{devices}} inzwischen entfernt.",
       "refused": "Der Synchronisierungsserver hat das Entfernen abgelehnt. Versuchen Sie es erneut.",
       "kit": "Das neue Wiederherstellungs-Kit ist nicht in Kraft getreten; erstellen Sie es erneut."
     },
-    "overrun": "Der Synchronisierungsserver hat diesem Gerät Änderungen geschickt, die er nach dem Entfernen eines Geräts am {{date}} nicht mehr hätte schicken dürfen, und Moony hat sie übernommen. Wenn Sie das Gerät entfernt haben, weil es gestohlen wurde, prüfen Sie die Änderungen der letzten Tage.",
-    "overrunNoDate": "Der Synchronisierungsserver hat diesem Gerät Änderungen geschickt, die er nach dem Entfernen eines Geräts nicht mehr hätte schicken dürfen, und Moony hat sie übernommen. Wenn Sie das Gerät entfernt haben, weil es gestohlen wurde, prüfen Sie die Änderungen der letzten Tage.",
+    "overrun": "Nachdem am {{date}} ein Gerät entfernt wurde, sind hier noch Änderungen angekommen, die nicht mehr hätten ankommen dürfen, und Moony hat sie übernommen. Wenn Sie das Gerät entfernt haben, weil es gestohlen wurde, gehen Sie die Änderungen der letzten Tage durch.",
+    "overrunNoDate": "Nachdem ein Gerät entfernt wurde, sind hier noch Änderungen angekommen, die nicht mehr hätten ankommen dürfen, und Moony hat sie übernommen. Wenn Sie das Gerät entfernt haben, weil es gestohlen wurde, gehen Sie die Änderungen der letzten Tage durch.",
     "newDevice": {
-      "added": "{{name}} wurde am {{date}} von {{by}} hinzugefügt.",
-      "lateVouch": "{{name}} wurde hinzugefügt. {{by}} hat es hinzugefügt und synchronisiert nicht mehr. Wenn Sie {{name}} nicht kennen, entfernen Sie es.",
       "kitTitle": "Ein Gerät ist mit Ihrem Wiederherstellungs-Kit beigetreten",
       "kit": "{{name}} ist am {{date}} beigetreten. Wenn Sie das nicht waren, hat jemand anderes Ihr Kit.",
       "mine": "Das war ich",

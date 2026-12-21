@@ -46,7 +46,9 @@
       "removalNotice": "Urządzenie {{by}} usunęło: {{names}}.",
       "newKit": "Urządzenie {{by}} utworzyło nowy zestaw odzyskiwania.",
       "newDevices": "Nowe urządzenia: {{names}}.",
-      "kitUsed": "Zestaw odzyskiwania został użyty {{at}}."
+      "kitUsed": "Zestaw odzyskiwania został użyty {{at}}.",
+      "overrun": "Po usunięciu urządzenia dotarły kolejne zmiany.",
+      "removalNotDone": "Usuwanie urządzenia się nie zakończyło."
     }
   },
   "status": {
@@ -398,7 +400,8 @@
       "activity": "Ostatnia aktywność",
       "version": "Wersja",
       "joined": "Połączenie"
-    }
+    },
+    "new": "Nowe"
   },
   "pairing": {
     "addTitle": "Dodaj urządzenie",
@@ -667,7 +670,9 @@
     "make": "Utwórz zestaw",
     "used": "Zestaw odzyskiwania został użyty {{date}}, ale żadne urządzenie nie połączyło się z jego pomocą. Jeśli to nie ty, ma go ktoś inny: utwórz nowy.",
     "usedKnown": "Wiem o tym",
-    "notShown": "Nie udało się pokazać nowego zestawu odzyskiwania. Utwórz go ponownie."
+    "notShown": "Nie udało się pokazać nowego zestawu odzyskiwania. Utwórz go ponownie.",
+    "newBadge": "Nowy",
+    "replacedNote": "Wcześniejszy zestaw już nie działa."
   },
   "check": {
     "title": "Sprawdź zestaw odzyskiwania",
@@ -694,22 +699,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "Urządzenie {{by}} usunęło {{names}} ({{date}}).",
-      "newKit": "Urządzenie {{by}} utworzyło nowy zestaw odzyskiwania ({{date}}); stary już nie działa.",
-      "kitToo": "Utworzyło też nowy zestaw odzyskiwania; stary już nie działa."
-    },
     "notDone": {
       "changed": "Usuwanie {{devices}} się nie zakończyło: urządzenie {{by}} zmieniło w międzyczasie listę urządzeń. Sprawdź ją i spróbuj ponownie.",
-      "alreadyRemoved": "Urządzenie {{by}} usunęło w międzyczasie {{devices}}.",
       "refused": "Serwer synchronizacji odrzucił usunięcie. Spróbuj ponownie.",
       "kit": "Nowy zestaw odzyskiwania nie zaczął obowiązywać; utwórz go ponownie."
     },
-    "overrun": "Serwer synchronizacji wysłał temu urządzeniu zmiany, których nie powinien był wysyłać po usunięciu urządzenia {{date}}, a Moony je zastosowała. Jeśli urządzenie usunięto z powodu kradzieży, sprawdź zmiany z ostatnich dni.",
-    "overrunNoDate": "Serwer synchronizacji wysłał temu urządzeniu zmiany, których nie powinien był wysyłać po usunięciu urządzenia, a Moony je zastosowała. Jeśli urządzenie usunięto z powodu kradzieży, sprawdź zmiany z ostatnich dni.",
+    "overrun": "Po usunięciu urządzenia {{date}} dotarły tu jeszcze zmiany, które nie powinny już dotrzeć, a Moony je zastosowała. Jeśli urządzenie usunięto z powodu kradzieży, przejrzyj zmiany z ostatnich dni.",
+    "overrunNoDate": "Po usunięciu urządzenia dotarły tu jeszcze zmiany, które nie powinny już dotrzeć, a Moony je zastosowała. Jeśli urządzenie usunięto z powodu kradzieży, przejrzyj zmiany z ostatnich dni.",
     "newDevice": {
-      "added": "Przybyło urządzenie {{name}}, dodane z urządzenia {{by}} ({{date}}).",
-      "lateVouch": "Przybyło urządzenie {{name}}. Dodało je urządzenie {{by}}, które już się nie synchronizuje. Jeśli nie rozpoznajesz {{name}}, usuń je.",
       "kitTitle": "Urządzenie połączyło się za pomocą Twojego zestawu odzyskiwania",
       "kit": "Urządzenie {{name}} połączyło się {{date}}. Jeśli to nie Ty, ktoś inny ma Twój zestaw.",
       "mine": "To ja",

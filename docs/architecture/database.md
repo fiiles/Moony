@@ -386,6 +386,14 @@ off also deletes the last):
 - `sync.storage_full_since`: set when documents and photos started waiting for room on the sync server
   and the device told its person (`storage_notice.rs`, ADR 0039); deleted when nothing waits to
   upload any more (the "cleared" notice) and by turning sync off. Local, never synced.
+- `sync.list_news`: what is news in the device list (design of 2026-11-21 §5, `news.rs`): a JSON
+  array of entries with a kind (`added`: a device this device verified and did not add itself;
+  `removed`: a device another device removed; `kit`: a recovery kit another device made), the
+  device's hex ID (none for the kit), when this device learned of it and when its row was first on
+  screen (`shownAt`). Written by `trust::refresh` and `rekey::pickup`; stamped by
+  `sync_list_shown`, which Settings → Sync calls with the rows it shows. An entry marks its row
+  until it was shown and for 7 days after; at most 64 are kept. Deleted by turning sync off and by
+  a join's replace (`state::REVIEW_KEYS`).
 
 The main connection runs `PRAGMA foreign_keys = ON` and `PRAGMA main.secure_delete = ON`
 (`db::configure`, when a database is created and each time one is opened), so deleted cells are

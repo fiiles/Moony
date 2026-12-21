@@ -38,7 +38,9 @@
       "removalNotice": "{{by}} tog bort {{names}}.",
       "newKit": "{{by}} skapade ett nytt återställningskit.",
       "newDevices": "Nya enheter: {{names}}.",
-      "kitUsed": "Återställningskitet användes {{at}}."
+      "kitUsed": "Återställningskitet användes {{at}}.",
+      "overrun": "Fler ändringar kom efter att en enhet togs bort.",
+      "removalNotDone": "Borttagningen av en enhet slutfördes inte."
     }
   },
   "status": {
@@ -376,7 +378,8 @@
       "activity": "Senast aktiv",
       "version": "Version",
       "joined": "Anslutning"
-    }
+    },
+    "new": "Ny"
   },
   "pairing": {
     "addTitle": "Lägg till en enhet",
@@ -629,7 +632,9 @@
     "make": "Skapa ett kit",
     "used": "Ditt återställningskit användes {{date}}, men ingen enhet anslöt med det. Om det inte var du har någon annan det: skapa ett nytt.",
     "usedKnown": "Jag vet om det",
-    "notShown": "Det nya återställningskitet kunde inte visas. Skapa det igen."
+    "notShown": "Det nya återställningskitet kunde inte visas. Skapa det igen.",
+    "newBadge": "Nytt",
+    "replacedNote": "Det tidigare kitet gäller inte längre."
   },
   "check": {
     "title": "Kontrollera ditt återställningskit",
@@ -656,22 +661,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "{{by}} tog bort {{names}} ({{date}}).",
-      "newKit": "{{by}} skapade ett nytt återställningskit ({{date}}); det gamla gäller inte längre.",
-      "kitToo": "Den skapade också ett nytt återställningskit; det gamla gäller inte längre."
-    },
     "notDone": {
       "changed": "Borttagningen av {{devices}} slutfördes inte: {{by}} ändrade enhetslistan under tiden. Kontrollera den och försök igen.",
-      "alreadyRemoved": "{{by}} tog bort {{devices}} under tiden.",
       "refused": "Synkroniseringsservern avvisade borttagningen. Försök igen.",
       "kit": "Det nya återställningskitet trädde inte i kraft; skapa det igen."
     },
-    "overrun": "Synkroniseringsservern skickade ändringar till den här enheten som den inte borde ha skickat efter att en enhet togs bort den {{date}}, och Moony tillämpade dem. Om du tog bort enheten för att den blev stulen, kontrollera ändringarna från de senaste dagarna.",
-    "overrunNoDate": "Synkroniseringsservern skickade ändringar till den här enheten som den inte borde ha skickat efter att en enhet togs bort, och Moony tillämpade dem. Om du tog bort enheten för att den blev stulen, kontrollera ändringarna från de senaste dagarna.",
+    "overrun": "Efter att en enhet togs bort den {{date}} kom det fortfarande ändringar hit som inte längre borde ha kommit, och Moony tillämpade dem. Om du tog bort enheten för att den blev stulen, gå igenom ändringarna från de senaste dagarna.",
+    "overrunNoDate": "Efter att en enhet togs bort kom det fortfarande ändringar hit som inte längre borde ha kommit, och Moony tillämpade dem. Om du tog bort enheten för att den blev stulen, gå igenom ändringarna från de senaste dagarna.",
     "newDevice": {
-      "added": "{{name}} lades till från {{by}} den {{date}}.",
-      "lateVouch": "{{name}} lades till. {{by}} lade till den och synkroniserar inte längre. Om du inte känner igen {{name}}, ta bort den.",
       "kitTitle": "En enhet anslöt med ditt återställningskit",
       "kit": "{{name}} anslöt den {{date}}. Om det inte var du har någon annan ditt kit.",
       "mine": "Det var jag",

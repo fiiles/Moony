@@ -714,6 +714,14 @@ export const deviceSyncApi = {
     tauriInvoke<void>('sync_hide_former_devices', { deviceIds }),
 
   /**
+   * Settings → Sync is on screen with the device list loaded: `deviceIds` are the rows it shows,
+   * `kit` whether the recovery kit's row is among them. Their news counts as shown from now (the
+   * mark stays seven days more) and the plain notices of the same events end. Local only.
+   */
+  listShown: (deviceIds: string[], kit: boolean) =>
+    tauriInvoke<void>('sync_list_shown', { deviceIds, kit }),
+
+  /**
    * "Mám je" (`removeThem` false) or after "Odebrat je" (true): lifts the push hold of a kit
    * joiner. `validation.syncRemovalPending` while the removal is still running or a listed device
    * is still active ("Odebrání ještě probíhá").

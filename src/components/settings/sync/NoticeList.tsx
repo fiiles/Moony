@@ -10,11 +10,9 @@ import { useFormat } from '@/lib/use-format';
 import {
   afterKitJoinDevices,
   afterKitJoinNames,
-  newDeviceKind,
-  removalNoticeText,
+  kitJoins,
   removalNotDoneText,
 } from '@/utils/sync-notices';
-import { sentences } from '@/utils/sentences';
 import { removalAvailable } from '@/utils/sync-removal';
 import { NewKitDialog } from '@/components/settings/sync/NewKitDialog';
 import { RemoveDeviceDialog } from '@/components/settings/sync/RemoveDeviceDialog';
@@ -37,24 +35,26 @@ interface Removing {
 
 /**
  * The notices of Settings → Sync, one box each, in the order of §6.4: the Kit joiner's "Data jsou
- * zpět" (it holds this device's pushes until decided), another device's removal or new recovery
- * kit, a removal that did not happen, changes applied past a removal, and the devices that
- * appeared on the list. Each closes with its own button (`dismissNotice`; a new device by its ID,
- * so one that arrives meanwhile stays). The sync server's kit-read notice (`kitUsed`) stays in
- * the kit row, next to its two buttons.
+ * zpět" (it holds this device's pushes until decided), a removal that did not happen, changes
+ * applied past a removal, and a device that joined with the recovery kit. A box is kept only
+ * where the person has to act (design of 2026-11-21 §5.3): another device's removal or new
+ * recovery kit and a device added from another device are read from the device list, which marks
+ * them as news. Each box closes with its own button (`dismissNotice`; a new device by its ID, so
+ * one that arrives meanwhile stays). The sync server's kit-read notice (`kitUsed`) stays in the
+ * kit row, next to its two buttons.
  */
 export function NoticeList({ status }: { status: SyncStatus }) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
-  const { date, locale } = useFormat();
-  const { dismissNotice, keepDevice, kitJoinDecided } = useDeviceSyncMutations();
+  const { date } = useFormat();
+  const { dismissNotice, kitJoinDecided } = useDeviceSyncMutations();
   const { data: devices } = useSyncDevices();
   // The notice being dismissed (its key), so only its own button waits and a double tap is ignored
   const [dismissing, setDismissing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Removing | null>(null);
   const [makingKit, setMakingKit] = useState(false);
   const available = removalAvailable(status);
-  // Removing devices and a new kit need the server; "Mám je", "Je moje" and closing a notice do not.
+  // Removing devices and a new kit need the server; "Mám je" and closing a notice do not.
   // Each box with such a button says why it waits, under its own text (IDs stay unique per box).
   const server = useServerGate();
   const serverProps = (box: string) =>
@@ -82,21 +82,6 @@ export function NoticeList({ status }: { status: SyncStatus }) {
       setDismissing(null);
     }
   };
-  const keep = async (id: string) => {
-    let kept: boolean;
-    try {
-      kept = await keepDevice.mutateAsync(id);
-    } catch {
-      toast.error(t('devices.check.keepFailed'));
-      return;
-    }
-    // Nothing was kept (the row is gone or no longer in question): the list was reloaded, no success
-    if (!kept) {
-      toast(t('devices.check.keepFailed'));
-      return;
-    }
-    await dismiss(`new-${id}`, 'newDevices', [id]);
-  };
   // "Mám je" (`false`), or the devices are gone (`true`); a removal still running refuses with its own text
   const decideKitJoin = async (removeThem: boolean) => {
     try {
@@ -123,7 +108,6 @@ export function NoticeList({ status }: { status: SyncStatus }) {
   const heldDevices = afterKit ? afterKitJoinDevices(afterKit.devices, devices) : [];
   // What the held devices are is known only once the device list is: no choice before that
   const devicesLoaded = devices !== undefined;
-  const removal = status.removalNotice;
   const notDone = status.removalNotDone;
   const overrun = status.keyChangeOverrun;
 
@@ -194,22 +178,6 @@ export function NoticeList({ status }: { status: SyncStatus }) {
     );
   }
 
-  if (removal) {
-    const text = removalNoticeText(removal);
-    boxes.push(
-      <NoticeBox key="removal" testId="notice-removal" actions={close('removal')}>
-        {sentences(locale, [
-          t(text.key, {
-            by: removal.by,
-            names: removal.removed.join(', '),
-            date: day(removal.at),
-          }),
-          text.kitToo ? t('notice.removal.kitToo') : null,
-        ])}
-      </NoticeBox>
-    );
-  }
-
   if (notDone) {
     boxes.push(
       <NoticeBox
@@ -252,86 +220,47 @@ export function NoticeList({ status }: { status: SyncStatus }) {
     );
   }
 
-  for (const device of status.newDevices) {
-    const kind = newDeviceKind(device);
-    const values = { name: device.name, by: device.by, date: day(device.at) };
-    const closeDevice = (
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className={WRAP_BUTTON}
-        loading={dismissing === `new-${device.id}`}
-        onClick={() => void dismiss(`new-${device.id}`, 'newDevices', [device.id])}
-      >
-        {kind === 'kit' ? t('notice.newDevice.mine') : tc('buttons.close')}
-      </Button>
-    );
+  for (const device of kitJoins(status.newDevices)) {
     boxes.push(
       <NoticeBox
         key={`new-${device.id}`}
-        testId={`notice-new-device-${kind}`}
-        warn={kind !== 'added'}
-        title={kind === 'kit' ? t('notice.newDevice.kitTitle') : undefined}
+        testId="notice-new-device-kit"
+        warn
+        title={t('notice.newDevice.kitTitle')}
         actions={
-          kind === 'lateVouch' ? (
-            <>
-              <Button
-                type="button"
-                size="sm"
-                className={WRAP_BUTTON}
-                loading={keepDevice.isPending && keepDevice.variables === device.id}
-                onClick={() => void keep(device.id)}
-              >
-                {t('devices.check.keep')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className={WRAP_BUTTON}
-                disabled={!available}
-                {...serverProps(`new-${device.id}`)}
-                onClick={() =>
-                  setRemoving({
-                    ids: [device.id],
-                    names: [device.name],
-                    newKit: false,
-                    decidesKitJoin: false,
-                  })
-                }
-              >
-                {t('devices.remove')}
-              </Button>
-            </>
-          ) : kind === 'kit' ? (
-            <>
-              {closeDevice}
-              <Button
-                type="button"
-                size="sm"
-                className={WRAP_BUTTON}
-                disabled={!available}
-                {...serverProps(`new-${device.id}`)}
-                onClick={() =>
-                  setRemoving({
-                    ids: [device.id],
-                    names: [device.name],
-                    newKit: true,
-                    decidesKitJoin: false,
-                  })
-                }
-              >
-                {t('notice.newDevice.removeAndNew')}
-              </Button>
-            </>
-          ) : (
-            closeDevice
-          )
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className={WRAP_BUTTON}
+              loading={dismissing === `new-${device.id}`}
+              onClick={() => void dismiss(`new-${device.id}`, 'newDevices', [device.id])}
+            >
+              {t('notice.newDevice.mine')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className={WRAP_BUTTON}
+              disabled={!available}
+              {...serverProps(`new-${device.id}`)}
+              onClick={() =>
+                setRemoving({
+                  ids: [device.id],
+                  names: [device.name],
+                  newKit: true,
+                  decidesKitJoin: false,
+                })
+              }
+            >
+              {t('notice.newDevice.removeAndNew')}
+            </Button>
+          </>
         }
       >
-        {t(`notice.newDevice.${kind}`, values)}
-        {kind !== 'added' && serverNote(`new-${device.id}`)}
+        {t('notice.newDevice.kit', { name: device.name, date: day(device.at) })}
+        {serverNote(`new-${device.id}`)}
       </NoticeBox>
     );
   }

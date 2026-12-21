@@ -698,7 +698,7 @@ async fn round_steps<R: Relay, D: ConnAccess>(
     if !tried_own_head && own_unverified {
         // A local failure here must not end the round (the pull and the gate still run): the
         // head stays unsigned and the next round tries again.
-        if let Err(error) = head::verify_own(relay, db).await {
+        if let Err(error) = head::verify_own(relay, db, now).await {
             log::warn!("[SYNC] This device could not sign its own key change yet: {error}");
         }
     }

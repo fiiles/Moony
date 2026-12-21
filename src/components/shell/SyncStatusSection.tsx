@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useAttachmentsStatusText } from '@/hooks/use-attachments-status-text';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { translateApiError } from '@/lib/translate-api-error';
-import { problemTextKey } from '@/utils/device-sync-problem';
+import { problemTextKey, waitingTexts } from '@/utils/device-sync-problem';
 import { hostOf } from '@/utils/sync-setup';
 import { useFormat } from '@/lib/use-format';
 import {
@@ -75,7 +75,10 @@ export function SyncStatusSection({
       {stale && status.problem && (
         <p className="mt-1 text-caption text-ink-3">
           {problemState?.kind === 'waitingForRemover'
-            ? t('problem.waiting.title', { by: problemState.by })
+            ? t(
+                waitingTexts(problemState).titleKey,
+                problemState.by === null ? undefined : { name: problemState.by }
+              )
             : problemState?.kind === 'rejoin'
               ? t('problem.rejoin.title')
               : t(problemTextKey(status.problem, status))}

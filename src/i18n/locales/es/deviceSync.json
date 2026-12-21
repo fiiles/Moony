@@ -698,8 +698,13 @@
       "button": "Volver a conectar"
     },
     "waiting": {
-      "title": "La sincronización espera a {{by}}",
-      "body": "{{by}} no terminó un cambio de la lista de dispositivos. Abre Moony en él. Si ya no lo tienes, desactiva la sincronización en todos los dispositivos y vuelve a activarla desde el dispositivo con los datos más completos."
+      "title": "La sincronización espera a {{name}}",
+      "body": "{{name}} no terminó un cambio de la lista de dispositivos. Abre Moony en él.",
+      "bodyRemove": "Si ya no lo tienes, quítalo.",
+      "remove": "Quitar {{name}}",
+      "titleNoName": "La sincronización espera a otro dispositivo",
+      "bodyNoName": "Uno de tus dispositivos no terminó un cambio de la lista de dispositivos. Abre Moony en tus otros dispositivos.",
+      "lastResort": "Si eso no ayuda, desactiva la sincronización en todos los dispositivos y vuelve a activarla desde el dispositivo con los datos más completos."
     }
   },
   "rejoin": {

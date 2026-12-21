@@ -681,8 +681,13 @@
       "button": "Connect again"
     },
     "waiting": {
-      "title": "Sync is waiting for {{by}}",
-      "body": "{{by}} did not finish a change of the device list. Open Moony on it. If you no longer have it, turn sync off on every device and turn it on again from the device with the most complete data."
+      "title": "Sync is waiting for {{name}}",
+      "body": "{{name}} did not finish a change of the device list. Open Moony on it.",
+      "bodyRemove": "If you no longer have it, remove it.",
+      "remove": "Remove {{name}}",
+      "titleNoName": "Sync is waiting for another device",
+      "bodyNoName": "One of your devices did not finish a change of the device list. Open Moony on your other devices.",
+      "lastResort": "If that does not help, turn sync off on every device and turn it on again from the device with the most complete data."
     }
   },
   "rejoin": {

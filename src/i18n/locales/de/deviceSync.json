@@ -681,8 +681,13 @@
       "button": "Erneut verbinden"
     },
     "waiting": {
-      "title": "Die Synchronisierung wartet auf {{by}}",
-      "body": "{{by}} hat eine Änderung der Geräteliste nicht abgeschlossen. Öffnen Sie Moony darauf. Wenn Sie es nicht mehr haben, schalten Sie die Synchronisierung auf allen Geräten aus und von dem Gerät mit den vollständigsten Daten wieder ein."
+      "title": "Die Synchronisierung wartet auf {{name}}",
+      "body": "{{name}} hat eine Änderung der Geräteliste nicht abgeschlossen. Öffnen Sie Moony darauf.",
+      "bodyRemove": "Wenn Sie es nicht mehr haben, entfernen Sie es.",
+      "remove": "{{name}} entfernen",
+      "titleNoName": "Die Synchronisierung wartet auf ein anderes Gerät",
+      "bodyNoName": "Eines Ihrer Geräte hat eine Änderung der Geräteliste nicht abgeschlossen. Öffnen Sie Moony auf Ihren anderen Geräten.",
+      "lastResort": "Wenn das nicht hilft, schalten Sie die Synchronisierung auf allen Geräten aus und von dem Gerät mit den vollständigsten Daten wieder ein."
     }
   },
   "rejoin": {

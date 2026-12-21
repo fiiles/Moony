@@ -26,6 +26,57 @@ export function problemTextKey(
     : `status.problem.${problem}`;
 }
 
+/** What the waiting panel says and offers; the keys are `deviceSync` keys. */
+export interface WaitingTexts {
+  titleKey: string;
+  /** Sentences to run on, in order. */
+  bodyKeys: string[];
+  /** The `{{name}}` value, `null` without a name. */
+  name: string | null;
+  /** The button's key; `null` = no button. */
+  removeKey: string | null;
+  /** The device the button opens the ordinary removal for; `null` = no button. */
+  removable: string | null;
+}
+
+/**
+ * The texts of the waiting panel (a key change another device did not finish). With a name: title
+ * and body name it, and the body ends with "if you no longer have it, remove it", which the last
+ * resort sentence replaces when neither this device nor a removal can end the wait. Without a
+ * name: the texts without one, and no button; the last resort follows the body (which has no
+ * remove sentence to replace). The button only when the device can be removed from here.
+ */
+export function waitingTexts(state: {
+  by: string | null;
+  removable?: string | null;
+  lastResort?: boolean;
+}): WaitingTexts {
+  const lastResort = state.lastResort === true;
+  if (state.by === null) {
+    return {
+      titleKey: 'problem.waiting.titleNoName',
+      bodyKeys: [
+        'problem.waiting.bodyNoName',
+        ...(lastResort ? ['problem.waiting.lastResort'] : []),
+      ],
+      name: null,
+      removeKey: null,
+      removable: null,
+    };
+  }
+  const removable = state.removable ?? null;
+  return {
+    titleKey: 'problem.waiting.title',
+    bodyKeys: [
+      'problem.waiting.body',
+      lastResort ? 'problem.waiting.lastResort' : 'problem.waiting.bodyRemove',
+    ],
+    name: state.by,
+    removeKey: removable === null ? null : 'problem.waiting.remove',
+    removable,
+  };
+}
+
 /**
  * The held changes an alert for `problem` is about: a gap's are the missing changes and those
  * waiting for a parent; `clockAhead`'s are the changes dated more than ten years ahead; none for

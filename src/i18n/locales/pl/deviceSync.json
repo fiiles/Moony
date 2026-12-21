@@ -715,8 +715,13 @@
       "button": "Połącz ponownie"
     },
     "waiting": {
-      "title": "Synchronizacja czeka na urządzenie {{by}}",
-      "body": "Urządzenie {{by}} nie dokończyło zmiany listy urządzeń. Otwórz na nim Moony. Jeśli już go nie masz, wyłącz synchronizację na wszystkich urządzeniach i włącz ją ponownie z urządzenia, które ma najpełniejsze dane."
+      "title": "Synchronizacja czeka na urządzenie {{name}}",
+      "body": "Urządzenie {{name}} nie dokończyło zmiany listy urządzeń. Otwórz na nim Moony.",
+      "bodyRemove": "Jeśli już go nie masz, usuń je.",
+      "remove": "Usuń {{name}}",
+      "titleNoName": "Synchronizacja czeka na inne urządzenie",
+      "bodyNoName": "Jedno z twoich urządzeń nie dokończyło zmiany listy urządzeń. Otwórz Moony na pozostałych urządzeniach.",
+      "lastResort": "Jeśli to nie pomoże, wyłącz synchronizację na wszystkich urządzeniach i włącz ją ponownie z urządzenia, które ma najpełniejsze dane."
     }
   },
   "rejoin": {

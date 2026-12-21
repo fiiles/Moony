@@ -712,8 +712,13 @@
       "button": "Připojit znovu"
     },
     "waiting": {
-      "title": "Synchronizace čeká na zařízení {{by}}",
-      "body": "Zařízení {{by}} nedokončilo změnu seznamu zařízení. Otevřete na něm Moony. Pokud ho už nemáte, vypněte synchronizaci na všech zařízeních a zapněte ji znovu ze zařízení, které má nejúplnější data."
+      "title": "Synchronizace čeká na zařízení {{name}}",
+      "body": "Zařízení {{name}} nedokončilo změnu seznamu zařízení. Otevřete na něm Moony.",
+      "bodyRemove": "Pokud ho už nemáte, odeberte ho.",
+      "remove": "Odebrat {{name}}",
+      "titleNoName": "Synchronizace čeká na jiné zařízení",
+      "bodyNoName": "Jedno z vašich zařízení nedokončilo změnu seznamu zařízení. Otevřete Moony na svých ostatních zařízeních.",
+      "lastResort": "Když to nepomůže, vypněte synchronizaci na všech zařízeních a zapněte ji znovu ze zařízení, které má nejúplnější data."
     }
   },
   "rejoin": {

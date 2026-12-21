@@ -92,19 +92,58 @@ const render = (s: SyncStatus) =>
       onResync={() => undefined}
       onTurnOff={() => undefined}
       onRejoin={() => undefined}
+      onRemove={() => undefined}
       onSkipMissing={() => undefined}
     />
   );
 
 describe('SyncStatusBlock, the waiting state', () => {
-  it('shows the title and the body and offers no action', () => {
+  it('shows the named title and body, and offers no action when nothing can be removed here', () => {
     for (const problem of ['keyChangeWaiting', 'keyRotated'] as const) {
       const html = render(status({ problem }));
       expect(html).toContain('problem.waiting.title|Mac');
       expect(html).toContain('problem.waiting.body|Mac');
+      expect(html).toContain('problem.waiting.bodyRemove|Mac');
       expect(html).not.toContain('data-action');
       expect(html).not.toContain('problem.rejoin.button');
     }
+  });
+
+  it('offers "Remove {name}" only with a removable device, and never "Connect again"', () => {
+    const html = render(
+      status({
+        waitingForRemover: {
+          by: 'Mac',
+          since: now - 2 * DAY,
+          removable: 'ab12',
+          lastResort: false,
+        },
+      })
+    );
+    expect(html).toContain('problem.waiting.remove|Mac');
+    expect(html.match(/data-action/g)).toHaveLength(1);
+    expect(html).not.toContain('problem.rejoin.button');
+  });
+
+  it('uses the texts without a name, with no action', () => {
+    const html = render(
+      status({
+        waitingForRemover: { by: null, since: now - 2 * DAY, removable: null, lastResort: false },
+      })
+    );
+    expect(html).toContain('problem.waiting.titleNoName');
+    expect(html).toContain('problem.waiting.bodyNoName');
+    expect(html).not.toContain('data-action');
+  });
+
+  it('puts the last resort in place of the remove sentence', () => {
+    const html = render(
+      status({
+        waitingForRemover: { by: 'Mac', since: now - 2 * DAY, removable: null, lastResort: true },
+      })
+    );
+    expect(html).toContain('problem.waiting.lastResort');
+    expect(html).not.toContain('problem.waiting.bodyRemove');
   });
 
   it('still offers "Connect again" in the rejoin state', () => {

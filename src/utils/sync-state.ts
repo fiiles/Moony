@@ -152,7 +152,7 @@ export function syncState(status: SyncStatus | undefined, now: number): SyncStat
   // The first copy goes up while the rest of the sync is idle: say so instead of "synchronised"
   if (status.phase === 'idle' && status.firstUpload) return view('firstUpload', status);
   // A key change another device made, not yet confirmed: the ordinary "syncing", not a problem
-  if (status.problem === 'keyRotated' && status.waitingForRemover?.by == null) {
+  if (status.problem === 'keyRotated' && status.waitingForRemover === null) {
     return view('syncing', status);
   }
   switch (status.phase) {
@@ -204,6 +204,10 @@ export interface SyncProblemState {
   by: string | null;
   /** `waitingForRemover`: since when (unix seconds). */
   since: number | null;
+  /** `waitingForRemover`: the ID of the awaited device when it can be removed from here, else `null`. */
+  removable?: string | null;
+  /** `waitingForRemover`: neither removable from here nor finishable by this device. */
+  lastResort?: boolean;
 }
 
 /**
@@ -218,16 +222,16 @@ export function syncProblemState(status: SyncStatus | undefined): SyncProblemSta
   if (problem !== null && REJOIN_PROBLEMS.includes(problem)) {
     return { kind: 'rejoin', by: problem === 'unauthorized' ? null : status.rejoinBy, since: null };
   }
-  // A waiting head whose maker has no name here shows no panel until the new wording exists.
   if (
     status.waitingForRemover !== null &&
-    status.waitingForRemover.by !== null &&
     (problem === 'keyChangeWaiting' || problem === 'keyRotated')
   ) {
     return {
       kind: 'waitingForRemover',
       by: status.waitingForRemover.by,
       since: status.waitingForRemover.since,
+      removable: status.waitingForRemover.removable,
+      lastResort: status.waitingForRemover.lastResort,
     };
   }
   return null;

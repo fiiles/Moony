@@ -360,6 +360,7 @@ export default function SyncSection() {
             onResync={() => setOpen('resync')}
             onTurnOff={() => setOpen('turnOff')}
             onRejoin={() => setOpen('rejoin')}
+            onRemove={(id, name) => setRemoving({ ids: [id], names: [name] })}
             onSkipMissing={setSkipping}
           />
 

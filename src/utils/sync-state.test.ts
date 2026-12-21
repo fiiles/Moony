@@ -345,6 +345,8 @@ describe('the key-change states', () => {
         kind: 'waitingForRemover',
         by: 'Mac',
         since: now - 2 * D,
+        removable: null,
+        lastResort: false,
       });
     }
     expect(syncProblemState(status('waiting', 'keyChangeWaiting'))).toBeNull();
@@ -358,16 +360,30 @@ describe('the key-change states', () => {
     expect(syncProblemState(undefined)).toBeNull();
   });
 
-  it('shows no waiting state, and reads keyRotated as syncing, when the waited-for device has no name', () => {
+  it('shows the waiting state without a name, and keyRotated is no longer read as syncing, when the waited-for device has no name', () => {
+    const awaited = { by: null, since: now - 3 * D, removable: null, lastResort: true };
     const nameless = withStatus(status('waiting', 'keyChangeWaiting'), {
-      waitingForRemover: { by: null, since: now - 3 * D, removable: null, lastResort: true },
+      waitingForRemover: awaited,
     });
-    expect(syncProblemState(nameless)).toBeNull();
-    const rotated = withStatus(status('error', 'keyRotated', now), {
-      waitingForRemover: { by: null, since: now - 3 * D, removable: null, lastResort: true },
+    expect(syncProblemState(nameless)).toEqual({
+      kind: 'waitingForRemover',
+      by: null,
+      since: now - 3 * D,
+      removable: null,
+      lastResort: true,
     });
-    expect(syncState(rotated, now)?.kind).toBe('syncing');
-    expect(syncProblemState(rotated)).toBeNull();
+    const rotated = withStatus(status('error', 'keyRotated', now), { waitingForRemover: awaited });
+    expect(syncState(rotated, now)?.kind).toBe('error');
+    expect(syncProblemState(rotated)?.kind).toBe('waitingForRemover');
+  });
+
+  it('carries the removable device and the last resort into the waiting state', () => {
+    const awaited = { by: 'Mac', since: now - 2 * D, removable: 'ab12', lastResort: false };
+    expect(
+      syncProblemState(
+        withStatus(status('waiting', 'keyChangeWaiting'), { waitingForRemover: awaited })
+      )
+    ).toMatchObject({ removable: 'ab12', lastResort: false });
   });
 });
 

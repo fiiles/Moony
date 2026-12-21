@@ -681,8 +681,13 @@
       "button": "Anslut igen"
     },
     "waiting": {
-      "title": "Synkroniseringen väntar på {{by}}",
-      "body": "{{by}} slutförde inte en ändring av enhetslistan. Öppna Moony på den. Om du inte har den kvar, stäng av synkroniseringen på alla enheter och slå på den igen från enheten med mest fullständiga data."
+      "title": "Synkroniseringen väntar på {{name}}",
+      "body": "{{name}} slutförde inte en ändring av enhetslistan. Öppna Moony på den.",
+      "bodyRemove": "Om du inte har den kvar, ta bort den.",
+      "remove": "Ta bort {{name}}",
+      "titleNoName": "Synkroniseringen väntar på en annan enhet",
+      "bodyNoName": "En av dina enheter slutförde inte en ändring av enhetslistan. Öppna Moony på dina andra enheter.",
+      "lastResort": "Om det inte hjälper, stäng av synkroniseringen på alla enheter och slå på den igen från enheten med mest fullständiga data."
     }
   },
   "rejoin": {

@@ -20,6 +20,7 @@ import {
   problemTextKey,
   type SyncProblemAction,
   skippableGap,
+  waitingTexts,
 } from '@/utils/device-sync-problem';
 import { sentences } from '@/utils/sentences';
 import { secondsToDate } from '@/utils/sync-status';
@@ -30,11 +31,18 @@ import {
   RepairDeviceDialog,
   ResyncDeviceDialog,
 } from '@/components/settings/sync/SyncRepairDialogs';
+import { RemoveDeviceDialog } from '@/components/settings/sync/RemoveDeviceDialog';
 import { RejoinDialog } from '@/components/settings/sync/RejoinDialog';
 import { TurnOffSyncDialog } from '@/components/settings/sync/TurnOffSyncDialog';
 import { SkipMissingChangeDialog } from '@/components/settings/sync/SkipMissingChangeDialog';
 
 type Open = 'repair' | 'resync' | 'turnOff' | 'rejoin' | null;
+
+/** The unfinished device whose ordinary removal dialog is open. */
+interface Removing {
+  id: string;
+  name: string;
+}
 
 /**
  * The problem that paused or stopped sync, next to its cause, with the action that answers it. The
@@ -54,17 +62,32 @@ export function SyncProblemAlert({
   const [offerResync, setOfferResync] = useState(false);
   /** The held change whose skip confirmation is open, as it was when the confirmation opened. */
   const [skipping, setSkipping] = useState<HeldGapView | null>(null);
+  /** The unfinished device the waiting panel's button removes. */
+  const [removing, setRemoving] = useState<Removing | null>(null);
   const close = () => setOpen(null);
 
   return (
     <>
-      <ProblemBox status={status} offerResync={offerResync} onOpen={setOpen} onSkip={setSkipping} />
+      <ProblemBox
+        status={status}
+        offerResync={offerResync}
+        onOpen={setOpen}
+        onSkip={setSkipping}
+        onRemove={(id, name) => setRemoving({ id, name })}
+      />
       {open === 'repair' && (
         <RepairDeviceDialog onClose={close} onDrainIncomplete={() => setOfferResync(true)} />
       )}
       {open === 'resync' && <ResyncDeviceDialog onClose={close} />}
       {open === 'turnOff' && <TurnOffSyncDialog onClose={close} />}
       {open === 'rejoin' && <RejoinDialog onTurnedOff={onRejoin} onClose={close} />}
+      {removing && (
+        <RemoveDeviceDialog
+          deviceIds={[removing.id]}
+          deviceNames={[removing.name]}
+          onClose={() => setRemoving(null)}
+        />
+      )}
       {skipping && <SkipMissingChangeDialog gap={skipping} onClose={() => setSkipping(null)} />}
     </>
   );
@@ -75,11 +98,13 @@ function ProblemBox({
   offerResync,
   onOpen,
   onSkip,
+  onRemove,
 }: {
   status: SyncStatus;
   offerResync: boolean;
   onOpen: (open: Open) => void;
   onSkip: (gap: HeldGapView) => void;
+  onRemove: (id: string, name: string) => void;
 }) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
@@ -139,9 +164,23 @@ function ProblemBox({
     ]);
     actions = connectAgain;
   } else if (problemState?.kind === 'waitingForRemover') {
-    title = t('problem.waiting.title', { by: problemState.by });
-    body = t('problem.waiting.body', { by: problemState.by });
-    // No action: a rejoin cannot work while the removing device has not confirmed the change
+    // No rejoin here: it cannot work while the change is unfinished. The one button is the
+    // ordinary removal of the unfinished device, only when it can be removed from here.
+    const waiting = waitingTexts(problemState);
+    const values = waiting.name === null ? undefined : { name: waiting.name };
+    title = t(waiting.titleKey, values);
+    body = sentences(
+      locale,
+      waiting.bodyKeys.map((key) => t(key, values))
+    );
+    const { removable, removeKey, name } = waiting;
+    if (removable !== null && removeKey !== null && name !== null) {
+      actions = (
+        <Button type="button" size="sm" onClick={() => onRemove(removable, name)}>
+          {t(removeKey, values)}
+        </Button>
+      );
+    }
   }
   // The rejoin and waiting states have their own (or no) button: the problem's ordinary action is skipped
   const effectiveAction: SyncProblemAction = problemState ? 'none' : action;

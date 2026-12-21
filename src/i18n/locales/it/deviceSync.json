@@ -698,8 +698,13 @@
       "button": "Ricollega"
     },
     "waiting": {
-      "title": "La sincronizzazione attende {{by}}",
-      "body": "{{by}} non ha completato una modifica dell'elenco dei dispositivi. Apri Moony su quel dispositivo. Se non lo hai più, disattiva la sincronizzazione su tutti i dispositivi e riattivala dal dispositivo con i dati più completi."
+      "title": "La sincronizzazione attende {{name}}",
+      "body": "{{name}} non ha completato una modifica dell'elenco dei dispositivi. Apri Moony su quel dispositivo.",
+      "bodyRemove": "Se non lo hai più, rimuovilo.",
+      "remove": "Rimuovi {{name}}",
+      "titleNoName": "La sincronizzazione attende un altro dispositivo",
+      "bodyNoName": "Uno dei tuoi dispositivi non ha completato una modifica dell'elenco dei dispositivi. Apri Moony sugli altri tuoi dispositivi.",
+      "lastResort": "Se non basta, disattiva la sincronizzazione su tutti i dispositivi e riattivala dal dispositivo con i dati più completi."
     }
   },
   "rejoin": {

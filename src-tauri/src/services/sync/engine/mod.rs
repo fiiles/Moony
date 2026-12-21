@@ -602,7 +602,9 @@ pub async fn run_round_into<R: Relay, D: ConnAccess>(
 /// which a failed round never reaches. Two things the problem does not say are asked here: no
 /// device chain is held on this device (a server that stops serving the forked envelopes leaves
 /// the pull with the gap alone), and the server is not marked as gone back. Never in the repair's
-/// drain, whose rounds only send.
+/// drain, whose rounds only send. A pull that ended at its page bound (`PullEnd::Unfinished`) with
+/// a hold behind it is no bar: the cursor stays before the hold, so every pull starts there again,
+/// and behind a tail longer than one pull the hold would otherwise never be let go.
 fn may_skip(conn: &Connection, mode: RoundMode, problem: Option<SyncProblem>) -> Result<bool> {
     if mode == RoundMode::Drain
         || !matches!(problem, Some(SyncProblem::Gap | SyncProblem::ClockAhead))

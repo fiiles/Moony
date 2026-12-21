@@ -9,8 +9,10 @@
 //! Nobody is asked about a hold. A sync round gives it up by itself (`skip_due`, called by
 //! `engine::run_round_into` when `engine::may_skip` allows) once it is due (`HeldGap::due`): it has
 //! stood `GAP_SKIP_AFTER_SECS` **and** a pull found it standing on `GAP_SKIP_AFTER_DAYS` distinct
-//! days of this device's clock. The second test is what a clock set forward cannot pass: one jump
-//! adds one day. A clock set back counts nothing. A device opened once a week skips at its third
+//! days of this device's clock. The second test is what one jump of the clock does not pass by
+//! itself: a jump adds one day, so a hold seen on one day needs two jumps, and one already seen on
+//! two days needs one (an accepted limit, ADR 0043: nothing on the device tells a jump from days
+//! that passed). A clock set back counts nothing. A device opened once a week skips at its third
 //! opening. The skip moves the author's head past what is missing, so the held envelopes apply at
 //! the next pull and the cursor is released, and the miss is recorded as a skipped one
 //! (`state::note_skipped_miss`, ruling I1). This device still uploads snapshots, with the miss in
@@ -105,7 +107,8 @@ impl HeldGap {
     }
 
     /// Due: held for `GAP_SKIP_AFTER_SECS` and found standing on `GAP_SKIP_AFTER_DAYS` distinct
-    /// days. A clock set forward passes the first test at once and adds one day to the second.
+    /// days. A clock set forward passes the first test at once and adds one day to the second, so
+    /// a hold already seen on two days is due after one jump.
     pub fn due(&self, now: i64) -> bool {
         now >= self.skips_at() && self.days_seen >= GAP_SKIP_AFTER_DAYS
     }
@@ -255,8 +258,12 @@ fn held_gap(conn: &Connection, device: DeviceId) -> Result<Option<HeldGap>> {
 }
 
 /// The pull held `meta` (`kind` says why) at `now`. The author's record keeps its lowest held
-/// sequence, which a lower one replaces, and its first time, which nothing replaces; a day later
-/// than the last one counted adds one to the days it was seen. A new `Parent` record noted within
+/// sequence, which a lower one replaces, and its first time, which a lower one held for the same
+/// reason keeps (the same envelope is still missing); a day later than the last one counted adds
+/// one to the days it was seen. A lower envelope held for another reason (the missing one arrived
+/// and now waits for a parent, or is dated too far ahead) is a new hold: its record starts as a
+/// new one does and does not take over the age of the one it replaces (audit of 2026-12-21, A2).
+/// A new `Parent` record noted within
 /// `PARENT_INHERITS_SECS` after a skip made on this device (`state::local_skip`) takes the skipped
 /// gap's first time when that is earlier and starts with all its days (ruling I2): its parent may
 /// be a row the skipped change created, which is not coming, so it is due at once. A miss only
@@ -277,7 +284,7 @@ pub fn note_held_gap(
 /// (`newest_hlc`) is more than ten years ahead (audit M6): an `Ahead` record (`note_held_gap`'s
 /// rules), with the date it carries. The author's later envelopes are judged `Gap` behind it; their
 /// higher sequences leave this record as it is, and when the relay served one first its `Missing`
-/// record gives way to this lower one (keeping its first time).
+/// record gives way to this lower one, which starts its own time.
 pub fn note_held_ahead(
     conn: &Connection,
     meta: &EnvelopeMeta,
@@ -296,20 +303,23 @@ fn note(
 ) -> Result<()> {
     let today = day_of(now);
     if let Some(mut gap) = held_gap(conn, meta.device)? {
-        let counted = gap.seen_on(today);
         let lower = meta.seq < gap.held_seq;
-        if lower {
-            gap.kind = kind;
-            gap.held_seq = meta.seq;
-            gap.held_prev = meta.prev;
-            gap.held_hash = meta.hash;
-            gap.position = meta.position;
-            gap.dated_ms = dated_ms;
+        // A lower envelope held for another reason is another hold (audit of 2026-12-21, A2): it
+        // is noted below as a new record, with its own time and days, in place of this one.
+        if !(lower && kind != gap.kind) {
+            let counted = gap.seen_on(today);
+            if lower {
+                gap.held_seq = meta.seq;
+                gap.held_prev = meta.prev;
+                gap.held_hash = meta.hash;
+                gap.position = meta.position;
+                gap.dated_ms = dated_ms;
+            }
+            if counted || lower {
+                write(conn, &gap)?;
+            }
+            return Ok(());
         }
-        if counted || lower {
-            write(conn, &gap)?;
-        }
-        return Ok(());
     }
     // Only a skip made on this device, and only for a hold noted within 14 days of it (final
     // review A, minor 2): an inherited miss, or a hold long after, waits its own time.

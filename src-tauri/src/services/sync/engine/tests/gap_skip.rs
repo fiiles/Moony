@@ -145,6 +145,34 @@ async fn a_lower_held_envelope_of_the_same_author_takes_its_place_and_keeps_the_
     );
 }
 
+/// Audit of 2026-12-21, A2: a lower envelope held for another reason is another hold. `B`'s
+/// envelope 4 waited four days for a missing one when its envelope 3 arrives and waits for a
+/// parent: that hold starts its own time and days and does not take over the four days, so the
+/// round that first met it does not give it up and a later pull can still apply it.
+#[tokio::test]
+async fn a_lower_envelope_held_for_another_reason_starts_its_own_time() {
+    let vault = vault().await;
+    let a = vault.a.lock();
+    for day in 0..=3 {
+        note_held_gap(&a, &meta_of(B, 4, 3), GapKind::Missing, NOW + day * DAY).expect("missing");
+    }
+    let later = NOW + 3 * DAY + 60;
+    assert!(held_gaps(&a).expect("held gaps")[0].due(later));
+
+    note_held_gap(&a, &meta_of(B, 3, 7), GapKind::Parent, later).expect("parent");
+
+    let gaps = held_gaps(&a).expect("held gaps");
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    let gap = &gaps[0];
+    assert_eq!(
+        (gap.kind, gap.held_seq, gap.position),
+        (GapKind::Parent, 3, 7)
+    );
+    assert_eq!((gap.since, gap.days_seen), (later, 1), "its own time");
+    assert!(!gap.due(later));
+    assert!(skip_due(&a, later).expect("skip due").is_empty());
+}
+
 #[tokio::test]
 async fn a_hold_is_not_due_before_three_days() {
     let vault = vault().await;
@@ -221,6 +249,24 @@ async fn a_forward_jump_of_the_clock_does_not_skip() {
     assert_eq!(missed(&vault.a.lock()), None);
     pull_at(&vault, &vault.a, jumped + DAY).await;
     assert_eq!(skipped_at(&vault.a, jumped + DAY), vec![B]);
+}
+
+/// Audit of 2026-12-21, A1, an accepted limit (ADR 0043): a jump adds one day, so a hold already
+/// seen on two days is due after one jump of three days or more. Nothing on the device tells such
+/// a jump from days that passed.
+#[tokio::test]
+async fn one_forward_jump_is_enough_for_a_hold_seen_on_two_days() {
+    let vault = vault().await;
+    b1_withheld(&vault).await;
+    pull_at(&vault, &vault.a, NOW).await;
+    pull_at(&vault, &vault.a, NOW + DAY).await;
+    assert!(skipped_at(&vault.a, NOW + DAY).is_empty());
+    let jumped = NOW + 4 * DAY;
+
+    pull_at(&vault, &vault.a, jumped).await;
+
+    assert_eq!(days_seen(&vault.a, B), 3);
+    assert_eq!(skipped_at(&vault.a, jumped), vec![B]);
 }
 
 #[tokio::test]

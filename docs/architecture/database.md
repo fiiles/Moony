@@ -396,7 +396,8 @@ off also deletes the last):
   `removed`: a device another device removed; `kit`: a recovery kit another device made), the
   device's hex ID (none for the kit), when this device learned of it and when its row was first on
   screen (`shownAt`). Written by `trust::refresh` and `rekey::pickup`; stamped by
-  `sync_list_shown`, which Settings → Sync calls with the rows it shows. An entry marks its row
+  `sync_list_shown`, which Settings → Sync calls with the rows it shows (a removal is stamped only
+  when its row was shown among the former devices). An entry marks its row
   until it was shown and for 7 days after; at most 64 are kept. Deleted by turning sync off and by
   a join's replace (`state::REVIEW_KEYS`).
 - `sync.problem_since`: `{"problem","since"}`, the problem the last sync round ended with and when

@@ -52,13 +52,30 @@ record without them reads as seen on one day.
 **Why three days and three distinct days.** On an honest server a gap older than a day is
 permanent: a change is not delivered days late, and the device that wrote it does not send it again.
 Waiting longer loses nothing less. The days are counted, and not only compared with the clock,
-because the wait must not be something a change of this device's clock brings forward: a clock set a
-month ahead passes the first test at once and adds one day to the second. A clock set back counts
-nothing. A device opened once a week skips at its third opening.
+because the wait must not be something one change of this device's clock brings forward: a clock
+set a month ahead passes the first test at once and adds one day to the second. A clock set back
+counts nothing. A device opened once a week skips at its third opening.
+
+The day count is no proof that time passed. A hold seen on one day needs two jumps of the clock to
+be due, and a hold already seen on two days needs one (the audit of 2026-12-21, A1). That is
+accepted: nothing on the device tells a jump from days that passed (a clock that does not run while
+the computer sleeps would stop counting the nights, which is how days pass for a laptop), it takes a
+wrong clock and a missing change at once, and a sync server gains nothing by it that withholding
+for three days does not give.
+
+**A hold has one reason.** The record of an author's hold keeps its first time when a lower
+envelope of that author is held for the same reason (the same one is still missing). A lower
+envelope held for another reason (the missing one arrived and now waits for a parent, or is dated
+too far ahead) starts a record of its own, as a first hold does: it waits its own three days and
+does not take over the age of the hold it replaces (the audit of 2026-12-21, A2). The parent rule
+after a skip made on this device applies to it as to any new record.
 
 **When a round may skip (`engine::may_skip`).** Only when the hold is all the round found:
 
-- the round ran to its end without an error, and its problem is exactly `gap` or `clockAhead`.
+- the round did not fail, and its problem is exactly `gap` or `clockAhead`. A pull that ended at
+  its page bound with the hold behind it counts (the audit of 2026-12-21, A3): the cursor stays
+  before a hold, so each pull starts there again, and behind a tail longer than one pull the hold
+  would otherwise never be let go. A server that pads the tail gains what withholding gives.
   Every stop of the pull (`invalidChain`, `undecryptable`, `newerSchema`, a key change that waits),
   every held device chain the pull met (`quarantined`) and a sync server that went back
   (`serverWentBack`) outrank those two, by the order ADR 0027 set (`PullReport::end`,
@@ -145,9 +162,13 @@ device list ("New", a former device under "Earlier devices") for 7 days after th
 screen. The boxes that said the same things are gone. Four stay, where the person has to act and
 nothing else would tell them: the Recovery Kit was used and no device joined, a device joined with
 the Recovery Kit, changes arrived after a removal, and a removal or a new Kit that did not happen.
-"Data are back" after a Kit join and the notice on a removed device are outside this change. The screen reports the rows it showed (`sync_list_shown`, device IDs and the Kit's row), so
+"Data are back" after a Kit join and the notice on a removed device are outside this change. The screen reports the rows it showed (`sync_list_shown`: the IDs of the rows shown as connected,
+the IDs of the rows shown among the former devices, and the Kit's row), so
 news that arrived between the list's load and the report is not taken as read, and a former
-device's row counts only while its group is open. The store is cleared with the other review keys
+device's row counts only while its group is open. A removal is read on a former row only: when
+another device's removal arrives after the list was loaded, the row was still shown as connected,
+and its removal stays unseen until the row was shown among the former devices (the audit of
+2026-12-21, B1). The store is cleared with the other review keys
 when sync is turned off and by a join's replace.
 
 ### 4. Six states, and red only for what needs the person
@@ -183,7 +204,12 @@ wait can now be ended by the person.
 **The exact text is kept, behind "Podrobnosti".** What the screen said in the open before
 (`status.problem.<problem>`) is one click away, with the day a round goes on without a held change
 (`details.heldUntil`) and, after a repair that did not help, the last resort. A state that is said
-whole in the open has no "Podrobnosti".
+whole in the open has no "Podrobnosti". State 4 is the exception in what there was to keep: its
+three problems read "This device needs to connect again" before, which is the state's own name, so
+their Details say why in general (`problem.rejoin.why`) and who removed the device where that is
+known; only the server's refusal (`unauthorized`) has a sentence of its own. A key change this
+device could not verify (`keyChangeUnverified`) is not told apart from the other two on screen, as
+it was not before.
 
 **A running round does not hide a problem.** Before, any round in progress read "syncing", so a
 state that needs the person flickered away for the length of each retry.
@@ -241,7 +267,7 @@ data), and the text that would have promised that a removal helps is not in the 
 
 1. **The skip's conditions are narrower** than the design's rule 2 ("not while a held device chain
    or a server that went back stands"): the round's problem must be exactly the hold, the round must
-   have run to its end, no chain may be held on the device even when the pull did not meet it, and
+   not have failed, no chain may be held on the device even when the pull did not meet it, and
    the repair's drain never skips. Reasons above.
 2. **A record from before the day count** waits three distinct days from the day it is next seen,
    not two: it reads as seen on one day, and that day is the first sighting after the update.
@@ -270,6 +296,30 @@ data), and the text that would have promised that a removal helps is not in the 
     asks for a look at once for a held change or another device's unfinished key change, where the
     sync screen now says there is nothing to do.
 
+## The audit of 2026-12-21
+
+An independent read of the build (the report is kept outside this repository) found nothing
+critical, high or medium. What it found and what was done:
+
+- **A1, a clock set forward shortens the wait** when the hold was already seen on two days.
+  Accepted, with the reason under "Why three days and three distinct days"; the texts that said one
+  jump is never enough are corrected, and a test pins the limit.
+- **A2, a lower envelope held for another reason took over the age of the record it replaced**, so
+  it could be given up in the round that first met it. Fixed: it starts a record of its own.
+- **A3, a round skips after a pull that ended at its page bound.** Kept, with the reason under
+  "When a round may skip".
+- **B1, a removal that arrived between the list's load and its report was stamped as shown.**
+  Fixed: the former rows are reported apart, and a removal is read on a former row only.
+- **B2, a device without a `sync_devices` row has no name anywhere**: it is not among the devices
+  the removal dialog says keep syncing (as before this change; the consent still covers it), and
+  news of its removal is dropped with the next showing of the list, which then ends the key-change
+  notice. Open: naming such a device needs a text, which is the owner's to give.
+- The mapping of a refuted key change to state 4, and `keyRotated` reading as "syncing", are as
+  they were before this change.
+- F1 of the takeover audit (ADR 0042) is not made worse: the takeover's timing is untouched. What
+  changed is what the other devices show while they wait: nothing to do for the first two days,
+  then the waiting panel, where before the top bar turned red as soon as the wait began.
+
 ## Consequences
 
 - A hold no longer needs a person. A hold that a clean snapshot can fill in is filled in without
@@ -280,8 +330,9 @@ data), and the text that would have promised that a removal helps is not in the 
   Local; nothing sent to the server or to another device changed. A device downgraded to such a
   version reads the hold's record and ignores the two new fields.
 - `validation.syncGapNotSkippableYet`, the `skipGap` texts and the skip buttons are removed from all
-  ten languages; so are the `resync` texts, `validation.syncRepairDrainIncomplete`, and the labels
-  and problem texts no state shows any more.
+  ten languages; so are the `resync` texts and the labels and problem texts no state shows any
+  more. `validation.syncRepairDrainIncomplete` stays: the backend still names it, though the repair
+  now turns it into its question.
 - `SyncStatus` gains `problemSince` and `repairDidNotHelp`; `sync_repair_device` takes an optional
   consent and answers with a step; `sync_resync_device` is removed. These are between the app's own
   two halves, which ship together.

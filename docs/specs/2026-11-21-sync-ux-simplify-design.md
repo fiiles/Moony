@@ -802,3 +802,79 @@ What that changed here: the late form of state 2 is the waiting panel after a da
 within two days, because nothing finishes it any more (§2.5: an approved text changed for that
 reason, for the owner to see); the last-resort sentence gets a key of its own,
 `details.lastResort` (§2.5).
+
+## 12. What changed between the approval and the build (added 2026-12-21)
+
+The owner looked through the clickable prototype
+(`2026-12-21-sync-ux-simplify-prototype.html`, beside this file) on 2026-12-21 and said to build
+the design. A month had passed since the approval, and three things this document takes for
+granted no longer hold. This section says, for each, what the build does. Sections 0 to 11 are
+left as approved; where they and this section differ, this section is what was built. The
+prototype's notes drawer lists what it made up ("Doplněno v prototypu"); none of that is a binding
+text, and the build uses today's texts or this document's for each of them.
+
+### 12.1 Sync is released
+
+The status line, §2.6 and §5.4 say that commands and types "may change freely while sync is
+unreleased". Sync has been released for own servers since 1.4.1 (`feature::RELEASED = true`, ADR
+0035), and people run devices on 1.4.1 to 1.6.0. What is stored in a profile, sent to the sync
+server or read by another device has to stay readable by those versions. Each place where this
+design changes something, and which kind it is:
+
+| Change | Kind | Why it is safe |
+|---|---|---|
+| The two replace commands become one; the skip command, the removal notice's dismissal and `sync_resync_device` go; `SyncStatus`, `SyncDevice`, `SyncKitInfo`, `HeldGapView` gain or rename fields (§2.6, §3.3, §5.4) | The app's own interface between its window and its Rust side. Both ship in one build | No other version ever reads it |
+| The held record `sync.held_gap.<device>` gains a day count and the day last counted (§3.3 rule 3) | Stored, Local `app_config` (never synced, never captured) | Both fields have defaults: a record written by 1.4.1 to 1.6.0 reads as seen on one day; an older build reading a new record ignores the two fields and applies its own 14-day rule |
+| `sync.list_news`, `sync.problem_since`, `sync.repaired_for` (§5.4, §2.6, plan 4) | Stored, Local `app_config`, new keys | An older build never reads them; turning sync off clears them |
+| The automatic skip (§3.3) | Behaviour of this device only | What a skip writes is today's: the author's head, `sync.skipped_miss*`, and the miss in the header of the snapshots this device uploads (`missedSkipped`), which 1.4.1 already reads. A device on an older version keeps its own holds for 14 days and asks its person; nothing depends on two devices skipping alike |
+| `SyncProblem::MissingParent` | Stored as a round's reason in `sync_state` | The variant stays; only its text and its button go |
+| The sync server, pairing, the snapshot format, the envelope format, the head record | Not touched | `Moony-relay/DESIGN.md` needs no change |
+
+No migration is needed. Migration `044_sync_takeover` is not touched.
+
+### 12.2 The takeover was finished
+
+§9 and the last paragraph of §11 treat the takeover as parked: the waiting panel comes after a
+day, names the device and has no button. The takeover is built (ADR 0042, migration
+`044_sync_takeover`): a waiting device takes an unfinished change of the device list over by
+itself after a day, the panel comes after **two** days (`view::WAITING_PANEL_AFTER_SECS`), and it
+carries what the takeover gave it: "Pokud ho už nemáte, odeberte ho." with the button "Odebrat
+{{name}}" when the unfinished device can be removed from here, the last-resort sentence in its
+place when neither a removal nor this device can end the wait, and a wording without a name when
+the device has no row here. All of that stays as built. In the terms of §2:
+
+- The late form of state 2 is that panel: red, title `problem.waiting.title` (or
+  `.titleNoName`), in the open `problem.waiting.body` followed by `.bodyRemove` or `.lastResort`
+  (or `.bodyNoName`), and **one button, "Odebrat {{name}}"**, only when the status says the device
+  is removable. The button opens the ordinary removal dialog of §4. This is the one place where
+  state 2 has a button other than "Zkusit znovu".
+- `status.wait.otherDevice` keeps the approved wording ("Zatím nic dělat nemusíte."). It is true
+  again in the stronger sense the first draft meant: within a day another device finishes the
+  change by itself.
+- The row "`keyChangeWaiting`, this device's own change" also covers a device that took a change
+  over and has not signed it yet (`ownChangeFinishing`); label and sentence are the same.
+- `details.lastResort` (§2.5) is used only for a repair that did not help. The waiting panel
+  keeps its own `problem.waiting.lastResort`, in the open, as built.
+
+### 12.3 Moony cloud was built (and is switched off)
+
+§2.4 gives a lapsed subscription one row. Since 2026-12-11 the app knows Moony cloud's access
+(ADR 0040, 0041; `HOSTED_RELEASED = false`): an ended access has its own label ("Přístup
+skončil"), its own notice with what can be done (`HostedAccessNotice`), and a deleted copy has
+its own words. None of that is redesigned here. In the terms of §2: an ended access on Moony cloud
+is state 6 with today's label and today's notice in place of the panel; `lapsed` on an own server
+is state 6 with `alert.lapsed.titleOwnServer` and `alert.lapsed.selfHosted`; `vaultGone` on Moony
+cloud keeps the access wording for a deleted copy. No price, plan or payment text is added.
+
+### 12.4 Smaller differences found while building
+
+- The ADR is 0043, not 0035 (0035 to 0042 were taken meanwhile).
+- "Documents and photos uploading" and the lines about room on the server (§2.4 "unchanged") are
+  as built since ADR 0030 and 0039; state 1 keeps them.
+- §3.3 rule 2 names a held device chain and `serverWentBack`. The build's condition is narrower
+  and covers both: a round skips only when the problem it ends with is the held change itself
+  (`gap` or `clockAhead`), which is exactly when the old dialog was offered. Anything that
+  outranks a held change (a held chain, a server that went back, a stop on an unreadable or
+  unverifiable change, a key change waiting) also stops the automatic skip. ADR 0043 says why.
+- Plan 4's Task 4 (the reminder `sync_stalled` follows the states) waited for the owner's yes on
+  2026-11-21 and has none. It is not built; the final report asks.

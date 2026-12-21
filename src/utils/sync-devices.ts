@@ -101,11 +101,13 @@ export function formerHasNews(former: readonly SyncDevice[]): boolean {
 }
 
 /**
- * What of the device list is on screen, as one string: the IDs of its rows (the former ones only
- * while their group is open), whether the recovery kit's row is there, and the marks. `null`
- * before the list is loaded or while it is empty (sync off). The string changes whenever a row or
- * a mark does, so reporting it once per value tells the backend each time something new is in
- * front of the person (`deviceSyncApi.listShown` takes `deviceIds` and `kit` from it).
+ * What of the device list is on screen, as one string: the IDs of its rows (the former ones apart,
+ * and only while their group is open), whether the recovery kit's row is there, and the marks.
+ * `null` before the list is loaded or while it is empty (sync off). The string changes whenever a
+ * row or a mark does, so reporting it once per value tells the backend each time something new is
+ * in front of the person (`deviceSyncApi.listShown` takes `deviceIds`, `formerIds` and `kit` from
+ * it). The former rows are reported apart because a removal is read on a former row only: a row
+ * still shown as connected when its removal arrives has not told it.
  */
 export function listOnScreen(
   groups: DeviceGroups | undefined,
@@ -113,10 +115,13 @@ export function listOnScreen(
   kit: SyncKitInfo | null | undefined
 ): string | null {
   if (!groups) return null;
-  const rows = [...groups.active, ...groups.check, ...(formerOpen ? groups.former : [])];
+  const connected = [...groups.active, ...groups.check];
+  const former = formerOpen ? groups.former : [];
+  const rows = [...connected, ...former];
   if (rows.length === 0) return null;
   return JSON.stringify({
-    deviceIds: rows.map((device) => device.id),
+    deviceIds: connected.map((device) => device.id),
+    formerIds: former.map((device) => device.id),
     kit: kit != null,
     marks: [...rows.filter((device) => device.isNews).map((d) => d.id), kit?.isNews ? 'kit' : ''],
   });

@@ -234,8 +234,13 @@ export function useDeviceSyncMutations() {
   });
   // The device list was on screen: the status drops the plain notices the list now holds. The
   // list itself is not re-read (its marks stay as they are for seven days more).
-  const listShown = useMutation<void, Error, { deviceIds: string[]; kit: boolean }>({
-    mutationFn: ({ deviceIds, kit }) => deviceSyncApi.listShown(deviceIds, kit),
+  const listShown = useMutation<
+    void,
+    Error,
+    { deviceIds: string[]; formerIds: string[]; kit: boolean }
+  >({
+    mutationFn: ({ deviceIds, formerIds, kit }) =>
+      deviceSyncApi.listShown(deviceIds, formerIds, kit),
     onSuccess: refreshSyncState,
   });
   const printRecoveryKit = useMutation({ mutationFn: deviceSyncApi.printRecoveryKit });

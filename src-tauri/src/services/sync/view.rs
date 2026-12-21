@@ -285,25 +285,34 @@ fn missed_changes(conn: &Connection) -> Result<Option<SyncMissedChanges>> {
     }))
 }
 
-/// Settings → Sync was on screen at `now` with the device rows `shown` (hex IDs) and, with `kit`,
-/// the recovery kit's row (design of 2026-11-21 §5.3): their news is stamped as shown, and the
+/// Settings → Sync was on screen at `now` with the device rows `shown` (hex IDs of the rows shown
+/// as connected or under "Zkontrolujte"), the rows `former` (shown among the former devices) and,
+/// with `kit`, the recovery kit's row (design of 2026-11-21 §5.3): their news is stamped as shown
+/// (a removal only on a former row, `news::shown`), and the
 /// information-only notices the top bar's popover still reads end, since the list is where they
 /// are read now. Nothing here needs a password or the server, and no notice a person has to act
 /// on is touched: a device that joined with the recovery kit, the kit that was used, changes after
 /// a removal and a removal that did not happen keep their boxes and their stores.
 ///
-/// * the news of `shown` and of the kit is stamped; news of a device that is no longer a row goes;
+/// * the news of `shown`, of `former` and of the kit is stamped; news of a device that is no
+///   longer a row goes;
 /// * the notice of another device's key change goes once no removal or kit news is unseen;
 /// * the new-device notices of `shown` go, except a device that joined with the recovery kit;
 /// * a removal of this device's that another device finished meanwhile goes.
-pub fn list_shown(conn: &Connection, shown: &[String], kit: bool, now: i64) -> Result<()> {
+pub fn list_shown(
+    conn: &Connection,
+    shown: &[String],
+    former: &[String],
+    kit: bool,
+    now: i64,
+) -> Result<()> {
     super::in_savepoint(conn, "sync_list_shown", || {
         let listed: Vec<String> = devices::list_devices(conn, now)?
             .into_iter()
             .map(|d| d.id)
             .collect();
         news::keep_listed(conn, &listed)?;
-        news::shown(conn, now, shown, kit)?;
+        news::shown(conn, now, shown, former, kit)?;
         let unseen = news::current(conn, now)?
             .iter()
             .any(|n| n.shown_at.is_none() && n.kind != NewsKind::Added);
@@ -312,7 +321,7 @@ pub fn list_shown(conn: &Connection, shown: &[String], kit: bool, now: i64) -> R
         }
         let plain: Vec<String> = trust::new_devices(conn)?
             .into_iter()
-            .filter(|n| !n.via_kit && shown.contains(&n.device))
+            .filter(|n| !n.via_kit && (shown.contains(&n.device) || former.contains(&n.device)))
             .map(|n| n.device)
             .collect();
         if !plain.is_empty() {
@@ -776,7 +785,7 @@ mod tests {
         assert_eq!(shown.removal_not_done, None);
         assert_eq!(shown.key_change_overrun, None);
         // Showing the list ends it.
-        list_shown(&conn, &[], false, NOW).unwrap();
+        list_shown(&conn, &[], &[], false, NOW).unwrap();
         assert_eq!(status(&conn, &Runtime::default()).removal_notice, None);
     }
 
@@ -813,7 +822,14 @@ mod tests {
         .unwrap();
         news::note(&conn, NewsKind::Added, Some(B), NOW - 10).unwrap();
 
-        list_shown(&conn, &[ME.to_hex(), B.to_hex(), c.to_hex()], true, NOW).unwrap();
+        list_shown(
+            &conn,
+            &[ME.to_hex(), B.to_hex(), c.to_hex()],
+            &[],
+            true,
+            NOW,
+        )
+        .unwrap();
 
         assert_eq!(rekey::key_change_notice(&conn).unwrap(), None);
         let left = trust::new_devices(&conn).unwrap();
@@ -852,7 +868,7 @@ mod tests {
         news::note(&conn, NewsKind::Removed, Some(c), NOW - 1).unwrap();
 
         // The list was on screen before either arrived: this device only.
-        list_shown(&conn, &[ME.to_hex()], false, NOW).unwrap();
+        list_shown(&conn, &[ME.to_hex()], &[], false, NOW).unwrap();
 
         assert!(rekey::key_change_notice(&conn).unwrap().is_some());
         assert_eq!(trust::new_devices(&conn).unwrap().len(), 1);
@@ -861,8 +877,17 @@ mod tests {
             NewsKind::Removed,
             Some(&c.to_hex())
         ));
-        // With the row on screen both end.
-        list_shown(&conn, &[ME.to_hex(), B.to_hex(), c.to_hex()], false, NOW).unwrap();
+        // The removed device's row was still shown as connected when its removal arrived (the
+        // list was loaded before it): the removal is not read yet (audit of 2026-12-21, B1).
+        list_shown(&conn, &[ME.to_hex(), c.to_hex()], &[], false, NOW).unwrap();
+        assert!(rekey::key_change_notice(&conn).unwrap().is_some());
+        assert!(news::is_unseen(
+            &news::current(&conn, NOW).unwrap(),
+            NewsKind::Removed,
+            Some(&c.to_hex())
+        ));
+        // With the row on screen among the former devices both end.
+        list_shown(&conn, &[ME.to_hex(), B.to_hex()], &[c.to_hex()], false, NOW).unwrap();
         assert_eq!(rekey::key_change_notice(&conn).unwrap(), None);
         assert!(trust::new_devices(&conn).unwrap().is_empty());
     }
@@ -871,7 +896,7 @@ mod tests {
     fn news_of_a_device_that_is_no_longer_a_row_goes_when_the_list_is_shown() {
         let conn = enabled();
         news::note(&conn, NewsKind::Added, Some(DeviceId([9; 16])), NOW).unwrap();
-        list_shown(&conn, &[ME.to_hex(), B.to_hex()], false, NOW).unwrap();
+        list_shown(&conn, &[ME.to_hex(), B.to_hex()], &[], false, NOW).unwrap();
         assert!(news::current(&conn, NOW).unwrap().is_empty());
     }
 
@@ -886,7 +911,7 @@ mod tests {
         };
         write_removal_not_done(&conn, &not_done(true, false)).unwrap();
         assert_eq!(status(&conn, &Runtime::default()).removal_not_done, None);
-        list_shown(&conn, &[], false, NOW).unwrap();
+        list_shown(&conn, &[], &[], false, NOW).unwrap();
         assert_eq!(rekey::removal_not_done(&conn).unwrap(), None);
 
         // One that was to make a new recovery kit, or that did not happen, stays a notice, and
@@ -896,7 +921,7 @@ mod tests {
             assert!(status(&conn, &Runtime::default())
                 .removal_not_done
                 .is_some());
-            list_shown(&conn, &[], false, NOW).unwrap();
+            list_shown(&conn, &[], &[], false, NOW).unwrap();
             assert!(rekey::removal_not_done(&conn).unwrap().is_some());
         }
     }
@@ -918,7 +943,7 @@ mod tests {
             },
         )
         .unwrap();
-        list_shown(&conn, &[ME.to_hex(), B.to_hex()], true, NOW).unwrap();
+        list_shown(&conn, &[ME.to_hex(), B.to_hex()], &[], true, NOW).unwrap();
         assert!(status(&conn, &Runtime::default())
             .key_change_overrun
             .is_some());
@@ -940,7 +965,7 @@ mod tests {
         assert!(!is_news(NOW), "a kit made here is no news");
         news::note(&conn, NewsKind::Kit, None, NOW).unwrap();
         assert!(is_news(NOW));
-        list_shown(&conn, &[], true, NOW + DAY).unwrap();
+        list_shown(&conn, &[], &[], true, NOW + DAY).unwrap();
         assert!(is_news(NOW + 8 * DAY));
         assert!(!is_news(NOW + 8 * DAY + 1));
     }

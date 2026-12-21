@@ -705,12 +705,14 @@ export const deviceSyncApi = {
     tauriInvoke<void>('sync_hide_former_devices', { deviceIds }),
 
   /**
-   * Settings → Sync is on screen with the device list loaded: `deviceIds` are the rows it shows,
+   * Settings → Sync is on screen with the device list loaded: `deviceIds` are the rows it shows as
+   * connected or under "Zkontrolujte", `formerIds` the rows it shows among the former devices,
    * `kit` whether the recovery kit's row is among them. Their news counts as shown from now (the
-   * mark stays seven days more) and the plain notices of the same events end. Local only.
+   * mark stays seven days more; a removal only on a former row) and the plain notices of the same
+   * events end. Local only.
    */
-  listShown: (deviceIds: string[], kit: boolean) =>
-    tauriInvoke<void>('sync_list_shown', { deviceIds, kit }),
+  listShown: (deviceIds: string[], formerIds: string[], kit: boolean) =>
+    tauriInvoke<void>('sync_list_shown', { deviceIds, formerIds, kit }),
 
   /**
    * "Mám je" (`removeThem` false) or after "Odebrat je" (true): lifts the push hold of a kit

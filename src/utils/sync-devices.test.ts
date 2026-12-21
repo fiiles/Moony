@@ -285,11 +285,16 @@ describe('the list as the record', () => {
     expect(closed).not.toBeNull();
     expect(JSON.parse(closed!)).toMatchObject({
       deviceIds: [row('a').id, row('b').id],
+      formerIds: [],
       kit: false,
     });
-    // The former rows count only while their group is open
+    // The former rows count only while their group is open, and are reported apart: a removal
+    // is read on a former row only
     const open = listOnScreen(groups, true, null);
-    expect(JSON.parse(open!).deviceIds).toEqual([row('a').id, row('b').id, row('c').id]);
+    expect(JSON.parse(open!)).toMatchObject({
+      deviceIds: [row('a').id, row('b').id],
+      formerIds: [row('c').id],
+    });
     // The kit's row, and its mark
     const kit = { createdAt: 1, createdBy: 'Mac', storage: null, lastReadAt: null, isNews: false };
     expect(JSON.parse(listOnScreen(groups, false, kit)!).kit).toBe(true);

@@ -607,7 +607,7 @@ fn a_former_row_that_is_news_outlives_thirty_days() {
 #[test]
 fn a_former_row_goes_seven_days_after_it_was_shown() {
     let conn = with_an_old_removal_as_news();
-    news::shown(&conn, NOW + DAY, &[E.id().to_hex()], false).unwrap();
+    news::shown(&conn, NOW + DAY, &[], &[E.id().to_hex()], false).unwrap();
     let list = list_devices(&conn, NOW + 8 * DAY).unwrap();
     assert!(of(&list, E).is_news, "seven days after it was shown");
     let list = list_devices(&conn, NOW + 8 * DAY + 1).unwrap();
@@ -639,7 +639,7 @@ fn an_unseen_former_row_is_not_hidden_by_hide_all() {
     assert!(list.iter().any(|d| d.id == E.id().to_hex()));
     assert!(!list.iter().any(|d| d.id == D.id().to_hex()));
     // Once the list was shown with it, the person may take it off, and its news goes with it.
-    news::shown(&conn, NOW, &[E.id().to_hex()], false).unwrap();
+    news::shown(&conn, NOW, &[], &[E.id().to_hex()], false).unwrap();
     assert_eq!(hide_former_devices(&conn, &[E.id()], NOW).unwrap(), 1);
     assert!(!listed(&conn).iter().any(|d| d.id == E.id().to_hex()));
     assert!(news::current(&conn, NOW).unwrap().is_empty());

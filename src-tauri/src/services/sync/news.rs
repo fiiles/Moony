@@ -112,19 +112,28 @@ pub fn note(conn: &Connection, kind: NewsKind, device: Option<DeviceId>, now: i6
     store(conn, &news)
 }
 
-/// The list was on screen at `now` with the rows of `devices` (hex IDs) and, with `kit`, the
-/// recovery kit's row: stamps their unseen entries as shown, and drops the entries past their
-/// time. An entry whose row was not on screen stays unseen (news that arrived between the list's
-/// load and this call is not taken as read). Returns how many it stamped.
-pub fn shown(conn: &Connection, now: i64, devices: &[String], kit: bool) -> Result<usize> {
+/// The list was on screen at `now` with the rows of `devices` (hex IDs, shown as connected or
+/// under "Zkontrolujte"), the rows of `former` (shown among the former devices) and, with `kit`,
+/// the recovery kit's row: stamps their unseen entries as shown, and drops the entries past their
+/// time. An entry whose row was not on screen stays unseen. A removal is read on a former row
+/// only: one that arrived between the list's load and this call, while its row was still shown as
+/// connected, is not taken as read (audit of 2026-12-21, B1). Returns how many it stamped.
+pub fn shown(
+    conn: &Connection,
+    now: i64,
+    devices: &[String],
+    former: &[String],
+    kit: bool,
+) -> Result<usize> {
     let mut news = stored(conn)?;
     let before = news.len();
     news.retain(|n| n.marked(now));
     let mut stamped = 0;
     for entry in news.iter_mut().filter(|n| n.shown_at.is_none()) {
-        let on_screen = match &entry.device {
-            Some(device) => devices.contains(device),
-            None => kit,
+        let on_screen = match (&entry.device, entry.kind) {
+            (None, _) => kit,
+            (Some(device), NewsKind::Removed) => former.contains(device),
+            (Some(device), _) => devices.contains(device) || former.contains(device),
         };
         if on_screen {
             entry.shown_at = Some(now);
@@ -209,7 +218,7 @@ mod tests {
         assert!(is_news(&news, NewsKind::Added, Some(&hex(B))));
         assert!(is_unseen(&news, NewsKind::Added, Some(&hex(B))));
 
-        assert_eq!(shown(&conn, later, &[hex(B)], false).unwrap(), 1);
+        assert_eq!(shown(&conn, later, &[hex(B)], &[], false).unwrap(), 1);
         let news = current(&conn, later + 6 * DAY).unwrap();
         assert!(is_news(&news, NewsKind::Added, Some(&hex(B))));
         assert!(!is_unseen(&news, NewsKind::Added, Some(&hex(B))));
@@ -221,7 +230,10 @@ mod tests {
         assert!(current(&conn, later + 7 * DAY + 1).unwrap().is_empty());
 
         // The next write drops what is past its time: the key goes with the last entry.
-        assert_eq!(shown(&conn, later + 7 * DAY + 1, &[], false).unwrap(), 0);
+        assert_eq!(
+            shown(&conn, later + 7 * DAY + 1, &[], &[], false).unwrap(),
+            0
+        );
         assert_eq!(state::config_text(&conn, NEWS_KEY).unwrap(), None);
     }
 
@@ -229,8 +241,11 @@ mod tests {
     fn showing_stamps_only_what_was_unseen() {
         let conn = migrated();
         note(&conn, NewsKind::Removed, Some(B), NOW).unwrap();
-        assert_eq!(shown(&conn, NOW + DAY, &[hex(B)], false).unwrap(), 1);
-        assert_eq!(shown(&conn, NOW + 2 * DAY, &[hex(B)], false).unwrap(), 0);
+        assert_eq!(shown(&conn, NOW + DAY, &[], &[hex(B)], false).unwrap(), 1);
+        assert_eq!(
+            shown(&conn, NOW + 2 * DAY, &[], &[hex(B)], false).unwrap(),
+            0
+        );
         assert_eq!(
             current(&conn, NOW + 2 * DAY).unwrap()[0].shown_at,
             Some(NOW + DAY)
@@ -241,7 +256,7 @@ mod tests {
     fn the_same_device_and_kind_is_one_entry() {
         let conn = migrated();
         note(&conn, NewsKind::Added, Some(B), NOW).unwrap();
-        shown(&conn, NOW, &[hex(B)], false).unwrap();
+        shown(&conn, NOW, &[hex(B)], &[], false).unwrap();
         note(&conn, NewsKind::Added, Some(B), NOW + DAY).unwrap();
         let news = current(&conn, NOW + DAY).unwrap();
         assert_eq!(news.len(), 1);
@@ -269,7 +284,14 @@ mod tests {
         // The two oldest are shown; the rest stay unseen.
         note(&conn, NewsKind::Added, Some(device(0)), NOW).unwrap();
         note(&conn, NewsKind::Added, Some(device(1)), NOW + 1).unwrap();
-        shown(&conn, NOW + 2, &[hex(device(0)), hex(device(1))], false).unwrap();
+        shown(
+            &conn,
+            NOW + 2,
+            &[hex(device(0)), hex(device(1))],
+            &[],
+            false,
+        )
+        .unwrap();
         for n in 2..MAX_NEWS {
             note(&conn, NewsKind::Added, Some(device(n)), NOW + 2 + n as i64).unwrap();
         }
@@ -291,12 +313,42 @@ mod tests {
         note(&conn, NewsKind::Removed, Some(C), NOW).unwrap();
         note(&conn, NewsKind::Kit, None, NOW).unwrap();
         // The list was on screen with B only, and no kit row.
-        assert_eq!(shown(&conn, NOW + 1, &[hex(B)], false).unwrap(), 1);
+        assert_eq!(shown(&conn, NOW + 1, &[hex(B)], &[], false).unwrap(), 1);
         let news = current(&conn, NOW + 1).unwrap();
         assert!(!is_unseen(&news, NewsKind::Added, Some(&hex(B))));
         assert!(is_unseen(&news, NewsKind::Removed, Some(&hex(C))));
         assert!(is_unseen(&news, NewsKind::Kit, None));
-        assert_eq!(shown(&conn, NOW + 2, &[hex(C)], true).unwrap(), 2);
+        assert_eq!(shown(&conn, NOW + 2, &[], &[hex(C)], true).unwrap(), 2);
+    }
+
+    /// Audit of 2026-12-21, B1: the list was loaded with `B` still connected, and another device's
+    /// removal of it arrived before the report did. The removal was not on screen: it stays
+    /// unseen until `B`'s row was shown among the former devices.
+    #[test]
+    fn a_removal_is_stamped_only_when_its_row_was_shown_as_former() {
+        let conn = migrated();
+        note(&conn, NewsKind::Added, Some(B), NOW).unwrap();
+        note(&conn, NewsKind::Removed, Some(B), NOW + 1).unwrap();
+
+        assert_eq!(shown(&conn, NOW + 2, &[hex(B)], &[], false).unwrap(), 1);
+
+        let news = current(&conn, NOW + 2).unwrap();
+        assert!(!is_unseen(&news, NewsKind::Added, Some(&hex(B))));
+        assert!(is_unseen(&news, NewsKind::Removed, Some(&hex(B))));
+        assert_eq!(shown(&conn, NOW + 3, &[], &[hex(B)], false).unwrap(), 1);
+        assert!(!is_unseen(
+            &current(&conn, NOW + 3).unwrap(),
+            NewsKind::Removed,
+            Some(&hex(B))
+        ));
+    }
+
+    /// A device's `Added` entry does not outlive its row's move to the former devices unseen.
+    #[test]
+    fn an_added_entry_is_stamped_on_a_former_row_too() {
+        let conn = migrated();
+        note(&conn, NewsKind::Added, Some(B), NOW).unwrap();
+        assert_eq!(shown(&conn, NOW + 1, &[], &[hex(B)], false).unwrap(), 1);
     }
 
     #[test]

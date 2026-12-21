@@ -1818,7 +1818,7 @@ fn a_device_another_one_added_is_news_and_one_this_device_added_is_not() {
         Some(&e.id().to_hex())
     ));
     // A refresh that pins nothing new leaves the entry as it is.
-    news::shown(&conn, NOW + 8, &[e.id().to_hex()], false).unwrap();
+    news::shown(&conn, NOW + 8, &[e.id().to_hex()], &[], false).unwrap();
     trust::refresh(&conn, NOW + 9).unwrap();
     assert!(!news::is_unseen(
         &news_of(&conn, NOW + 9),

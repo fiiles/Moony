@@ -23,10 +23,15 @@ export function useReportListShown(
   const report = listShown.mutate;
   useEffect(() => {
     if (onScreen === null) return;
-    const { deviceIds, kit: kitRow } = JSON.parse(onScreen) as {
+    const {
+      deviceIds,
+      formerIds,
+      kit: kitRow,
+    } = JSON.parse(onScreen) as {
       deviceIds: string[];
+      formerIds: string[];
       kit: boolean;
     };
-    report({ deviceIds, kit: kitRow });
+    report({ deviceIds, formerIds, kit: kitRow });
   }, [onScreen, report]);
 }

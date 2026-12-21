@@ -376,7 +376,8 @@ off also deletes the last):
   written into the header of every snapshot this device uploads, so no device heals from it.
 - `sync.skipped_miss_since` and `sync.skipped_miss_at`: written only by a skip made on this device:
   when the oldest skipped change was first held (earliest kept) and when the newest skip was made
-  (latest kept). A change newly held for a parent within 14 days after that skip is due at once.
+  (latest kept). A change newly held for a parent within 14 days after that skip is due as soon as
+  a second pull finds it still held.
   The status reads the second as `missedChanges.skippedAt`: the quiet "some changes didn't make
   it here" line is in the open for 30 days after it.
   A miss inherited from a snapshot header or a restore carries the position only, never these two.
@@ -398,7 +399,8 @@ off also deletes the last):
   screen (`shownAt`). Written by `trust::refresh` and `rekey::pickup`; stamped by
   `sync_list_shown`, which Settings → Sync calls with the rows it shows (a removal is stamped only
   when its row was shown among the former devices). An entry marks its row
-  until it was shown and for 7 days after; at most 64 are kept. Deleted by turning sync off and by
+  until it was shown and for 7 days after; at most 64 are kept (past that, shown entries go first
+  and an unseen removal or kit last). Deleted by turning sync off and by
   a join's replace (`state::REVIEW_KEYS`).
 - `sync.problem_since`: `{"problem","since"}`, the problem the last sync round ended with and when
   a round first ended with it (`problem_marks.rs`, ADR 0043). Kept while the same problem stands,

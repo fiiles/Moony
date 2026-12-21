@@ -68,7 +68,8 @@ envelope of that author is held for the same reason (the same one is still missi
 envelope held for another reason (the missing one arrived and now waits for a parent, or is dated
 too far ahead) starts a record of its own, as a first hold does: it waits its own three days and
 does not take over the age of the hold it replaces (the audit of 2026-12-21, A2). The parent rule
-after a skip made on this device applies to it as to any new record.
+after a skip made on this device applies to it as to any new record: not in the pull that first
+noted it (below).
 
 **When a round may skip (`engine::may_skip`).** Only when the hold is all the round found:
 
@@ -94,10 +95,24 @@ A round that skipped reports the authors (`RoundReport::skipped`), and the loop 
 at once; that round applies what was held.
 
 **A change built on a skipped one.** A change newly held for a parent within 14 days after a skip
-made on this device (`gaps::PARENT_INHERITS_SECS`) is due at once, as it was skippable at once
-before: its parent may be a row the skipped change created, which is not coming. Not for a miss
-that only came with a snapshot, not for a hold noted later, not for a missing change, and not when
-this device's clock stands before the skip.
+made on this device (`gaps::PARENT_INHERITS_SECS`) does not wait three days of its own, as it was
+skippable at once before: its parent may be a row the skipped change created, which is not coming.
+Not for a miss that only came with a snapshot, not for a hold noted later, not for a missing
+change, and not when this device's clock stands before the skip.
+
+It is due at its second sighting, never in the pull that first held it (`gaps::inherit`, the
+re-read of 2026-12-21, F1). A pull handles each envelope once, in the server's order, and a round
+with nothing to send pulls once. Had the hold been due when it was noted, the round that first met
+a change would have given it up although its parent stood later in the same pull, and a hold that
+replaced another would have been due at once too, which undid the fix of A2 for 14 days after
+every skip. When a later pull meets the same envelope and it is still held, everything the server
+had up to its head was handled before: the parent is not there. (Behind a tail longer than one
+pull, "everything" is one pull's bound of it, as for any skip; see A3 in the audit below.) Of the two fixes the re-read
+named, this is the narrower. The other, to ask before a skip whether the parent exists by now,
+needs the held change's contents, which the device does not keep (the envelope stays on the
+server; the hold's record has its sequence, hashes and position only), so it would mean a new
+stored field or a fetch inside the skip. The price is one round: a change that is honestly not
+coming is given up at the next round after the one that met it.
 
 **What a person sees.** While a change is held: the state "waiting for another device", one sentence
 that names the device (`status.wait.heldChanges`, or `status.wait.heldDate` for a wrong date, which
@@ -110,8 +125,9 @@ time. When a clean snapshot fills the miss in, the line goes.
 envelope and cannot read one; what it can do is withhold. Asked of this change:
 
 - *Can a server force a skip earlier than the rule?* No. The three days and the three distinct
-  days are this device's own; nothing the server sends moves either. The one way to be due at once
-  is the parent rule above, which needs a skip this device already made after its own full wait.
+  days are this device's own; nothing the server sends moves either. The one way to be due sooner
+  is the parent rule above, which needs a skip this device already made after its own full wait
+  and a second pull that still finds the change held.
 - *Can a server use a skip to hide another problem?* The conditions of `may_skip` are there for
   this. A held device chain, a server that went back, an invalid or undecryptable op, a newer
   schema and a waiting key change all block the skip, and each is still shown as before. The second
@@ -136,9 +152,9 @@ rather than apply them without the withheld one. They could not tell when to use
 withholds could already withhold everything; this gives it nothing to read or forge.
 
 **Residual, accepted for a person's own server.** After B's first skip the parent rule lets a
-withholding server have a change of one device given up at once, when it refers to a row whose
-creating change (of another device) the server withholds, for 14 days after each skip. Before this
-decision the same hold was skippable at once too, but only by the person. The loss is again a
+withholding server have a change of one device given up at the second pull that meets it, when it
+refers to a row whose creating change (of another device) the server withholds, for 14 days after
+each skip. Before this decision the same hold was skippable at once, but only by the person. The loss is again a
 change on device B alone, recorded as a miss and filled in from a clean snapshot. It is the price
 of not making a person wait three days per layer for changes that are honestly not coming. To be
 looked at again before a server run by anyone else is offered (`feature::HOSTED_RELEASED`), with
@@ -165,7 +181,12 @@ the Recovery Kit, changes arrived after a removal, and a removal or a new Kit th
 "Data are back" after a Kit join and the notice on a removed device are outside this change. The screen reports the rows it showed (`sync_list_shown`: the IDs of the rows shown as connected,
 the IDs of the rows shown among the former devices, and the Kit's row), so
 news that arrived between the list's load and the report is not taken as read, and a former
-device's row counts only while its group is open. A removal is read on a former row only: when
+device's row counts only while its group is open. Past its cap of 64 entries the store lets the
+shown entries go first, then unseen added devices, and an unseen removal or Kit last, since the
+line about the key change waits for those (the re-read of 2026-12-21, F3). A former device the
+person took off the list is back on it while it is news, so a removal by another device is read
+on its row like any other, and can then be taken off again (the re-read, F2). A removal is read on
+a former row only: when
 another device's removal arrives after the list was loaded, the row was still shown as connected,
 and its removal stays unseen until the row was shown among the former devices (the audit of
 2026-12-21, B1). The store is cleared with the other review keys
@@ -295,6 +316,9 @@ data), and the text that would have promised that a removal helps is not in the 
     follow the six states is not in the design and waits for the owner's word. Until then it still
     asks for a look at once for a held change or another device's unfinished key change, where the
     sync screen now says there is nothing to do.
+14. **The parent rule waits for a second pull.** The design keeps the rule as it was ("due at
+    once"). With nobody asked any more, that would have given a change up in the round that first
+    met it; it is now due when a later pull still finds it held (the re-read of 2026-12-21, F1).
 
 ## The audit of 2026-12-21
 
@@ -319,6 +343,26 @@ critical, high or medium. What it found and what was done:
 - F1 of the takeover audit (ADR 0042) is not made worse: the takeover's timing is untouched. What
   changed is what the other devices show while they wait: nothing to do for the first two days,
   then the waiting panel, where before the top bar turned red as soon as the wait began.
+
+### The re-read of the two fixes
+
+A second independent read, of the fixes for A2 and B1 (also kept outside this repository), found
+one low finding and two notes. Each was first shown by a test that failed:
+
+- **F1 (low), the fix of A2 did not hold for 14 days after a skip made on this device**: the new
+  hold took the skipped gap's age when it was noted. The same was true of any change newly held
+  for a parent in that window whose parent stood later in the same pull. Fixed: the age is taken
+  at the hold's second sighting ("A change built on a skipped one").
+- **F3 (note), the cap of the news store could let an unseen removal go.** Fixed: it goes last.
+- **F2 (note), a hidden former device that another device removes.** Fixed: its row is back while
+  it is news.
+- **F2, a device that was already among the former devices** (it turned sync off itself) when
+  another device removed it: a report of the list built before that removal was picked up, and
+  handled after it, stamps the removal as shown, because the row was on screen as former. Known
+  and left: the backend cannot tell which came first from the IDs alone, the window is the wait
+  for the database between the two, and what is lost is small. The mark on the row still stands
+  seven days from that moment, so the person sees it when the list is read again; only the line in
+  the top bar ends that much sooner.
 
 ## Consequences
 

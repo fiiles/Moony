@@ -7,6 +7,7 @@ import { AuthProvider } from '@/hooks/use-auth';
 import { CurrencyProvider } from '@/lib/currency-provider';
 import { FormatStyleContext } from '@/lib/use-format';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { MoonMark } from '@/components/common/MoonMark';
 import { I18nProvider, useLanguage } from '@/i18n/I18nProvider';
 import { ThemeProvider, useResolvedTheme } from '@/theme/ThemeProvider';
 import { SyncProvider } from '@/hooks/SyncProvider';
@@ -31,13 +32,23 @@ const TOAST_OFFSET = {
 
 /**
  * The lock when the app returns from the background or its webview was restored, and the privacy
- * screen. Renders the cover while a lock decision is open: opaque, the canvas colour and nothing
- * else, above everything (sheets sit at z 40–41, the toasts at 999999999), so no unlocked screen
- * shows between the background and the lock page. It also takes the taps meant for what it hides.
+ * screen. Renders the cover while a lock decision is open: opaque, the canvas colour with the
+ * brand mark in the middle of the screen, above everything (sheets sit at z 40–41, the toasts at
+ * 999999999), so no unlocked screen shows between the background and the lock page. It also takes
+ * the taps meant for what it hides.
+ *
+ * It is drawn like the native cover the keychain plugin puts over the window while the app is not
+ * active (and like the iOS launch screen): the same canvas, the same 72 pt mark at the same place,
+ * flat as the native picture is. The native one lifts first on the way back, so the two must not
+ * differ, or the hand-over would show.
  */
 function BackgroundLock() {
   const { covered } = useBackgroundLock();
-  return covered ? <div aria-hidden className="fixed inset-0 z-[2147483647] bg-canvas" /> : null;
+  return covered ? (
+    <div aria-hidden className="fixed inset-0 z-[2147483647] grid place-items-center bg-canvas">
+      <MoonMark size={72} className="shadow-none" />
+    </div>
+  ) : null;
 }
 
 /**

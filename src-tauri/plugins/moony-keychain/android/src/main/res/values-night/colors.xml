@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The brand mark of the privacy cover in the dark theme: the `dark` and `canvas-glow`
+         tokens of the dark block (src/index.css). -->
+    <color name="moony_keychain_mark_disc">#E9E7E1</color>
+    <color name="moony_keychain_mark_glow">#22211E</color>
+</resources>

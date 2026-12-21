@@ -13,10 +13,10 @@
 // Every @objc command lives in this file: the package links as a static library, and an
 // extension in another file would be an Objective-C category the linker drops.
 //
-// Also the privacy screen: a blur over the key window while the app is not active, so the
-// app-switcher snapshot shows no amounts; and `excludeFromBackup`, which keeps the app's data
-// folder, the webview's storage and the staged and received files out of iCloud and Finder
-// device backups.
+// Also the privacy screen: an opaque cover over the key window while the app is not active (the
+// app's canvas with the brand mark in the middle), so the app-switcher snapshot shows no amounts;
+// and `excludeFromBackup`, which keeps the app's data folder, the webview's storage and the staged
+// and received files out of iCloud and Finder device backups.
 //
 // Device sync's binding to this phone (`bindSeal`, `bindOpen`; the Secure Enclave work is in
 // `MoonyBinding.swift`) and a private clipboard for the recovery code (`copySecretText`,
@@ -113,7 +113,7 @@ class MoonyKeychainPlugin: Plugin {
 
   // Main thread only.
   private var privacyScreenEnabled = true
-  private var privacyView: UIVisualEffectView?
+  private var privacyView: UIView?
   private var observers: [NSObjectProtocol] = []
   // Main thread only: the theme the status bar follows and the view controller class whose
   // `preferredStatusBarStyle` already reads it.
@@ -121,6 +121,7 @@ class MoonyKeychainPlugin: Plugin {
   private var statusBarHookClass: ObjectIdentifier?
 
   public override func load(webview: WKWebView) {
+    paintBlankWebview(webview)
     guard observers.isEmpty else { return }
     let center = NotificationCenter.default
     observers.append(
@@ -135,6 +136,17 @@ class MoonyKeychainPlugin: Plugin {
       ) { [weak self] _ in
         self?.hidePrivacyScreen()
       })
+  }
+
+  /// Until the page paints for the first time the web view shows its own background, which is the
+  /// system's plain white or black. Give it the canvas, so that the launch screen hands over to
+  /// the same colour and not to a white page.
+  private func paintBlankWebview(_ webview: WKWebView) {
+    guard let canvas = UIColor(named: Self.coverColorName) else { return }
+    webview.isOpaque = false
+    webview.backgroundColor = canvas
+    webview.scrollView.backgroundColor = canvas
+    webview.superview?.backgroundColor = canvas
   }
 
   deinit {
@@ -649,15 +661,52 @@ class MoonyKeychainPlugin: Plugin {
 
   // MARK: - Privacy screen
 
+  /// The colour and the picture of the cover, from the app's asset catalog (`gen/apple/
+  /// Assets.xcassets`), where the launch screen takes them too. Each has a light and a dark variant.
+  private static let coverColorName = "MoonyCanvas"
+  private static let coverMarkName = "MoonyMark"
+  /// The mark's side in points: the web cover (`BackgroundLock` in `MobileApp.tsx`) and the launch
+  /// screen draw it at the same size, in the middle of the screen.
+  private static let coverMarkSide: CGFloat = 72
+
   private func showPrivacyScreen() {
     guard privacyScreenEnabled, privacyView == nil, let window = hostWindow() else { return }
-    let view = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
-    view.frame = window.bounds
-    view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    view.accessibilityIdentifier = "moony-privacy-screen"
+    let view = makePrivacyCover(frame: window.bounds)
     window.addSubview(view)
     privacyView = view
     Logger.debug("privacy screen shown", category: logCategory)
+  }
+
+  /// Opaque, so nothing of the app shows through in the app-switcher snapshot: the canvas with the
+  /// brand mark in the middle of the window, safe areas included. It follows the system's
+  /// appearance, as the launch screen does, so the light and the dark snapshot iOS keeps of an app
+  /// in the background both come out right. Only where the person has chosen a theme against the
+  /// system's (the app names its theme through `setStatusBarStyle`) is the cover held to the app's,
+  /// so it matches the web cover under it.
+  private func makePrivacyCover(frame: CGRect) -> UIView {
+    let cover = UIView(frame: frame)
+    cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    cover.accessibilityIdentifier = "moony-privacy-screen"
+    let systemIsDark = UIScreen.main.traitCollection.userInterfaceStyle == .dark
+    if statusBarTheme == "dark" && !systemIsDark {
+      cover.overrideUserInterfaceStyle = .dark
+    } else if statusBarTheme == "light" && systemIsDark {
+      cover.overrideUserInterfaceStyle = .light
+    }
+    // A build without the asset still covers the app; it never shows it.
+    cover.backgroundColor = UIColor(named: Self.coverColorName) ?? .systemBackground
+
+    let mark = UIImageView(image: UIImage(named: Self.coverMarkName))
+    mark.contentMode = .scaleAspectFit
+    mark.translatesAutoresizingMaskIntoConstraints = false
+    cover.addSubview(mark)
+    NSLayoutConstraint.activate([
+      mark.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
+      mark.centerYAnchor.constraint(equalTo: cover.centerYAnchor),
+      mark.widthAnchor.constraint(equalToConstant: Self.coverMarkSide),
+      mark.heightAnchor.constraint(equalToConstant: Self.coverMarkSide),
+    ])
+    return cover
   }
 
   private func hidePrivacyScreen() {

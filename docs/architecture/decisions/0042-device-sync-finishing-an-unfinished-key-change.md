@@ -187,8 +187,11 @@ finished branch; each has a test that failed first):
     unverified.** The record's span runs from `over` to its own epoch. A device that held the lowest
     one unverified and a later one verified would have signed a span over the verified one, and the
     other devices would have dropped that head without checking the range its maker signed. Such a
-    device now takes nothing over (`rotate::takeable_entries`); the waiting change is finished by a
-    device that holds the whole run unverified, or by its maker.
+    device now starts no takeover (`rotate::takeable_entries`); the waiting change is finished by a
+    device that holds the whole run unverified, or by its maker. One case is left in which a span
+    covers a change its signer holds verified: the taker's second look (item 19) verifies a change
+    above one that stays unverified, after the rotation. The taker then signs only if its own
+    range holds, below that change's head, the range its maker signed.
 15. **A record counts only from an envelope whose key fits its position** (`head::key_fits_position`).
     A maker removed by the takeover of its own change, with a server that still takes its writes,
     could place a record for that change above the takeover's head, sealed under the old key; a device
@@ -201,8 +204,9 @@ finished branch; each has a test that failed first):
     catching up): restoring it would pass, unseen, the ops the look had noted.
 19. **The taker's second look and the comparison of the signed stretch** (open item 1 below):
     `verify_own` takes the time (`now`), looks again before it reads its range, and names from the
-    lowest change still unverified; `settle` reads a takeover's range from past the head when this
-    device holds the signed range of a change it names.
+    lowest change still unverified, and signs only if its range agrees with the signed range of
+    every named change it verified meanwhile; `settle` reads a takeover's range from past the head
+    when this device holds the signed range of a change it names.
 
 ## Residuals and open items
 
@@ -240,41 +244,69 @@ connection code is handed out before then either, since every build accepts such
 flag off. The release playbook's pre-flight for that switch names this item.
 
 **What was built against it** (after the ruling; `rekey/head.rs`, the paragraph "A takeover of a
-change whose record the server held"). Two checks. Neither closes the item; each makes the server
-do more:
+change whose record the server held"). Two checks. Neither closes the item:
 
 - **The taker looks again.** After its rotation and before it signs, the taker reads on with its
   new token for the record of every change it is about to name (`head::look_again`). A record that
   is there is settled as on any other device: verified when the range the server shows is the one
-  its maker signed, and then no longer taken over; refuted when it is not, and then the taker signs
-  nothing. So a record the server releases late, over a stretch it changed meanwhile, stops the
-  taker instead of being thrown away. Around it: the server never shows the taker the record.
+  its maker signed, refuted when it is not, and then the taker signs nothing. So a record the
+  server releases late, over a stretch it changed meanwhile, stops the taker instead of being
+  thrown away. The takeover then names from the lowest change still unverified. A verified change
+  below every unverified one is no longer taken over. One above an unverified change stays inside
+  the span (a record names a run of epochs): a device that holds it verified drops nothing for it,
+  and a device that holds it unverified, because the server did not show it that record, drops it
+  on the taker's word. Before the taker signs, its own range must hold, below the head of every
+  change of the span whose signed range it holds by now, exactly that range; else it signs nothing.
+  Around it: the server never shows the taker the record, or ends the read by saying there is no
+  more. An entry whose signer the taker cannot name is passed without a read.
 - **What was signed below a head stands.** A device that holds the signed range of a change a
   takeover names (the remover itself, or a device that verified the removal by reading) reads the
-  taker's range even when it stands past the head, and below that change's head the two must hold
-  the same; else it refutes the takeover (`head::signed_ranges_stand`) and shows
-  `keyChangeUnverified` for good. In the run above the remover now says so. It tells the person
-  after the fact, on that device; it does not undo what the others applied. Around it: the server
-  answers that read as pruned or with pages that never end (a device past the head then verifies
-  as before), or it makes the device restore a snapshot under the new key, which verifies the head
-  with no record looked at. It does nothing on a device that holds no range for the change.
+  taker's range even when it stands past the head. Above the higher of the two bases, up to that
+  change's head, the two must hold the same; else it refutes the takeover
+  (`head::signed_ranges_stand`) and shows `keyChangeUnverified` for good. In the run above the
+  remover now says so. It tells the person after the fact, on that device; it does not undo what
+  the others applied. Around it:
+  - the server answers that read as pruned or with pages that never end, and a device past the head
+    then verifies as before;
+  - it makes the device restore a snapshot under the new key, which verifies the head with no
+    record looked at;
+  - the removed device's write lies at or below the taker's base (the server kept the key change
+    from the taker until it had pulled past the write), where nothing is compared;
+  - the device holds no range for the change (it verified it from past its head, or after a
+    replace);
+  - the server hides the takeover's record from the remover for a day: the remover then takes that
+    takeover over itself, drops the entry by its own record and never compares anything. Not
+    closed: it would take one more read of the earlier signed range before every takeover, with
+    its own ways to fail.
 
-The tests are in `engine/tests/rekey_taker.rs`:
+The tests are in `engine/tests/rekey_taker.rs`. Seen to fail with the check they name switched off
+or the fix undone:
 `a_takeover_of_a_removal_whose_record_the_server_hid_is_refuted_by_the_remover` (the run above),
 `a_takeover_over_a_stretch_its_maker_signed_otherwise_is_refuted_by_the_maker` (the remover past
-the head), `a_takeover_over_the_stretch_its_maker_signed_is_verified_by_the_maker` and
-`the_maker_that_signed_and_never_sent_goes_along_with_the_takeover` (no false alarm),
-`a_maker_that_cannot_read_the_takers_range_goes_along` (the way around, stated),
+the head), `a_maker_that_cannot_read_the_takers_range_goes_along` (the first way around, stated: it
+counts the read),
 `a_record_that_lands_just_before_the_rotation_is_found_and_nothing_is_taken_over`,
-`a_record_released_after_the_rotation_over_a_changed_stretch_stops_the_taker` and
-`a_takeover_still_names_a_change_below_one_its_second_look_settled`. Each was seen to fail with its
-check switched off.
+`a_record_released_after_the_rotation_over_a_changed_stretch_stops_the_taker`,
+`a_takeover_still_names_a_change_below_one_its_second_look_settled`,
+`a_takeover_stops_naming_a_change_its_second_look_settled_below_the_rest` and
+`a_taker_signs_nothing_over_a_verified_change_whose_stretch_changed`. Two more only show that
+nothing is refuted by mistake and pass with the checks off:
+`a_takeover_over_the_stretch_its_maker_signed_is_verified_by_the_maker` and
+`the_maker_that_signed_and_never_sent_goes_along_with_the_takeover`. Not covered by a test: pages
+that never end on the read from past the head, the snapshot way around, a write at or below the
+taker's base, and the remover that takes the takeover over itself.
 
 **Built and taken out.** A third check, the remover noting that the server took its record and
 refuting a takeover of that change, was built and removed after an independent audit of this part:
 it could stop an honest remover for good after a server fault the design otherwise survives (an
 answered push whose envelope the server then lost), any member could set it off, it needed new
 Local state, and the server got around it by not taking or not returning the remover's pushes.
+Taking it out has a price. Where the server did take the remover's record, the note would have
+refuted the takeover also after one made-up "pruned" answer to the remover's read from past the
+head, and also when the removed device's write lies at or below the taker's base; both now pass in
+silence, so the remover's alarm is cheaper to get around than it was with the note. No released
+version ever wrote the note's value (`sync.own_records` in `app_config`); only a profile used with
+a development build of this branch between its two commits can hold one, and nothing reads it.
 
 What could still be done to settle the item:
 

@@ -130,10 +130,11 @@
 //! the end of the earlier one (`set_look`).
 //!
 //! **The taker's side** (`rotate`, spec §2.3). Its own entry carries the lowest epoch it takes
-//! over (`UnverifiedEpoch::over`, from the pending change), and that is every epoch from there
-//! up to its own key: a device that holds one of them verified takes nothing over
-//! (`rotate::takeable_entries`), since the record would make others drop a head whose signed
-//! range they never checked. `verify_own` then signs a version-3 record, and only when no entry
+//! over (`UnverifiedEpoch::over`, from the pending change), and when it starts that is every
+//! epoch from there up to its own key: a device that holds one of them verified starts no
+//! takeover (`rotate::takeable_entries`), since the record would make others drop a head whose
+//! signed range they never checked. (After its rotation the taker's second look can still verify
+//! one of them; what happens then is said below.) `verify_own` then signs a version-3 record, and only when no entry
 //! it names was refuted meanwhile, every entry it names has had its look and the range it read holds,
 //! inside every stretch this device looked at (`looked_stretches`, `Stretch::agrees_with`),
 //! exactly what the look noted: nothing added, nothing missing, nothing changed. Otherwise
@@ -145,16 +146,22 @@
 //! the second reading's G1 to G8; ADR 0042). A server working with a removed device can hide the
 //! remover's record from the others for the day, put the removed device's write into room it
 //! left below the head, and so have an honest device take the removal over and sign that write
-//! in. Two checks stand against it. Neither closes it; each makes the server do more, and each
-//! is stated with the ways around it:
+//! in. Two checks stand against it. Neither closes it, and each is stated with the ways around
+//! it:
 //!
 //! - **The taker looks again** (`look_again`, in `verify_own` before the range is read): with
 //!   its new token it reads on for the record of every change it is about to name, from where
 //!   each look-ahead stood up to its own head. A record that is there is settled like on any
-//!   other device: verified when the range the server shows now is the one its maker signed
-//!   (the change is then no longer named: `over` becomes the lowest change still unverified,
-//!   and with none left the record is an ordinary version-2 one), refuted when it is not (and
-//!   then nothing is signed). A read the server cuts short keeps the head unsigned. Around it:
+//!   other device: verified when the range the server shows now is the one its maker signed,
+//!   refuted when it is not (and then nothing is signed). `over` then becomes the lowest change
+//!   still unverified, and with none left the record is an ordinary version-2 one. So a
+//!   verified change below every unverified one is no longer named. One that lies above an
+//!   unverified change stays inside the span, since a record names a run of epochs: a device
+//!   that holds it verified drops nothing for it, and a device that holds it unverified (the
+//!   server did not show it that record) drops it on the taker's word, as with any change taken
+//!   over. Before the taker signs, its own range must hold, below the head of every change of
+//!   the span whose signed range it holds by now, exactly that range (`signed_ranges_stand`);
+//!   else nothing is signed. A read the server cuts short keeps the head unsigned. Around it:
 //!   the server never shows the taker the record, or ends the read by saying there is no more.
 //!   An entry whose signer this device cannot name is passed without a read.
 //! - **What was signed below a head stands** (`signed_ranges_named`, `signed_ranges_stand`, in
@@ -167,13 +174,22 @@
 //!   holds), and a device past the head then verifies as it did before this check; or it
 //!   serves the device a snapshot under the new key after a made-up `410` on its pull, which
 //!   verifies the head with no record looked at (`after_restore`). It does nothing on a device
-//!   that holds no range for the change, and nothing below the taker's base.
+//!   that holds no range for the change (one that verified it from past its head, or after a
+//!   replace), and nothing at or below the taker's base: a write the taker had already pulled
+//!   past, because the server kept the key change from it until then, is not in its range. And
+//!   a maker from which the server hides the takeover's record for a day takes that takeover
+//!   over itself, drops the entry by its own record and never compares anything (open, ADR
+//!   0042).
 //!
 //! A third check was built and taken out after its audit: the maker noting that the server took
 //! its record and refuting a takeover of that change. It could stop an honest maker for good
 //! after a server fault the design otherwise survives (an answered push whose envelope the
 //! server then lost), it could be set off by any member, and the server got around it by not
-//! taking or not returning the maker's pushes.
+//! taking or not returning the maker's pushes. Taking it out has a price: where the server did
+//! take the maker's record, the note would have refuted the takeover also after one made-up
+//! `410` (or endless pages) on the maker's read from past the head, and also when the removed
+//! device's write lies at or below the taker's base. Both now pass in silence, so the maker's
+//! alarm is cheaper to get around than it was with the note.
 //!
 //! **An entry stored by a version from before the takeover** (1.4.1 to 1.6.0) has no format mark
 //! (`UnverifiedEpoch::format`). Such a version could not read a version-3 record, so its
@@ -903,13 +919,14 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(
                     return Ok(false);
                 }
                 // What the takeover still names after the second look: from the lowest key change
-                // it named that is still unverified here. A change the second look settled by
-                // its maker's record is not taken over; with none left the record is an ordinary
-                // one. A settled change above an unsettled one stays inside the span (a record
-                // names a run of epochs), and nothing is dropped for it here or on a device
-                // that holds it verified (`drop_taken_over`): leaving the lower one out would
-                // leave it unverified for good, since no device that holds a verified change
-                // above it can take it over (`rotate::takeable_entries`).
+                // it named that is still unverified here. With none left the record is an
+                // ordinary one. A settled change below every unsettled one is no longer named. A
+                // settled change above an unsettled one stays inside the span (a record names a
+                // run of epochs): nothing is dropped for it here or on a device that holds it
+                // verified (`drop_taken_over`), and a device that holds it unverified drops it
+                // on this device's word, like any change taken over. Leaving the lower one out
+                // would leave it unverified for good, since no device that holds a verified
+                // change above it can start a takeover (`rotate::takeable_entries`).
                 let named_at_start = entry.over;
                 let over = named_at_start.and_then(|first| {
                     epochs
@@ -926,6 +943,20 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(
                     if epochs.iter().filter(named).any(|e| e.refuted) {
                         log::warn!(
                             "[SYNC] This device refuted a key change its takeover names: \
+                             nothing is signed"
+                        );
+                        return Ok(false);
+                    }
+                    // A change it named and holds verified by now (the second look settled it
+                    // by its maker's record) has a signed range here: below that change's head
+                    // this device's own range must hold exactly that, or nothing is signed. The
+                    // looked stretches below cover only what is still unverified (second
+                    // reading of the audit, finding 1).
+                    let held = signed_ranges_in(conn, first..entry.epoch)?;
+                    if !signed_ranges_stand(conn, &held, entry.after, head, &notes)? {
+                        log::warn!(
+                            "[SYNC] The range of this device's takeover holds, below the start \
+                             of a key change it verified, other changes than were signed there: \
                              nothing is signed"
                         );
                         return Ok(false);
@@ -1596,7 +1627,9 @@ async fn settle<R: Relay, D: ConnAccess>(
                         );
                         return refuted();
                     }
-                    if !db.with_conn(|conn| signed_ranges_stand(conn, &signed, record, &notes))? {
+                    if !db.with_conn(|conn| {
+                        signed_ranges_stand(conn, &signed, record.base, record.head, &notes)
+                    })? {
                         log::warn!(
                             "[SYNC] A takeover holds, below the start of a key change it names, \
                              other changes than that key change's maker signed: it is refused"
@@ -1637,9 +1670,14 @@ async fn settle<R: Relay, D: ConnAccess>(
 /// The key changes `record`, a takeover, names whose signed range this device holds (it signed
 /// the change itself, or verified it by reading the range): `(epoch, base, head)`.
 fn signed_ranges_named(conn: &Connection, record: &HeadRecord) -> Result<Vec<(u32, u64, u64)>> {
-    let Some(span) = record.takes_over() else {
-        return Ok(Vec::new());
-    };
+    match record.takes_over() {
+        Some(span) => signed_ranges_in(conn, span),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// The key changes in `span` whose signed range this device holds: `(epoch, base, head)`.
+fn signed_ranges_in(conn: &Connection, span: std::ops::Range<u32>) -> Result<Vec<(u32, u64, u64)>> {
     let mut out = Vec::new();
     for (epoch, head) in state::epochs(conn)?.range(span) {
         if let Some(base) = range::base_of(conn, *epoch)? {
@@ -1649,20 +1687,24 @@ fn signed_ranges_named(conn: &Connection, record: &HeadRecord) -> Result<Vec<(u3
     Ok(out)
 }
 
-/// Whether the range of a takeover (`notes`, as read from `record.base`) holds, below the head of
-/// every key change in `signed`, exactly what this device holds as signed there: the same
-/// positions with the same hashes. The log at or below a key change's head does not change on an
-/// honest server once the key has changed, so anything else there was put in, taken out or
-/// replaced after its maker signed (audit of 2026-12-21, finding F1; ADR 0042).
+/// Whether the range of a takeover (`notes`, read above `taker_base` up to `taker_head`) holds,
+/// below the head of every key change in `signed`, exactly what this device holds as signed
+/// there: the same positions with the same hashes, above the higher of the two bases (nothing
+/// at or below the taker's base is compared: the range says nothing of it). The log at or below
+/// a key change's head does not change on an honest server once the key has changed, so
+/// anything else there was put in, taken out or replaced after its maker signed (audit of
+/// 2026-12-21, finding F1; ADR 0042). Used on a takeover's record by the devices that verify it
+/// (`settle`) and by the taker on its own range before it signs (`verify_own`).
 fn signed_ranges_stand(
     conn: &Connection,
     signed: &[(u32, u64, u64)],
-    record: &HeadRecord,
+    taker_base: u64,
+    taker_head: u64,
     notes: &[range::RangeNote],
 ) -> Result<bool> {
     for &(epoch, base, head) in signed {
-        let lo = base.max(record.base);
-        let hi = head.min(record.head);
+        let lo = base.max(taker_base);
+        let hi = head.min(taker_head);
         if lo >= hi {
             continue;
         }

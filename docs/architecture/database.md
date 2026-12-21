@@ -399,6 +399,14 @@ off also deletes the last):
   `sync_list_shown`, which Settings → Sync calls with the rows it shows. An entry marks its row
   until it was shown and for 7 days after; at most 64 are kept. Deleted by turning sync off and by
   a join's replace (`state::REVIEW_KEYS`).
+- `sync.problem_since`: `{"problem","since"}`, the problem the last sync round ended with and when
+  a round first ended with it (`problem_marks.rs`, ADR 0043). Kept while the same problem stands,
+  restarted for another, deleted by a round without one. The status reads it as `problemSince`.
+- `sync.repaired_for`: `{"problem","at","again"}`, the problem a repair was made for (only
+  `undecryptable`, `invalidChain`, `quarantined`), when the repair finished, and whether a later
+  round met the same problem again (`repairDidNotHelp` in the status). Deleted by a round that ends
+  in order or with a held change. Both are Local, survive a repair's replace, and are deleted by
+  turning sync off and by a join's replace (`state::REVIEW_KEYS`).
 
 The main connection runs `PRAGMA foreign_keys = ON` and `PRAGMA main.secure_delete = ON`
 (`db::configure`, when a database is created and each time one is opened), so deleted cells are

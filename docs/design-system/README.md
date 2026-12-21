@@ -229,19 +229,30 @@ Akciové transakce, Sledování akcií). Hiding Akcie in Settings → Menu visib
   something stands before it), then **Stav dat** at the right edge.
 - **Stav dat** (`shell/DataStatus.tsx`, rule in `utils/data-status.ts`): the one dot + text indicator for
   prices, sync and history; there is no separate sync or recalculation indicator. A problem (stale prices,
-  sync stale, the sync server out of reach from the first failed round, "Server mimo dosah", also while a
-  retry round runs) is `status--stale` and named, two are counted ("2 problémy s daty"), on every page;
-  then a page's own status (`useShellPage`); then work in progress, neutral (historical prices, history
-  recalculation — a rebuild or the refresh a sync merge queued, `useHistoryStatus().running` —, a copied
-  history waiting for its recalculation, "Historie čeká na přepočet" with its sentence in the popover,
-  a sync round); then `status--fresh` "Data aktuální".
+  sync that needs the person: an update, connecting again, a repair, the server or the account, ADR 0043)
+  is `status--stale` and named, two are counted ("2 problémy s daty"), on every page; then a page's own
+  status (`useShellPage`); then work in progress, neutral (historical prices, history recalculation — a
+  rebuild or the refresh a sync merge queued, `useHistoryStatus().running` —, a copied history waiting
+  for its recalculation, "Historie čeká na přepočet" with its sentence in the popover, a sync round, and
+  a sync wait Moony carries on from by itself: the server out of reach for under 7 days, a change held
+  for another device, a key change being finished); then `status--fresh` "Data aktuální".
   The popover has a section per source (eyebrow Ceny a kurzy, then Synchronizace while sync is on, above
   a `line-soft` rule), each with its own small outline button with an icon directly under its rows:
-  Aktualizovat ceny; Synchronizovat with the "Nastavení synchronizace →" link (Zkusit znovu while the
-  server is out of reach), or Otevřít nastavení once sync needs the person. A sync problem's line is
-  `loss`, 11 / 650. The server out of reach reads the same red and bold in Settings → Sync (desktop card
-  label, phone status row and the phone's Nastavení row), and what only the server can do (add or remove
-  a device, a new recovery kit, deleting the synced data, repair, re-sync, renewal, downloading
+  Aktualizovat ceny; Synchronizovat with the "Nastavení synchronizace →" link (Zkusit znovu where a new
+  round can end the wait), or Otevřít nastavení once sync needs the person. The sync section is the
+  state's label and one sentence under it.
+  **Sync state: red only for what needs the person.** The label of a state that needs the person is
+  `loss`, 11 / 650, the same in the popover and in Settings → Sync (desktop card label, phone status row
+  and the phone's Nastavení row); a wait reads in the ordinary ink, with its sentence under the label.
+  A state that needs the person is said in a panel above the status row: the error alert (`.alert`,
+  `loss-soft`; `.m-alert` on the phone) with a title, one or two sentences and at most one button (the
+  server copy gone has two: turn sync off, try again), and the status row then has no button of its own.
+  "Podrobnosti" under the panel, or under the row's sentence while waiting, unfolds what stands behind
+  the sentence (`settings/sync/SyncDetails.tsx` over `Disclosure`; on the phone
+  `mobile/components/sync/SyncDetailsRow.tsx`, a 44 pt row with `aria-expanded`); it never holds a
+  button and is absent when the open says everything. A clock that ran ahead is a line under the row,
+  not a box. What only the server can do (add or remove
+  a device, a new recovery kit, deleting the synced data, repair, renewal, downloading
   everything to the phone) waits: the button stays readable at 45 % and keyboard-focusable
   (`aria-disabled`, `useServerGate`), the phone row is dimmed and opens nothing, and one `ink-3` line
   says why ("Server není dostupný. Zkuste to, až bude spojení."); an open dialog or sheet stays, its

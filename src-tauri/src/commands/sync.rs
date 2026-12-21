@@ -9,7 +9,7 @@
 //! The relay is the one
 //! at the stored account's address (`keys::account`, ruling SH-2); `default_base_url()` only before
 //! an account exists. The commands that change what the engine works on (finishing setup, turning
-//! sync off, deleting the synced data, the repair and the re-sync) stop the engine first and start
+//! sync off, deleting the synced data, the repair in both its steps) stop the engine first and start
 //! it again afterwards when sync is still on, so no loop keeps a relay or credentials from before;
 //! they run one at a time (`guarded_change`), and no unlock starts the engine meanwhile.
 //! No command logs its arguments; passwords stay in `Zeroizing` once received.
@@ -488,7 +488,7 @@ impl EngineControl for AppEngine<'_> {
 }
 
 /// A change of what the engine works on (finishing setup, turning sync off, deleting the synced
-/// data, the repair, the re-sync): one at a time (`validation.syncChangeInProgress` otherwise),
+/// data, the repair in both its steps): one at a time (`validation.syncChangeInProgress` otherwise),
 /// with the engine stopped first and started again afterwards when sync is still on, so no loop
 /// keeps a relay or credentials from before. The guard is held until the engine has started again
 /// (`start_engine` skips while it is held).

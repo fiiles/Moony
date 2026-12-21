@@ -20,8 +20,10 @@ or to anything devices send each other.
 ## Context
 
 A review of the sync screens in plain words found that a person met 24 problem texts and several
-questions nobody could answer from the screen. The design answers with four changes. Three of them
-change only what is shown. One changes what the sync engine does: a change held because something
+questions nobody could answer from the screen. The design answers with four changes. Two of them
+change only what is shown (the removal dialog, the device list). The states and the repair change
+what a command does and add two marks to the profile, both Local. One changes what the sync engine
+does: a change held because something
 it needs never arrived was, until now, given up only when the person confirmed it with the password
 after 14 days. The question on that dialog ("the change is lost if no device has it") could not be
 answered by the person asked, so the answer was always "skip".
@@ -148,6 +150,93 @@ news that arrived between the list's load and the report is not taken as read, a
 device's row counts only while its group is open. The store is cleared with the other review keys
 when sync is turned off and by a join's replace.
 
+### 4. Six states, and red only for what needs the person
+
+One function, `syncState` (`src/utils/sync-state.ts`), turns a `SyncStatus` into the whole of what a
+surface shows: which of six states, the label, the sentence in the open, at most one action, and
+what stands behind "Podrobnosti". The desktop's status card and its panel, the top bar and the
+phone's sync screen and Settings row all read it, so they cannot contradict each other. Every
+`SyncProblem` maps to exactly one state (the `switch` ends in a `never` check, and a test walks all
+of them against the English locale).
+
+| State | Means | Tone | The one action |
+| --- | --- | --- | --- |
+| 1 in order | synced, a round running, the first copy going up, uploads | fresh or neutral | "Synchronizovat" |
+| 2 waiting | Moony carries on by itself: the server out of reach for under 7 days, a held change, a key change another device or this one is finishing, the secure storage locked, an internal error under a day old | neutral | none, or "Zkusit znovu" where a new round can end the wait |
+| 3 update | another device runs a newer Moony | red | the app's own update on the desktop, once the updater holds one; none on the phone, which the store updates |
+| 4 connect again | this device cannot reconnect by itself (`keyNotGiven`, `keyChangeUnverified`, `unauthorized`) | red | "Připojit znovu" |
+| 5 repair | change tracking broke; incoming changes cannot be read safely; an internal error a day old | red | "Opravit toto zařízení" |
+| 6 server or account | out of reach for 7 days, no room, too large, the server went back, the server copy is gone, the account blocked or the access ended, a repair that did not help | red | "Zkusit znovu", or turning sync off, or none |
+
+**The tone rule.** Red (`stale`) means the person has something to do, and only that. It replaces
+the owner's ruling of 2026-11-17, which made the server out of reach a red problem from the first
+failed round: such a wait now reads in the ordinary ink, with the sentence that sync resumes by
+itself, and turns red on the seventh day (`SYNC_STALE_DAYS`, unchanged). The top bar counts a sync
+state as a problem under the same rule (`utils/data-status.ts` reads the tone), so a held change or
+a short outage no longer turns "Stav dat" red on every page.
+
+**One form of waiting is red.** A key change another device has not finished for a day
+(`SyncStatus::waiting_for_remover`, ADR 0042) keeps the panel that was built for it, with its texts
+and, where the device can be removed from here, its button. It is the late form of state 2: the
+wait can now be ended by the person.
+
+**The exact text is kept, behind "Podrobnosti".** What the screen said in the open before
+(`status.problem.<problem>`) is one click away, with the day a round goes on without a held change
+(`details.heldUntil`) and, after a repair that did not help, the last resort. A state that is said
+whole in the open has no "Podrobnosti".
+
+**A running round does not hide a problem.** Before, any round in progress read "syncing", so a
+state that needs the person flickered away for the length of each retry.
+
+### 5. One repair, which asks before a change is left only in the backup
+
+Two actions did the same thing in two steps: "repair" (send everything, then replace this device's
+data with the synced ones) and "re-sync" (replace even though not everything could be sent),
+the second offered only after the first refused. There is now one command, `sync_repair_device`
+(`join::repair_device`), and one dialog:
+
+1. Without consent it tries the full repair. If every change this device holds reached the server,
+   it replaces and is done.
+2. If some could not be sent, it replaces nothing and answers with what would stay only in the
+   backup (`RepairStep::Unsent`, the same `ReplaceImpact` a join shows). The dialog asks one
+   question with that number; "Opravit i tak" sends the consent back.
+3. With consent it runs the former re-sync: one connection hold checks that nothing changed since
+   the person agreed (`impact::check_consent`, `validation.syncReplaceImpactChanged` otherwise),
+   writes the verified backup and replaces.
+
+`sync_resync_device` is gone. The consent is the watermark it always was; the number in the
+question (`ReplaceImpact::pending_changes`: outbox rows and the rows inside every unsent batch,
+opened with this device's own keys) is for the person only and decides nothing. A repair with
+nothing left to send replaces even where the drain did not end cleanly, since nothing can be lost.
+
+### 6. The status says when a problem began and whether a repair for it helped
+
+Two Local marks in `app_config` (`services/sync/problem_marks.rs`), written at the end of every
+round in the round's last database hold:
+
+- `sync.problem_since`: the problem the last round ended with and when it first did. It makes an
+  internal error wait a day before the repair is offered (`INTERNAL_WAITS_SECS`), instead of
+  offering to replace the device's data for a fault that usually passes.
+- `sync.repaired_for`: the problem a repair was made for, when the repair finished, and whether a
+  later round met the same problem again. Remembered only for the three problems of incoming
+  changes (`undecryptable`, `invalidChain`, `quarantined`). `SyncStatus::repair_did_not_help` moves
+  the state from 5 to 6: the fault is in the synced data on the server, a second repair would do
+  the same again, and the repair is not offered a second time.
+
+Both are cleared when sync is turned off and by a join's replace (`state::REVIEW_KEYS`), and survive
+a repair's own replace. Neither is sent anywhere or read by the sync engine: they change a label
+and whether a button is offered. A mark that failed to write is logged and the round goes on.
+
+**A held device chain is not ended by removing its device.** The design asked whether removing the
+device whose chain forked lets the others go on (its Details would then have said so).
+`engine/tests/quarantine_exit.rs` records what the code does: removing that device does not end
+the hold on a device that already holds the chain; a repair ends it only from a snapshot made by a
+device that never saw the fork, and only until the forked device writes on the other branch; and a
+device that holds the chain uploads no snapshot, so once every device holds it a repair brings the
+hold back at the next pull. That last case is what `repair_did_not_help` reports. Details therefore
+name the last resort (turn sync off everywhere and on again from the device with the most complete
+data), and the text that would have promised that a removal helps is not in the app.
+
 ## Where the build departed from the design
 
 1. **The skip's conditions are narrower** than the design's rule 2 ("not while a held device chain
@@ -163,6 +252,23 @@ when sync is turned off and by a join's replace.
    bar's line still says a device was added; only the boxes are gone.
 6. **The first device's date** on its row stays the day it joined, since its certificate was
    verified whenever this device joined.
+7. **The repaired mark is forgotten only by a round that ends in order or with a held change.** The
+   design said "by a round without that problem"; a round that failed on the network would then
+   have cleared the mark and offered the repair again.
+8. **The number in the repair's question** counts the rows inside unsent batches too, not only the
+   outbox rows, so it matches what the person changed.
+9. **Moony cloud's ended access** keeps its own state name and its notice (`HostedAccessNotice`)
+   instead of a panel of state 6 with a renew button: nothing in a release build buys or renews
+   (`feature::HOSTED_RELEASED` is false).
+10. **Details for a held device chain do not list the devices**: the status carries only how many.
+11. **A miss older than 30 days** leaves the open and stays behind "Podrobnosti" for as long as it
+    stands.
+12. **The top bar's popover keeps "Synchronizovat"** in a waiting state, as the plan says; the
+    Settings card and the phone offer a round only where it can help.
+13. **The reminder in Údržba (`sync_stalled`) is unchanged.** The plan's task that would make it
+    follow the six states is not in the design and waits for the owner's word. Until then it still
+    asks for a look at once for a held change or another device's unfinished key change, where the
+    sync screen now says there is nothing to do.
 
 ## Consequences
 
@@ -174,7 +280,14 @@ when sync is turned off and by a join's replace.
   Local; nothing sent to the server or to another device changed. A device downgraded to such a
   version reads the hold's record and ignores the two new fields.
 - `validation.syncGapNotSkippableYet`, the `skipGap` texts and the skip buttons are removed from all
-  ten languages.
+  ten languages; so are the `resync` texts, `validation.syncRepairDrainIncomplete`, and the labels
+  and problem texts no state shows any more.
+- `SyncStatus` gains `problemSince` and `repairDidNotHelp`; `sync_repair_device` takes an optional
+  consent and answers with a step; `sync_resync_device` is removed. These are between the app's own
+  two halves, which ship together.
+- A server out of reach, a held change and another device's unfinished key change no longer turn
+  the top bar red. A person who watched for red to learn that sync has stopped now learns it on the
+  seventh day of an outage, or at once from the label.
 
 ## Checks owed on real devices
 
@@ -184,4 +297,9 @@ Not done by the build, which ran the unit and engine tests only:
   the third day seen, the quiet line, and the line going after the other device uploads a snapshot;
 - a phone opened once a week;
 - the removal dialog and the device list on a phone at 360 dp in German and Polish;
+- each of the six states in a running app on both shells, with "Podrobnosti" open and closed, in
+  Czech and one long language;
+- the repair with the network pulled between its two steps, an edit made between them, and a
+  restart between them;
+- the update button of state 3 against a real pending update;
 - the translations other than Czech and English, read by a speaker.

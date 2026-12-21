@@ -11,6 +11,7 @@ use super::trust::{self, ConflictKind, ExclusionReason, TrustExport, TrustState}
 use super::{sign_pub, SignSeed};
 use crate::services::sync::hlc::{pack, DeviceId};
 use crate::services::sync::keys::VaultId;
+use crate::services::sync::news;
 use crate::services::sync::state;
 use crate::services::sync::test_support::migrated;
 
@@ -1790,6 +1791,67 @@ fn new_device_notices_are_written_for_pairings_and_kit_joins_only() {
     row(&conn, C, Some(&C.paired_by(B, 0x71)));
     trust::tofu_from_rows(&conn, NOW, &genesis(&[B])).unwrap();
     assert!(trust::new_devices(&conn).unwrap().is_empty());
+}
+
+// ── The device list's news (design of 2026-11-21 §5) ────────────────────────────────────────
+
+fn news_of(conn: &Connection, at: i64) -> Vec<news::News> {
+    news::current(conn, at).unwrap()
+}
+
+#[test]
+fn a_device_another_one_added_is_news_and_one_this_device_added_is_not() {
+    let conn = supported();
+    // Added here: the person did it on this device and needs no mark for it.
+    with_b(&conn);
+    assert!(news_of(&conn, NOW).is_empty());
+    // Added by B: news, from the moment this device verified it.
+    let e = Dev(0x0e);
+    row(&conn, e, Some(&e.paired_by(B, 0x7e)));
+    trust::refresh(&conn, NOW + 7).unwrap();
+    let news = news_of(&conn, NOW + 7);
+    assert_eq!(news.len(), 1);
+    assert_eq!(news[0].at, NOW + 7);
+    assert!(news::is_unseen(
+        &news,
+        news::NewsKind::Added,
+        Some(&e.id().to_hex())
+    ));
+    // A refresh that pins nothing new leaves the entry as it is.
+    news::shown(&conn, NOW + 8, &[e.id().to_hex()], false).unwrap();
+    trust::refresh(&conn, NOW + 9).unwrap();
+    assert!(!news::is_unseen(
+        &news_of(&conn, NOW + 9),
+        news::NewsKind::Added,
+        Some(&e.id().to_hex())
+    ));
+}
+
+#[test]
+fn a_device_that_joined_with_the_kit_is_news() {
+    let conn = supported();
+    let kit = the_kit();
+    kit_row(&conn, &kit, &ME.creates_kit(&kit, NOW - 100));
+    row(&conn, B, Some(&B.kit()));
+    trust::refresh(&conn, NOW).unwrap();
+    let news = news_of(&conn, NOW);
+    assert!(news::is_unseen(
+        &news,
+        news::NewsKind::Added,
+        Some(&B.id().to_hex())
+    ));
+    // The Kit's own row is no device and no news here (this device made it).
+    assert_eq!(news.len(), 1);
+}
+
+#[test]
+fn a_rejoin_is_not_news() {
+    let conn = supported();
+    with_b(&conn);
+    row(&conn, C, Some(&C.rejoin_of(B, NOW + 1)));
+    trust::refresh(&conn, NOW + 2).unwrap();
+    assert_eq!(state_of(&conn, C), Some(TrustState::Trusted));
+    assert!(news_of(&conn, NOW + 2).is_empty());
 }
 
 // ── Review of Tasks 13–15: who may speak (finding 1) ───────────────────────────────────────

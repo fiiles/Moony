@@ -57,6 +57,7 @@ use crate::services::sync::hlc::DeviceId;
 use crate::services::sync::identity::{trust, Record};
 use crate::services::sync::in_savepoint;
 use crate::services::sync::keys::{self, Credentials, OlderKey, VaultAuth, VaultKeys};
+use crate::services::sync::news::{self, NewsKind};
 use crate::services::sync::relay::{Rekey, RekeyPage, Relay, RelayError, MAX_REKEY_PAGE};
 use crate::services::sync::state::{self, EpochRecord};
 use rusqlite::{Connection, OptionalExtension};
@@ -507,7 +508,13 @@ fn adopt(conn: &Connection, prepared: Prepared, rekey: &Rekey, now: i64) -> Resu
                 kit_replaced = true;
             } else {
                 removed_names.push(device_name(conn, *device)?);
+                // The device list is the record of it (design of 2026-11-21 §5): the former row
+                // is news until the list was shown, and seven days more.
+                news::note(conn, NewsKind::Removed, Some(*device), now)?;
             }
+        }
+        if kit_is_new || kit_replaced {
+            news::note(conn, NewsKind::Kit, None, now)?;
         }
         // A key change that removed nobody and made no Recovery Kit is a takeover of a change
         // its maker never finished (`rotate::take_over_if_due`): there is nothing to tell a

@@ -37,6 +37,7 @@ pub mod kit_file;
 pub mod local_network;
 pub mod merge;
 pub mod natural_id;
+pub mod news;
 pub mod pairing;
 pub mod payments;
 pub mod recovery;

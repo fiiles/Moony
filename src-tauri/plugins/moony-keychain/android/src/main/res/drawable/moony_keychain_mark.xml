@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The brand mark of the privacy cover (KeychainPlugin.kt): the design system's `.moon`, a disc in
+     the dark material with the glow circle, drawn as src/components/common/MoonMark.tsx draws it
+     at 72 px. The colours follow the night mode (values/ and values-night/). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path
+        android:fillColor="@color/moony_keychain_mark_disc"
+        android:pathData="M0,36a36,36 0,1 1,72 0a36,36 0,1 1,-72 0z" />
+    <path
+        android:fillColor="@color/moony_keychain_mark_glow"
+        android:pathData="M18,30a16,16 0,1 1,32 0a16,16 0,1 1,-32 0z" />
+</vector>

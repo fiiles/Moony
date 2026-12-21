@@ -247,9 +247,11 @@ these differences.
   is called "Nearby devices"). Moony does not ask for access to your photo
   library; picking a photo goes through the system picker, which hands over only the photo you
   choose.
-- **When the app goes to the background** its screen is covered (a blur on iOS, a plain cover on
-  Android, where the recent-apps thumbnail is also blocked from Android 13 on), and it locks after
-  the delay you set (1 minute by default). Screenshots are not blocked.
+- **When the app goes to the background** its screen is covered by a plain page in Moony's
+  background colour with the Moony mark in the middle, so the app switcher shows that page and
+  not your figures (from Android 13 on, the recent-apps screen gets no picture of the app at all
+  and shows a plain page of the system's own), and the app locks after the delay you set
+  (1 minute by default). Screenshots are not blocked.
 
 What is readable on the phone outside the encrypted databases:
 

@@ -28,9 +28,9 @@ function sessionStore(): Storage | null {
  * Background lock and privacy screen of the phone (spec §8.1, ruling R26), mounted once in the
  * shell. Returns whether the cover is up; `MobileApp` draws it.
  *
- * - The privacy screen (the blurred app-switcher snapshot) is asked for once on mount. The plugin
- *   has it on by default; a desktop shell or a plugin that does not know the command rejects, and
- *   that is fine.
+ * - The privacy screen (the native cover over the window while the app is not active, which is
+ *   what the app-switcher snapshot shows) is asked for once on mount. The plugin has it on by
+ *   default; a desktop shell or a plugin that does not know the command rejects, and that is fine.
  * - Lock at start: when the provider's very first status answer is already `unlocked`, nothing in
  *   this page unlocked it. Outside a dev reload that is iOS reclaiming the web content process and
  *   Tauri reloading the webview, so the app locks at once (`nextBootLock`), through the same
@@ -42,8 +42,9 @@ function sessionStore(): Storage | null {
  *   five minutes at the earliest (`utils/own-system-screen.ts`).
  * - The cover: an opaque screen over everything, put up synchronously when the app goes to the
  *   background and kept on the way back until the lock decision (until the lock lands when one is
- *   due), and while the lock at start is owed. The native blur lifts before the asynchronous lock
- *   lands, so without it the unlocked screen would show for a moment. A lock that fails lifts it
+ *   due), and while the lock at start is owed. The native cover lifts before the asynchronous lock
+ *   lands, so without it the unlocked screen would show for a moment; both covers look the same
+ *   (`BackgroundLock` in `MobileApp`), so the hand-over does not show. A lock that fails lifts it
  *   (the provider toasts the failure).
  * - While locked it does nothing, so the Face ID prompt of the lock screen (which deactivates the
  *   app) can never feed another lock.

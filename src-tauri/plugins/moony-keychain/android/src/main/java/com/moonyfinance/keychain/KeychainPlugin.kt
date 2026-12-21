@@ -8,9 +8,9 @@
 // app-private, never-backed-up storage. Every use of the key, encrypting included, goes through
 // a BiometricPrompt with a CryptoObject.
 //
-// Also the privacy screen: an opaque view in the app's canvas colour over the window while the
-// activity is paused, and on Android 13+ no recents screenshot at all. No FLAG_SECURE, so the
-// person can still take screenshots.
+// Also the privacy screen: an opaque cover over the window while the activity is paused (the app's
+// canvas with the brand mark in the middle), and on Android 13+ no recents screenshot at all. No
+// FLAG_SECURE, so the person can still take screenshots.
 //
 // And the status bar style: dark or light icons to match the app's theme (`setStatusBarStyle`).
 //
@@ -25,6 +25,7 @@
 package com.moonyfinance.keychain
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -43,9 +44,13 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.Log
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
@@ -114,6 +119,9 @@ private const val CLIP_TOKEN_EXTRA = "com.moonyfinance.mobile.clip-token"
 private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
 private const val LOCAL_NETWORK_ALIAS = "localNetwork"
 private const val LOCAL_NETWORK_API = 37
+
+// The privacy cover: the brand mark's side, as on the web cover and the iPhone.
+private const val COVER_MARK_DP = 72
 
 // Rejection codes. The Rust side parses them with `KeychainError::from_rejection`.
 private const val CODE_INVALIDATED = "invalidated"
@@ -201,6 +209,9 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
     // UI thread only.
     private var privacyScreenEnabled = true
     private var privacyOverlay: View? = null
+    // The app's resolved theme ("light" or "dark") once the app has named it (`setStatusBarStyle`):
+    // the person may have chosen one against the system's, and the cover follows the app.
+    private var appTheme: String? = null
 
     // The token of a recovery code whose clear could not be checked from the background; the
     // clear is tried again when the window has focus (`clearOwedClip`).
@@ -211,6 +222,7 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
         super.load(webView)
         activity.runOnUiThread {
             applyRecentsScreenshotPolicy()
+            applyRecentsPageColour()
             // Android 10+ shows the clipboard only to the app in focus: a clear owed from the
             // background is settled when the person comes back.
             activity.window?.decorView?.viewTreeObserver?.addOnWindowFocusChangeListener { focused ->
@@ -539,6 +551,8 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
             val args = invoke.parseArgs(StatusBarStyleArgs::class.java)
             val light = args.theme == "light"
             activity.runOnUiThread {
+                appTheme = args.theme
+                applyRecentsPageColour()
                 val window = activity.window
                 val controller = WindowInsetsControllerCompat(window, window.decorView)
                 controller.isAppearanceLightStatusBars = light
@@ -842,6 +856,17 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
             activity.applicationInfo.targetSdkVersion >= LOCAL_NETWORK_API
 
     // ---- Privacy screen ----
+    //
+    // The cover is the app's canvas with the brand mark in the middle of the window, as the web
+    // cover under it (`BackgroundLock` in src/mobile/MobileApp.tsx) and the iPhone's draw it.
+    //
+    // Recents on Android 13 and later: no screenshot of the app is allowed, so the system draws its
+    // own plain page in the task's colours, without the mark (`applyRecentsPageColour` keeps those
+    // colours the canvas of the app's theme). Allowing a screenshot of the cover alone does not
+    // work: the system takes the picture as the app leaves, before a frame with the cover can reach
+    // the screen (seen on Android 15, 2026-12-21). Earlier versions have no such switch: there the
+    // thumbnail is whatever the window shows when the system takes it, the cover if its first frame
+    // was in time.
 
     override fun onPause(activity: AppCompatActivity) {
         showPrivacyScreen(activity)
@@ -854,10 +879,16 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
     private fun showPrivacyScreen(host: Activity) {
         if (!privacyScreenEnabled || privacyOverlay != null) return
         val decor = host.window?.decorView as? ViewGroup ?: return
-        val overlay = View(host).apply {
-            setBackgroundColor(canvasColor(host))
+        val themed = coverContext(host)
+        val side = (COVER_MARK_DP * host.resources.displayMetrics.density).toInt()
+        val overlay = FrameLayout(themed).apply {
+            setBackgroundColor(canvasColor(themed))
             isClickable = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(
+                ImageView(themed).apply { setImageResource(R.drawable.moony_keychain_mark) },
+                FrameLayout.LayoutParams(side, side, Gravity.CENTER)
+            )
         }
         decor.addView(
             overlay,
@@ -868,13 +899,13 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
 
     private fun hidePrivacyScreen() {
         val overlay = privacyOverlay ?: return
-        (overlay.parent as? ViewGroup)?.removeView(overlay)
         privacyOverlay = null
+        (overlay.parent as? ViewGroup)?.removeView(overlay)
     }
 
     /**
-     * The overlay may land after the recents snapshot on some versions; Android 13+ can skip the
-     * snapshot altogether (screenshots stay allowed, unlike FLAG_SECURE).
+     * The cover may land after the recents snapshot on some versions; Android 13+ can skip the
+     * snapshot altogether (screenshots by the person stay allowed, unlike FLAG_SECURE).
      */
     private fun applyRecentsScreenshotPolicy() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -882,16 +913,54 @@ class KeychainPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
-    private fun canvasColor(host: Activity): Int {
+    /**
+     * Android 13+: the plain page the system draws in recents in place of a screenshot takes its
+     * colours from the task, which keeps the theme the activity started with. Give it the canvas of
+     * the app's theme, bars included, so that page is not a light one under a dark app (or the
+     * other way round) and has no bar in another colour along its top.
+     */
+    private fun applyRecentsPageColour() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val canvas = canvasColor(coverContext(activity)) or 0xFF000000.toInt()
+        activity.setTaskDescription(
+            ActivityManager.TaskDescription.Builder()
+                .setBackgroundColor(canvas)
+                .setStatusBarColor(canvas)
+                .setNavigationBarColor(canvas)
+                .build()
+        )
+    }
+
+    /**
+     * The context the cover is built with: the activity's, or, once the app has named its theme,
+     * one whose night mode is the app's, so colours and the mark resolve as the web page's do.
+     */
+    private fun coverContext(host: Activity): Context {
+        val night = when (appTheme) {
+            "dark" -> Configuration.UI_MODE_NIGHT_YES
+            "light" -> Configuration.UI_MODE_NIGHT_NO
+            else -> return host
+        }
+        val config = Configuration(host.resources.configuration)
+        config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        val theme = try {
+            host.packageManager.getActivityInfo(host.componentName, 0).themeResource
+        } catch (e: PackageManager.NameNotFoundException) {
+            host.applicationInfo.theme
+        }
+        return ContextThemeWrapper(host.createConfigurationContext(config), theme)
+    }
+
+    private fun canvasColor(context: Context): Int {
         val value = TypedValue()
-        val resolved = host.theme.resolveAttribute(android.R.attr.colorBackground, value, true)
+        val resolved = context.theme.resolveAttribute(android.R.attr.colorBackground, value, true)
         if (resolved &&
             value.type >= TypedValue.TYPE_FIRST_COLOR_INT &&
             value.type <= TypedValue.TYPE_LAST_COLOR_INT
         ) {
             return value.data
         }
-        val night = host.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         return if (night == Configuration.UI_MODE_NIGHT_YES) Color.BLACK else Color.WHITE
     }
 

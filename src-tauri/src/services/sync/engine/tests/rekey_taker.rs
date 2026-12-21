@@ -1061,10 +1061,11 @@ async fn a_stored_takeover_is_not_sent_again_when_the_stretch_changed() {
 /// change over after a day, and they apply the write: with the remover hidden, they cannot tell
 /// it from a remover that is gone. That much the takeover gives up, and this test says so.
 ///
-/// What it does not give up: the remover knows. The server took its record while the key of its
-/// own change was still the current one, so an honest taker would have found it. The takeover
-/// that names its change is refused on the remover's device, which reports the key change as not
-/// verified instead of going along in silence.
+/// What it does not give up: the remover knows. It holds the range it signed, and the taker's
+/// range, which it has to read to verify the takeover, holds below the head of its own change a
+/// write it did not sign there (`head::signed_ranges_stand`). The takeover is refused on the
+/// remover's device, which reports the key change as not verified instead of going along in
+/// silence.
 #[tokio::test]
 async fn a_takeover_of_a_removal_whose_record_the_server_hid_is_refuted_by_the_remover() {
     let three = three().await;
@@ -1078,14 +1079,6 @@ async fn a_takeover_of_a_removal_whose_record_the_server_hid_is_refuted_by_the_r
     // A sends its record; its pull passes the free position while that is empty.
     round_of(&three.vault, &three.vault.a).await;
     assert_eq!(records_on_server(&three, A).len(), 1, "the server took it");
-    assert_eq!(
-        head::own_records(&three.vault.a.lock()).expect("notes"),
-        vec![head::OwnRecord {
-            epoch: 1,
-            under: Some(1)
-        }],
-        "A noted that the server took its record under the key of its own change"
-    );
     // The server hides everything the remover wrote since.
     for seq in free + 1..=last_seq(&three) {
         three.vault.relay.drop_op(seq);
@@ -1139,19 +1132,15 @@ async fn a_takeover_of_a_removal_whose_record_the_server_hid_is_refuted_by_the_r
 
 /// The honest case the takeover exists for, seen from the device that did not finish: it signed
 /// its change, never sent the record, and comes back after another device took the change over.
-/// The server never held its record under the key of that change, so nothing was withheld: it
-/// verifies the takeover, sends its late record under the new key, and reports nothing.
+/// The stretch the taker signed is the one it signed itself: it verifies the takeover, sends its
+/// late record under the new key, and reports nothing.
 #[tokio::test]
 async fn the_maker_that_signed_and_never_sent_goes_along_with_the_takeover() {
     let three = unfinished_a().await;
     sign_without_sending(&three).await;
-    assert_eq!(
-        head::own_records(&three.vault.a.lock()).expect("notes"),
-        vec![head::OwnRecord {
-            epoch: 1,
-            under: None
-        }]
-    );
+    assert!(range::base_of(&three.vault.a.lock(), 1)
+        .expect("base")
+        .is_some());
     for _ in 0..3 {
         for id in [B, C] {
             round_at(&three, id, DUE).await;
@@ -1170,21 +1159,11 @@ async fn the_maker_that_signed_and_never_sent_goes_along_with_the_takeover() {
     let a = three.vault.a.lock();
     assert_eq!(key_epoch(&a), 2);
     assert_eq!(entries(&a), Vec::<u32>::new());
-    assert_eq!(
-        head::own_records(&a).expect("notes"),
-        vec![head::OwnRecord {
-            epoch: 1,
-            under: Some(2)
-        }],
-        "the late record went out under the takeover's key"
-    );
 }
 
 /// The maker's record reaches the server after the taker last looked for it and before the
 /// taker's rotation. The taker looks once more after its rotation and before it signs: it finds
 /// the record, verifies the change by it like any device, and its own change takes nothing over.
-/// Without this the maker, whose record the server did hold in time, would refute an honest
-/// takeover.
 #[tokio::test]
 async fn a_record_that_lands_just_before_the_rotation_is_found_and_nothing_is_taken_over() {
     let three = unfinished_a().await;
@@ -1287,8 +1266,8 @@ async fn a_record_released_after_the_rotation_over_a_changed_stretch_stops_the_t
     assert!(!has_institution(&b, "late"));
 }
 
-/// A's removal of C, signed and sent with room below its head, on a version from before the
-/// notes of own records (the note is taken away), whose record the server hides from B. B takes
+/// A's removal of C, signed and sent with room below its head, whose record the server hides
+/// from B. B takes
 /// the change over after a day at the server's head, which A has read up to: A stands past the
 /// head of B's key change when it is shown the takeover. `forged` puts a write of the removed
 /// device into the room below A's head before B's first look. Returns the head of B's change.
@@ -1300,7 +1279,6 @@ async fn taken_over_past_its_maker(three: &Three, forged: bool) -> u64 {
     {
         let a = three.vault.a.lock();
         assert!(range::base_of(&a, 1).expect("base").is_some());
-        exec(&a, "DELETE FROM app_config WHERE key = 'sync.own_records'");
     }
     for seq in free + 1..=last_seq(three) {
         three.vault.relay.drop_op(seq);
@@ -1328,8 +1306,8 @@ async fn taken_over_past_its_maker(three: &Three, forged: bool) -> u64 {
     head2
 }
 
-/// The attack on a removal against a remover that has nothing to say the server held its record.
-/// What it still holds is the range it signed. Shown the takeover from past its head, it reads
+/// The attack on a removal, seen by a remover that stands past the head of the takeover and so
+/// had nothing to read before. It holds the range it signed. Shown the takeover, it reads
 /// the taker's range all the same, and finds below the head of its own change something it did
 /// not sign there: the takeover is refuted.
 #[tokio::test]
@@ -1370,37 +1348,6 @@ async fn a_takeover_over_the_stretch_its_maker_signed_is_verified_by_the_maker()
     assert_eq!(entries(&a), Vec::<u32>::new());
 }
 
-/// The push that sent the record got no answer, and no later push is answered either: the record
-/// is noted when the envelope that carries it comes back in a pull.
-#[tokio::test]
-async fn a_record_whose_push_got_no_answer_is_noted_when_it_comes_back() {
-    let three = three().await;
-    remove(&three, A, &[C]).await.expect("removed");
-    three.vault.relay.lose_next_push_answer();
-    round_at_ignoring(&three, A, NOW).await;
-    assert_eq!(
-        head::own_records(&three.vault.a.lock()).expect("notes"),
-        vec![head::OwnRecord {
-            epoch: 1,
-            under: None
-        }]
-    );
-    three
-        .vault
-        .relay
-        .set_failing(Route::Push, Some(RelayError::Network("offline".into())));
-
-    round_at_ignoring(&three, A, NOW).await;
-
-    assert_eq!(
-        head::own_records(&three.vault.a.lock()).expect("notes"),
-        vec![head::OwnRecord {
-            epoch: 1,
-            under: Some(1)
-        }]
-    );
-}
-
 /// The maker, past the takeover's head, cannot read the taker's range (the server pruned it, or
 /// says so): it verifies the takeover as a device past the head always did, with no check of the
 /// stretch. Stated, not wanted: an honest server prunes only what a snapshot covers and is older
@@ -1437,4 +1384,81 @@ async fn a_maker_that_cannot_read_the_takers_range_goes_along() {
     assert_eq!(calls_of(&three, Route::Pull) - reads, 2, "it tried to read");
     assert_eq!(checked, head::HeadCheck::Clear);
     assert_eq!(entries(&three.vault.a.lock()), Vec::<u32>::new());
+}
+
+/// A made two key changes one after the other, signed both, and the server showed B neither
+/// record. Returns the vault with B waiting for both, and the last position of the first
+/// change's envelopes: the record of the second change lies above it.
+async fn two_changes_hidden_from_b() -> (Three, u64) {
+    let three = three().await;
+    let start = last_seq(&three);
+    new_kit(&three, A).await.expect("the first change");
+    round_of(&three.vault, &three.vault.a).await;
+    let first = last_seq(&three);
+    new_kit(&three, A).await.expect("the second change");
+    round_of(&three.vault, &three.vault.a).await;
+    assert_eq!(records_on_server(&three, A).len(), 2);
+    for seq in start + 1..=last_seq(&three) {
+        three.vault.relay.drop_op(seq);
+    }
+    round_of(&three.vault, &three.vault.b).await;
+    assert_eq!(entries(&three.vault.b.lock()), vec![1, 2]);
+    (three, first)
+}
+
+/// The second look settles the upper of two changes a takeover names and not the lower (the
+/// server shows the taker that one record after its rotation). The takeover still names the
+/// lower one: left out, it would stay unverified on every device that holds the upper one
+/// verified, and none of them could ever take it over (audit of the second look, G6).
+#[tokio::test]
+async fn a_takeover_still_names_a_change_below_one_its_second_look_settled() {
+    // How many reads B's takeover makes before it rotates.
+    let (dry, _) = two_changes_hidden_from_b().await;
+    let from = dry.vault.relay.calls().len();
+    assert!(try_takeover(&dry, B, DUE).await);
+    let calls = dry.vault.relay.calls();
+    let rotated = calls[from..]
+        .iter()
+        .position(|route| *route == Route::RotateToken)
+        .expect("it rotated");
+    let reads = calls[from..from + rotated]
+        .iter()
+        .filter(|route| **route == Route::Pull)
+        .count();
+
+    // The same run with the first read after the rotation failing: B's head stays unsigned.
+    let (three, first) = two_changes_hidden_from_b().await;
+    three
+        .vault
+        .relay
+        .fail_after(Route::Pull, reads, RelayError::Network("timeout".into()));
+    assert!(try_takeover(&three, B, DUE).await);
+    {
+        let b = three.vault.b.lock();
+        assert_eq!(key_epoch(&b), 3);
+        assert!(head::own_unverified(&b).expect("own"), "not signed yet");
+    }
+    // The server now shows B the record of A's second change, and never the first.
+    for seq in first + 1..=last_seq(&three) {
+        three.vault.relay.show_op(seq);
+    }
+
+    for _ in 0..2 {
+        round_at(&three, B, DUE).await;
+    }
+
+    let b = three.vault.b.lock();
+    assert_eq!(entries(&b), Vec::<u32>::new(), "nothing is left unverified");
+    assert_eq!(mark(&b, 1), Some(3), "the lower change is taken over");
+    assert_eq!(
+        mark(&b, 2),
+        None,
+        "the upper one was verified by its maker's record"
+    );
+    drop(b);
+    assert!(
+        signers(&three, B).contains(&(B, Some(1), 3)),
+        "{:?}",
+        signers(&three, B)
+    );
 }

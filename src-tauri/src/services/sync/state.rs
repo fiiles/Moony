@@ -836,12 +836,6 @@ pub const LAST_TAKEOVER_KEY: &str = "sync.last_takeover";
 /// happen (unix seconds): the next try is `rotate::TAKEOVER_RETRY_SECS` later.
 pub const TAKEOVER_TRIED_KEY: &str = "sync.takeover_tried";
 
-/// The Local `app_config` key holding what this device knows of the head records it signed
-/// (`rekey::head::OwnRecord`): for each, the key under which the sync server took it, once it
-/// has. A takeover that names a key change whose record the server held in time is refused
-/// (`head::withheld_own_record`, ADR 0042).
-pub const OWN_RECORDS_KEY: &str = "sync.own_records";
-
 /// The Local `app_config` key holding the former devices the person took off this device's list
 /// ("Odstranit ze seznamu", `devices::hide_former_devices`): a JSON array of device IDs (hex).
 /// Only the list leaves them out; their rows and trust entries stay, so whatever they send later
@@ -850,11 +844,10 @@ pub const HIDDEN_DEVICES_KEY: &str = "sync.hidden_devices";
 
 /// The Local keys every turn-off and every join's replace clear besides those listed before
 /// them (review of Tasks 17–21; the hidden former devices since 2026-11-17; the two times of the
-/// automatic takeover and the notes of this device's own head records since 2026-12-21).
-pub const REVIEW_KEYS: [&str; 10] = [
+/// automatic takeover since 2026-12-21).
+pub const REVIEW_KEYS: [&str; 9] = [
     LAST_TAKEOVER_KEY,
     TAKEOVER_TRIED_KEY,
-    OWN_RECORDS_KEY,
     KEY_CHANGE_UNVERIFIED_KEY,
     KEY_CHANGE_STUCK_KEY,
     KEY_CHANGE_COMMIT_FAILURES_KEY,

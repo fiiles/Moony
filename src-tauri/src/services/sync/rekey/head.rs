@@ -141,38 +141,39 @@
 //! takes its change over after its own wait. On success the same step drops and marks every entry
 //! the record names.
 //!
-//! **A takeover of a change whose record the server held** (audit of 2026-12-21, finding F1;
-//! ADR 0042). A server working with a removed device can hide the remover's record from the
-//! others for the day, put the removed device's write into room it left below the head, and so
-//! have an honest device take the removal over and sign that write in. Three checks stand
-//! against it; none closes it, each makes the server do more, and each is stated with the way
-//! around it:
+//! **A takeover of a change whose record the server held** (audits of 2026-12-21, finding F1 and
+//! the second reading's G1 to G8; ADR 0042). A server working with a removed device can hide the
+//! remover's record from the others for the day, put the removed device's write into room it
+//! left below the head, and so have an honest device take the removal over and sign that write
+//! in. Two checks stand against it. Neither closes it; each makes the server do more, and each
+//! is stated with the ways around it:
 //!
 //! - **The taker looks again** (`look_again`, in `verify_own` before the range is read): with
 //!   its new token it reads on for the record of every change it is about to name, from where
-//!   each look-ahead stood up to its own head. A record that is there is settled like any other
-//!   and is no longer named (`over` is worked out again from the entries that are left; with
-//!   none left the record is an ordinary version-2 one). A record that verifies over a stretch
-//!   other than the one this device looked at refutes that entry, and nothing is signed. A read
-//!   the server cuts short keeps the head unsigned. The server gets around it by never showing
-//!   the record to the taker at all.
-//! - **The maker remembers that its record was taken** (`OwnRecord`, Local): a note is made when
-//!   a record is queued, and closed with the key the envelope is sealed under when the push
-//!   that carried it is answered (`note_records_taken`) or the envelope comes back in a pull
-//!   (`note_record_held`). A takeover that names a change whose record was taken under a key
-//!   older than the takeover's is refuted (`withheld_own_record`, in `commit`): the server held
-//!   the record before the taker rotated and did not show it. The server gets around it by
-//!   never taking the maker's pushes, which the maker cannot tell from being offline.
+//!   each look-ahead stood up to its own head. A record that is there is settled like on any
+//!   other device: verified when the range the server shows now is the one its maker signed
+//!   (the change is then no longer named: `over` becomes the lowest change still unverified,
+//!   and with none left the record is an ordinary version-2 one), refuted when it is not (and
+//!   then nothing is signed). A read the server cuts short keeps the head unsigned. Around it:
+//!   the server never shows the taker the record, or ends the read by saying there is no more.
+//!   An entry whose signer this device cannot name is passed without a read.
 //! - **What was signed below a head stands** (`signed_ranges_named`, `signed_ranges_stand`, in
 //!   `settle`): a device that holds the signed range of a change a takeover names (it signed
-//!   it, or verified it by reading) reads the taker's range even from past its head, and the
-//!   two must hold the same positions with the same hashes below that change's head; else the
-//!   takeover is refuted. The server gets around it by answering that read with `410` (a range
-//!   that cannot be read from past the head is verified as before), and it does nothing on a
-//!   device that holds no range for the change.
+//!   it, or verified it by reading) reads the taker's range even from past its head, and above
+//!   the higher of the two bases, up to that change's head, the two must hold the same
+//!   positions with the same hashes; else the takeover is refuted (`keyChangeUnverified` on
+//!   that device, for good; what the other devices applied is not undone). Around it: the
+//!   server answers that read with `410`, or with pages that never end (more than one read
+//!   holds), and a device past the head then verifies as it did before this check; or it
+//!   serves the device a snapshot under the new key after a made-up `410` on its pull, which
+//!   verifies the head with no record looked at (`after_restore`). It does nothing on a device
+//!   that holds no range for the change, and nothing below the taker's base.
 //!
-//! A refuted takeover shows `keyChangeUnverified` on the device that refuted it, for good. It
-//! does not undo what the other devices applied.
+//! A third check was built and taken out after its audit: the maker noting that the server took
+//! its record and refuting a takeover of that change. It could stop an honest maker for good
+//! after a server fault the design otherwise survives (an answered push whose envelope the
+//! server then lost), it could be set off by any member, and the server got around it by not
+//! taking or not returning the maker's pushes.
 //!
 //! **An entry stored by a version from before the takeover** (1.4.1 to 1.6.0) has no format mark
 //! (`UnverifiedEpoch::format`). Such a version could not read a version-3 record, so its
@@ -740,128 +741,10 @@ pub(crate) fn queue_signed_head(
     let mut built = build_marker(conn)?;
     built.changeset.rekey_head = Some(record.encode());
     seal_into_unsent(conn, &creds, &built)?;
-    note_own_record(conn, to)?;
     let sync =
         state::load(conn)?.ok_or_else(|| AppError::Internal("sync: sync is not set up".into()))?;
     state::note_sealed_at_barrier(conn, sync.barrier)?;
     Ok(record)
-}
-
-/// What this device knows of a head record it signed (Local, `state::OWN_RECORDS_KEY`).
-///
-/// A takeover stands in for a record that never came. When the record did come, the taker finds
-/// it: before its rotation by the look-ahead, and after it by the second look `verify_own` takes
-/// before it signs. So a takeover that names a key change whose record the server took while an
-/// older key than the takeover's was current, when a retired token's writes are refused and the
-/// record therefore stands below the takeover's head, means the server kept the record from the
-/// taker. `withheld_own_record` refuses such a takeover on the signer's device (audit of
-/// 2026-12-21, finding F1; ADR 0042).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct OwnRecord {
-    /// The key epoch the record starts (`HeadRecord::to_epoch`).
-    pub epoch: u32,
-    /// The current key of this device when the server first took the envelope that carries the
-    /// record (`note_records_taken`, from the push); `None` while it has not.
-    pub under: Option<u32>,
-}
-
-/// The notes of this device's own head records, by epoch.
-pub fn own_records(conn: &Connection) -> Result<Vec<OwnRecord>> {
-    match state::config_text(conn, state::OWN_RECORDS_KEY)? {
-        None => Ok(Vec::new()),
-        Some(value) => serde_json::from_str(&value).map_err(|e| {
-            AppError::Internal(format!(
-                "sync: the notes of this device's head records do not read ({:?})",
-                e.classify()
-            ))
-        }),
-    }
-}
-
-fn store_own_records(conn: &Connection, records: &[OwnRecord]) -> Result<()> {
-    let value = serde_json::to_string(records)
-        .map_err(|_| AppError::Internal("sync: the head record notes do not serialise".into()))?;
-    state::set_config_text(conn, state::OWN_RECORDS_KEY, Some(&value))
-}
-
-/// Notes that this device signed the record of `epoch` (in the savepoint that queues it). A note
-/// that says the server already took it stays: a record queued again (a re-join under a new ID)
-/// is the same record.
-fn note_own_record(conn: &Connection, epoch: u32) -> Result<()> {
-    let mut records = own_records(conn)?;
-    if records.iter().any(|r| r.epoch == epoch) {
-        return Ok(());
-    }
-    records.push(OwnRecord { epoch, under: None });
-    records.sort_by_key(|r| r.epoch);
-    store_own_records(conn, &records)
-}
-
-/// After a push the server answered: an envelope of the push that carries a record of this
-/// device not yet noted as taken notes the key it is sealed under, which is the current one, the
-/// one whose token the push used (nothing sealed under an older key goes out). Envelopes are
-/// opened only while such a record waits.
-pub(crate) fn note_records_taken<'a>(
-    conn: &Connection,
-    creds: &Credentials,
-    envelopes: impl Iterator<Item = &'a [u8]>,
-) -> Result<()> {
-    if own_records(conn)?.iter().all(|r| r.under.is_some()) {
-        return Ok(());
-    }
-    for envelope in envelopes {
-        let Ok(json) = open_op(|e| creds.keys.get(e), &creds.vault_id.0, envelope) else {
-            continue;
-        };
-        let Ok(changes) = changeset::from_json(&json) else {
-            continue;
-        };
-        note_record_held(
-            conn,
-            changes.rekey_head.as_deref(),
-            envelope_epoch(envelope),
-        )?;
-    }
-    Ok(())
-}
-
-/// The server holds an envelope of this device, sealed under `sealed`, that carries `record`
-/// (the push was answered, or the envelope came back in a pull): a record of this device not yet
-/// noted as taken is noted with that key. The first note stands.
-pub(crate) fn note_record_held(
-    conn: &Connection,
-    record: Option<&[u8]>,
-    sealed: Option<u32>,
-) -> Result<()> {
-    let (Some(record), Some(sealed)) = (record.and_then(|b| HeadRecord::decode(b).ok()), sealed)
-    else {
-        return Ok(());
-    };
-    let mut records = own_records(conn)?;
-    let mut changed = false;
-    for note in records
-        .iter_mut()
-        .filter(|r| r.epoch == record.to_epoch && r.under.is_none())
-    {
-        note.under = Some(sealed);
-        changed = true;
-    }
-    if changed {
-        store_own_records(conn, &records)?;
-    }
-    Ok(())
-}
-
-/// Whether `record`, a takeover, names a key change whose record this device signed and the
-/// server took while a key older than the takeover's was current (`OwnRecord`): the server kept
-/// that record from the taker.
-fn withheld_own_record(conn: &Connection, record: &HeadRecord) -> Result<bool> {
-    let Some(span) = record.takes_over() else {
-        return Ok(false);
-    };
-    Ok(own_records(conn)?.iter().any(|note| {
-        span.contains(&note.epoch) && note.under.is_some_and(|under| under < record.to_epoch)
-    }))
 }
 
 /// The stretch of an unverified head this device has looked at, with what it noted there, for the
@@ -1019,19 +902,21 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(
                     // A later key change arrived while the range was read.
                     return Ok(false);
                 }
-                // What the takeover still names after the second look: the run of key changes
-                // still unverified here that ends just below this one. A change the second look
-                // settled by its maker's record is not taken over; with none left the record is
-                // an ordinary one.
+                // What the takeover still names after the second look: from the lowest key change
+                // it named that is still unverified here. A change the second look settled by
+                // its maker's record is not taken over; with none left the record is an ordinary
+                // one. A settled change above an unsettled one stays inside the span (a record
+                // names a run of epochs), and nothing is dropped for it here or on a device
+                // that holds it verified (`drop_taken_over`): leaving the lower one out would
+                // leave it unverified for good, since no device that holds a verified change
+                // above it can take it over (`rotate::takeable_entries`).
                 let named_at_start = entry.over;
-                let over = named_at_start.and_then(|over| {
-                    let mut lowest = None;
-                    let mut epoch = entry.epoch;
-                    while epoch > over && epochs.iter().any(|e| e.epoch == epoch - 1) {
-                        epoch -= 1;
-                        lowest = Some(epoch);
-                    }
-                    lowest
+                let over = named_at_start.and_then(|first| {
+                    epochs
+                        .iter()
+                        .map(|e| e.epoch)
+                        .filter(|epoch| (first..entry.epoch).contains(epoch))
+                        .min()
                 });
                 if let Some(first) = named_at_start {
                     // A head this device found to be false since it started, by the second look
@@ -1286,10 +1171,8 @@ fn note_scanned(conn: &Connection, epoch: u32, scanned: u64) -> Result<()> {
 /// past its own head. The record of a maker that came back in the moments before the rotation is
 /// below that head, so it is found here: the change is then settled by it like on any device
 /// (verified, or refuted when the stretch is not what its maker signed) and the takeover no longer
-/// names it. `false` while a look could not be finished; nothing is signed until one is.
-///
-/// This is what lets the signer of a record judge a takeover (`withheld_own_record`): a record the
-/// server held in time is one an honest taker found.
+/// names it. `false` while a look could not be finished; nothing is signed until one is. An entry
+/// whose signer this device cannot name has no record it could recognise, and is passed.
 async fn look_again<R: Relay, D: ConnAccess>(
     relay: &R,
     db: &D,
@@ -1822,16 +1705,6 @@ fn commit(
         }
         if takeover_waits_for_a_look(conn, &epochs, record)? {
             return Ok(Settled::Waiting);
-        }
-        if withheld_own_record(conn, record)? {
-            // The server held this device's record for a key change the takeover names, in time
-            // for the taker to find it, and the taker did not: the server kept it back.
-            log::warn!(
-                "[SYNC] A takeover names a key change this device signed and the sync server \
-                 held its record: the takeover is refused"
-            );
-            mark_refuted(conn, entry.epoch)?;
-            return Ok(Settled::Refuted);
         }
         let recorded =
             state::record_epoch(conn, entry.epoch, record.head, Some(record.signer), now)?;

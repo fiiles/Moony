@@ -328,16 +328,6 @@ pub async fn push_all<R: Relay, D: ConnAccess>(
                 "push accepted more ops than sent".into(),
             )));
         }
-        // A head record of this device that the server now holds is noted with the key it was
-        // taken under (`head::OwnRecord`): a later takeover that names its key change is judged
-        // by that.
-        db.with_conn(|conn| {
-            crate::services::sync::rekey::head::note_records_taken(
-                conn,
-                creds,
-                ops.iter().map(|op| op.ct.as_slice()),
-            )
-        })?;
         let last = seqs.last().copied();
         let resends_only = last.is_some_and(|seq| report.resent_through >= Some(seq));
         after = last;

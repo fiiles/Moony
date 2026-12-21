@@ -20,7 +20,8 @@ difference. An independent audit of the finished build showed that the guarantee
 up for a maker that is gone is given up for every removal on a dishonest server (**open item 1**
 under "Residuals and open items"). The owner accepted that on 2026-12-21 for a person's own server,
 on the condition that it is settled before a server run by anyone else is offered
-(`feature::HOSTED_RELEASED`).
+(`feature::HOSTED_RELEASED`). Two checks built afterwards narrow the item and do not close it; the
+condition stands.
 
 ## Context
 
@@ -198,6 +199,10 @@ finished branch; each has a test that failed first):
     takeover whose first try failed was sent again in the next round whatever had happened since.
 18. **An old-key snapshot inside a looked stretch waits** (`snapshots::snapshot_admissible`, a device
     catching up): restoring it would pass, unseen, the ops the look had noted.
+19. **The taker's second look and the comparison of the signed stretch** (open item 1 below):
+    `verify_own` takes the time (`now`), looks again before it reads its range, and names from the
+    lowest change still unverified; `settle` reads a takeover's range from past the head when this
+    device holds the signed range of a change it names.
 
 ## Residuals and open items
 
@@ -217,13 +222,12 @@ audit showed the same cost when the maker is there and has signed:
    reports a head with room below it).
 3. Each other device takes its first look with that write already there. After a day one of them
    takes over and signs it. All of them apply it.
-4. The remover verifies the takeover and reports nothing. It never applies the write itself.
+4. The remover never applies the write itself. As first built it verified the takeover and
+   reported nothing; see "What was built against it" below.
 
 So against a dishonest server that works with a removed device, a removal now holds for about a day
 instead of for good. On an honest server nothing changes, and the removed device still cannot read
-anything written after its removal. The test
-`open_a_signed_removal_the_server_hides_for_a_day_is_taken_over_on_the_first_look` shows the run as
-it is today.
+anything written after its removal.
 
 **The ruling.** On 2026-12-21 the owner accepted this as the price of T1 and T2 (a vault never
 stays held for good by one device). Sync is offered for a person's own server only
@@ -235,17 +239,47 @@ the person's own machine, or whoever has broken into it.
 connection code is handed out before then either, since every build accepts such a code with the
 flag off. The release playbook's pre-flight for that switch names this item.
 
-What could be done then, not taken now:
+**What was built against it** (after the ruling; `rekey/head.rs`, the paragraph "A takeover of a
+change whose record the server held"). Two checks. Neither closes the item; each makes the server
+do more:
 
-- **An alarm on the remover's device**: the remover notes that the server took its record; a
-  takeover that names its change although the record was taken before the taker rotated means the
-  server withheld the record, and the device reports `keyChangeUnverified`. For this to raise no
-  false alarm the taker must look for the record once more after its rotation and sign an ordinary
-  record when it finds one. It tells the person after the fact, on one device; it does not undo what
-  the others applied, and a server that never takes the remover's pushes gets around it.
-- **The remover compares the stretch it signed** with the taker's range when it is shown the
-  takeover. It finds the write itself and needs no word from the server, but a server that answers
-  that read as pruned gets around it.
+- **The taker looks again.** After its rotation and before it signs, the taker reads on with its
+  new token for the record of every change it is about to name (`head::look_again`). A record that
+  is there is settled as on any other device: verified when the range the server shows is the one
+  its maker signed, and then no longer taken over; refuted when it is not, and then the taker signs
+  nothing. So a record the server releases late, over a stretch it changed meanwhile, stops the
+  taker instead of being thrown away. Around it: the server never shows the taker the record.
+- **What was signed below a head stands.** A device that holds the signed range of a change a
+  takeover names (the remover itself, or a device that verified the removal by reading) reads the
+  taker's range even when it stands past the head, and below that change's head the two must hold
+  the same; else it refutes the takeover (`head::signed_ranges_stand`) and shows
+  `keyChangeUnverified` for good. In the run above the remover now says so. It tells the person
+  after the fact, on that device; it does not undo what the others applied. Around it: the server
+  answers that read as pruned or with pages that never end (a device past the head then verifies
+  as before), or it makes the device restore a snapshot under the new key, which verifies the head
+  with no record looked at. It does nothing on a device that holds no range for the change.
+
+The tests are in `engine/tests/rekey_taker.rs`:
+`a_takeover_of_a_removal_whose_record_the_server_hid_is_refuted_by_the_remover` (the run above),
+`a_takeover_over_a_stretch_its_maker_signed_otherwise_is_refuted_by_the_maker` (the remover past
+the head), `a_takeover_over_the_stretch_its_maker_signed_is_verified_by_the_maker` and
+`the_maker_that_signed_and_never_sent_goes_along_with_the_takeover` (no false alarm),
+`a_maker_that_cannot_read_the_takers_range_goes_along` (the way around, stated),
+`a_record_that_lands_just_before_the_rotation_is_found_and_nothing_is_taken_over`,
+`a_record_released_after_the_rotation_over_a_changed_stretch_stops_the_taker` and
+`a_takeover_still_names_a_change_below_one_its_second_look_settled`. Each was seen to fail with its
+check switched off.
+
+**Built and taken out.** A third check, the remover noting that the server took its record and
+refuting a takeover of that change, was built and removed after an independent audit of this part:
+it could stop an honest remover for good after a server fault the design otherwise survives (an
+answered push whose envelope the server then lost), any member could set it off, it needed new
+Local state, and the server got around it by not taking or not returning the remover's pushes.
+
+What could still be done to settle the item:
+
+- **A device keeps looking for a takeover's record after a snapshot verified its head**, so that the
+  snapshot way around the comparison is closed. It needs new state.
 - **The bundle carries the remover's base** (the design's "later, not here"): the stretch the remover
   saw could then be told from what came after even when its record never arrives. It changes the
   bundle's format.

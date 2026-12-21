@@ -166,14 +166,7 @@ pub fn handle_op(
     };
     let meta = EnvelopeMeta::of(&cs, envelope_hash(&op.ct), op.seq);
     chain::note_barrier_marker(conn, &meta)?;
-    let verdict = chain::judge(conn, &meta)?;
-    if verdict == Verdict::OwnAcknowledged {
-        // The server holds this device's envelope: a head record it carries is noted with the
-        // key it is sealed under (`head::OwnRecord`), also when the push that sent it got no
-        // answer.
-        head::note_record_held(conn, cs.rekey_head.as_deref(), envelope_epoch(&op.ct))?;
-    }
-    if let Some(step) = act(conn, &cs, &meta, verdict, now, report)? {
+    if let Some(step) = act(conn, &cs, &meta, chain::judge(conn, &meta)?, now, report)? {
         return Ok(step);
     }
     rejoin_as_new_device(conn, Some(&meta), now)?;
@@ -609,7 +602,6 @@ fn acknowledge_if_own(conn: &Connection, creds: &Credentials, op: &PulledOp) -> 
     };
     let meta = EnvelopeMeta::of(&cs, envelope_hash(&op.ct), op.seq);
     if chain::judge(conn, &meta)? == Verdict::OwnAcknowledged {
-        head::note_record_held(conn, cs.rekey_head.as_deref(), envelope_epoch(&op.ct))?;
         chain::acknowledge_own(conn, meta.seq)?;
     }
     Ok(())

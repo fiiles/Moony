@@ -62,7 +62,6 @@
       "snapshotTooLarge": "Data jsou na synchronizaci příliš velká.",
       "newerSchema": "Jiné zařízení používá novější verzi Moony. Pro pokračování aplikaci aktualizujte.",
       "gap": "Změna z jiného zařízení zatím nedorazila. Toto zařízení dál synchronizuje a odesílá své vlastní změny.",
-      "clockAhead": "Změna z jiného zařízení má datum víc než deset let dopředu, a proto je zadržená. Zůstane zadržená, i když se hodiny toho zařízení opraví; po 14 dnech ji můžete přeskočit.",
       "undecryptable": "Změny z jiného zařízení se nepodařilo dešifrovat.",
       "invalidChain": "Změny z jiného zařízení se nepodařilo ověřit, proto je Moony nepoužila. Data v tomto zařízení jsou v pořádku.",
       "missingParent": "Změnám z jiného zařízení chybí dřívější kroky a jsou zadržené.",
@@ -86,7 +85,14 @@
     "clockAhead": "Hodiny tohoto zařízení (nebo zařízení, se kterým se synchronizovalo) byly v jednu chvíli napřed, takže jeho změny nesou datum {{date}}, dokud ten den nenastane. Synchronizují se dál; pokud se stejná položka upraví na jiném zařízení, do toho data vyhraje verze z tohoto zařízení.",
     "subscription": "Předplatné",
     "paidUntil": "Zaplaceno do {{date}}",
-    "syncNow": "Synchronizovat"
+    "syncNow": "Synchronizovat",
+    "wait": {
+      "heldChanges": "Část změn ze zařízení {{device}} sem zatím nedorazila. Všechno ostatní se synchronizuje a Moony to zkouší dál.",
+      "heldDate": "Změna ze zařízení {{device}} má chybné datum, a proto se tu zatím nepoužila. Zkontrolujte na zařízení {{device}} datum a čas."
+    },
+    "note": {
+      "missed": "Část změn z jiného zařízení se sem nedostala. Moony je doplní sama, jakmile je nahraje některé z vašich zařízení."
+    }
   },
   "server": {
     "label": "Synchronizační server",
@@ -235,18 +241,11 @@
       "missing_few": "{{count}} změny ze zařízení „{{device}}“ chybí už {{days}} dní.",
       "missing_many": "{{count}} změny ze zařízení „{{device}}“ chybí už {{days}} dní.",
       "missing_other": "{{count}} změn ze zařízení „{{device}}“ chybí už {{days}} dní.",
-      "waiting": "Změna ze zařízení „{{device}}“ už {{days}} dní čeká na dřívější změnu, na které závisí a která nikdy nedorazila.",
-      "skip_one": "Přeskočit chybějící změnu",
-      "skip_few": "Přeskočit chybějící změny",
-      "skip_many": "Přeskočit chybějící změny",
-      "skip_other": "Přeskočit chybějící změny",
-      "skipFrom": "Pokud do {{date}} nedorazí, budete ji pak moct přeskočit."
+      "waiting": "Změna ze zařízení „{{device}}“ už {{days}} dní čeká na dřívější změnu, na které závisí a která nikdy nedorazila."
     },
     "clockAhead": {
       "text": "Změna ze zařízení „{{device}}“ má datum {{date}}, víc než deset let dopředu, a proto je zadržená. Zůstane zadržená, i když se hodiny toho zařízení opraví.",
-      "textFar": "Změna ze zařízení „{{device}}“ má datum daleko v budoucnosti, víc než deset let dopředu, a proto je zadržená. Zůstane zadržená, i když se hodiny toho zařízení opraví.",
-      "skipFrom": "Od {{date}} ji budete moct přeskočit.",
-      "skip": "Přeskočit tuto změnu"
+      "textFar": "Změna ze zařízení „{{device}}“ má datum daleko v budoucnosti, víc než deset let dopředu, a proto je zadržená. Zůstane zadržená, i když se hodiny toho zařízení opraví."
     }
   },
   "renew": {
@@ -266,28 +265,6 @@
     "description": "Data tohoto zařízení budou nahrazena synchronizovanými daty. Nejdřív se uloží záloha.",
     "confirm": "Synchronizovat znovu",
     "success": "Zařízení znovu synchronizováno. Záloha uložena jako {{file}}."
-  },
-  "skipGap": {
-    "title_one": "Přeskočit chybějící změnu?",
-    "title_few": "Přeskočit chybějící změny?",
-    "title_many": "Přeskočit chybějící změny?",
-    "title_other": "Přeskočit chybějící změny?",
-    "description_one": "Změna ze zařízení „{{device}}“, která nikdy nedorazila, bude přeskočena. Na toto zařízení se vrátí, jen pokud ji zařízení, které ji má, nahraje v novější kopii synchronizovaných dat; pokud ji žádné zařízení nemá, je ztracená. Změny, které na ní závisí, bude možná potřeba přeskočit také.",
-    "description_few": "{{count}} změny ze zařízení „{{device}}“, které nikdy nedorazily, budou přeskočeny. Na toto zařízení se vrátí, jen pokud je zařízení, které je má, nahraje v novější kopii synchronizovaných dat; pokud je žádné zařízení nemá, jsou ztracené. Změny, které na nich závisí, bude možná potřeba přeskočit také.",
-    "description_many": "{{count}} změny ze zařízení „{{device}}“, které nikdy nedorazily, budou přeskočeny. Na toto zařízení se vrátí, jen pokud je zařízení, které je má, nahraje v novější kopii synchronizovaných dat; pokud je žádné zařízení nemá, jsou ztracené. Změny, které na nich závisí, bude možná potřeba přeskočit také.",
-    "description_other": "{{count}} změn ze zařízení „{{device}}“, které nikdy nedorazily, bude přeskočeno. Na toto zařízení se vrátí, jen pokud je zařízení, které je má, nahraje v novější kopii synchronizovaných dat; pokud je žádné zařízení nemá, jsou ztracené. Změny, které na nich závisí, bude možná potřeba přeskočit také.",
-    "descriptionParent": "Změna ze zařízení „{{device}}“, kterou nelze použít, bude přeskočena. Co obsahovala, se na toto zařízení vrátí, jen pokud zařízení, které ji použilo, nahraje novější kopii synchronizovaných dat; pokud žádné takové není, je ztracená. Změny, které na ní závisí, bude možná potřeba přeskočit také.",
-    "confirm": "Přeskočit",
-    "success_one": "Chybějící změna byla přeskočena. Synchronizace pokračuje.",
-    "success_few": "Chybějící změny byly přeskočeny. Synchronizace pokračuje.",
-    "success_many": "Chybějící změny byly přeskočeny. Synchronizace pokračuje.",
-    "success_other": "Chybějící změny byly přeskočeny. Synchronizace pokračuje.",
-    "arrived": "Chybějící změna mezitím dorazila, nic se nepřeskočilo.",
-    "titleAhead": "Přeskočit změnu s budoucím datem?",
-    "descriptionAhead": "Změna ze zařízení „{{device}}“ s datem {{date}} bude přeskočena a pozdější změny z toho zařízení se pak synchronizují. Na toto zařízení se vrátí, jen pokud zařízení, které ji použilo, nahraje novější kopii synchronizovaných dat; pokud žádné takové není, je ztracená.",
-    "descriptionAheadFar": "Změna ze zařízení „{{device}}“ s datem daleko v budoucnosti bude přeskočena a pozdější změny z toho zařízení se pak synchronizují. Na toto zařízení se vrátí, jen pokud zařízení, které ji použilo, nahraje novější kopii synchronizovaných dat; pokud žádné takové není, je ztracená.",
-    "successAhead": "Změna byla přeskočena. Synchronizace pokračuje.",
-    "appliedAhead": "Změna se mezitím použila; nic nebylo přeskočeno."
   },
   "turnOff": {
     "button": "Vypnout synchronizaci tady",

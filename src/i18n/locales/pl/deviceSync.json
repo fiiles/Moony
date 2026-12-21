@@ -62,7 +62,6 @@
       "snapshotTooLarge": "Dane są za duże do synchronizacji.",
       "newerSchema": "Inne urządzenie używa nowszej wersji Moony. Zaktualizuj tę aplikację, aby kontynuować.",
       "gap": "Zmiana z innego urządzenia jeszcze nie dotarła. To urządzenie nadal synchronizuje dane i wysyła własne zmiany.",
-      "clockAhead": "Zmiana z innego urządzenia ma datę późniejszą o ponad dziesięć lat, więc jest wstrzymana. Pozostanie wstrzymana nawet po poprawieniu zegara tego urządzenia; po 14 dniach możesz ją pominąć.",
       "undecryptable": "Nie udało się odszyfrować zmian z innego urządzenia.",
       "invalidChain": "Nie udało się zweryfikować zmian z innego urządzenia, więc Moony ich nie użyła. Dane na tym urządzeniu są w porządku.",
       "missingParent": "Zmianom z innego urządzenia brakuje wcześniejszych kroków i są wstrzymane.",
@@ -86,7 +85,14 @@
     "clockAhead": "Zegar tego urządzenia (albo urządzenia, z którym się synchronizowało) w pewnym momencie się spieszył, więc jego zmiany mają datę {{date}}, dopóki ten dzień nie nadejdzie. Nadal się synchronizują; jeśli ten sam element zostanie zmieniony na innym urządzeniu, do tej daty wygrywa wersja z tego urządzenia.",
     "subscription": "Subskrypcja",
     "paidUntil": "Opłacone do {{date}}",
-    "syncNow": "Synchronizuj teraz"
+    "syncNow": "Synchronizuj teraz",
+    "wait": {
+      "heldChanges": "Część zmian z urządzenia {{device}} jeszcze tu nie dotarła. Wszystko inne się synchronizuje, a Moony próbuje dalej.",
+      "heldDate": "Zmiana z urządzenia {{device}} ma błędną datę, dlatego nie została tu jeszcze zastosowana. Sprawdź datę i godzinę na urządzeniu {{device}}."
+    },
+    "note": {
+      "missed": "Część zmian z innego urządzenia tu nie dotarła. Moony uzupełni je sama, gdy tylko prześle je któreś z twoich urządzeń."
+    }
   },
   "server": {
     "label": "Serwer synchronizacji",
@@ -235,18 +241,11 @@
       "missing_few": "Od {{days}} dni brakuje {{count}} zmian z urządzenia „{{device}}”.",
       "missing_many": "Od {{days}} dni brakuje {{count}} zmian z urządzenia „{{device}}”.",
       "missing_other": "Od {{days}} dni brakuje {{count}} zmiany z urządzenia „{{device}}”.",
-      "waiting": "Zmiana z urządzenia „{{device}}” od {{days}} dni czeka na wcześniejszą zmianę, od której zależy, a która nigdy nie dotarła.",
-      "skip_one": "Pomiń brakującą zmianę",
-      "skip_few": "Pomiń brakujące zmiany",
-      "skip_many": "Pomiń brakujące zmiany",
-      "skip_other": "Pomiń brakujące zmiany",
-      "skipFrom": "Jeśli nie dotrze do {{date}}, będzie można ją wtedy pominąć."
+      "waiting": "Zmiana z urządzenia „{{device}}” od {{days}} dni czeka na wcześniejszą zmianę, od której zależy, a która nigdy nie dotarła."
     },
     "clockAhead": {
       "text": "Zmiana z urządzenia „{{device}}” ma datę {{date}}, późniejszą o ponad dziesięć lat, więc jest wstrzymana. Pozostanie wstrzymana nawet po poprawieniu zegara tego urządzenia.",
-      "textFar": "Zmiana z urządzenia „{{device}}” ma datę daleko w przyszłości, późniejszą o ponad dziesięć lat, więc jest wstrzymana. Pozostanie wstrzymana nawet po poprawieniu zegara tego urządzenia.",
-      "skipFrom": "Od {{date}} będzie można ją pominąć.",
-      "skip": "Pomiń tę zmianę"
+      "textFar": "Zmiana z urządzenia „{{device}}” ma datę daleko w przyszłości, późniejszą o ponad dziesięć lat, więc jest wstrzymana. Pozostanie wstrzymana nawet po poprawieniu zegara tego urządzenia."
     }
   },
   "renew": {
@@ -266,28 +265,6 @@
     "description": "Dane tego urządzenia zostaną zastąpione danymi zsynchronizowanymi. Najpierw zapisywana jest kopia zapasowa.",
     "confirm": "Zsynchronizuj ponownie",
     "success": "Urządzenie zsynchronizowane ponownie. Kopia zapasowa zapisana jako {{file}}."
-  },
-  "skipGap": {
-    "title_one": "Pominąć brakującą zmianę?",
-    "title_few": "Pominąć brakujące zmiany?",
-    "title_many": "Pominąć brakujące zmiany?",
-    "title_other": "Pominąć brakujące zmiany?",
-    "description_one": "Zmiana z urządzenia „{{device}}”, która nigdy nie dotarła, zostanie pominięta. Wróci na to urządzenie tylko wtedy, gdy urządzenie, które ją ma, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne urządzenie jej nie ma, przepadnie. Zmiany, które od niej zależą, być może też trzeba będzie pominąć.",
-    "description_few": "{{count}} zmiany z urządzenia „{{device}}”, które nigdy nie dotarły, zostaną pominięte. Wrócą na to urządzenie tylko wtedy, gdy urządzenie, które je ma, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne urządzenie ich nie ma, przepadną. Zmiany, które od nich zależą, być może też trzeba będzie pominąć.",
-    "description_many": "{{count}} zmian z urządzenia „{{device}}”, które nigdy nie dotarły, zostanie pominiętych. Wrócą na to urządzenie tylko wtedy, gdy urządzenie, które je ma, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne urządzenie ich nie ma, przepadną. Zmiany, które od nich zależą, być może też trzeba będzie pominąć.",
-    "description_other": "{{count}} zmiany z urządzenia „{{device}}”, które nigdy nie dotarły, zostanie pominięte. Wrócą na to urządzenie tylko wtedy, gdy urządzenie, które je ma, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne urządzenie ich nie ma, przepadną. Zmiany, które od nich zależą, być może też trzeba będzie pominąć.",
-    "descriptionParent": "Zmiana z urządzenia „{{device}}”, której nie da się zastosować, zostanie pominięta. To, co zawierała, wróci na to urządzenie tylko wtedy, gdy urządzenie, które ją zastosowało, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne tego nie zrobiło, przepadnie. Zmiany, które od niej zależą, być może też trzeba będzie pominąć.",
-    "confirm": "Pomiń",
-    "success_one": "Brakująca zmiana została pominięta. Synchronizacja trwa dalej.",
-    "success_few": "Brakujące zmiany zostały pominięte. Synchronizacja trwa dalej.",
-    "success_many": "Brakujące zmiany zostały pominięte. Synchronizacja trwa dalej.",
-    "success_other": "Brakujące zmiany zostały pominięte. Synchronizacja trwa dalej.",
-    "arrived": "Brakująca zmiana w międzyczasie dotarła; nic nie pominięto.",
-    "titleAhead": "Pominąć zmianę z przyszłą datą?",
-    "descriptionAhead": "Zmiana z urządzenia „{{device}}” z datą {{date}} zostanie pominięta, a późniejsze zmiany z tego urządzenia zostaną zsynchronizowane. Wróci na to urządzenie tylko wtedy, gdy urządzenie, które ją zastosowało, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne tego nie zrobiło, przepadnie.",
-    "descriptionAheadFar": "Zmiana z urządzenia „{{device}}” z datą daleko w przyszłości zostanie pominięta, a późniejsze zmiany z tego urządzenia zostaną zsynchronizowane. Wróci na to urządzenie tylko wtedy, gdy urządzenie, które ją zastosowało, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne tego nie zrobiło, przepadnie.",
-    "successAhead": "Zmiana została pominięta. Synchronizacja trwa dalej.",
-    "appliedAhead": "Zmiana została w międzyczasie zastosowana; nic nie pominięto."
   },
   "turnOff": {
     "button": "Wyłącz synchronizację tutaj",

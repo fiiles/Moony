@@ -194,17 +194,6 @@ export function useDeviceSyncMutations() {
       void queryClient.invalidateQueries({ queryKey: ['storage-overview'] });
     },
   });
-  // Skipping a held change moves where this device is in the synced history; the round it asks
-  // for brings the changes after it, and their refresh comes with `sync-data-changed`.
-  const skipMissingChange = useMutation({
-    mutationFn: ({ password, deviceId }: { password: string; deviceId: string }) =>
-      deviceSyncApi.skipMissingChange(password, deviceId),
-    gcTime: 0,
-    onSuccess: async () => {
-      await refreshSyncState();
-      await queryClient.invalidateQueries({ queryKey: ['device-sync-held-gaps'] });
-    },
-  });
   const renameDevice = useMutation({
     mutationFn: deviceSyncApi.renameDevice,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['device-sync-devices'] }),
@@ -313,7 +302,6 @@ export function useDeviceSyncMutations() {
     changeServerAddress,
     joinWithRecoveryKit,
     deleteBackup,
-    skipMissingChange,
     renameDevice,
   };
 }

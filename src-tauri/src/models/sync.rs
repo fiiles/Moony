@@ -55,8 +55,8 @@ pub enum SyncProblem {
     #[serde(rename = "gap")]
     Gap,
     /// A change from another device is dated more than ten years past this device's time: it is
-    /// held (skippable after 14 days, `HeldGapKind::Ahead`), and this device keeps syncing
-    /// meanwhile (audit M6).
+    /// held (`HeldGapKind::Ahead`; a round skips it by itself once it is due, ADR 0043), and this
+    /// device keeps syncing meanwhile (audit M6).
     #[serde(rename = "clockAhead")]
     ClockAhead,
     #[serde(rename = "undecryptable")]
@@ -284,6 +284,20 @@ pub struct SyncStatus {
     /// The first snapshot of the data has not been uploaded (or restored) yet.
     #[serde(rename = "firstUpload")]
     pub first_upload: bool,
+    /// This device went on without changes of another device that never arrived, and no clean
+    /// snapshot has filled them in yet (`state::skipped_miss`). `None` when nothing is missing
+    /// and while sync is off.
+    #[serde(rename = "missedChanges")]
+    pub missed_changes: Option<SyncMissedChanges>,
+}
+
+/// The miss a skipped change left (`SyncStatus::missed_changes`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncMissedChanges {
+    /// When this device made its newest skip (unix seconds, `state::local_skip`); `None` for a
+    /// miss that came with the snapshot this device was set up from.
+    #[serde(rename = "skippedAt")]
+    pub skipped_at: Option<i64>,
 }
 
 /// Another device's key change (`removalNotice`): who made it, when (its signed time), the
@@ -975,11 +989,12 @@ pub enum HeldGapKind {
 }
 
 /// A change from another device that this device holds because something it needs has not arrived
-/// (audit M3) or because it is dated more than ten years ahead (audit M6): Settings offers to skip
-/// it once `skippableAt` has passed.
+/// (audit M3) or because it is dated more than ten years ahead (audit M6). Nobody is asked about
+/// it: a sync round skips it once it is due (`chain::gaps::HeldGap::due`, ADR 0043), and a clean
+/// snapshot fills it in later.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct HeldGapView {
-    /// The author's device ID, 32 lowercase hex characters (`sync_skip_missing_change` takes it).
+    /// The author's device ID, 32 lowercase hex characters.
     #[serde(rename = "deviceId")]
     pub device_id: String,
     /// The author's name from the device list; `None` for a device that has no row there.
@@ -994,9 +1009,10 @@ pub struct HeldGapView {
     /// When this device first held it (unix seconds).
     #[serde(rename = "since")]
     pub since: i64,
-    /// From when it may be skipped (unix seconds): `since` plus 14 days.
-    #[serde(rename = "skippableAt")]
-    pub skippable_at: i64,
+    /// The earliest moment a round skips it (unix seconds): `since` plus three days. It is skipped
+    /// later when a pull has not found it standing on three distinct days by then.
+    #[serde(rename = "skipsAt")]
+    pub skips_at: i64,
     /// The date an `ahead` change carries (unix seconds, its newest clock); `None` for the other
     /// kinds and for a date past year 9999.
     #[serde(rename = "datedAt")]

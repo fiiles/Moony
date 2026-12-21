@@ -58,7 +58,6 @@
       "snapshotTooLarge": "Los datos son demasiado grandes para sincronizarse.",
       "newerSchema": "Otro dispositivo usa una versión más reciente de Moony. Actualiza esta app para continuar.",
       "gap": "Todavía no ha llegado un cambio de otro dispositivo. Este dispositivo sigue sincronizando y enviando sus propios cambios.",
-      "clockAhead": "Un cambio de otro dispositivo tiene una fecha más de diez años en el futuro, así que se retiene. Seguirá retenido aunque se corrija el reloj de ese dispositivo; podrás omitirlo pasados 14 días.",
       "undecryptable": "No se pudieron descifrar los cambios de otro dispositivo.",
       "invalidChain": "No se pudieron verificar los cambios de otro dispositivo, así que Moony no los usó. Los datos de este dispositivo están bien.",
       "missingParent": "A los cambios de otro dispositivo les faltan pasos anteriores y se retienen.",
@@ -82,7 +81,14 @@
     "clockAhead": "El reloj de este dispositivo (o el de un dispositivo con el que se sincronizó) estuvo adelantado en algún momento, así que sus cambios llevan la fecha {{date}} hasta entonces. Se siguen sincronizando; si se edita el mismo elemento en otro dispositivo, gana la versión de este dispositivo hasta esa fecha.",
     "subscription": "Suscripción",
     "paidUntil": "Pagado hasta {{date}}",
-    "syncNow": "Sincronizar ahora"
+    "syncNow": "Sincronizar ahora",
+    "wait": {
+      "heldChanges": "Algunos cambios de {{device}} todavía no han llegado aquí. Todo lo demás se sincroniza y Moony sigue intentándolo.",
+      "heldDate": "Un cambio de {{device}} lleva una fecha incorrecta, así que todavía no se ha aplicado aquí. Comprueba la fecha y la hora en {{device}}."
+    },
+    "note": {
+      "missed": "Algunos cambios de otro dispositivo no llegaron aquí. Moony los completará por sí sola en cuanto uno de tus dispositivos los suba."
+    }
   },
   "server": {
     "label": "Servidor de sincronización",
@@ -230,17 +236,11 @@
       "missing_one": "Falta un cambio de «{{device}}» desde hace {{days}} días.",
       "missing_many": "Faltan {{count}} cambios de «{{device}}» desde hace {{days}} días.",
       "missing_other": "Faltan {{count}} cambios de «{{device}}» desde hace {{days}} días.",
-      "waiting": "Un cambio de «{{device}}» lleva {{days}} días esperando un cambio anterior del que depende y que nunca llegó.",
-      "skip_one": "Omitir el cambio que falta",
-      "skip_many": "Omitir los cambios que faltan",
-      "skip_other": "Omitir los cambios que faltan",
-      "skipFrom": "Si sigue sin llegar el {{date}}, podrás omitirlo entonces."
+      "waiting": "Un cambio de «{{device}}» lleva {{days}} días esperando un cambio anterior del que depende y que nunca llegó."
     },
     "clockAhead": {
       "text": "Un cambio de «{{device}}» tiene fecha del {{date}}, más de diez años en el futuro, así que se retiene. Seguirá retenido aunque se corrija el reloj de ese dispositivo.",
-      "textFar": "Un cambio de «{{device}}» tiene una fecha muy lejana en el futuro, más de diez años, así que se retiene. Seguirá retenido aunque se corrija el reloj de ese dispositivo.",
-      "skipFrom": "Podrás omitirlo a partir del {{date}}.",
-      "skip": "Omitir este cambio"
+      "textFar": "Un cambio de «{{device}}» tiene una fecha muy lejana en el futuro, más de diez años, así que se retiene. Seguirá retenido aunque se corrija el reloj de ese dispositivo."
     }
   },
   "renew": {
@@ -260,25 +260,6 @@
     "description": "Los datos de este dispositivo se sustituyen por los sincronizados. Antes se guarda una copia de seguridad.",
     "confirm": "Volver a sincronizar",
     "success": "Dispositivo sincronizado de nuevo. Copia de seguridad guardada como {{file}}."
-  },
-  "skipGap": {
-    "title_one": "¿Omitir el cambio que falta?",
-    "title_many": "¿Omitir los cambios que faltan?",
-    "title_other": "¿Omitir los cambios que faltan?",
-    "description_one": "Se omitirá el cambio de «{{device}}» que nunca llegó. Solo volverá a este dispositivo si un dispositivo que lo tenga sube una copia más reciente de los datos sincronizados; si ningún dispositivo lo tiene, se pierde. Puede que también tengas que omitir los cambios que dependen de él.",
-    "description_many": "Se omitirán los {{count}} cambios de «{{device}}» que nunca llegaron. Solo volverán a este dispositivo si un dispositivo que los tenga sube una copia más reciente de los datos sincronizados; si ningún dispositivo los tiene, se pierden. Puede que también tengas que omitir los cambios que dependen de ellos.",
-    "description_other": "Se omitirán los {{count}} cambios de «{{device}}» que nunca llegaron. Solo volverán a este dispositivo si un dispositivo que los tenga sube una copia más reciente de los datos sincronizados; si ningún dispositivo los tiene, se pierden. Puede que también tengas que omitir los cambios que dependen de ellos.",
-    "descriptionParent": "Se omitirá el cambio de «{{device}}» que no se puede aplicar. Lo que contenía solo volverá a este dispositivo si un dispositivo que lo aplicó sube una copia más reciente de los datos sincronizados; si ninguno lo hizo, se pierde. Puede que también tengas que omitir los cambios que dependen de él.",
-    "confirm": "Omitir",
-    "success_one": "Se omitió el cambio que faltaba. La sincronización continúa.",
-    "success_many": "Se omitieron los cambios que faltaban. La sincronización continúa.",
-    "success_other": "Se omitieron los cambios que faltaban. La sincronización continúa.",
-    "arrived": "El cambio que faltaba llegó mientras tanto; no se omitió nada.",
-    "titleAhead": "¿Omitir el cambio con fecha futura?",
-    "descriptionAhead": "Se omitirá el cambio de «{{device}}» con fecha del {{date}}, y los cambios posteriores de ese dispositivo se sincronizarán. Solo volverá a este dispositivo si un dispositivo que lo aplicó sube una copia más reciente de los datos sincronizados; si ninguno lo hizo, se pierde.",
-    "descriptionAheadFar": "Se omitirá el cambio de «{{device}}» con una fecha muy lejana en el futuro, y los cambios posteriores de ese dispositivo se sincronizarán. Solo volverá a este dispositivo si un dispositivo que lo aplicó sube una copia más reciente de los datos sincronizados; si ninguno lo hizo, se pierde.",
-    "successAhead": "Se omitió el cambio. La sincronización continúa.",
-    "appliedAhead": "El cambio se aplicó mientras tanto; no se omitió nada."
   },
   "turnOff": {
     "button": "Desactivar la sincronización aquí",

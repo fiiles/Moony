@@ -176,6 +176,17 @@ export interface SyncStatus {
   syncingSince: number | null;
   /** The first snapshot of the data has not been uploaded or restored yet. */
   firstUpload: boolean;
+  /** Changes of another device this device went on without; `null` when nothing is missing or sync is off. */
+  missedChanges: SyncMissedChanges | null;
+}
+
+/**
+ * This device went on without changes that never arrived, and a clean copy of the data has not
+ * filled them in yet. `skippedAt`: when this device last did so (unix seconds); `null` when the
+ * miss came with the copy this device was set up from.
+ */
+export interface SyncMissedChanges {
+  skippedAt: number | null;
 }
 
 /** Another device's key change: who made it, when, the names it removed, and whether it made a new recovery kit. */
@@ -655,11 +666,12 @@ export type HeldGapKind = 'missing' | 'parent' | 'ahead';
 
 /**
  * A change from another device that this device holds because something it needs has not arrived
- * (audit M3) or because it is dated more than ten years ahead (audit M6): Settings offers to skip
- * it once `skippableAt` has passed.
+ * (audit M3) or because it is dated more than ten years ahead (audit M6). Nobody is asked: a sync
+ * round skips it once it has waited long enough (`skipsAt`), and a clean copy of the data fills
+ * it in later.
  */
 export interface HeldGapView {
-  /** The author's device ID, 32 lowercase hex characters (`skipMissingChange` takes it). */
+  /** The author's device ID, 32 lowercase hex characters. */
   deviceId: string;
   /** The author's name from the device list; `null` for a device that has no row there. */
   deviceName: string | null;
@@ -671,8 +683,11 @@ export interface HeldGapView {
   missingChanges: number;
   /** When this device first held it (unix seconds). */
   since: number;
-  /** From when it may be skipped (unix seconds): `since` plus 14 days. */
-  skippableAt: number;
+  /**
+   * The earliest moment a round skips it (unix seconds): `since` plus 3 days. It is skipped later
+   * when this device was not opened on three different days by then.
+   */
+  skipsAt: number;
   /** The date an `ahead` change carries (unix seconds); `null` otherwise or past year 9999. */
   datedAt: number | null;
 }

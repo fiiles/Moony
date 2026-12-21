@@ -1856,8 +1856,8 @@ mod tests {
         &body[..body.find("\n}\n").expect("the end of the command")]
     }
 
-    /// Final review B, minor 6 (audit L10): the repair, the re-sync, deleting the synced data and
-    /// the skip check the device password, and refuse an empty one before the key check runs.
+    /// Final review B, minor 6 (audit L10): the repair, the re-sync and deleting the synced data
+    /// check the device password, and refuse an empty one before the key check runs.
     #[test]
     fn every_password_command_refuses_an_empty_password_then_checks_it() {
         for (source, name) in [
@@ -1865,7 +1865,6 @@ mod tests {
             (include_str!("sync.rs"), "sync_resync_device"),
             (include_str!("sync.rs"), "sync_delete_synced_data"),
             (include_str!("sync.rs"), "sync_change_server_address"),
-            (include_str!("sync_gaps.rs"), "sync_skip_missing_change"),
             (include_str!("sync_devices.rs"), "sync_remove_devices"),
             (include_str!("sync_hosted.rs"), "sync_delete_hosted_account"),
         ] {

@@ -395,7 +395,6 @@
     "syncPairingCancelled": "Das andere Gerät hat die Kopplung abgebrochen. Beginnen Sie auf beiden Geräten von vorn.",
     "syncPairingNotStarted": "Auf diesem Gerät läuft keine Kopplung. Beginnen Sie auf beiden Geräten von vorn.",
     "syncPasswordNeeded": "Geben Sie das Passwort dieses Geräts ein, um fortzufahren.",
-    "syncGapNotSkippableYet": "Diese Änderung kann erst übersprungen werden, wenn sie seit 14 Tagen zurückgehalten wird.",
     "syncCopyFailed": "Der Code konnte nicht kopiert werden. Versuchen Sie es erneut oder bewahren Sie das Kit auf einem anderen Weg auf, der auf diesem Bildschirm angezeigt wird.",
     "syncRecoveryAccountInvalid": "Der Sync-Server kennt dieses Wiederherstellungs-Kit nicht. Prüfen Sie den Code und die Serveradresse.",
     "syncRecoveryVaultNotFound": "Der Server kennt dieses Wiederherstellungs-Kit nicht: Entweder hat es inzwischen ein neueres ersetzt, oder es gehört zu einer anderen Synchronisierung oder einem anderen Server. Prüfen Sie den Code und die Serveradresse.",

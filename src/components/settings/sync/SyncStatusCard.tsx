@@ -7,6 +7,7 @@ import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { useAttachmentsStatusText } from '@/hooks/use-attachments-status-text';
 import { useFormat } from '@/lib/use-format';
 import { translateApiError } from '@/lib/translate-api-error';
+import { missedLineShown } from '@/utils/device-sync-problem';
 import { shownProblem } from '@/utils/sync-attachments';
 import { secondsToDate } from '@/utils/sync-status';
 import { hostOf } from '@/utils/sync-setup';
@@ -101,6 +102,13 @@ export function SyncStatusCard({
                     <span className="block">{t('setup.done.body')}</span>
                   )}
                   {resumesNote && <span className="block">{t('status.unreachableNote')}</span>}
+                  {/* This device went on without a change that never arrived: said quietly for
+                      a month, with nothing to press (a clean copy of the data fills it in) */}
+                  {missedLineShown(status.missedChanges, now) && (
+                    <span className="block" data-testid="sync-missed-changes">
+                      {t('status.note.missed')}
+                    </span>
+                  )}
                   {/* Documents and photos are data like any other: a line only when there is
                       something to say */}
                   {attachments.waiting && <span className="block">{attachments.waiting}</span>}

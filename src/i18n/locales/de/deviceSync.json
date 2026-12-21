@@ -54,7 +54,6 @@
       "snapshotTooLarge": "Die Daten sind zu groß für die Synchronisierung.",
       "newerSchema": "Ein anderes Gerät nutzt eine neuere Version von Moony. Aktualisieren Sie diese App, um fortzufahren.",
       "gap": "Eine Änderung von einem anderen Gerät ist noch nicht eingetroffen. Dieses Gerät synchronisiert weiter und sendet seine eigenen Änderungen.",
-      "clockAhead": "Eine Änderung von einem anderen Gerät ist mehr als zehn Jahre im Voraus datiert und wird deshalb zurückgehalten. Sie bleibt zurückgehalten, auch wenn die Uhr dieses Geräts korrigiert wird; nach 14 Tagen können Sie sie überspringen.",
       "undecryptable": "Änderungen eines anderen Geräts konnten nicht entschlüsselt werden.",
       "invalidChain": "Änderungen von einem anderen Gerät konnten nicht überprüft werden, deshalb hat Moony sie nicht verwendet. Die Daten auf diesem Gerät sind in Ordnung.",
       "missingParent": "Änderungen eines anderen Geräts haben fehlende frühere Schritte und werden zurückgehalten.",
@@ -78,7 +77,14 @@
     "clockAhead": "Die Uhr dieses Geräts (oder die eines Geräts, mit dem es synchronisiert hat) ging einmal vor, daher tragen seine Änderungen bis dahin das Datum {{date}}. Sie werden weiter synchronisiert; wird derselbe Eintrag auf einem anderen Gerät bearbeitet, setzt sich bis zu diesem Datum die Version dieses Geräts durch.",
     "subscription": "Abonnement",
     "paidUntil": "Bezahlt bis {{date}}",
-    "syncNow": "Jetzt synchronisieren"
+    "syncNow": "Jetzt synchronisieren",
+    "wait": {
+      "heldChanges": "Ein Teil der Änderungen vom Gerät {{device}} ist hier noch nicht eingetroffen. Alles andere wird synchronisiert, und Moony versucht es weiter.",
+      "heldDate": "Eine Änderung vom Gerät {{device}} trägt ein falsches Datum und wurde hier deshalb noch nicht übernommen. Prüfen Sie Datum und Uhrzeit auf dem Gerät {{device}}."
+    },
+    "note": {
+      "missed": "Ein Teil der Änderungen von einem anderen Gerät ist hier nicht eingetroffen. Moony ergänzt sie von selbst, sobald eines Ihrer Geräte sie hochlädt."
+    }
   },
   "server": {
     "label": "Synchronisierungsserver",
@@ -225,16 +231,11 @@
     "gap": {
       "missing_one": "Eine Änderung von „{{device}}“ fehlt seit {{days}} Tagen.",
       "missing_other": "{{count}} Änderungen von „{{device}}“ fehlen seit {{days}} Tagen.",
-      "waiting": "Eine Änderung von „{{device}}“ wartet seit {{days}} Tagen auf eine frühere Änderung, von der sie abhängt und die nie angekommen ist.",
-      "skip_one": "Fehlende Änderung überspringen",
-      "skip_other": "Fehlende Änderungen überspringen",
-      "skipFrom": "Wenn sie bis zum {{date}} nicht ankommt, können Sie sie dann überspringen."
+      "waiting": "Eine Änderung von „{{device}}“ wartet seit {{days}} Tagen auf eine frühere Änderung, von der sie abhängt und die nie angekommen ist."
     },
     "clockAhead": {
       "text": "Eine Änderung von „{{device}}“ ist auf den {{date}} datiert, mehr als zehn Jahre im Voraus, und wird deshalb zurückgehalten. Sie bleibt zurückgehalten, auch wenn die Uhr dieses Geräts korrigiert wird.",
-      "textFar": "Eine Änderung von „{{device}}“ ist weit in die Zukunft datiert, mehr als zehn Jahre im Voraus, und wird deshalb zurückgehalten. Sie bleibt zurückgehalten, auch wenn die Uhr dieses Geräts korrigiert wird.",
-      "skipFrom": "Ab dem {{date}} können Sie sie überspringen.",
-      "skip": "Diese Änderung überspringen"
+      "textFar": "Eine Änderung von „{{device}}“ ist weit in die Zukunft datiert, mehr als zehn Jahre im Voraus, und wird deshalb zurückgehalten. Sie bleibt zurückgehalten, auch wenn die Uhr dieses Geräts korrigiert wird."
     }
   },
   "renew": {
@@ -254,22 +255,6 @@
     "description": "Die Daten dieses Geräts werden durch die synchronisierten Daten ersetzt. Zuvor wird eine Sicherung gespeichert.",
     "confirm": "Neu synchronisieren",
     "success": "Gerät neu synchronisiert. Sicherung gespeichert als {{file}}."
-  },
-  "skipGap": {
-    "title_one": "Fehlende Änderung überspringen?",
-    "title_other": "Fehlende Änderungen überspringen?",
-    "description_one": "Die Änderung von „{{device}}“, die nie angekommen ist, wird übersprungen. Sie kommt auf dieses Gerät nur zurück, wenn ein Gerät, das sie hat, eine neuere Kopie der synchronisierten Daten hochlädt; hat kein Gerät sie, ist sie verloren. Änderungen, die von ihr abhängen, müssen eventuell ebenfalls übersprungen werden.",
-    "description_other": "Die {{count}} Änderungen von „{{device}}“, die nie angekommen sind, werden übersprungen. Sie kommen auf dieses Gerät nur zurück, wenn ein Gerät, das sie hat, eine neuere Kopie der synchronisierten Daten hochlädt; hat kein Gerät sie, sind sie verloren. Änderungen, die von ihnen abhängen, müssen eventuell ebenfalls übersprungen werden.",
-    "descriptionParent": "Die Änderung von „{{device}}“, die sich nicht anwenden lässt, wird übersprungen. Was sie enthielt, kommt auf dieses Gerät nur zurück, wenn ein Gerät, das sie angewendet hat, eine neuere Kopie der synchronisierten Daten hochlädt; hat das keines getan, ist es verloren. Änderungen, die von ihr abhängen, müssen eventuell ebenfalls übersprungen werden.",
-    "confirm": "Überspringen",
-    "success_one": "Die fehlende Änderung wurde übersprungen. Die Synchronisierung läuft weiter.",
-    "success_other": "Die fehlenden Änderungen wurden übersprungen. Die Synchronisierung läuft weiter.",
-    "arrived": "Die fehlende Änderung ist inzwischen angekommen; es wurde nichts übersprungen.",
-    "titleAhead": "Änderung mit zukünftigem Datum überspringen?",
-    "descriptionAhead": "Die Änderung von „{{device}}“ mit dem Datum {{date}} wird übersprungen, und die späteren Änderungen dieses Geräts werden synchronisiert. Sie kommt auf dieses Gerät nur zurück, wenn ein Gerät, das sie angewendet hat, eine neuere Kopie der synchronisierten Daten hochlädt; hat das keines getan, ist sie verloren.",
-    "descriptionAheadFar": "Die Änderung von „{{device}}“, die weit in die Zukunft datiert ist, wird übersprungen, und die späteren Änderungen dieses Geräts werden synchronisiert. Sie kommt auf dieses Gerät nur zurück, wenn ein Gerät, das sie angewendet hat, eine neuere Kopie der synchronisierten Daten hochlädt; hat das keines getan, ist sie verloren.",
-    "successAhead": "Die Änderung wurde übersprungen. Die Synchronisierung läuft weiter.",
-    "appliedAhead": "Die Änderung wurde inzwischen angewendet; nichts wurde übersprungen."
   },
   "turnOff": {
     "button": "Synchronisierung hier ausschalten",

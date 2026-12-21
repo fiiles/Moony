@@ -1079,12 +1079,13 @@ export type HeldGapKind =
 
 /**
  * A change from another device that this device holds because something it needs has not arrived
- * (audit M3) or because it is dated more than ten years ahead (audit M6): Settings offers to skip
- * it once `skippableAt` has passed.
+ * (audit M3) or because it is dated more than ten years ahead (audit M6). Nobody is asked about
+ * it: a sync round skips it once it is due (`chain::gaps::HeldGap::due`, ADR 0043), and a clean
+ * snapshot fills it in later.
  */
 export type HeldGapView = { 
 /**
- * The author's device ID, 32 lowercase hex characters (`sync_skip_missing_change` takes it).
+ * The author's device ID, 32 lowercase hex characters.
  */
 deviceId: string; 
 /**
@@ -1101,9 +1102,10 @@ missingChanges: number;
  */
 since: number; 
 /**
- * From when it may be skipped (unix seconds): `since` plus 14 days.
+ * The earliest moment a round skips it (unix seconds): `since` plus three days. It is skipped
+ * later when a pull has not found it standing on three distinct days by then.
  */
-skippableAt: number; 
+skipsAt: number; 
 /**
  * The date an `ahead` change carries (unix seconds, its newest clock); `None` for the other
  * kinds and for a date past year 9999.
@@ -4333,6 +4335,16 @@ export type SyncKitStorage = "paper" | "copied" | "file" | "cloud"
 export type SyncLimitScope = "person" | "profileAttachments"
 
 /**
+ * The miss a skipped change left (`SyncStatus::missed_changes`).
+ */
+export type SyncMissedChanges = { 
+/**
+ * When this device made its newest skip (unix seconds, `state::local_skip`); `None` for a
+ * miss that came with the snapshot this device was set up from.
+ */
+skippedAt: number | null }
+
+/**
  * A device that appeared on the list outside a join (`newDevices`): `by` added it (`viaKit`: it
  * joined with the recovery kit and `by` is empty), `at` is when this device noticed (unix
  * seconds), `lateVouch` that it is left out of the next key change until kept.
@@ -4427,8 +4439,8 @@ export type SyncProblem =
 "gap" | 
 /**
  * A change from another device is dated more than ten years past this device's time: it is
- * held (skippable after 14 days, `HeldGapKind::Ahead`), and this device keeps syncing
- * meanwhile (audit M6).
+ * held (`HeldGapKind::Ahead`; a round skips it by itself once it is due, ADR 0043), and this
+ * device keeps syncing meanwhile (audit M6).
  */
 "clockAhead" | "undecryptable" | "invalidChain" | "missingParent" | 
 /**
@@ -4661,7 +4673,13 @@ syncingSince: number | null;
 /**
  * The first snapshot of the data has not been uploaded (or restored) yet.
  */
-firstUpload: boolean }
+firstUpload: boolean; 
+/**
+ * This device went on without changes of another device that never arrived, and no clean
+ * snapshot has filled them in yet (`state::skipped_miss`). `None` when nothing is missing
+ * and while sync is off.
+ */
+missedChanges: SyncMissedChanges | null }
 
 /**
  * One system notification to show now (`sync_storage_notice`): the edge, and how many documents

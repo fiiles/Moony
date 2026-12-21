@@ -416,7 +416,6 @@ async fn run_app() {
             commands::sync_backups::sync_list_backups,
             commands::sync_backups::sync_delete_backup,
             commands::sync_gaps::sync_held_gaps,
-            commands::sync_gaps::sync_skip_missing_change,
             commands::sync_attachments::sync_attachment_download,
             commands::sync_attachments::sync_attachment_retry,
             commands::sync_attachments::sync_download_everything,

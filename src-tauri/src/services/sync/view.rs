@@ -19,8 +19,8 @@ use crate::error::Result;
 use crate::models::sync::{
     KitCheck, KitCheckResult, RemovalDroppingOut, RemovalPlan, RemovalPlanDevice,
     SyncAfterKitDevice, SyncAfterKitJoin, SyncCheckReason, SyncKeyChangeOverrun, SyncKitInfo,
-    SyncKitStorage, SyncNewDevice, SyncNoticeKind, SyncRemovalNotDone, SyncRemovalNotice,
-    SyncRemovedNotice, SyncWaitingForRemover,
+    SyncKitStorage, SyncMissedChanges, SyncNewDevice, SyncNoticeKind, SyncRemovalNotDone,
+    SyncRemovalNotice, SyncRemovedNotice, SyncWaitingForRemover,
 };
 use crate::models::ReplacesKit as ReplacesKitView;
 use crate::services::sync::setup;
@@ -50,6 +50,7 @@ pub struct Extras {
     pub after_kit_join: Option<SyncAfterKitJoin>,
     pub syncing_since: Option<i64>,
     pub first_upload: bool,
+    pub missed_changes: Option<SyncMissedChanges>,
 }
 
 /// Why sync is off on this device, when another device removed it and the person has not
@@ -268,7 +269,20 @@ pub fn extras(conn: &Connection, runtime: &Runtime, now: i64) -> Result<Extras> 
         },
         first_upload: state::snapshot_seq(conn)?.is_none()
             && state::marks(conn)?.is_some_and(|marks| marks.snapshot_uploaded_at.is_none()),
+        missed_changes: missed_changes(conn)?,
     })
+}
+
+/// The miss a skipped change left, while it stands (`state::skipped_miss`): with when this device
+/// made its newest skip, or without a time when the miss only came with a snapshot
+/// (`state::local_skip`). Gone once a clean snapshot heals it.
+fn missed_changes(conn: &Connection) -> Result<Option<SyncMissedChanges>> {
+    if state::skipped_miss(conn)?.is_none() {
+        return Ok(None);
+    }
+    Ok(Some(SyncMissedChanges {
+        skipped_at: state::local_skip(conn)?.map(|(_, at)| at),
+    }))
 }
 
 /// Settings → Sync was on screen at `now` with the device rows `shown` (hex IDs) and, with `kit`,
@@ -634,6 +648,58 @@ mod tests {
         conn.execute("UPDATE sync_state SET snapshot_uploaded_at = 5", [])
             .unwrap();
         assert!(!status(&conn, &Runtime::default()).first_upload);
+        assert_eq!(shown.missed_changes, None);
+    }
+
+    #[test]
+    fn a_skipped_miss_shows_in_the_status_with_when_it_was_skipped() {
+        let conn = enabled();
+        state::note_skipped_miss(&conn, 7).unwrap();
+        state::note_local_skip(&conn, NOW - 5 * 86_400, NOW - 86_400).unwrap();
+        state::note_local_skip(&conn, NOW - 4 * 86_400, NOW).unwrap();
+
+        let shown = status(&conn, &Runtime::default());
+
+        assert_eq!(
+            shown.missed_changes,
+            Some(SyncMissedChanges {
+                skipped_at: Some(NOW)
+            }),
+            "the newest skip made here"
+        );
+    }
+
+    #[test]
+    fn an_inherited_miss_shows_without_a_time() {
+        let conn = enabled();
+        state::note_skipped_miss(&conn, 7).unwrap();
+
+        let shown = status(&conn, &Runtime::default());
+
+        assert_eq!(
+            shown.missed_changes,
+            Some(SyncMissedChanges { skipped_at: None })
+        );
+    }
+
+    #[test]
+    fn a_healed_miss_is_gone_from_the_status() {
+        let conn = enabled();
+        state::note_skipped_miss(&conn, 7).unwrap();
+        state::note_local_skip(&conn, NOW - 5 * 86_400, NOW).unwrap();
+
+        state::clear_skipped_miss(&conn).unwrap();
+
+        assert_eq!(status(&conn, &Runtime::default()).missed_changes, None);
+    }
+
+    #[test]
+    fn a_profile_with_sync_off_shows_no_miss() {
+        let conn = enabled();
+        state::note_skipped_miss(&conn, 7).unwrap();
+        state::disable(&conn).unwrap();
+
+        assert_eq!(status(&conn, &Runtime::default()).missed_changes, None);
     }
 
     #[test]

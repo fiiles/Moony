@@ -395,7 +395,6 @@
     "syncPairingCancelled": "L'altro dispositivo ha annullato l'abbinamento. Ricomincia su entrambi i dispositivi.",
     "syncPairingNotStarted": "Su questo dispositivo non è in corso alcun abbinamento. Ricomincia su entrambi i dispositivi.",
     "syncPasswordNeeded": "Inserisci la password di questo dispositivo per continuare.",
-    "syncGapNotSkippableYet": "Questa modifica si può saltare solo dopo 14 giorni da quando è trattenuta.",
     "syncCopyFailed": "Non è stato possibile copiare il codice. Riprova oppure conserva il kit in un altro modo tra quelli mostrati in questa schermata.",
     "syncRecoveryAccountInvalid": "Il server di sincronizzazione non riconosce questo kit di ripristino. Controlla il codice e l'indirizzo del server.",
     "syncRecoveryVaultNotFound": "Il server non conosce questo kit di ripristino: potrebbe averlo sostituito uno più recente, oppure appartiene a un'altra sincronizzazione o a un altro server. Controlla il codice e l'indirizzo del server.",

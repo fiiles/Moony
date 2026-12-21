@@ -1007,7 +1007,7 @@ fn clear_vault_went_back(conn: &Connection) -> Result<()> {
 }
 
 /// The Local `app_config` keys (never synced, never captured) of the miss a skipped change left
-/// (`chain::gaps::skip_missing_change`, or inherited from a snapshot whose dumper had one): the
+/// (`chain::gaps::skip_due`, or inherited from a snapshot whose dumper had one): the
 /// newest relay position whose rows this device lacks; and, for skips made on this device only,
 /// when the oldest skipped gap was first held and when the newest skip was made (a change held
 /// soon after for a parent the skipped one created inherits the first, Task 17 I2, bounded by
@@ -1031,7 +1031,7 @@ pub fn note_skipped_miss(conn: &Connection, position: u64) -> Result<()> {
     Ok(())
 }
 
-/// This device skipped a gap first held at `since`, at `at` (`chain::gaps::skip_missing_change`).
+/// This device skipped a gap first held at `since`, at `at` (`chain::gaps::skip_due`).
 /// The earliest `since` and the latest `at` are kept; an inherited miss never writes either.
 pub fn note_local_skip(conn: &Connection, since: i64, at: i64) -> Result<()> {
     conn.execute(

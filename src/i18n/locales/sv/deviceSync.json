@@ -54,7 +54,6 @@
       "snapshotTooLarge": "Uppgifterna är för stora för att synkroniseras.",
       "newerSchema": "En annan enhet använder en nyare version av Moony. Uppdatera den här appen för att fortsätta.",
       "gap": "En ändring från en annan enhet har inte kommit fram än. Den här enheten fortsätter att synkronisera och skicka sina egna ändringar.",
-      "clockAhead": "En ändring från en annan enhet är daterad mer än tio år framåt i tiden, så den hålls kvar. Den hålls kvar även sedan klockan på den enheten har rättats; efter 14 dagar kan du hoppa över den.",
       "undecryptable": "Ändringar från en annan enhet kunde inte dekrypteras.",
       "invalidChain": "Ändringar från en annan enhet kunde inte verifieras, så Moony använde dem inte. Data på den här enheten är i ordning.",
       "missingParent": "Ändringar från en annan enhet saknar tidigare steg och hålls kvar.",
@@ -78,7 +77,14 @@
     "clockAhead": "Klockan på den här enheten (eller på en enhet den synkroniserade med) gick före vid något tillfälle, så dess ändringar är daterade {{date}} fram till dess. De synkroniseras fortfarande; om samma post redigeras på en annan enhet vinner den här enhetens version fram till det datumet.",
     "subscription": "Prenumeration",
     "paidUntil": "Betald till {{date}}",
-    "syncNow": "Synkronisera nu"
+    "syncNow": "Synkronisera nu",
+    "wait": {
+      "heldChanges": "Vissa ändringar från {{device}} har inte kommit hit än. Allt annat synkroniseras, och Moony fortsätter att försöka.",
+      "heldDate": "En ändring från {{device}} har fel datum och har därför inte använts här än. Kontrollera datum och tid på {{device}}."
+    },
+    "note": {
+      "missed": "Vissa ändringar från en annan enhet kom inte hit. Moony fyller i dem själv så snart en av dina enheter laddar upp dem."
+    }
   },
   "server": {
     "label": "Synkroniseringsserver",
@@ -225,16 +231,11 @@
     "gap": {
       "missing_one": "En ändring från ”{{device}}” har saknats i {{days}} dagar.",
       "missing_other": "{{count}} ändringar från ”{{device}}” har saknats i {{days}} dagar.",
-      "waiting": "En ändring från ”{{device}}” har i {{days}} dagar väntat på en tidigare ändring som den bygger på och som aldrig kom fram.",
-      "skip_one": "Hoppa över den saknade ändringen",
-      "skip_other": "Hoppa över de saknade ändringarna",
-      "skipFrom": "Om den inte har kommit fram senast {{date}} kan du hoppa över den då."
+      "waiting": "En ändring från ”{{device}}” har i {{days}} dagar väntat på en tidigare ändring som den bygger på och som aldrig kom fram."
     },
     "clockAhead": {
       "text": "En ändring från ”{{device}}” är daterad {{date}}, mer än tio år framåt i tiden, så den hålls kvar. Den hålls kvar även sedan klockan på den enheten har rättats.",
-      "textFar": "En ändring från ”{{device}}” är daterad långt fram i tiden, mer än tio år, så den hålls kvar. Den hålls kvar även sedan klockan på den enheten har rättats.",
-      "skipFrom": "Du kan hoppa över den från och med {{date}}.",
-      "skip": "Hoppa över den här ändringen"
+      "textFar": "En ändring från ”{{device}}” är daterad långt fram i tiden, mer än tio år, så den hålls kvar. Den hålls kvar även sedan klockan på den enheten har rättats."
     }
   },
   "renew": {
@@ -254,22 +255,6 @@
     "description": "Enhetens data ersätts med de synkroniserade uppgifterna. En säkerhetskopia sparas först.",
     "confirm": "Synkronisera igen",
     "success": "Enheten är synkroniserad igen. Säkerhetskopia sparad som {{file}}."
-  },
-  "skipGap": {
-    "title_one": "Hoppa över den saknade ändringen?",
-    "title_other": "Hoppa över de saknade ändringarna?",
-    "description_one": "Ändringen från ”{{device}}” som aldrig kom fram hoppas över. Den kommer bara tillbaka till den här enheten om en enhet som har den laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen enhet har den är den förlorad. Ändringar som bygger på den kan också behöva hoppas över.",
-    "description_other": "De {{count}} ändringarna från ”{{device}}” som aldrig kom fram hoppas över. De kommer bara tillbaka till den här enheten om en enhet som har dem laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen enhet har dem är de förlorade. Ändringar som bygger på dem kan också behöva hoppas över.",
-    "descriptionParent": "Ändringen från ”{{device}}” som inte kan tillämpas hoppas över. Det den innehöll kommer bara tillbaka till den här enheten om en enhet som tillämpade den laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen gjorde det är det förlorat. Ändringar som bygger på den kan också behöva hoppas över.",
-    "confirm": "Hoppa över",
-    "success_one": "Den saknade ändringen hoppades över. Synkroniseringen fortsätter.",
-    "success_other": "De saknade ändringarna hoppades över. Synkroniseringen fortsätter.",
-    "arrived": "Den saknade ändringen kom fram under tiden; ingenting hoppades över.",
-    "titleAhead": "Hoppa över ändringen med framtida datum?",
-    "descriptionAhead": "Ändringen från ”{{device}}” daterad {{date}} hoppas över, och senare ändringar från den enheten synkroniseras. Den kommer bara tillbaka till den här enheten om en enhet som tillämpade den laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen gjorde det är den förlorad.",
-    "descriptionAheadFar": "Ändringen från ”{{device}}” daterad långt fram i tiden hoppas över, och senare ändringar från den enheten synkroniseras. Den kommer bara tillbaka till den här enheten om en enhet som tillämpade den laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen gjorde det är den förlorad.",
-    "successAhead": "Ändringen hoppades över. Synkroniseringen fortsätter.",
-    "appliedAhead": "Ändringen tillämpades under tiden; inget hoppades över."
   },
   "turnOff": {
     "button": "Stäng av synkroniseringen här",

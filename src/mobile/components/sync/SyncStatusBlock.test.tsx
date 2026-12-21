@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
-import type { SyncStatus } from '@shared/schema';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { HeldGapView, SyncStatus } from '@shared/schema';
 import { SyncStatusBlock } from './SyncStatusBlock';
 
 vi.mock('react-i18next', () => ({
@@ -24,7 +24,8 @@ vi.mock('@/hooks/use-access-text', () => ({
 vi.mock('@/hooks/use-attachments-status-text', () => ({
   useAttachmentsStatusText: () => ({ waiting: null, failedUpload: null, problem: null }),
 }));
-vi.mock('@/hooks/use-device-sync', () => ({ useHeldGaps: () => ({ data: undefined }) }));
+const heldGaps = vi.hoisted(() => ({ data: undefined as HeldGapView[] | undefined }));
+vi.mock('@/hooks/use-device-sync', () => ({ useHeldGaps: () => heldGaps }));
 vi.mock('@/hooks/use-device-sync-mutations', () => ({
   useDeviceSyncMutations: () => ({
     syncNow: { mutateAsync: vi.fn(), isPending: false },
@@ -93,9 +94,65 @@ const render = (s: SyncStatus) =>
       onTurnOff={() => undefined}
       onRejoin={() => undefined}
       onRemove={() => undefined}
-      onSkipMissing={() => undefined}
     />
   );
+
+function gap(over: Partial<HeldGapView> = {}): HeldGapView {
+  return {
+    deviceId: '02'.repeat(16),
+    deviceName: 'iPhone',
+    kind: 'missing',
+    missingChanges: 2,
+    since: now - 20 * DAY,
+    skipsAt: now - 17 * DAY,
+    datedAt: null,
+    ...over,
+  };
+}
+
+describe('SyncStatusBlock, a held change', () => {
+  afterEach(() => {
+    heldGaps.data = undefined;
+  });
+  const held = (problem: 'gap' | 'clockAhead') =>
+    status({ problem, waitingForRemover: null, ownServer: true, missedChanges: null });
+
+  it('names the device in one sentence and offers nothing, however long it has waited', () => {
+    heldGaps.data = [gap()];
+    const html = render(held('gap'));
+    expect(html).toContain('status.wait.heldChanges|iPhone');
+    expect(html).not.toContain('data-action');
+    expect(html).not.toContain('skip');
+  });
+
+  it('asks to check the clock of a device whose change is held for its date', () => {
+    heldGaps.data = [gap({ kind: 'ahead', datedAt: 4_000_000_000 })];
+    const html = render(held('clockAhead'));
+    expect(html).toContain('status.wait.heldDate|iPhone');
+    expect(html).not.toContain('data-action');
+  });
+
+  it('shows the general sentence while the list of held changes loads', () => {
+    for (const problem of ['gap', 'clockAhead'] as const) {
+      expect(render(held(problem))).toContain('status.problem.gap|');
+    }
+  });
+});
+
+describe('SyncStatusBlock, the missed-changes line', () => {
+  const synced = (missedChanges: SyncStatus['missedChanges']) =>
+    status({ phase: 'idle', problem: null, waitingForRemover: null, missedChanges });
+
+  it('says for a month that this device went on without some changes', () => {
+    expect(render(synced({ skippedAt: now - 2 * DAY }))).toContain('status.note.missed|');
+    expect(render(synced({ skippedAt: now - 31 * DAY }))).not.toContain('status.note.missed');
+  });
+
+  it('stays out of the open for a miss that came with a copy, and without a miss', () => {
+    expect(render(synced({ skippedAt: null }))).not.toContain('status.note.missed');
+    expect(render(synced(null))).not.toContain('status.note.missed');
+  });
+});
 
 describe('SyncStatusBlock, the waiting state', () => {
   it('shows the named title and body, and offers no action when nothing can be removed here', () => {

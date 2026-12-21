@@ -126,6 +126,7 @@ pub fn status_at(conn: &Connection, runtime: &Runtime, now: i64) -> Result<SyncS
         after_kit_join: None,
         syncing_since: None,
         first_upload: false,
+        missed_changes: None,
     };
     let Some(sync) = state::load(conn)? else {
         return Ok(quiet(SyncPhase::Off));
@@ -211,6 +212,7 @@ pub fn status_at(conn: &Connection, runtime: &Runtime, now: i64) -> Result<SyncS
         after_kit_join: extras.after_kit_join,
         syncing_since: extras.syncing_since,
         first_upload: extras.first_upload,
+        missed_changes: extras.missed_changes,
     };
     // What is left to upload comes from the same pass as the figures; a summary that cannot be
     // read counts as content left, so the verdict is never "protected" on an error.

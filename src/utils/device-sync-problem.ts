@@ -1,10 +1,12 @@
 import type { HeldGapKind, HeldGapView, SyncProblem, SyncStatus } from '@shared/schema';
 
 /** The action the problem alert offers. */
-export type SyncProblemAction =
-  'askOperator' | 'turnOffOrRetry' | 'repair' | 'skipMissing' | 'updateApp' | 'none';
+export type SyncProblemAction = 'askOperator' | 'turnOffOrRetry' | 'repair' | 'updateApp' | 'none';
 
 const DAY_SECONDS = 86_400;
+
+/** How long after a skip made on this device the missed-changes line stays in the open. */
+export const MISSED_LINE_SECS = 30 * DAY_SECONDS;
 
 /** A translation function, as `useTranslation('deviceSync').t` gives it. */
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -12,12 +14,15 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 /**
  * The `deviceSync` key of the status text for `problem`: a key change this device made itself
  * that is still finishing (`ownChangeFinishing`) has its own text under `keyChangeWaiting`; a
- * lapsed Moony cloud profile (not `ownServer`) gets the access wording.
+ * lapsed Moony cloud profile (not `ownServer`) gets the access wording. `null` for a change held
+ * for its date: its sentence names the device (`heldOpenText`), and without the list of held
+ * changes the label stands alone.
  */
 export function problemTextKey(
   problem: SyncProblem,
   status: Pick<SyncStatus, 'ownChangeFinishing' | 'ownServer'>
-): string {
+): string | null {
+  if (problem === 'clockAhead') return null;
   // An ended Moony cloud access reads as access (a given or voucher account has no subscription);
   // an own server keeps its text
   if (problem === 'lapsed' && !status.ownServer) return 'access.ended.bodyNoDate';
@@ -115,69 +120,42 @@ export function aheadText(
     : t('alert.clockAhead.textFar', { device });
 }
 
-/** The skip confirmation's texts for `gap`, on desktop and phone alike. */
-export function skipGapTexts(
-  gap: HeldGapView,
-  t: Translate,
-  dateText: (seconds: number) => string
-): { title: string; description: string; skipped: string; unchanged: string } {
-  const device = heldGapDevice(gap);
-  const count = gap.missingChanges;
-  if (gap.kind === 'ahead') {
-    const date = gap.datedAt === null ? '' : dateText(gap.datedAt);
-    return {
-      title: t('skipGap.titleAhead'),
-      description: date
-        ? t('skipGap.descriptionAhead', { device, date })
-        : t('skipGap.descriptionAheadFar', { device }),
-      skipped: t('skipGap.successAhead'),
-      unchanged: t('skipGap.appliedAhead'),
-    };
-  }
+/** The oldest held change of the problem's kind (`heldFor`), or `null`. */
+export function oldestHeld(
+  problem: SyncProblem,
+  gaps: readonly HeldGapView[] | undefined
+): HeldGapView | null {
+  const held = heldFor(problem, gaps);
+  if (held.length === 0) return null;
+  return held.reduce((best, gap) => (gap.since < best.since ? gap : best));
+}
+
+/**
+ * The sentence in the open for a held change: its `deviceSync` key and the device's name. Nothing
+ * is asked of the person; a change held for its date asks only to check that device's clock.
+ */
+export function heldOpenText(gap: HeldGapView): {
+  key: 'status.wait.heldChanges' | 'status.wait.heldDate';
+  device: string;
+} {
   return {
-    title: t('skipGap.title', { count }),
-    description:
-      gap.kind === 'parent'
-        ? t('skipGap.descriptionParent', { device })
-        : t('skipGap.description', { device, count }),
-    skipped: t('skipGap.success', { count }),
-    unchanged: t('skipGap.arrived'),
+    key: gap.kind === 'ahead' ? 'status.wait.heldDate' : 'status.wait.heldChanges',
+    device: heldGapDevice(gap),
   };
 }
 
-/** Whether a held change may be skipped at `now` (unix seconds): 14 days after it was first held. */
-export function gapSkippable(gap: HeldGapView, now: number): boolean {
-  return now >= gap.skippableAt;
-}
-
 /**
- * The held change the alert offers to skip at `now` (unix seconds): a missing change before one
- * waiting for a parent (skipping the missing one may bring the parent), then the oldest.
+ * Whether the quiet "some changes didn't make it here" line is in the open at `now` (unix
+ * seconds): this device went on without a change less than 30 days ago. A miss that came with
+ * the copy this device was set up from (`skippedAt` null) is never in the open.
  */
-export function skippableGap(
-  gaps: readonly HeldGapView[] | undefined,
-  now: number
-): HeldGapView | null {
-  const skippable = (gaps ?? []).filter((gap) => gapSkippable(gap, now));
-  if (skippable.length === 0) return null;
-  const rank = (gap: HeldGapView) => (gap.kind === 'missing' ? 0 : 1);
-  return skippable.reduce((best, gap) =>
-    rank(gap) < rank(best) || (rank(gap) === rank(best) && gap.since < best.since) ? gap : best
-  );
-}
-
-/** When the first held change becomes skippable (unix seconds), while none is; else `null`. */
-export function firstSkippableAt(
-  gaps: readonly HeldGapView[] | undefined,
-  now: number
-): number | null {
-  const list = gaps ?? [];
-  if (list.length === 0 || list.some((gap) => gapSkippable(gap, now))) return null;
-  return Math.min(...list.map((gap) => gap.skippableAt));
+export function missedLineShown(missed: SyncStatus['missedChanges'], now: number): boolean {
+  if (!missed || missed.skippedAt === null) return false;
+  return now - missed.skippedAt < MISSED_LINE_SECS;
 }
 
 /**
- * How the alert and its confirmation name a held change's author: its name from the device list,
+ * How a text names a held change's author: its name from the device list,
  * else the start of its device ID (a device whose row never arrived has no name here).
  */
 export function heldGapDevice(gap: HeldGapView): string {
@@ -192,7 +170,7 @@ export function heldDays(gap: HeldGapView, now: number): number {
 /**
  * The problems whose alert also offers "Synchronizovat toto zařízení znovu" (it replaces this
  * device's data with the synchronised ones, after a backup): the changes of other devices cannot
- * be used here and nothing else fixes it. Not the gap (the answer is to wait or skip the change),
+ * be used here and nothing else fixes it. Not the gap (the answer is to wait),
  * not the problems of the server or the subscription, and not the ones with their own card.
  */
 export function offersResync(problem: SyncProblem): boolean {
@@ -210,19 +188,14 @@ export function offersResync(problem: SyncProblem): boolean {
 
 /**
  * Which action the alert shows for a problem; a lapsed account on an own server is for its
- * operator (the app has no Renew). A gap (a change from another device that has not arrived) offers nothing destructive while
- * it is younger than 14 days: this device keeps syncing and sending its own changes meanwhile. Once
- * a held change may be skipped (`skippable`, from `skippableGap`), the alert offers to skip it;
- * Re-sync is never the gap's answer (it would replace this device's data, and the gap would
- * come back with the same missing change); the alert offers it only after a repair that could
- * not send every change. A change dated more than ten years ahead
- * (`clockAhead`) is offered for skipping the same way, from its own alert.
+ * operator (the app has no Renew). A held change (`gap`, `clockAhead`) offers nothing, however
+ * long it has waited: this device keeps syncing and sending its own changes meanwhile, and a sync
+ * round goes on without the change by itself once it has waited long enough (ADR 0043). Re-sync
+ * is never the gap's answer (it would replace this device's data, and the gap would come back
+ * with the same missing change); the alert offers it only after a repair that could not send
+ * every change.
  */
-export function problemAction(
-  problem: SyncProblem,
-  ownServer: boolean,
-  skippable: HeldGapView | null = null
-): SyncProblemAction {
+export function problemAction(problem: SyncProblem, ownServer: boolean): SyncProblemAction {
   switch (problem) {
     case 'lapsed':
       // Moony cloud's ended access is not answered here: the access notice says it
@@ -234,8 +207,7 @@ export function problemAction(
       return 'repair';
     case 'gap':
     case 'clockAhead':
-      // A change dated more than ten years ahead waits like a gap: skippable after 14 days.
-      return skippable ? 'skipMissing' : 'none';
+      return 'none';
     case 'newerSchema':
       return 'updateApp';
     case 'serverWentBack':

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
-import type { SyncStatus } from '@shared/schema';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { HeldGapView, SyncStatus } from '@shared/schema';
 import { SyncProblemAlert } from './SyncProblemAlert';
 
 vi.mock('react-i18next', () => ({
@@ -12,7 +12,8 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/lib/use-format', () => ({
   useFormat: () => ({ date: () => 'D', locale: 'en' }),
 }));
-vi.mock('@/hooks/use-device-sync', () => ({ useHeldGaps: () => ({ data: undefined }) }));
+const heldGaps = vi.hoisted(() => ({ data: undefined as HeldGapView[] | undefined }));
+vi.mock('@/hooks/use-device-sync', () => ({ useHeldGaps: () => heldGaps }));
 vi.mock('@/hooks/use-device-sync-mutations', () => ({
   useDeviceSyncMutations: () => ({ syncNow: { mutateAsync: vi.fn(), isPending: false } }),
 }));
@@ -25,9 +26,6 @@ vi.mock('@/components/settings/sync/RemoveDeviceDialog', () => ({
 }));
 vi.mock('@/components/settings/sync/RejoinDialog', () => ({ RejoinDialog: () => null }));
 vi.mock('@/components/settings/sync/TurnOffSyncDialog', () => ({ TurnOffSyncDialog: () => null }));
-vi.mock('@/components/settings/sync/SkipMissingChangeDialog', () => ({
-  SkipMissingChangeDialog: () => null,
-}));
 
 const DAY = 86_400;
 const now = Math.floor(Date.now() / 1000);
@@ -45,6 +43,50 @@ function status(over: Partial<SyncStatus>): SyncStatus {
 
 const render = (s: SyncStatus) =>
   renderToStaticMarkup(<SyncProblemAlert status={s} onRejoin={() => undefined} />);
+
+function gap(over: Partial<HeldGapView> = {}): HeldGapView {
+  return {
+    deviceId: '02'.repeat(16),
+    deviceName: 'iPhone',
+    kind: 'missing',
+    missingChanges: 2,
+    since: now - 20 * DAY,
+    skipsAt: now - 17 * DAY,
+    datedAt: null,
+    ...over,
+  };
+}
+
+describe('SyncProblemAlert, a held change', () => {
+  afterEach(() => {
+    heldGaps.data = undefined;
+  });
+  const held = (problem: 'gap' | 'clockAhead') =>
+    status({ problem, waitingForRemover: null, ownServer: true });
+
+  it('names the device in one sentence and offers nothing, however long it has waited', () => {
+    heldGaps.data = [gap()];
+    const html = render(held('gap'));
+    expect(html).toContain('status.wait.heldChanges|iPhone');
+    expect(html).not.toContain('<button');
+    expect(html).not.toContain('skip');
+  });
+
+  it('asks to check the clock of a device whose change is held for its date', () => {
+    heldGaps.data = [gap({ kind: 'ahead', datedAt: 4_000_000_000 })];
+    const html = render(held('clockAhead'));
+    expect(html).toContain('status.wait.heldDate|iPhone');
+    expect(html).not.toContain('<button');
+  });
+
+  it('shows the general sentence while the list of held changes loads', () => {
+    for (const problem of ['gap', 'clockAhead'] as const) {
+      const html = render(held(problem));
+      expect(html).toContain('status.problem.gap|');
+      expect(html).not.toContain('<button');
+    }
+  });
+});
 
 describe('SyncProblemAlert, the waiting state', () => {
   it('shows the named title and body, and offers no button when nothing can be removed here', () => {

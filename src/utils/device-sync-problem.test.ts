@@ -3,16 +3,16 @@ import type { HeldGapView, SyncProblem } from '@shared/schema';
 import {
   aheadGap,
   aheadText,
-  firstSkippableAt,
   heldFor,
-  skipGapTexts,
-  gapSkippable,
   heldDays,
   heldGapDevice,
+  heldOpenText,
+  MISSED_LINE_SECS,
+  missedLineShown,
   offersResync,
+  oldestHeld,
   problemAction,
   problemTextKey,
-  skippableGap,
   waitingTexts,
   type SyncProblemAction,
 } from './device-sync-problem';
@@ -54,30 +54,20 @@ describe('problemAction', () => {
     }
   );
 
-  it('offers no destructive action for a gap that may not be skipped yet', () => {
-    expect(problemAction('gap', false, null)).toBe('none');
-    expect(problemAction('gap', true, null)).toBe('none');
-  });
-
-  it('offers to skip a held change dated more than ten years ahead once it may be', () => {
-    expect(problemAction('clockAhead', false, null)).toBe('none');
-    expect(problemAction('clockAhead', true, gap({ kind: 'ahead' }))).toBe('skipMissing');
-  });
-
-  it('offers to skip a skippable held gap, never a re-sync', () => {
-    expect(problemAction('gap', false, gap())).toBe('skipMissing');
-    expect(problemAction('gap', true, gap())).toBe('skipMissing');
-  });
-
-  it('leaves the other problems as they are when a held gap is skippable', () => {
-    for (const [problem, [normal, selfHosted]] of Object.entries(TABLE) as [
-      SyncProblem,
-      [SyncProblemAction, SyncProblemAction],
-    ][]) {
-      if (problem === 'gap' || problem === 'clockAhead') continue;
-      expect(problemAction(problem, false, gap())).toBe(normal);
-      expect(problemAction(problem, true, gap())).toBe(selfHosted);
+  it('offers nothing for a held change, however long it has waited', () => {
+    for (const ownServer of [false, true]) {
+      expect(problemAction('gap', ownServer)).toBe('none');
+      expect(problemAction('clockAhead', ownServer)).toBe('none');
     }
+    // The skip is the device's own (ADR 0043): no action of the alert names it
+    const actions = new Set(Object.values(TABLE).flat());
+    expect([...actions].sort()).toEqual([
+      'askOperator',
+      'none',
+      'repair',
+      'turnOffOrRetry',
+      'updateApp',
+    ]);
   });
 });
 
@@ -92,44 +82,66 @@ function gap(overrides: Partial<HeldGapView> = {}): HeldGapView {
     kind: 'missing',
     missingChanges: 1,
     since,
-    skippableAt: since + 14 * DAY,
+    skipsAt: since + 3 * DAY,
     datedAt: null,
     ...overrides,
   };
 }
 
-describe('gapSkippable', () => {
-  it('is false before 14 days and true from then on', () => {
-    expect(gapSkippable(gap(), SINCE + 13 * DAY)).toBe(false);
-    expect(gapSkippable(gap(), SINCE + 14 * DAY - 1)).toBe(false);
-    expect(gapSkippable(gap(), SINCE + 14 * DAY)).toBe(true);
-    expect(gapSkippable(gap(), SINCE + 30 * DAY)).toBe(true);
+describe('oldestHeld and heldOpenText', () => {
+  it('names the device of the oldest held change in the open sentence', () => {
+    const older = gap({ deviceId: 'aa'.repeat(16), deviceName: 'iPhone', since: SINCE - 5 * DAY });
+    const younger = gap({ deviceId: 'bb'.repeat(16), kind: 'parent', since: SINCE });
+    const held = oldestHeld('gap', [younger, older]);
+    expect(held).toBe(older);
+    expect(heldOpenText(older)).toEqual({ key: 'status.wait.heldChanges', device: 'iPhone' });
+    expect(heldOpenText(younger)).toEqual({
+      key: 'status.wait.heldChanges',
+      device: 'Work laptop',
+    });
+    expect(heldOpenText(gap({ kind: 'ahead', datedAt: 4_000_000_000 }))).toEqual({
+      key: 'status.wait.heldDate',
+      device: 'Work laptop',
+    });
+    // A device whose row never arrived has no name here: the start of its ID stands for it
+    expect(heldOpenText(gap({ deviceName: null })).device).toBe('02020202');
+  });
+
+  it("picks only holds of the problem's kind", () => {
+    const missing = gap({ deviceId: 'aa'.repeat(16), since: SINCE });
+    const parent = gap({ deviceId: 'bb'.repeat(16), kind: 'parent', since: SINCE - DAY });
+    const ahead = gap({ deviceId: 'cc'.repeat(16), kind: 'ahead', since: SINCE - 9 * DAY });
+    const all = [missing, parent, ahead];
+    expect(oldestHeld('gap', all)).toBe(parent);
+    expect(oldestHeld('clockAhead', all)).toBe(ahead);
+    expect(oldestHeld('clockAhead', [missing, parent])).toBeNull();
+    expect(oldestHeld('gap', [ahead])).toBeNull();
+    expect(oldestHeld('quarantined', all)).toBeNull();
+    expect(oldestHeld('gap', undefined)).toBeNull();
   });
 });
 
-describe('skippableGap', () => {
-  it('is the oldest skippable held gap, or null', () => {
-    const older = gap({ deviceId: 'aa'.repeat(16), since: SINCE - 5 * DAY });
-    const younger = gap({ deviceId: 'bb'.repeat(16), since: SINCE + 10 * DAY });
-    expect(skippableGap(undefined, SINCE)).toBeNull();
-    expect(skippableGap([younger], SINCE + 15 * DAY)).toBeNull();
-    expect(skippableGap([younger, older], SINCE + 15 * DAY)).toBe(older);
+describe('missedLineShown', () => {
+  const NOW = SINCE + 100 * DAY;
+
+  it('shows the missed line for 30 days after a skip made here', () => {
+    expect(MISSED_LINE_SECS).toBe(30 * DAY);
+    expect(missedLineShown({ skippedAt: NOW }, NOW)).toBe(true);
+    expect(missedLineShown({ skippedAt: NOW - 29 * DAY }, NOW)).toBe(true);
+    expect(missedLineShown({ skippedAt: NOW - 30 * DAY }, NOW)).toBe(false);
+    expect(missedLineShown({ skippedAt: NOW - 31 * DAY }, NOW)).toBe(false);
   });
 
-  it('offers a missing change before one waiting for a parent', () => {
-    const parent = gap({ deviceId: 'aa'.repeat(16), kind: 'parent', since: SINCE - 5 * DAY });
-    const missing = gap({ deviceId: 'bb'.repeat(16), since: SINCE });
-    expect(skippableGap([parent, missing], SINCE + 15 * DAY)).toBe(missing);
-    expect(skippableGap([parent], SINCE + 15 * DAY)).toBe(parent);
+  it('shows it for a skip stamped after now (a clock that went back)', () => {
+    expect(missedLineShown({ skippedAt: NOW + DAY }, NOW)).toBe(true);
   });
-});
 
-describe('firstSkippableAt', () => {
-  it('is the earliest skippable time while none may be skipped yet', () => {
-    const later = gap({ deviceId: 'aa'.repeat(16), since: SINCE + 3 * DAY });
-    expect(firstSkippableAt(undefined, SINCE)).toBeNull();
-    expect(firstSkippableAt([later, gap()], SINCE + DAY)).toBe(SINCE + 14 * DAY);
-    expect(firstSkippableAt([later, gap()], SINCE + 14 * DAY)).toBeNull();
+  it('never shows the missed line in the open for an inherited miss', () => {
+    expect(missedLineShown({ skippedAt: null }, NOW)).toBe(false);
+  });
+
+  it('shows no line without a miss', () => {
+    expect(missedLineShown(null, NOW)).toBe(false);
   });
 });
 
@@ -177,23 +189,6 @@ describe('aheadGap and aheadText', () => {
       'alert.clockAhead.textFar {"device":"Work laptop"}'
     );
   });
-
-  it('gives the skip confirmation of a change dated ahead its own texts', () => {
-    const texts = skipGapTexts(gap({ kind: 'ahead', datedAt: 4_000_000_000 }), t, dateText);
-    expect(texts.title).toBe('skipGap.titleAhead {}');
-    expect(texts.description).toBe(
-      'skipGap.descriptionAhead {"device":"Work laptop","date":"day 4000000000"}'
-    );
-    expect(texts.skipped).toBe('skipGap.successAhead {}');
-    expect(texts.unchanged).toBe('skipGap.appliedAhead {}');
-    expect(skipGapTexts(gap({ kind: 'ahead' }), t, dateText).description).toBe(
-      'skipGap.descriptionAheadFar {"device":"Work laptop"}'
-    );
-    expect(skipGapTexts(gap(), t, dateText).title).toBe('skipGap.title {"count":1}');
-    expect(skipGapTexts(gap({ kind: 'parent' }), t, dateText).description).toBe(
-      'skipGap.descriptionParent {"device":"Work laptop"}'
-    );
-  });
 });
 
 describe('offersResync', () => {
@@ -231,6 +226,13 @@ describe('problemTextKey', () => {
     ).toBe('status.problem.keyChangeWaiting');
     expect(problemTextKey('offline', { ownChangeFinishing: true, ownServer: false })).toBe(
       'status.problem.offline'
+    );
+  });
+
+  it('has no sentence for a change held for its date: the old one promised a manual skip', () => {
+    expect(problemTextKey('clockAhead', { ownChangeFinishing: false, ownServer: true })).toBeNull();
+    expect(problemTextKey('gap', { ownChangeFinishing: false, ownServer: true })).toBe(
+      'status.problem.gap'
     );
   });
 

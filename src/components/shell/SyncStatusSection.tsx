@@ -52,6 +52,20 @@ export function SyncStatusSection({
   const slow = indicator.kind === 'syncingLong';
   const running = !slow && (syncNow.isPending || status.phase === 'syncing');
   const problemState = syncProblemState(status);
+  const problemKey = status.problem ? problemTextKey(status.problem, status) : null;
+  // One line under a problem's label: the waiting panel's title, the rejoin title, or the
+  // problem's own sentence (none for a change held for its date: the label says it)
+  const problemLine =
+    problemState?.kind === 'waitingForRemover'
+      ? t(
+          waitingTexts(problemState).titleKey,
+          problemState.by === null ? undefined : { name: problemState.by }
+        )
+      : problemState?.kind === 'rejoin'
+        ? t('problem.rejoin.title')
+        : problemKey
+          ? t(problemKey)
+          : null;
   const lines = statusPopoverLines(status);
 
   const handleSyncNow = async () => {
@@ -72,17 +86,8 @@ export function SyncStatusSection({
       >
         {age ? `${label} · ${t(`age.${age.key}`, { count: age.count })}` : label}
       </p>
-      {stale && status.problem && (
-        <p className="mt-1 text-caption text-ink-3">
-          {problemState?.kind === 'waitingForRemover'
-            ? t(
-                waitingTexts(problemState).titleKey,
-                problemState.by === null ? undefined : { name: problemState.by }
-              )
-            : problemState?.kind === 'rejoin'
-              ? t('problem.rejoin.title')
-              : t(problemTextKey(status.problem, status))}
-        </p>
+      {stale && status.problem && problemLine && (
+        <p className="mt-1 text-caption text-ink-3">{problemLine}</p>
       )}
       {indicator.kind === 'firstUpload' && (
         <p className="mt-1 text-caption text-ink-3">{t('setup.done.body')}</p>

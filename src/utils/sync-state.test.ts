@@ -63,6 +63,7 @@ function status(
     afterKitJoin: null,
     syncingSince: null,
     firstUpload: false,
+    missedChanges: null,
   };
 }
 

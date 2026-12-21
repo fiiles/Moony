@@ -694,7 +694,7 @@ async fn the_view_names_the_device_and_the_day_it_will_be_skipped() {
     assert_eq!(view.device_id, B.to_hex());
     assert_eq!(view.device_name.as_deref(), Some("Work laptop"));
     assert_eq!(view.kind, crate::models::sync::HeldGapKind::Missing);
-    assert_eq!((view.since, view.skippable_at), (NOW, NOW + 3 * DAY));
+    assert_eq!((view.since, view.skips_at), (NOW, NOW + 3 * DAY));
 }
 
 /// Final review A, minor 4: a drain round whose pull ends clean writes no held-gap record when

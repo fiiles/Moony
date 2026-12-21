@@ -395,7 +395,6 @@
     "syncPairingCancelled": "El otro dispositivo ha cancelado el emparejamiento. Empieza de nuevo en ambos dispositivos.",
     "syncPairingNotStarted": "No hay ningún emparejamiento en curso en este dispositivo. Empieza de nuevo en ambos dispositivos.",
     "syncPasswordNeeded": "Introduce la contraseña de este dispositivo para continuar.",
-    "syncGapNotSkippableYet": "Este cambio solo se puede omitir cuando lleve 14 días retenido.",
     "syncCopyFailed": "No se pudo copiar el código. Inténtalo de nuevo o guarda el kit de otra forma de las que se muestran en esta pantalla.",
     "syncRecoveryAccountInvalid": "El servidor de sincronización no reconoce este kit de recuperación. Comprueba el código y la dirección del servidor.",
     "syncRecoveryVaultNotFound": "El servidor no conoce este kit de recuperación: puede que lo haya sustituido uno más reciente o que pertenezca a otra sincronización u otro servidor. Comprueba el código y la dirección del servidor.",

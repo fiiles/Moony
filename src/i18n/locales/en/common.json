@@ -395,7 +395,6 @@
     "syncPairingCancelled": "The other device cancelled the pairing. Start again on both devices.",
     "syncPairingNotStarted": "No pairing is in progress on this device. Start again on both devices.",
     "syncPasswordNeeded": "Enter this device's password to continue.",
-    "syncGapNotSkippableYet": "This change can be skipped only after it has been held for 14 days.",
     "syncCopyFailed": "The code couldn't be copied. Try again, or keep the Kit another way shown on this screen.",
     "syncRecoveryAccountInvalid": "The sync server doesn't know this recovery kit. Check the code and the server address.",
     "syncRecoveryVaultNotFound": "The server doesn't know this kit: a newer kit may have replaced it, or it belongs to another sync or server. Check the code and the server address.",

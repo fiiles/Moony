@@ -13,12 +13,7 @@ import {
   Unplug,
   X,
 } from 'lucide-react';
-import type {
-  HeldGapView,
-  ReplaceImpactView,
-  ReplaceOutcomeView,
-  SyncDevice,
-} from '@shared/schema';
+import type { ReplaceImpactView, ReplaceOutcomeView, SyncDevice } from '@shared/schema';
 import {
   useDeviceSyncFeatureState,
   useLeftoverSyncProfile,
@@ -32,7 +27,6 @@ import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { ApiError } from '@/lib/api-error';
 import { translateApiError } from '@/lib/translate-api-error';
 import { consentOf } from '@/utils/replace-impact';
-import { skipGapTexts } from '@/utils/device-sync-problem';
 import { removalAvailable } from '@/utils/sync-removal';
 import { useReportListShown } from '@/hooks/use-report-list-shown';
 import { useServerGate } from '@/hooks/use-server-gate';
@@ -42,7 +36,7 @@ import {
   IMPACT_CHANGED_KEY,
   replaceOutcomeToast,
 } from '@/components/settings/sync/replace-outcome';
-import { backupFileName, secondsToDate } from '@/utils/sync-status';
+import { backupFileName } from '@/utils/sync-status';
 import { Button } from '@/components/ui/button';
 import { EntityRows } from '@/mobile/components/EntityRow';
 import { SectionHead } from '@/mobile/components/SectionHead';
@@ -98,21 +92,10 @@ export default function SyncSection() {
     status !== undefined && !status.ownServer && syncIsOn(feature.enabled, status)
   );
   const { data: groups } = useSyncDeviceGroups();
-  const {
-    repairDevice,
-    resyncDevice,
-    turnOff,
-    deleteSyncedData,
-    deleteHostedAccount,
-    skipMissingChange,
-    keepDevice,
-  } = useDeviceSyncMutations();
+  const { repairDevice, resyncDevice, turnOff, deleteSyncedData, deleteHostedAccount, keepDevice } =
+    useDeviceSyncMutations();
   const { t: tc } = useTranslation('common');
-  const { date, locale } = useFormat();
-  const renderDate = (seconds: number) => {
-    const when = secondsToDate(seconds);
-    return when ? date(when, { dateStyle: 'long' }) : '';
-  };
+  const { locale } = useFormat();
   const [open, setOpen] = useState<Open>(null);
   // Adding a device and deleting the synced data need the server: their rows wait, saying why
   const server = useServerGate();
@@ -146,8 +129,6 @@ export default function SyncSection() {
   const [saved, setSaved] = useState<ReplaceSaved | null>(null);
   /** The confirmation of cancelling a setup that was started is open. */
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  /** The held change whose skip confirmation is open. */
-  const [skipping, setSkipping] = useState<HeldGapView | null>(null);
 
   // A password typed for repair, re-sync, turning off or delete is a mutation variable: it leaves
   // with the page
@@ -156,13 +137,11 @@ export default function SyncSection() {
   const resetTurnOff = turnOff.reset;
   const resetDelete = deleteSyncedData.reset;
   const resetHostedDelete = deleteHostedAccount.reset;
-  const resetSkip = skipMissingChange.reset;
   useEffect(() => resetRepair, [resetRepair]);
   useEffect(() => resetResync, [resetResync]);
   useEffect(() => resetTurnOff, [resetTurnOff]);
   useEffect(() => resetDelete, [resetDelete]);
   useEffect(() => resetHostedDelete, [resetHostedDelete]);
-  useEffect(() => resetSkip, [resetSkip]);
 
   if (!feature.loading && !leftoverLoading && !feature.enabled && !leftover) {
     return <Redirect to={routes.settings} replace />;
@@ -222,14 +201,6 @@ export default function SyncSection() {
     } finally {
       resetResync();
     }
-  };
-
-  // A wrong password (or a change not 14 days old yet) shows under the field and keeps the sheet
-  const skipNow = async (password: string) => {
-    if (!skipping) return;
-    const skipped = await skipMissingChange.mutateAsync({ password, deviceId: skipping.deviceId });
-    const texts = skipGapTexts(skipping, t, renderDate);
-    toast(skipped ? texts.skipped : texts.unchanged);
   };
 
   // A wrong password shows under the field and keeps the sheet
@@ -371,7 +342,6 @@ export default function SyncSection() {
             onTurnOff={() => setOpen('turnOff')}
             onRejoin={() => setOpen('rejoin')}
             onRemove={(id, name) => setRemoving({ ids: [id], names: [name] })}
-            onSkipMissing={setSkipping}
           />
 
           <SectionHead title={t('devices.title')} />
@@ -591,22 +561,6 @@ export default function SyncSection() {
           setOpen(null);
           setChoosing(true);
         }}
-      />
-      <SyncPasswordSheet
-        open={skipping !== null}
-        onOpenChange={(next) => {
-          if (next) return;
-          setSkipping(null);
-          // The typed password leaves with its sheet
-          resetSkip();
-        }}
-        title={
-          skipping ? skipGapTexts(skipping, t, renderDate).title : t('skipGap.title', { count: 1 })
-        }
-        description={skipping ? skipGapTexts(skipping, t, renderDate).description : ''}
-        confirmLabel={t('skipGap.confirm')}
-        destructive
-        onSubmit={skipNow}
       />
       <SyncPasswordSheet
         needsServer

@@ -55,9 +55,6 @@ fn day_of(now: i64) -> i64 {
     now.div_euclid(DAY_SECS)
 }
 
-/// The key a skip asked for too early is refused with.
-const NOT_SKIPPABLE_YET: &str = "validation.syncGapNotSkippableYet";
-
 /// The prefix of the Local `app_config` keys, followed by the author's device ID in hex.
 const KEY_PREFIX: &str = "sync.held_gap.";
 
@@ -383,7 +380,7 @@ pub fn held_gap_views(conn: &Connection) -> Result<Vec<HeldGapView>> {
                 },
                 missing_changes: gap.missing_changes(head_of(conn, gap.device)?.map(|h| h.seq)),
                 since: gap.since,
-                skippable_at: gap.skips_at(),
+                skips_at: gap.skips_at(),
                 dated_at: gap
                     .dated_ms
                     .and_then(|ms| i64::try_from(ms / 1000).ok())
@@ -465,16 +462,4 @@ fn skip(conn: &Connection, gap: &HeldGap, now: i64) -> Result<bool> {
         forget(conn, gap.device)?;
         Ok(!healed)
     })
-}
-
-/// Skips `device`'s hold at `now` when it is due. Refused (`validation.syncGapNotSkippableYet`)
-/// before that. `Ok(false)` when nothing of `device` is held.
-pub fn skip_missing_change(conn: &Connection, device: DeviceId, now: i64) -> Result<bool> {
-    let Some(gap) = held_gap(conn, device)? else {
-        return Ok(false);
-    };
-    if !gap.due(now) {
-        return Err(AppError::Validation(NOT_SKIPPABLE_YET.into()));
-    }
-    skip(conn, &gap, now)
 }

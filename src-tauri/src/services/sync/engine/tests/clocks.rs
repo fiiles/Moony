@@ -125,10 +125,7 @@ async fn a_clock_more_than_ten_years_ahead_is_held_instead_of_pinning() {
         assert_eq!(views[0].device_id, C.to_hex());
         assert_eq!(views[0].missing_changes, 1);
         assert_eq!(views[0].dated_at, Some(MAX_CLOCK_SECS));
-        assert_eq!(
-            (views[0].since, views[0].skippable_at),
-            (NOW, NOW + 3 * DAY)
-        );
+        assert_eq!((views[0].since, views[0].skips_at), (NOW, NOW + 3 * DAY));
         let mut runtime = Runtime::default();
         runtime.after_round(&first);
         let shown = status(&a, &runtime).expect("status");

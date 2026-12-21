@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Link } from 'wouter';
 import { AlertTriangle, Clock, Download, Info, RefreshCw } from 'lucide-react';
-import type { HeldGapView, SyncStatus } from '@shared/schema';
+import type { SyncStatus } from '@shared/schema';
 import { Button } from '@/components/ui/button';
 import { useAccessText } from '@/hooks/use-access-text';
 import { useAttachmentsStatusText } from '@/hooks/use-attachments-status-text';
@@ -16,16 +16,12 @@ import { useFormat } from '@/lib/use-format';
 import { accessNotice } from '@/utils/hosted-access';
 import { sentences } from '@/utils/sentences';
 import {
-  aheadGap,
-  aheadText,
-  firstSkippableAt,
-  heldDays,
-  heldFor,
-  heldGapDevice,
+  heldOpenText,
+  missedLineShown,
   offersResync,
+  oldestHeld,
   problemAction,
   problemTextKey,
-  skippableGap,
   type SyncProblemAction,
   waitingTexts,
 } from '@/utils/device-sync-problem';
@@ -61,8 +57,6 @@ interface SyncStatusBlockProps {
   onRejoin: () => void;
   /** "Odebrat {name}" (the waiting card): the ordinary removal sheet opens for that device. */
   onRemove: (id: string, name: string) => void;
-  /** A change from another device missing for 14 days or more: its skip confirmation opens. */
-  onSkipMissing: (gap: HeldGapView) => void;
 }
 
 /**
@@ -80,7 +74,6 @@ export function SyncStatusBlock({
   onTurnOff,
   onRejoin,
   onRemove,
-  onSkipMissing,
 }: SyncStatusBlockProps) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
@@ -147,13 +140,8 @@ export function SyncStatusBlock({
           onTurnOff={onTurnOff}
           onRejoin={onRejoin}
           onRemove={onRemove}
-          onSkipMissing={onSkipMissing}
           onTryAgain={() => void run()}
           tryingAgain={syncNow.isPending}
-          renderDate={(seconds) => {
-            const when = secondsToDate(seconds);
-            return when ? date(when, { dateStyle: 'long' }) : '';
-          }}
         />
       )}
       <SyncNotices status={status} />
@@ -211,6 +199,13 @@ export function SyncStatusBlock({
           />
         )}
       </div>
+      {/* This device went on without a change that never arrived: said quietly for a month, with
+          nothing to press (a clean copy of the data fills it in) */}
+      {missedLineShown(status.missedChanges, now) && (
+        <p className="m-0 mb-3 px-1 text-m-sub text-ink-3" data-testid="sync-missed-changes">
+          {t('status.note.missed')}
+        </p>
+      )}
       {/* Documents and photos are data like any other: lines only when there is something to say */}
       {attachments.waiting && (
         <p className="m-0 mb-3 px-1 text-m-sub text-ink-3">{attachments.waiting}</p>
@@ -275,14 +270,11 @@ function ProblemAlert({
   onTurnOff,
   onRejoin,
   onRemove,
-  onSkipMissing,
   onTryAgain,
   tryingAgain,
-  renderDate,
 }: SyncStatusBlockProps & {
   onTryAgain: () => void;
   tryingAgain: boolean;
-  renderDate: (seconds: number) => string;
 }) {
   const { t } = useTranslation('deviceSync');
   const { locale } = useFormat();
@@ -299,19 +291,14 @@ function ProblemAlert({
   // Moony cloud's ended access is the notice above the card (`accessNotice`), not a problem alert
   if (problem === 'lapsed' && !status.ownServer) return null;
 
-  const now = Math.floor(Date.now() / 1000);
-  const held = heldFor(problem, heldGaps.data);
-  // A held change younger than 14 days offers nothing: this device keeps syncing meanwhile
-  const skippable = skippableGap(held, now);
-  const action = problemAction(problem, status.ownServer, skippable);
-  const ahead = problem === 'clockAhead' ? aheadGap(held) : null;
+  const action = problemAction(problem, status.ownServer);
+  // A held change: one sentence that names its device and asks for nothing (a sync round goes on
+  // without the change by itself); the general sentence while the list of held changes loads
+  const held = oldestHeld(problem, heldGaps.data);
+  const heldText = held ? heldOpenText(held) : null;
+  const textKey = problemTextKey(problem, status) ?? 'status.problem.gap';
   let title: string | undefined;
-  let body = ahead ? aheadText(ahead, t, renderDate) : t(problemTextKey(problem, status));
-  const skipFrom = firstSkippableAt(held, now);
-  if (skipFrom !== null && renderDate(skipFrom)) {
-    const key = problem === 'clockAhead' ? 'alert.clockAhead.skipFrom' : 'alert.gap.skipFrom';
-    body = sentences(locale, [body, t(key, { date: renderDate(skipFrom) })]);
-  }
+  let body = heldText ? t(heldText.key, { device: heldText.device }) : t(textKey);
   let actions: Array<{ label: string; onClick: () => void; disabled?: boolean }> = [];
   const connectAgain = { label: t('problem.rejoin.button'), onClick: onRejoin };
   if (problemState?.kind === 'rejoin') {
@@ -363,25 +350,6 @@ function ProblemAlert({
       break;
     case 'updateApp':
       body = t('alert.newerSchema');
-      break;
-    case 'skipMissing':
-      if (skippable?.kind === 'ahead') {
-        body = aheadText(skippable, t, renderDate);
-        actions = [{ label: t('alert.clockAhead.skip'), onClick: () => onSkipMissing(skippable) }];
-      } else if (skippable) {
-        const device = heldGapDevice(skippable);
-        const days = heldDays(skippable, now);
-        body =
-          skippable.kind === 'parent'
-            ? t('alert.gap.waiting', { device, days })
-            : t('alert.gap.missing', { device, days, count: skippable.missingChanges });
-        actions = [
-          {
-            label: t('alert.gap.skip', { count: skippable.missingChanges }),
-            onClick: () => onSkipMissing(skippable),
-          },
-        ];
-      }
       break;
     case 'none':
       // Re-syncing fixes only these problems (and a repair that could not send everything)

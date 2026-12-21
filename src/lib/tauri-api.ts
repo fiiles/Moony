@@ -578,14 +578,6 @@ export const deviceSyncApi = {
   heldGaps: () => tauriInvoke<HeldGapView[]>('sync_held_gaps'),
 
   /**
-   * Skips the held change of `deviceId` once the device password is checked; refused
-   * (`validation.syncGapNotSkippableYet`) before its `skippableAt`. `false`: nothing was skipped
-   * (it arrived meanwhile).
-   */
-  skipMissingChange: (password: string, deviceId: string) =>
-    tauriInvoke<boolean>('sync_skip_missing_change', { password, deviceId }),
-
-  /**
    * Phones only: copies a listed sync backup to Documents for the Files sheet; hand the returned
    * path to `dataApi.finishBackupExport`.
    */

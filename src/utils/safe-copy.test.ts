@@ -47,6 +47,7 @@ const base: SyncStatus = {
   afterKitJoin: null,
   syncingSince: null,
   firstUpload: false,
+  missedChanges: null,
 };
 
 const statusIn = (phase: SyncPhase): SyncStatus => ({ ...base, phase });

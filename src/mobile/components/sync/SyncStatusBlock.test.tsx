@@ -77,7 +77,7 @@ function status(over: Partial<SyncStatus>): SyncStatus {
       failedUpload: 0,
       problem: null,
     },
-    waitingForRemover: { by: 'Mac', since: now - 2 * DAY },
+    waitingForRemover: { by: 'Mac', since: now - 2 * DAY, removable: null, lastResort: false },
     rejoinBy: null,
     ...over,
   } as SyncStatus;

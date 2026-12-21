@@ -34,7 +34,7 @@ function status(over: Partial<SyncStatus>): SyncStatus {
     phase: 'waiting',
     problem: 'keyChangeWaiting',
     lastSuccessAt: now - 3 * DAY,
-    waitingForRemover: { by: 'Mac', since: now - 2 * DAY },
+    waitingForRemover: { by: 'Mac', since: now - 2 * DAY, removable: null, lastResort: false },
     rejoinBy: null,
     ...over,
   } as SyncStatus;

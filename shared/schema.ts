@@ -214,10 +214,12 @@ export interface SyncRemovedNotice {
   left: boolean;
 }
 
-/** The device whose signed confirmation of a key change is awaited, and since when (unix seconds). */
+/** The device whose signed confirmation of the newest key change is awaited, and since when (unix seconds). `by` is null when this device has no name for it; `removable` is its device ID when removing it from here takes the change over; `lastResort`: not removable from here and this device could not take over either. */
 export interface SyncWaitingForRemover {
-  by: string;
+  by: string | null;
   since: number;
+  removable: string | null;
+  lastResort: boolean;
 }
 
 /** A device that appeared on the list outside a join; `by` is empty when it joined with the recovery kit; `lateVouch`: left out of the next key change until kept. */

@@ -4671,10 +4671,12 @@ export type SyncStorageNoticeKind =
 "cleared"
 
 /**
- * The device whose signed confirmation of a key change this device still waits for
- * (`waitingForRemover`), since when (unix seconds).
+ * The device whose signed confirmation of the newest key change this device still waits for
+ * (`waitingForRemover`), since when (unix seconds). `by` is its name here (`None`: it has none);
+ * `removable` its device ID when removing it from here takes the change over; `last_resort`
+ * when it cannot be removed from here and this device could not take over either.
  */
-export type SyncWaitingForRemover = { by: string; since: number }
+export type SyncWaitingForRemover = { by: string | null; since: number; removable: string | null; lastResort: boolean }
 
 /**
  * One recorded day of a ticker's position. Quantity, price and currency are the native facts;

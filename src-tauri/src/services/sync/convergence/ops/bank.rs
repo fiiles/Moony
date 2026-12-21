@@ -261,15 +261,30 @@ fn learn_csv_format(conn: &mut Connection, rng: &mut StdRng, _: &Path) -> Res {
             ("Banka B", ["Datum", "Částka", "Popis"]),
         ],
     );
+    let headers: Vec<String> = headers.iter().map(|h| h.to_string()).collect();
+    let mut date_format = one_of(rng, &["%d.%m.%Y", "%Y-%m-%d"]);
+    // Saving again what is stored changes only the format's `last_used_at` (wall-clock seconds)
+    // in the JSON: whether that row goes out would hang on the wall clock's second, so a seed
+    // could not replay. The save always changes the date format then; it still lands on the
+    // stored format (same layout) and keeps its id and creation date.
+    if learned::find_format(conn, &headers, ";")?
+        .is_some_and(|stored| stored.name == name && stored.mapping.date_format == date_format)
+    {
+        date_format = if date_format == "%d.%m.%Y" {
+            "%Y-%m-%d"
+        } else {
+            "%d.%m.%Y"
+        };
+    }
     let data = InsertLearnedCsvFormat {
         name: name.to_string(),
-        headers: headers.iter().map(|h| h.to_string()).collect(),
+        headers: headers.clone(),
         delimiter: ";".into(),
         encoding: "UTF-8".into(),
         header_row: 0,
         mapping: LearnedCsvMapping {
             date_column: "Datum".into(),
-            date_format: one_of(rng, &["%d.%m.%Y", "%Y-%m-%d"]).to_string(),
+            date_format: date_format.to_string(),
             amount_column: Some("Částka".into()),
             debit_column: None,
             credit_column: None,

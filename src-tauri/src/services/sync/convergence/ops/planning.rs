@@ -21,6 +21,7 @@ use crate::models::spending_plans::{InsertSpendingPlan, SpendingPlanAssignment};
 use crate::services::categorization::packs;
 use crate::services::stock_import::formats;
 use crate::services::stock_import::simulate::test_db::config;
+use crate::services::stock_import::types::header_signature;
 use crate::services::{budgeting, cashflow_planning, milestones, projection, spending_plans};
 
 pub(super) const OPS: &[(&str, OpFn)] = &[
@@ -387,6 +388,23 @@ fn save_format(conn: &mut Connection, rng: &mut StdRng, _: &Path) -> Res {
     .collect();
     let mut cfg = config("custom");
     cfg.decimal_separator = one_of(rng, &[".", ","]).to_string();
+    // Saving again what is stored changes only the format's `created_at` (wall-clock seconds) in
+    // the JSON: whether that row goes out would hang on the wall clock's second, so a seed could
+    // not replay. The save always changes the decimal separator then; it still lands on the
+    // stored format (same headers) and keeps its id.
+    let signature = header_signature(&headers);
+    if formats::list_formats(conn)?.iter().any(|stored| {
+        stored.header_signature == signature
+            && stored.name == name
+            && stored.config.decimal_separator == cfg.decimal_separator
+    }) {
+        cfg.decimal_separator = if cfg.decimal_separator == "." {
+            ","
+        } else {
+            "."
+        }
+        .to_string();
+    }
     run(format!("{name:?} {headers:?}"), || {
         formats::save_format(conn, name, &headers, &cfg).map(drop)
     })

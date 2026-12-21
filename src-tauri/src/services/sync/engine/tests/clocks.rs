@@ -2,13 +2,13 @@
 //! is held (`PullReport::ahead`, a held gap of kind `Ahead`) instead of being applied, so a forged
 //! clock cannot win every later conflict nor jump this device's clock. A clock up to ten years
 //! ahead applies as before. Meanwhile this device keeps pulling, pushing and showing `ClockAhead`
-//! (phase `waiting`); the author's later envelopes are gaps behind the held one, and skipping it
-//! after 14 days releases them.
+//! (phase `waiting`); the author's later envelopes are gaps behind the held one, and the skip of
+//! the held one, once it is due, releases them.
 
 use super::*;
 use crate::models::sync::{HeldGapKind, SyncPhase, SyncProblem};
 use crate::services::sync::capture;
-use crate::services::sync::chain::gaps::{held_gap_views, held_gaps, skip_missing_change, GapKind};
+use crate::services::sync::chain::gaps::{held_gap_views, held_gaps, skip_due, GapKind};
 use crate::services::sync::chain::{too_far_ahead, TEN_YEARS_AHEAD_MS};
 use crate::services::sync::engine::pull::pull_all;
 use crate::services::sync::engine::snapshots::SnapshotPolicy;
@@ -127,7 +127,7 @@ async fn a_clock_more_than_ten_years_ahead_is_held_instead_of_pinning() {
         assert_eq!(views[0].dated_at, Some(MAX_CLOCK_SECS));
         assert_eq!(
             (views[0].since, views[0].skippable_at),
-            (NOW, NOW + 14 * DAY)
+            (NOW, NOW + 3 * DAY)
         );
         let mut runtime = Runtime::default();
         runtime.after_round(&first);
@@ -229,7 +229,7 @@ async fn the_hold_ends_once_the_date_is_within_ten_years_and_the_clock_moves_at_
 }
 
 #[tokio::test]
-async fn a_held_far_future_change_is_skippable_after_fourteen_days_and_releases_the_rest() {
+async fn a_far_future_change_is_skipped_the_same_way_and_releases_the_rest() {
     let vault = vault().await;
     shared_institution(&vault).await;
     let pinned = renamed_by_c(&vault, 1, None, "i1", "Pinned", i64::MAX as u64);
@@ -243,12 +243,18 @@ async fn a_held_far_future_change_is_skippable_after_fourteen_days_and_releases_
     );
     push(&vault.relay, &vault.creds, &[pinned, later]).await;
     assert_eq!(pull(&vault, &vault.a).await.end(), PullEnd::Ahead);
+    for day in 1..=2 {
+        let again = pull_all(&vault.relay, &vault.a, &vault.creds, NOW + day * DAY)
+            .await
+            .expect("pull");
+        assert_eq!(again.end(), PullEnd::Ahead);
+    }
 
     {
         let a = vault.a.lock();
-        let early = skip_missing_change(&a, C, NOW + 14 * DAY - 1).expect_err("too early");
-        assert!(matches!(early, AppError::Validation(_)), "{early:?}");
-        assert!(skip_missing_change(&a, C, NOW + 14 * DAY).expect("skip"));
+        let early = skip_due(&a, NOW + 3 * DAY - 1).expect("too early");
+        assert!(early.is_empty(), "{early:?}");
+        assert_eq!(skip_due(&a, NOW + 3 * DAY).expect("skip"), vec![C]);
         assert_eq!(
             state::skipped_miss(&a).expect("miss"),
             Some(2),

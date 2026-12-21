@@ -13,6 +13,7 @@ mod complete;
 mod echo;
 mod gap_skip;
 mod gap_skip_miss;
+mod gap_skip_round;
 mod gaps;
 mod held_blobs;
 mod hosted;

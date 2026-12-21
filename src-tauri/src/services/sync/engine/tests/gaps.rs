@@ -238,7 +238,7 @@ async fn a_repair_with_a_waiting_gap_finishes_once_everything_is_sent() {
 }
 
 /// `C`'s chain forks (its second envelope does not follow its first) next to `B`'s withheld one.
-async fn a_fork_beside_a_gap(vault: &Vault) {
+pub(super) async fn a_fork_beside_a_gap(vault: &Vault) {
     let c1 = forge(&vault.creds, &changeset(C, 1, None, vec![]));
     let c2 = forge(&vault.creds, &changeset(C, 2, Some([9; 32]), vec![]));
     let b1 = write_and_seal(vault, &vault.b, "b1");

@@ -1,16 +1,15 @@
 //! Task 17 fix round 1. I1: a skipped change's miss never holds a snapshot upload back; it travels
 //! in the header, so no device heals from that snapshot and a restorer inherits it, and a clean
-//! device's snapshot heals every device. I2: while a skip's miss stands, a change held for a
-//! parent is skippable as early as the skip was. I3: the view says how many changes a skip gives
-//! up.
+//! device's snapshot heals every device. I2: while a skip's miss stands, a change newly held for
+//! a parent is due at once. I3: the view says how many changes a skip gives up.
 
-use super::gap_skip::{b1_withheld, missed, DAY};
+use super::gap_skip::{b1_withheld, missed, pull_at, seen_on_three_days, skipped_at, DAY};
 use super::runtime::write_and_seal;
 use super::*;
-use crate::error::AppError;
 use crate::models::sync::HeldGapKind;
 use crate::services::sync::chain::gaps::{
-    self, held_gap_views, held_gaps, skip_missing_change, GapKind, GAP_SKIP_AFTER_SECS,
+    self, held_gap_views, held_gaps, GapKind, HeldGap, GAP_SKIP_AFTER_DAYS, GAP_SKIP_AFTER_SECS,
+    PARENT_INHERITS_SECS,
 };
 use crate::services::sync::chain::{may_upload_snapshot, EnvelopeMeta};
 use crate::services::sync::engine::pull::pull_all;
@@ -60,18 +59,10 @@ async fn info(vault: &Vault) -> VaultInfo {
 /// `A` held B's `b2` (its `b1` is withheld) and skipped it at `AT`; its next pull applied `b2`.
 async fn skipped_on_a(vault: &Vault) {
     b1_withheld(vault).await;
-    pull_all(&vault.relay, &vault.a, &vault.creds, NOW)
-        .await
-        .expect("pull");
-    assert!(skip_missing_change(&vault.a.lock(), B, AT).expect("skip"));
-    assert!(pull_all(&vault.relay, &vault.a, &vault.creds, AT)
-        .await
-        .expect("pull")
-        .done());
-}
-
-fn not_skippable_yet(error: &AppError) -> bool {
-    matches!(error, AppError::Validation(key) if key == "validation.syncGapNotSkippableYet")
+    pull_at(vault, &vault.a, NOW).await;
+    seen_on_three_days(vault, &vault.a).await;
+    assert_eq!(skipped_at(&vault.a, AT), vec![B]);
+    assert!(pull_at(vault, &vault.a, AT).await.done());
 }
 
 #[tokio::test]
@@ -237,52 +228,84 @@ fn parent_meta(device: DeviceId) -> EnvelopeMeta {
     }
 }
 
-fn since_of(conn: &Connection, device: DeviceId) -> i64 {
+fn hold_of(conn: &Connection, device: DeviceId) -> HeldGap {
     held_gaps(conn)
         .expect("held gaps")
         .into_iter()
         .find(|gap| gap.device == device)
         .expect("held")
-        .since
 }
 
 /// Final review A, minor 2 (ruling): a miss inherited from a snapshot never makes a Parent hold
-/// skippable at once. Two weeks after a join, an unrelated author whose parent is merely late
-/// still waits its own 14 days.
+/// due at once. Some days after a join, an unrelated author whose parent is merely late still
+/// waits its own time.
 #[tokio::test]
 async fn an_inherited_miss_leaves_a_parent_hold_its_own_wait() {
     let vault = vault().await;
     skipped_on_a(&vault).await;
     let plain = plain_dump(&vault.a.lock());
     snapshot::restore_merge(&vault.b.lock(), &mut plain.as_slice(), AT).expect("merge");
-    let later = AT + GAP_SKIP_AFTER_SECS + DAY;
+    let later = AT + DAY;
     let b = vault.b.lock();
 
     gaps::note_held_gap(&b, &parent_meta(C), GapKind::Parent, later).expect("hold");
 
-    assert_eq!(since_of(&b, C), later);
-    let early = skip_missing_change(&b, C, later).expect_err("waits");
-    assert!(not_skippable_yet(&early));
+    let hold = hold_of(&b, C);
+    assert_eq!((hold.since, hold.days_seen), (later, 1));
+    assert!(!hold.due(later));
+    assert!(gaps::skip_due(&b, later).expect("skip due").is_empty());
 }
 
-/// Final review A, minor 2 (ruling): a Parent hold takes a local skip's first time only when it
-/// is noted within 14 days of that skip; a later one waits its own 14 days.
+/// Final review A, minor 2 (ruling): a Parent hold is due at once only when it is noted within
+/// 14 days of a skip made on this device; a later one waits its own time, and so does one noted by
+/// a clock that went back before the skip.
 #[tokio::test]
-async fn only_a_parent_hold_soon_after_a_local_skip_inherits_its_time() {
+async fn a_parent_hold_soon_after_a_skip_is_due_at_once() {
     let vault = vault().await;
     skipped_on_a(&vault).await;
     let a = vault.a.lock();
-    let within = AT + GAP_SKIP_AFTER_SECS;
+    let within = AT + PARENT_INHERITS_SECS;
     let after = within + 1;
+    let e = DeviceId([5; 16]);
 
     gaps::note_held_gap(&a, &parent_meta(C), GapKind::Parent, within).expect("hold C");
     gaps::note_held_gap(&a, &parent_meta(D), GapKind::Parent, after).expect("hold D");
+    gaps::note_held_gap(&a, &parent_meta(e), GapKind::Parent, AT - 1).expect("hold E");
 
-    assert_eq!(since_of(&a, C), NOW, "the skipped gap's first time");
-    assert_eq!(since_of(&a, D), after);
-    assert!(skip_missing_change(&a, C, within).expect("skippable at once"));
-    let early = skip_missing_change(&a, D, after).expect_err("D waits");
-    assert!(not_skippable_yet(&early));
+    let c = hold_of(&a, C);
+    assert_eq!(
+        (c.since, c.days_seen),
+        (NOW, GAP_SKIP_AFTER_DAYS),
+        "the skipped gap's first time, and its days"
+    );
+    assert!(c.due(within));
+    let d = hold_of(&a, D);
+    assert_eq!((d.since, d.days_seen), (after, 1));
+    assert!(!d.due(after));
+    assert_eq!(
+        (hold_of(&a, e).since, hold_of(&a, e).days_seen),
+        (AT - 1, 1)
+    );
+    assert_eq!(gaps::skip_due(&a, within).expect("skip due"), vec![C]);
+    assert_eq!(held_gaps(&a).expect("held gaps").len(), 2, "D and E wait");
+}
+
+/// Only a change held for a parent inherits: a missing change noted right after a skip waits its
+/// own time.
+#[tokio::test]
+async fn a_missing_change_soon_after_a_skip_waits_its_own_time() {
+    let vault = vault().await;
+    skipped_on_a(&vault).await;
+    let a = vault.a.lock();
+    let mut meta = parent_meta(C);
+    meta.seq = 2;
+    meta.prev = Some([6; 32]);
+
+    gaps::note_held_gap(&a, &meta, GapKind::Missing, AT + 60).expect("hold C");
+
+    let hold = hold_of(&a, C);
+    assert_eq!((hold.since, hold.days_seen), (AT + 60, 1));
+    assert!(gaps::skip_due(&a, AT + 60).expect("skip due").is_empty());
 }
 
 #[tokio::test]
@@ -306,9 +329,9 @@ async fn turning_sync_off_or_a_clean_replace_forgets_a_skipped_miss() {
 }
 
 /// Ruling I2: after a skip, B's later change under the account the skipped one created waits for
-/// a parent that is not coming; it may be skipped at once. C's unrelated gap waits its 14 days.
+/// a parent that is not coming; it is due at once. C's unrelated gap waits its own time.
 #[tokio::test]
-async fn a_change_built_on_a_skipped_one_is_skippable_at_once() {
+async fn a_change_built_on_a_skipped_one_is_due_at_once() {
     let vault = vault().await;
     let b1 = {
         let b = vault.b.lock();
@@ -322,13 +345,10 @@ async fn a_change_built_on_a_skipped_one_is_skippable_at_once() {
     let b2 = write_and_seal(&vault, &vault.b, "b2");
     push(&vault.relay, &vault.creds, &[b1, b2]).await;
     vault.relay.drop_op(1);
-    pull_all(&vault.relay, &vault.a, &vault.creds, NOW)
-        .await
-        .expect("pull");
-    assert!(skip_missing_change(&vault.a.lock(), B, AT).expect("skip"));
-    pull_all(&vault.relay, &vault.a, &vault.creds, AT)
-        .await
-        .expect("pull");
+    pull_at(&vault, &vault.a, NOW).await;
+    seen_on_three_days(&vault, &vault.a).await;
+    assert_eq!(skipped_at(&vault.a, AT), vec![B]);
+    pull_at(&vault, &vault.a, AT).await;
 
     let b3 = {
         let b = vault.b.lock();
@@ -358,9 +378,10 @@ async fn a_change_built_on_a_skipped_one_is_skippable_at_once() {
         (HeldGapKind::Parent, 1)
     );
 
-    let early = skip_missing_change(&vault.a.lock(), C, later).expect_err("C waits");
-    assert!(not_skippable_yet(&early));
-    assert!(skip_missing_change(&vault.a.lock(), B, later).expect("skippable at once"));
+    assert_eq!(skipped_at(&vault.a, later), vec![B], "B at once, C waits");
+    let left = held_gaps(&vault.a.lock()).expect("held gaps");
+    assert_eq!(left.len(), 1);
+    assert_eq!((left[0].device, left[0].days_seen), (C, 1));
 }
 
 /// Ruling I3: a skip of a missing range gives up every change between the head and the held one.

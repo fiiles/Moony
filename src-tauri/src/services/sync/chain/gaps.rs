@@ -1,22 +1,30 @@
-//! Held gaps (audit M3's way out, Task 17): an author whose envelopes wait for one that never
-//! arrives, for a parent no envelope brings, or for the date of a change stamped more than ten
-//! years ahead (audit M6, `chain::too_far_ahead`), is noted with the time this device first held
-//! it.
+//! Held gaps (audit M3's way out, Task 17; ADR 0043): an author whose envelopes wait for one that
+//! never arrives, for a parent no envelope brings, or for the date of a change stamped more than
+//! ten years ahead (audit M6, `chain::too_far_ahead`), is noted with the time this device first
+//! held it and the days it was seen standing.
 //! While it is held the cursor stays before the held envelope, so every pull fetches again from
-//! there (up to `pull::MAX_PULL_PAGES`), nothing is dumped as a snapshot and the relay cannot prune.
-//! Once a gap has waited `GAP_SKIP_AFTER_SECS`, the person may skip it (after a confirmation that
-//! names the author and how many changes go): the author's head moves past what is missing, so
-//! the held envelopes apply at the next pull and the cursor is released, and the miss is recorded
-//! as a skipped one (`state::note_skipped_miss`, ruling I1). This device still uploads snapshots,
-//! with the miss in their header, so no device heals from them and a restorer inherits it; a
-//! snapshot from a device that has the change heals it (`chain::snapshot_heals_missed`). A change
-//! held for a parent within 14 days of a skip made on this device (its parent may be a row the
-//! skipped one created) is skippable as early as the skip was (ruling I2); a miss only inherited
+//! there (up to `pull::MAX_PULL_PAGES`) and this device uploads no snapshot. The sync server prunes
+//! by age and by the newest snapshot alone, whatever a device holds.
+//!
+//! Nobody is asked about a hold. A sync round gives it up by itself (`skip_due`, called by
+//! `engine::run_round_into` when `engine::may_skip` allows) once it is due (`HeldGap::due`): it has
+//! stood `GAP_SKIP_AFTER_SECS` **and** a pull found it standing on `GAP_SKIP_AFTER_DAYS` distinct
+//! days of this device's clock. The second test is what a clock set forward cannot pass: one jump
+//! adds one day. A clock set back counts nothing. A device opened once a week skips at its third
+//! opening. The skip moves the author's head past what is missing, so the held envelopes apply at
+//! the next pull and the cursor is released, and the miss is recorded as a skipped one
+//! (`state::note_skipped_miss`, ruling I1). This device still uploads snapshots, with the miss in
+//! their header, so no device heals from them and a restorer inherits it; a snapshot from a device
+//! that has the change heals it (`chain::snapshot_heals_missed`), again without anyone asked. A
+//! change newly held for a parent within `PARENT_INHERITS_SECS` of a skip made on this device (its
+//! parent may be a row the skipped one created) is due at once (ruling I2); a miss only inherited
 //! from a snapshot never does that (final review A, minor 2).
 //!
 //! One record per author, in the Local `app_config` key `sync.held_gap.<device hex>` (JSON; never
 //! synced, never captured; no migration): the lowest held sequence of that author, kept with the
-//! first time any of them was held. Forgotten when the author's head passes it
+//! first time any of them was held, how many days it was seen (`days`) and the last day counted
+//! (`day`). A record written before the days were counted has neither: it reads as seen on one
+//! day, the day a pull next holds it. Forgotten when the author's head passes it
 //! (`forget_healed_gaps`), when a pull reaches the relay's end with nothing waiting
 //! (`forget_all`), when sync is turned off and when a replace starts the chain over.
 
@@ -30,8 +38,22 @@ use crate::services::sync::engine::status::MAX_DISPLAY_SECS;
 use crate::services::sync::hlc::{unpack, DeviceId};
 use crate::services::sync::{devices, in_savepoint, state};
 
-/// How long a gap is held before the person may skip it.
-pub const GAP_SKIP_AFTER_SECS: i64 = 14 * 86_400;
+/// How long a hold stands, at the least, before a round skips it.
+pub const GAP_SKIP_AFTER_SECS: i64 = 3 * 86_400;
+
+/// On how many distinct days of this device's clock a pull must have found the hold standing
+/// before a round skips it. One jump of the clock adds one day, never three.
+pub const GAP_SKIP_AFTER_DAYS: u32 = 3;
+
+/// How long after a skip made on this device a change newly held for a parent is due at once.
+pub const PARENT_INHERITS_SECS: i64 = 14 * 86_400;
+
+const DAY_SECS: i64 = 86_400;
+
+/// The number of the day `now` falls on (days since the epoch, by this device's clock).
+fn day_of(now: i64) -> i64 {
+    now.div_euclid(DAY_SECS)
+}
 
 /// The key a skip asked for too early is refused with.
 const NOT_SKIPPABLE_YET: &str = "validation.syncGapNotSkippableYet";
@@ -72,12 +94,40 @@ pub struct HeldGap {
     pub since: i64,
     /// `Ahead`: the physical part (ms) of the held envelope's newest clock, the date it carries.
     pub dated_ms: Option<u64>,
+    /// On how many distinct days a pull found the hold standing (at least one).
+    pub days_seen: u32,
+    /// The number of the last day that was counted (`day_of`). `None` in a record written before
+    /// the days were counted: the next pull that holds it makes that day its first.
+    pub seen_day: Option<i64>,
 }
 
 impl HeldGap {
-    /// When the person may skip it.
-    pub fn skippable_at(&self) -> i64 {
+    /// The earliest moment the hold can be due.
+    pub fn skips_at(&self) -> i64 {
         self.since.saturating_add(GAP_SKIP_AFTER_SECS)
+    }
+
+    /// Due: held for `GAP_SKIP_AFTER_SECS` and found standing on `GAP_SKIP_AFTER_DAYS` distinct
+    /// days. A clock set forward passes the first test at once and adds one day to the second.
+    pub fn due(&self, now: i64) -> bool {
+        now >= self.skips_at() && self.days_seen >= GAP_SKIP_AFTER_DAYS
+    }
+
+    /// A pull found the hold standing on day `today`. Counts the day when it is later than the
+    /// last one counted; a clock that went back counts nothing. Says whether the record changed.
+    fn seen_on(&mut self, today: i64) -> bool {
+        match self.seen_day {
+            None => {
+                self.seen_day = Some(today);
+                true
+            }
+            Some(day) if today > day => {
+                self.days_seen = self.days_seen.saturating_add(1);
+                self.seen_day = Some(today);
+                true
+            }
+            Some(_) => false,
+        }
     }
 
     /// The head the author has once this gap is filled or skipped: just before the held envelope
@@ -128,6 +178,16 @@ struct Stored {
     since: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     dated_ms: Option<u64>,
+    /// `HeldGap::days_seen`; a record from before the count reads as one day.
+    #[serde(default = "one")]
+    days: u32,
+    /// `HeldGap::seen_day`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    day: Option<i64>,
+}
+
+fn one() -> u32 {
+    1
 }
 
 fn key_of(device: DeviceId) -> String {
@@ -153,6 +213,8 @@ fn parse(device: DeviceId, value: &str) -> Option<HeldGap> {
         position: stored.position,
         since: stored.since,
         dated_ms: stored.dated_ms,
+        days_seen: stored.days.max(1),
+        seen_day: stored.day,
     })
 }
 
@@ -165,6 +227,8 @@ fn write(conn: &Connection, gap: &HeldGap) -> Result<()> {
         position: gap.position,
         since: gap.since,
         dated_ms: gap.dated_ms,
+        days: gap.days_seen,
+        day: gap.seen_day,
     };
     let value = serde_json::to_string(&stored)
         .map_err(|e| AppError::Internal(format!("sync gaps: the record does not encode: {e}")))?;
@@ -194,14 +258,15 @@ fn held_gap(conn: &Connection, device: DeviceId) -> Result<Option<HeldGap>> {
 }
 
 /// The pull held `meta` (`kind` says why) at `now`. The author's record keeps its lowest held
-/// sequence, which a lower one replaces, and its first time, which nothing replaces. A new
-/// `Parent` record noted within `GAP_SKIP_AFTER_SECS` of a skip made on this device
-/// (`state::local_skip`) takes the skipped gap's first time when that is earlier (ruling I2): its
-/// parent may be a row the skipped change created, which is not coming, so the person need not
-/// wait another 14 days to skip it too (still behind the password and its confirmation). A miss
-/// only inherited from a snapshot, or a hold noted later, starts at `now` (final review A,
-/// minor 2). A `Missing` or `Ahead` record starts at `now`. An `Ahead` record is written with
-/// `note_held_ahead`, which keeps the date it carries.
+/// sequence, which a lower one replaces, and its first time, which nothing replaces; a day later
+/// than the last one counted adds one to the days it was seen. A new `Parent` record noted within
+/// `PARENT_INHERITS_SECS` after a skip made on this device (`state::local_skip`) takes the skipped
+/// gap's first time when that is earlier and starts with all its days (ruling I2): its parent may
+/// be a row the skipped change created, which is not coming, so it is due at once. A miss only
+/// inherited from a snapshot, a hold noted later, or one noted by a clock that stands before the
+/// skip, starts at `now` with one day (final review A, minor 2). A `Missing` or `Ahead` record
+/// starts at `now`. An `Ahead` record is written with `note_held_ahead`, which keeps the date it
+/// carries.
 pub fn note_held_gap(
     conn: &Connection,
     meta: &EnvelopeMeta,
@@ -232,13 +297,34 @@ fn note(
     dated_ms: Option<u64>,
     now: i64,
 ) -> Result<()> {
-    let existing = held_gap(conn, meta.device)?;
-    if existing
-        .as_ref()
-        .is_some_and(|gap| gap.held_seq <= meta.seq)
-    {
+    let today = day_of(now);
+    if let Some(mut gap) = held_gap(conn, meta.device)? {
+        let counted = gap.seen_on(today);
+        let lower = meta.seq < gap.held_seq;
+        if lower {
+            gap.kind = kind;
+            gap.held_seq = meta.seq;
+            gap.held_prev = meta.prev;
+            gap.held_hash = meta.hash;
+            gap.position = meta.position;
+            gap.dated_ms = dated_ms;
+        }
+        if counted || lower {
+            write(conn, &gap)?;
+        }
         return Ok(());
     }
+    // Only a skip made on this device, and only for a hold noted within 14 days of it (final
+    // review A, minor 2): an inherited miss, or a hold long after, waits its own time.
+    let inherited = match state::local_skip(conn)? {
+        Some((skipped, at))
+            if kind == GapKind::Parent
+                && (0..=PARENT_INHERITS_SECS).contains(&now.saturating_sub(at)) =>
+        {
+            Some(skipped.min(now))
+        }
+        _ => None,
+    };
     write(
         conn,
         &HeldGap {
@@ -248,20 +334,14 @@ fn note(
             held_prev: meta.prev,
             held_hash: meta.hash,
             position: meta.position,
-            since: match existing {
-                Some(gap) => gap.since,
-                None if kind == GapKind::Parent => match state::local_skip(conn)? {
-                    // Only a skip made on this device, and only for a hold noted within 14 days
-                    // of it (final review A, minor 2): an inherited miss, or a hold long after,
-                    // waits its own 14 days.
-                    Some((skipped, at)) if now.saturating_sub(at) <= GAP_SKIP_AFTER_SECS => {
-                        skipped.min(now)
-                    }
-                    _ => now,
-                },
-                None => now,
-            },
+            since: inherited.unwrap_or(now),
             dated_ms,
+            days_seen: if inherited.is_some() {
+                GAP_SKIP_AFTER_DAYS
+            } else {
+                1
+            },
+            seen_day: Some(today),
         },
     )
 }
@@ -303,7 +383,7 @@ pub fn held_gap_views(conn: &Connection) -> Result<Vec<HeldGapView>> {
                 },
                 missing_changes: gap.missing_changes(head_of(conn, gap.device)?.map(|h| h.seq)),
                 since: gap.since,
-                skippable_at: gap.skippable_at(),
+                skippable_at: gap.skips_at(),
                 dated_at: gap
                     .dated_ms
                     .and_then(|ms| i64::try_from(ms / 1000).ok())
@@ -349,31 +429,52 @@ pub fn forget_all(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// Skips `device`'s held gap at `now`. Refused (`validation.syncGapNotSkippableYet`) before it has
-/// been held `GAP_SKIP_AFTER_SECS`. Otherwise, in one savepoint: the author's head moves past what
-/// is missing (`HeldGap::head_past`), so the held envelopes apply at the next pull and release the
-/// cursor; the miss is recorded at the held envelope's position (`state::note_skipped_miss`), so a
-/// later snapshot from a device that has the change heals it, and so is the skip itself, with the
-/// gap's first time and `now` (`state::note_local_skip`); the record goes. `Ok(true)` when a change was skipped. A gap that is no longer held (it healed
-/// meanwhile, or none was noted for `device`) is nothing to skip: `Ok(false)`, and nothing changes.
-pub fn skip_missing_change(conn: &Connection, device: DeviceId, now: i64) -> Result<bool> {
-    let Some(gap) = held_gap(conn, device)? else {
-        return Ok(false);
-    };
-    if now < gap.skippable_at() {
-        return Err(AppError::Validation(NOT_SKIPPABLE_YET.into()));
+/// Skips every hold that is due at `now` (`HeldGap::due`), each in its own savepoint, and returns
+/// the devices whose hold was skipped. The caller decides whether a round may skip at all
+/// (`engine::may_skip`); nothing here looks at the round.
+///
+/// A skip moves the author's head past what is missing (`HeldGap::head_past`), so the held
+/// envelopes apply at the next pull and release the cursor; records the miss at the held
+/// envelope's position (`state::note_skipped_miss`), so a later snapshot from a device that has
+/// the change heals it; records the skip itself, with the hold's first time and `now`
+/// (`state::note_local_skip`); and forgets the record. A hold whose author's head reached it
+/// meanwhile, or whose author is held for a fork, is forgotten and not counted: nothing was
+/// skipped.
+pub fn skip_due(conn: &Connection, now: i64) -> Result<Vec<DeviceId>> {
+    let mut skipped = Vec::new();
+    for gap in held_gaps(conn)? {
+        if gap.due(now) && skip(conn, &gap, now)? {
+            skipped.push(gap.device);
+        }
     }
-    in_savepoint(conn, "sync_skip_missing_change", || {
-        let reached = head_of(conn, device)?.map_or(0, |head| head.seq);
-        let skipped = !gap.healed_by(reached);
-        if skipped {
+    Ok(skipped)
+}
+
+fn skip(conn: &Connection, gap: &HeldGap, now: i64) -> Result<bool> {
+    in_savepoint(conn, "sync_skip_due", || {
+        let head = head_of(conn, gap.device)?;
+        let healed = head.as_ref().is_some_and(|head| head.quarantined)
+            || gap.healed_by(head.map_or(0, |head| head.seq));
+        if !healed {
             let (seq, hash) = gap.head_past()?;
-            set_head(conn, device, seq, hash)?;
+            set_head(conn, gap.device, seq, hash)?;
             state::note_skipped_miss(conn, gap.position)?;
             state::note_local_skip(conn, gap.since, now)?;
             log::info!("[SYNC] Skipped a change that never arrived; it is recorded as missed");
         }
-        forget(conn, device)?;
-        Ok(skipped)
+        forget(conn, gap.device)?;
+        Ok(!healed)
     })
+}
+
+/// Skips `device`'s hold at `now` when it is due. Refused (`validation.syncGapNotSkippableYet`)
+/// before that. `Ok(false)` when nothing of `device` is held.
+pub fn skip_missing_change(conn: &Connection, device: DeviceId, now: i64) -> Result<bool> {
+    let Some(gap) = held_gap(conn, device)? else {
+        return Ok(false);
+    };
+    if !gap.due(now) {
+        return Err(AppError::Validation(NOT_SKIPPABLE_YET.into()));
+    }
+    skip(conn, &gap, now)
 }

@@ -773,6 +773,12 @@ impl<R: Relay, D: ConnAccess, E: EngineEvents> Engine<R, D, E> {
         self.shared.update(|r| r.rounds += 1);
         // What the round merged, queued or left behind is the lanes' now.
         self.policy.blobs.wake();
+        if !report.skipped.is_empty() {
+            // What waited behind the skipped change applies in the next round: it runs now, not
+            // after the wait.
+            self.shared.requested.store(true, Ordering::SeqCst);
+            self.shared.wake.notify_one();
+        }
         Ok(())
     }
 

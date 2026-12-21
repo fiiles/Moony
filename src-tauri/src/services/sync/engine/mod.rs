@@ -354,6 +354,9 @@ pub struct RoundReport {
     /// Another device removed this one (a verified notice, phase 5 §7.4): the round turned sync
     /// off here, leaving the binding file to the runtime (`rekey::forget_binding_after_removal`).
     pub removed_here: bool,
+    /// The devices whose held change this round skipped (`chain::gaps::skip_due`): what was held
+    /// behind it applies in the next round, which the loop runs at once.
+    pub skipped: Vec<DeviceId>,
 }
 
 impl RoundReport {
@@ -446,7 +449,10 @@ pub async fn run_round<R: Relay, D: ConnAccess>(
 ///    one relay timeout past its last answered call.
 /// 6. A sync server that went back (`state::vault_went_back_at`) is the round's problem in place
 ///    of none, a gap, a change held for its date, an invalid chain or a relay error
-///    (`status::went_back`). A
+///    (`status::went_back`). A round whose problem is then exactly a waiting gap or a change held
+///    for its date gives up the holds that are due (`chain::gaps::skip_due`, when `may_skip`
+///    allows; never in `Drain`), and reports their authors in `RoundReport::skipped`, so the
+///    runtime runs the next round at once. A
 ///    round with no problem, or only a waiting gap (`Gap`) or change (`ClockAhead`), records its
 ///    success; one with any other problem records its fixed reason. A round with no problem that
 ///    leaves no change to send (`sync_outbox`, `sync_unsent`) and no document or photo to upload,
@@ -554,6 +560,15 @@ pub async fn run_round_into<R: Relay, D: ConnAccess>(
     // divergence once the head has passed this device's place again).
     let problem = report.problem;
     report.problem = db.with_conn(|conn| status::went_back(conn, problem))?;
+    // A change held long enough is given up here, by the round and nobody else (ADR 0043).
+    let found = report.problem;
+    report.skipped = db.with_conn(|conn| {
+        if may_skip(conn, mode, found)? {
+            crate::services::sync::chain::gaps::skip_due(conn, now)
+        } else {
+            Ok(Vec::new())
+        }
+    })?;
     // A gap alone is no failure: the round synced everything it could and keeps pushing, so it
     // counts for "Last synced" (the `Gap` problem and the `waiting` phase are still reported).
     // An unfinished pull behind a held gap that pushed nothing did not sync: no success, the gap
@@ -578,6 +593,29 @@ pub async fn run_round_into<R: Relay, D: ConnAccess>(
         Some(problem) => state::record_error(conn, status::reason(problem)),
     })?;
     Ok(())
+}
+
+/// Whether a round that ended with `problem` may give up the held changes that are due
+/// (`chain::gaps::skip_due`, ADR 0043). Only when the hold is all the round found: its problem is
+/// `Gap` or `ClockAhead`, which every stop, every held device chain the pull met and a sync server
+/// that went back outrank (`PullReport::end`, `status::problem_of_pull`, `status::went_back`), and
+/// which a failed round never reaches. Two things the problem does not say are asked here: no
+/// device chain is held on this device (a server that stops serving the forked envelopes leaves
+/// the pull with the gap alone), and the server is not marked as gone back. Never in the repair's
+/// drain, whose rounds only send.
+fn may_skip(conn: &Connection, mode: RoundMode, problem: Option<SyncProblem>) -> Result<bool> {
+    if mode == RoundMode::Drain
+        || !matches!(problem, Some(SyncProblem::Gap | SyncProblem::ClockAhead))
+        || state::vault_went_back_at(conn)?.is_some()
+    {
+        return Ok(false);
+    }
+    let chain_held: bool = conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM sync_heads WHERE quarantined = 1)",
+        [],
+        |row| row.get(0),
+    )?;
+    Ok(!chain_held)
 }
 
 /// Key changes one round picks up at most (each may walk several bundles).

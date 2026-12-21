@@ -10,6 +10,7 @@ use super::rekey_fixture::*;
 use super::*;
 use crate::models::sync::SyncProblem;
 use crate::services::sync::changeset;
+use crate::services::sync::engine::seen;
 use crate::services::sync::engine::snapshots::SnapshotPolicy;
 use crate::services::sync::engine::snapshots::{snapshot_admissible, Admissible, Taker};
 use crate::services::sync::engine::{run_round, RoundMode};
@@ -290,7 +291,7 @@ fn replace_queued_record(conn: &rusqlite::Connection, record: &HeadRecord) {
 /// head is not signed. B and C, who stayed, pick it up and wait for A's record, which never
 /// comes unless A's round gets to sign it. B wrote a row A has not pulled, so that A's range is
 /// not empty (an empty range is read with no pull, and is signed in the call).
-async fn unfinished_a() -> Three {
+pub(super) async fn unfinished_a() -> Three {
     let three = three().await;
     institution(&three.vault.b.lock(), "b-ahead");
     round_of(&three.vault, &three.vault.b).await;
@@ -326,7 +327,7 @@ async fn sign_without_sending(three: &Three) {
     );
 }
 
-fn unverified_of(conn: &rusqlite::Connection, epoch: u32) -> Option<UnverifiedEpoch> {
+pub(super) fn unverified_of(conn: &rusqlite::Connection, epoch: u32) -> Option<UnverifiedEpoch> {
     head::unverified_epochs(conn)
         .expect("entries")
         .into_iter()
@@ -334,7 +335,11 @@ fn unverified_of(conn: &rusqlite::Connection, epoch: u32) -> Option<UnverifiedEp
 }
 
 /// Rounds of `ids` in turn, `times` times; the problems they report, in order.
-async fn rounds(three: &Three, ids: &[DeviceId], times: usize) -> Vec<Option<SyncProblem>> {
+pub(super) async fn rounds(
+    three: &Three,
+    ids: &[DeviceId],
+    times: usize,
+) -> Vec<Option<SyncProblem>> {
     let mut problems = Vec::new();
     for _ in 0..times {
         for id in ids {
@@ -354,7 +359,7 @@ async fn rounds(three: &Three, ids: &[DeviceId], times: usize) -> Vec<Option<Syn
 }
 
 /// Every signed head record on the server's log, opened with `device`'s keys.
-fn records_on_server(three: &Three, device: DeviceId) -> Vec<HeadRecord> {
+pub(super) fn records_on_server(three: &Three, device: DeviceId) -> Vec<HeadRecord> {
     let creds = keys::credentials(&three.device(device).lock())
         .expect("creds")
         .expect("bound");
@@ -377,7 +382,7 @@ fn mark_of(three: &Three, id: DeviceId, epoch: u32) -> Option<u32> {
 
 /// Sets the refuted flag of `epoch`'s entry: the state a signed record that differs leaves
 /// (`other_contents_for_another_device_refute_the_head` makes it by a lie of the server).
-fn refute(conn: &rusqlite::Connection, epoch: u32) {
+pub(super) fn refute(conn: &rusqlite::Connection, epoch: u32) {
     let mut entries = head::unverified_epochs(conn).expect("entries");
     for entry in entries.iter_mut().filter(|e| e.epoch == epoch) {
         entry.refuted = true;
@@ -927,4 +932,283 @@ async fn a_device_behind_the_takers_cursor_applies_below_it_only_what_it_first_s
     );
     assert!(!has_institution(&c, "a-1"));
     assert_eq!(cursor(&c), end);
+}
+
+// ---- The two findings of the review of Task 5 ---------------------------------------------
+
+/// Rewrites the stored entries of `conn` through `change`.
+pub(super) fn change_entries(
+    conn: &rusqlite::Connection,
+    change: impl Fn(&mut Vec<UnverifiedEpoch>),
+) {
+    let mut entries = head::unverified_epochs(conn).expect("entries");
+    change(&mut entries);
+    conn.execute(
+        "UPDATE app_config SET value = ?2 WHERE key = ?1",
+        rusqlite::params![
+            state::UNVERIFIED_EPOCHS_KEY,
+            serde_json::to_string(&entries).expect("json")
+        ],
+    )
+    .expect("entries");
+}
+
+fn creds_of(three: &Three, id: DeviceId) -> keys::Credentials {
+    keys::credentials(&three.device(id).lock())
+        .expect("creds")
+        .expect("bound")
+}
+
+/// A device that had already applied changes past a key change's head when it took the key (the
+/// server hid the key change from it) is told so when the head is verified. A head that is dropped
+/// as taken over is never verified by its own record, so the drop leaves the same notice.
+#[tokio::test]
+async fn a_dropped_head_this_device_had_already_passed_leaves_the_overrun_notice() {
+    let three = unfinished_a().await;
+    let head1 = state::epochs(&three.c.lock()).expect("epochs")[&1];
+    change_entries(&three.c.lock(), |entries| {
+        entries[0].after = head1 + 2;
+    });
+    assert_eq!(
+        crate::services::sync::rekey::key_change_overrun(&three.c.lock()).expect("notice"),
+        None
+    );
+    takeover_by(&three, B, Some(1)).await;
+    rounds(&three, &[B], 1).await;
+
+    let problems = rounds(&three, &[C], 3).await;
+
+    let c = three.c.lock();
+    assert_eq!(unverified_of(&c, 1), None, "dropped: {problems:?}");
+    assert_eq!(state::taken_over_by(&c, 1).expect("mark"), Some(2));
+    let notice = crate::services::sync::rekey::key_change_overrun(&c)
+        .expect("notice")
+        .expect("the overrun of the dropped head is noted");
+    assert_eq!(
+        (notice.epoch, notice.head, notice.through),
+        (1, head1, head1 + 2)
+    );
+}
+
+/// C holds A's head (epoch 1) and B's takeover (epoch 2), both unverified, B's version-3 record
+/// on the server. `looks` sets the look of each entry by hand, as a read that failed for the
+/// network leaves it.
+async fn c_holds_both_heads(looks: [head::Look; 2]) -> Three {
+    let three = unfinished_a().await;
+    takeover_by(&three, B, Some(1)).await;
+    rounds(&three, &[B], 1).await;
+    crate::services::sync::rekey::pickup::pick_up(&three.vault.relay, &three.c, None, NOW)
+        .await
+        .expect("C picks the takeover up");
+    change_entries(&three.c.lock(), |entries| {
+        assert_eq!(
+            entries.iter().map(|e| e.epoch).collect::<Vec<_>>(),
+            vec![1, 2]
+        );
+        entries[0].look = looks[0];
+        entries[1].look = looks[1];
+    });
+    three
+}
+
+/// A head is dropped as taken over only after this device has had its first look at it: the look
+/// is what binds the positions the taker's signature does not cover (spec §2.2, c). A takeover
+/// whose record is found while such a look still waits is not verified in that round; the next
+/// round looks first.
+#[tokio::test]
+async fn a_takeover_is_not_verified_while_the_look_of_a_head_it_names_is_pending() {
+    let three = c_holds_both_heads([head::Look::Pending, head::Look::Done]).await;
+
+    let checked = head::verify_heads(&three.vault.relay, &three.c, &creds_of(&three, C), NOW)
+        .await
+        .expect("checked");
+
+    {
+        let c = three.c.lock();
+        assert_eq!(checked, head::HeadCheck::Waiting);
+        assert!(unverified_of(&c, 1).is_some(), "not dropped unlooked");
+        assert!(unverified_of(&c, 2).is_some(), "the takeover waits too");
+        assert_eq!(state::taken_over_by(&c, 1).expect("mark"), None);
+        assert_eq!(range::base_of(&c, 2).expect("base"), None);
+    }
+    // The next rounds look first, then verify.
+    let problems = rounds(&three, &[C], 2).await;
+    let c = three.c.lock();
+    assert!(!head::any_unverified(&c).expect("any"), "{problems:?}");
+    assert_eq!(state::taken_over_by(&c, 1).expect("mark"), Some(2));
+}
+
+/// The same for the takeover's own entry: its stretch is looked at before its record is taken.
+#[tokio::test]
+async fn a_takeover_is_not_verified_while_its_own_look_is_pending() {
+    let three = c_holds_both_heads([head::Look::Done, head::Look::Pending]).await;
+
+    let checked = head::verify_heads(&three.vault.relay, &three.c, &creds_of(&three, C), NOW)
+        .await
+        .expect("checked");
+
+    {
+        let c = three.c.lock();
+        assert_eq!(checked, head::HeadCheck::Waiting);
+        assert!(unverified_of(&c, 1).is_some() && unverified_of(&c, 2).is_some());
+        assert_eq!(state::taken_over_by(&c, 1).expect("mark"), None);
+    }
+    let problems = rounds(&three, &[C], 2).await;
+    assert!(
+        !head::any_unverified(&three.c.lock()).expect("any"),
+        "{problems:?}"
+    );
+}
+
+/// A look that was given up (a stretch too long or pruned) is no look that is still to come: the
+/// takeover verifies, and that device stays where the audit-2 design left it (spec §2.5).
+#[tokio::test]
+async fn a_given_up_look_does_not_hold_a_takeover_back() {
+    let three = c_holds_both_heads([head::Look::None, head::Look::None]).await;
+
+    let checked = head::verify_heads(&three.vault.relay, &three.c, &creds_of(&three, C), NOW)
+        .await
+        .expect("checked");
+
+    let c = three.c.lock();
+    assert_eq!(checked, head::HeadCheck::Clear);
+    assert_eq!(state::taken_over_by(&c, 1).expect("mark"), Some(2));
+}
+
+// ---- Versions that cannot read a version-3 record (spec §10) -------------------------------
+
+/// A version before this build reads only version-2 records: its look-ahead passes over the
+/// takeover's record and remembers how far it read (`scanned`), which is past the record. Updated,
+/// the device must find the record all the same: an entry stored without the fields this build
+/// writes starts its look-ahead again from where it began.
+#[tokio::test]
+async fn an_entry_an_older_version_scanned_past_a_takeover_record_finds_it_after_the_update() {
+    let three = unfinished_a().await;
+    takeover_by(&three, B, Some(1)).await;
+    rounds(&three, &[B], 1).await;
+    crate::services::sync::rekey::pickup::pick_up(&three.vault.relay, &three.c, None, NOW)
+        .await
+        .expect("C picks the takeover up");
+    let end = last_seq(&three);
+    {
+        // The entries as the older version stored them: no first look, the look-ahead at the end
+        // of the log, nothing noted by a look.
+        let c = three.c.lock();
+        let stored: String = c
+            .query_row(
+                "SELECT value FROM app_config WHERE key = ?1",
+                [state::UNVERIFIED_EPOCHS_KEY],
+                |r| r.get(0),
+            )
+            .expect("entries");
+        let mut entries: Vec<serde_json::Value> = serde_json::from_str(&stored).expect("json");
+        assert_eq!(entries.len(), 2);
+        for entry in entries.iter_mut() {
+            let entry = entry.as_object_mut().expect("object");
+            entry.retain(|key, _| {
+                matches!(
+                    key.as_str(),
+                    "epoch" | "head" | "rotation" | "by" | "after" | "scanned" | "refuted" | "own"
+                )
+            });
+            entry.insert("scanned".into(), serde_json::json!(end));
+        }
+        c.execute(
+            "UPDATE app_config SET value = ?2 WHERE key = ?1",
+            rusqlite::params![
+                state::UNVERIFIED_EPOCHS_KEY,
+                serde_json::to_string(&entries).expect("json")
+            ],
+        )
+        .expect("the older version's entries");
+        exec(&c, "DELETE FROM sync_seen_ops WHERE looked = 1");
+        exec(&c, "UPDATE sync_state SET looked_through = NULL");
+    }
+
+    let problems = rounds(&three, &[C], 3).await;
+
+    let c = three.c.lock();
+    assert!(
+        !head::any_unverified(&c).expect("any"),
+        "the record is found: {problems:?}"
+    );
+    assert_eq!(state::taken_over_by(&c, 1).expect("mark"), Some(2));
+    assert_eq!(key_epoch(&c), 2);
+}
+
+/// A write placed in a stretch after one device's first look and before the taker's: the taker,
+/// shown the vault later, signs it (the stated residual, spec §2.2), and the first device's look
+/// at the takeover's own stretch, which lies over the first one, reads the position again. What a
+/// device saw first is what binds it: the position was empty then, so the later look adds nothing
+/// there, and the pull stops at the op instead of applying it (§2.3, "a device that was shown
+/// something else at its own first look stops instead of going along").
+#[tokio::test]
+async fn a_later_look_adds_nothing_to_a_stretch_already_looked_at() {
+    let three = three().await;
+    // B wrote a row C has not pulled: C's pull stops there while the head is unverified.
+    institution(&three.vault.b.lock(), "b-ahead");
+    round_of(&three.vault, &three.vault.b).await;
+    let end = last_seq(&three);
+    // The server reports a head one above its real end for A's change: one position stays free.
+    three.vault.relay.lift_next_rotation_head(1);
+    three
+        .vault
+        .relay
+        .set_failing(Route::Pull, Some(RelayError::Network("offline".into())));
+    new_kit(&three, A).await.expect("A changes the key");
+    three.vault.relay.set_failing(Route::Pull, None);
+    let free = end + 1;
+    assert_eq!(
+        state::epochs(&three.vault.a.lock()).expect("epochs")[&1],
+        free
+    );
+    // C looks first: B's row is there, the free position is empty.
+    round_of(&three.vault, &three.c).await;
+    {
+        let c = three.c.lock();
+        assert_eq!(unverified_of(&c, 1).expect("waits").look, head::Look::Done);
+        assert!(seen::looked(&c, end).expect("looked").is_some());
+        assert_eq!(seen::looked(&c, free).expect("looked"), None);
+        assert_eq!(seen::looked_through(&c).expect("through"), Some(free));
+        assert_eq!(cursor(&c), end - 1);
+    }
+    // An old-key write lands in the free position (a server working with a holder of the old key).
+    three.vault.relay.set_accept_retired_writes(true);
+    let sealed = write_and_seal(&three.vault, &three.vault.a, "late");
+    push(&three.vault.relay, &three.vault.creds, &[sealed]).await;
+    assert!(
+        three.vault.relay.ops().iter().any(|op| op.seq == free),
+        "the write fills the free position"
+    );
+    // B is shown the key change only now: its first look sees the write, and it takes over.
+    round_of(&three.vault, &three.vault.b).await;
+    assert!(seen::looked(&three.vault.b.lock(), free)
+        .expect("looked")
+        .is_some());
+    takeover_by(&three, B, Some(1)).await;
+    rounds(&three, &[B], 1).await;
+
+    let problems = rounds(&three, &[C], 3).await;
+
+    let c = three.c.lock();
+    assert_eq!(
+        state::taken_over_by(&c, 1).expect("mark"),
+        Some(2),
+        "the log is what B signed, so the takeover verifies: {problems:?}"
+    );
+    assert_eq!(
+        seen::looked(&c, free).expect("looked"),
+        None,
+        "the later look adds nothing where the first found none"
+    );
+    assert!(
+        problems.contains(&Some(SyncProblem::InvalidChain)),
+        "{problems:?}"
+    );
+    assert!(
+        has_institution(&c, "b-ahead"),
+        "what C first saw is applied"
+    );
+    assert!(!has_institution(&c, "late"));
+    assert_eq!(cursor(&c), end, "the pull stopped before the added write");
 }

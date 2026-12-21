@@ -391,7 +391,14 @@ pub struct UnverifiedEpoch {
     /// stored before the look existed reads as `Pending`.
     #[serde(rename = "look", default)]
     pub look: Look,
+    /// The format the entry was stored in: `ENTRY_FORMAT` for one this build wrote, 0 for one a
+    /// version before the takeover wrote (it has no such field). `restart_older_scans` reads it.
+    #[serde(rename = "v", default)]
+    pub format: u8,
 }
+
+/// The entry format of a build that reads a takeover record (version 3 of the signed head).
+const ENTRY_FORMAT: u8 = 1;
 
 /// How far the first look of a key change's stretch has come.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -497,6 +504,7 @@ fn note(
         refuted: false,
         own_pending,
         look: Look::default(),
+        format: ENTRY_FORMAT,
     });
     epochs.sort_by_key(|e| e.epoch);
     store(conn, &epochs)
@@ -770,7 +778,8 @@ fn holds_later(conn: &Connection, epoch: u32) -> Result<bool> {
 /// The first look (takeover design §2.2): for every unverified entry whose look is `Pending`,
 /// reads the stretch `(after, head]` of the server's log once, with this device's token, and
 /// remembers the envelope hash at each position (`seen::note_looked`), applying nothing. From
-/// then on the pull accepts in that stretch only what it saw. `Complete` stores the notes and the
+/// then on the pull accepts in that stretch only what it saw. Where the stretch lies over one
+/// looked at before, the earlier look stands: nothing is noted at or below its end (`set_look`). `Complete` stores the notes and the
 /// end of the stretch in one savepoint (`Done`); a stretch longer than one read, or pruned, gets
 /// no look (`Look::None`, never asked again); an entry with no known head has none to read
 /// (`Look::None`); an empty stretch is `Done` with no read. Any other relay failure leaves the
@@ -840,7 +849,15 @@ fn set_look(
         };
         entry.look = look;
         if let Some((head, notes)) = stretch {
+            // The stretches of two key changes overlap (a takeover's lies over the one it takes
+            // over). Up to the end of what was looked at before, this device has had its first
+            // sight: an op the server shows there now, at a position that was empty then, is not
+            // something it saw, and gets no note (the pull refuses it, `looked_through`).
+            let before = seen::looked_through(conn)?;
             for note in notes {
+                if before.is_some_and(|through| note.pos <= through) {
+                    continue;
+                }
                 seen::note_looked(conn, note.pos, &note.hash)?;
             }
             seen::raise_looked_through(conn, head)?;
@@ -873,6 +890,7 @@ pub async fn verify_heads<R: Relay, D: ConnAccess>(
     creds: &Credentials,
     now: i64,
 ) -> SyncResult<HeadCheck> {
+    db.with_conn(restart_older_scans)?;
     let pending = db.with_conn(unverified_epochs)?;
     if pending.iter().any(|e| e.refuted) {
         return Ok(HeadCheck::Refuted);
@@ -905,6 +923,27 @@ pub async fn verify_heads<R: Relay, D: ConnAccess>(
     } else {
         HeadCheck::Waiting
     })
+}
+
+/// An entry stored by a version from before the takeover (1.4.1 to 1.6.0) is looked for again
+/// from where its look-ahead began, once: that version could not read a takeover record, so its
+/// look-ahead passed one and remembered a place above it (`scanned`), and this build would never
+/// find the record (takeover design §10). Where a look-ahead begins: the bundle's head for an
+/// entry made by the pickup, else where the device stood (`note`, `require_ranges`).
+fn restart_older_scans(conn: &Connection) -> Result<()> {
+    let mut epochs = unverified_epochs(conn)?;
+    if epochs.iter().all(|e| e.format >= ENTRY_FORMAT) {
+        return Ok(());
+    }
+    for entry in epochs.iter_mut().filter(|e| e.format < ENTRY_FORMAT) {
+        let start = match entry.rotation {
+            Some(_) => entry.head.unwrap_or(entry.after),
+            None => entry.after,
+        };
+        entry.scanned = entry.scanned.min(start);
+        entry.format = ENTRY_FORMAT;
+    }
+    store(conn, &epochs)
 }
 
 enum Found {
@@ -1207,10 +1246,20 @@ async fn settle<R: Relay, D: ConnAccess>(
             .map(|()| Settled::Refuted)
             .map_err(SyncError::from)
     };
-    let notes = match db.with_conn(|conn| plan_of(conn, entry, record))? {
-        Plan::Refute => return refuted(),
-        Plan::PastHead => None,
-        Plan::ReadRange => {
+    let plan = db.with_conn(|conn| {
+        let plan = plan_of(conn, entry, record)?;
+        let waits = !matches!(plan, Plan::Refute)
+            && takeover_waits_for_a_look(conn, &unverified_epochs(conn)?, record)?;
+        Ok((plan, waits))
+    })?;
+    let notes = match plan {
+        (Plan::Refute, _) => return refuted(),
+        (_, true) => {
+            log::info!("[SYNC] A takeover waits for this device's first look");
+            return Ok(Settled::Waiting);
+        }
+        (Plan::PastHead, _) => None,
+        (Plan::ReadRange, _) => {
             let read = range::read_range(
                 relay,
                 &creds.auth(),
@@ -1256,12 +1305,8 @@ async fn settle<R: Relay, D: ConnAccess>(
             }
         }
     };
-    let verified = db.with_conn(|conn| commit(conn, entry, record, notes.as_deref(), now))?;
-    Ok(if verified {
-        Settled::Verified
-    } else {
-        Settled::Refuted
-    })
+    db.with_conn(|conn| commit(conn, entry, record, notes.as_deref(), now))
+        .map_err(SyncError::from)
 }
 
 /// Marks `epoch`'s entry refuted: `keyChangeUnverified` for good.
@@ -1275,27 +1320,32 @@ fn mark_refuted(conn: &Connection, epoch: u32) -> Result<()> {
 
 /// The head of `entry` is verified (`notes`: the range this device read, `None` when it was at or
 /// past the head): in one savepoint the epoch's start is recorded (a Kit joiner's has none yet),
-/// the notes and base stored, the signer recorded and the entry removed. `false` when the record's
-/// head contradicts one recorded meanwhile: the entry is refuted then.
+/// the notes and base stored, the signer recorded and the entry removed. `Refuted` when the
+/// record's head contradicts one recorded meanwhile: the entry is refuted then. `Waiting`, with
+/// nothing written, when the record is a takeover and a first look it depends on is still to come
+/// (`takeover_waits_for_a_look`).
 fn commit(
     conn: &Connection,
     entry: &UnverifiedEpoch,
     record: &HeadRecord,
     notes: Option<&[range::RangeNote]>,
     now: i64,
-) -> Result<bool> {
+) -> Result<Settled> {
     in_savepoint(conn, "sync_settle_head", || {
         let mut epochs = unverified_epochs(conn)?;
         let waiting = |e: &UnverifiedEpoch| e.epoch == entry.epoch && !e.own_pending;
         if !epochs.iter().any(waiting) {
             // Settled meanwhile.
-            return Ok(true);
+            return Ok(Settled::Verified);
+        }
+        if takeover_waits_for_a_look(conn, &epochs, record)? {
+            return Ok(Settled::Waiting);
         }
         let recorded =
             state::record_epoch(conn, entry.epoch, record.head, Some(record.signer), now)?;
         if recorded == state::EpochRecord::Differs {
             mark_refuted(conn, entry.epoch)?;
-            return Ok(false);
+            return Ok(Settled::Refuted);
         }
         state::set_epoch_signer(conn, entry.epoch, record.signer)?;
         if let Some(notes) = notes {
@@ -1308,7 +1358,7 @@ fn commit(
         // Every device that verified a key change owes the vault a snapshot under the new key
         // when the vault has none above its head (rule 10).
         state::owe_snapshot(conn, entry.epoch)?;
-        Ok(true)
+        Ok(Settled::Verified)
     })
 }
 
@@ -1330,26 +1380,67 @@ fn drop_taken_over(
     };
     let held = state::epochs(conn)?;
     let mut taken = Vec::new();
-    epochs.retain(|e| {
-        if !span.contains(&e.epoch) || e.refuted {
-            return true;
+    epochs.retain(|e| match taken_head(e, &span, &held, record) {
+        Some(head) => {
+            taken.push((e.clone(), head));
+            false
         }
-        match e.head.or_else(|| held.get(&e.epoch).copied()) {
-            Some(head) if head <= record.head => {
-                taken.push(e.epoch);
-                false
-            }
-            _ => true,
-        }
+        None => true,
     });
-    for epoch in taken {
-        state::mark_taken_over(conn, epoch, record.to_epoch)?;
+    for (entry, head) in taken {
+        state::mark_taken_over(conn, entry.epoch, record.to_epoch)?;
+        // As its own verification would have (`note_verified`): a cursor that had passed the
+        // dropped head when the key was taken means the server hid that key change from this
+        // device, and the person is told (`KeyChangeOverrun`). The entry of this device's own
+        // change starts at its base, which is never above its head.
+        note_verified(conn, &entry, head)?;
         log::info!(
-            "[SYNC] The start of key epoch {epoch} was taken over by key epoch {}",
+            "[SYNC] The start of key epoch {} was taken over by key epoch {}",
+            entry.epoch,
             record.to_epoch
         );
     }
     Ok(())
+}
+
+/// The head of `entry` when the takeover `record` (span `span`) drops it, else `None`: the entry's
+/// own head, else the one in `sync_epochs`, at or below the record's head; never a refuted entry.
+fn taken_head(
+    entry: &UnverifiedEpoch,
+    span: &std::ops::Range<u32>,
+    held: &BTreeMap<u32, u64>,
+    record: &HeadRecord,
+) -> Option<u64> {
+    if !span.contains(&entry.epoch) || entry.refuted {
+        return None;
+    }
+    entry
+        .head
+        .or_else(|| held.get(&entry.epoch).copied())
+        .filter(|head| *head <= record.head)
+}
+
+/// Whether the takeover `record` has to wait for a first look of this device (review of plan
+/// task 5): the look of its own entry, or of an entry it would drop, is still `Pending`. The look
+/// is what binds the positions of a stretch that the taker's signature does not cover (takeover
+/// design §2.2, c), and an entry that is gone is never looked at, so nothing is dropped unlooked:
+/// the record is not taken in this round, and the next round looks first (`look` runs before
+/// `verify_heads`). A look that was given up (`Look::None`) is no look to wait for. A version-2
+/// record never waits.
+fn takeover_waits_for_a_look(
+    conn: &Connection,
+    epochs: &[UnverifiedEpoch],
+    record: &HeadRecord,
+) -> Result<bool> {
+    let Some(span) = record.takes_over() else {
+        return Ok(false);
+    };
+    let held = state::epochs(conn)?;
+    Ok(epochs.iter().any(|e| {
+        e.look == Look::Pending
+            && !e.own_pending
+            && (e.epoch == record.to_epoch || taken_head(e, &span, &held, record).is_some())
+    }))
 }
 
 /// A device that holds a head for an epoch without a range stored for it and whose watermark
@@ -1397,6 +1488,7 @@ pub(crate) fn require_ranges(conn: &Connection, mark: u64, replaced: bool) -> Re
             refuted: false,
             own_pending: false,
             look: Look::default(),
+            format: ENTRY_FORMAT,
         });
         changed = true;
     }
@@ -1668,6 +1760,7 @@ mod tests {
             refuted,
             own_pending,
             look: Look::Pending,
+            format: ENTRY_FORMAT,
         }
     }
 

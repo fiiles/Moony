@@ -48,6 +48,8 @@ const base: SyncStatus = {
   syncingSince: null,
   firstUpload: false,
   missedChanges: null,
+  problemSince: null,
+  repairDidNotHelp: false,
 };
 
 const statusIn = (phase: SyncPhase): SyncStatus => ({ ...base, phase });

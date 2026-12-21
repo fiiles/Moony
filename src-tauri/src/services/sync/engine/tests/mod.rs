@@ -23,6 +23,7 @@ mod kit_join;
 mod kit_join_attacks;
 mod lanes;
 mod payments;
+mod problem_marks;
 mod pull;
 mod push;
 mod quarantine_exit;

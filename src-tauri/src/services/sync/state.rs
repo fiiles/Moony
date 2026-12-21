@@ -844,8 +844,8 @@ pub const HIDDEN_DEVICES_KEY: &str = "sync.hidden_devices";
 
 /// The Local keys every turn-off and every join's replace clear besides those listed before
 /// them (review of Tasks 17–21; the hidden former devices since 2026-11-17; the two times of the
-/// automatic takeover and the device list's news since 2026-12-21).
-pub const REVIEW_KEYS: [&str; 10] = [
+/// automatic takeover, the device list's news and the two marks of a problem since 2026-12-21).
+pub const REVIEW_KEYS: [&str; 12] = [
     LAST_TAKEOVER_KEY,
     TAKEOVER_TRIED_KEY,
     KEY_CHANGE_UNVERIFIED_KEY,
@@ -856,6 +856,8 @@ pub const REVIEW_KEYS: [&str; 10] = [
     PASS_WAITS_KEY,
     HIDDEN_DEVICES_KEY,
     super::news::NEWS_KEY,
+    super::problem_marks::PROBLEM_SINCE_KEY,
+    super::problem_marks::REPAIRED_FOR_KEY,
 ];
 
 /// The Local `app_config` key of the daily pass's wait for a key pickup (`pass_waits`):

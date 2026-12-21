@@ -48,6 +48,7 @@ use super::impact::{self, ReplaceConsent, ReplaceImpact, ReplaceKind, DRAIN_INCO
 use super::in_savepoint;
 use super::keys::{self, Credentials, VaultKeys};
 use super::pairing::PairingIdentity;
+use super::problem_marks;
 use super::recovery::KitInput;
 use super::rekey::{bundle, envelope, head, pickup, rotate};
 use super::relay::http::{normalize_base_url, validate_base_url};
@@ -1153,6 +1154,10 @@ pub enum RepairStep {
 /// With `consent`, the answer to those numbers (`resync_by_replace`): the data are replaced and
 /// what could not be sent stays in the backup, which is kept; a change made since the numbers
 /// were shown stops it with `validation.syncReplaceImpactChanged`.
+///
+/// Once the data are replaced the device remembers the repair and the problem its last round
+/// ended with (`problem_marks::note_repaired`), so a repair that did not help is not offered a
+/// second time.
 pub async fn repair_device<R: Relay, D: ConnAccess>(
     relay: &R,
     db: &D,
@@ -1161,12 +1166,22 @@ pub async fn repair_device<R: Relay, D: ConnAccess>(
     native: &dyn BindingNative,
     now: i64,
 ) -> SyncResult<RepairStep> {
+    // Read before anything changes; the replace keeps this device's own marks.
+    let before = db.with_conn(problem_marks::last_problem)?;
+    let repaired = |outcome: ReplaceOutcome| {
+        if let Err(error) = db.with_conn(|conn| problem_marks::note_repaired(conn, before, now)) {
+            // The data are replaced either way; without the mark a repair is offered again.
+            log::warn!("[SYNC] Could not record the repair");
+            log::debug!("[SYNC] Could not record the repair: {error}");
+        }
+        RepairStep::Done(outcome)
+    };
     if let Some(consent) = consent {
         let outcome = resync_by_replace(relay, db, consent, data_dir, native, now).await?;
-        return Ok(RepairStep::Done(outcome));
+        return Ok(repaired(outcome));
     }
     match repair_capture(relay, db, data_dir, native, now).await {
-        Ok(outcome) => Ok(RepairStep::Done(outcome)),
+        Ok(outcome) => Ok(repaired(outcome)),
         Err(SyncError::Local(AppError::Validation(key))) if key == DRAIN_INCOMPLETE => {
             let impact = db.with_conn(impact::replace_impact)?;
             if impact.pending_items == 0 && impact.pending_batches == 0 {

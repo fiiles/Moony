@@ -40,6 +40,7 @@ pub mod natural_id;
 pub mod news;
 pub mod pairing;
 pub mod payments;
+pub mod problem_marks;
 pub mod recovery;
 pub mod registry;
 pub mod rekey;

@@ -45,6 +45,7 @@ use crate::services::sync::devices;
 use crate::services::sync::error::{SyncError, Transient};
 use crate::services::sync::identity;
 use crate::services::sync::keys::{self, Credentials};
+use crate::services::sync::problem_marks;
 use crate::services::sync::rekey;
 use crate::services::sync::relay::Relay;
 use crate::services::sync::state;
@@ -625,6 +626,7 @@ impl<R: Relay, D: ConnAccess, E: EngineEvents> Engine<R, D, E> {
     fn note_problem(&mut self, problem: SyncProblem) -> Result<(), Ended> {
         self.shared.update(|r| r.problem = Some(problem));
         self.note_reason(problem)?;
+        self.note_marks(Some(problem))?;
         self.publish()
     }
 
@@ -637,6 +639,23 @@ impl<R: Relay, D: ConnAccess, E: EngineEvents> Engine<R, D, E> {
             Err(error) => {
                 log::warn!("[SYNC] Could not note the sync problem");
                 log::debug!("[SYNC] Could not note the sync problem: {error}");
+                Ok(())
+            }
+            Ok(()) => Ok(()),
+        }
+    }
+
+    /// Records a problem met outside a round (`problem_marks::note_round`), as `close_round`
+    /// does for a round's. A failure is logged.
+    fn note_marks(&self, problem: Option<SyncProblem>) -> Result<(), Ended> {
+        match self
+            .db
+            .with_conn(|conn| problem_marks::note_round(conn, problem, unix_now()))
+        {
+            Err(error) if locked(&error) => Err(Ended),
+            Err(error) => {
+                log::warn!("[SYNC] Could not record the sync problem's marks");
+                log::debug!("[SYNC] Could not record the sync problem's marks: {error}");
                 Ok(())
             }
             Ok(()) => Ok(()),
@@ -763,7 +782,7 @@ impl<R: Relay, D: ConnAccess, E: EngineEvents> Engine<R, D, E> {
             .store(self.retry_at.is_some(), Ordering::SeqCst);
         let after = Instant::now();
         self.next_periodic = after + periodic_gap(after, self.fast_until());
-        let pending = self.outbox_count()?;
+        let pending = self.close_round(self.shared.runtime().problem)?;
         self.watch.after_round(pending);
         self.shared.update(|r| {
             r.running_round = false;
@@ -849,6 +868,30 @@ impl<R: Relay, D: ConnAccess, E: EngineEvents> Engine<R, D, E> {
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
             // The periodic round after the window is the ordinary one again
             self.next_periodic = Instant::now() + PERIODIC;
+        }
+    }
+
+    /// The round's last take of the profile, before its status is published: records the problem
+    /// it ended with (`problem_marks::note_round`: since when it has lasted, and whether a repair
+    /// made for it helped) and counts the outbox. One take for both, so a round does not take the
+    /// profile once more for the marks. A failure to record is logged; the status then says less,
+    /// never something untrue.
+    fn close_round(&self, problem: Option<SyncProblem>) -> Result<u64, Ended> {
+        let counted = self.db.with_conn(|conn| {
+            if let Err(error) = problem_marks::note_round(conn, problem, unix_now()) {
+                log::warn!("[SYNC] Could not record the sync problem's marks");
+                log::debug!("[SYNC] Could not record the sync problem's marks: {error}");
+            }
+            let n: i64 = conn.query_row("SELECT COUNT(*) FROM sync_outbox", [], |r| r.get(0))?;
+            Ok(n)
+        });
+        match counted {
+            Ok(n) => Ok(u64::try_from(n).unwrap_or(0)),
+            Err(error) if locked(&error) => Err(Ended),
+            Err(error) => {
+                log::debug!("[SYNC] The outbox could not be counted: {error}");
+                Ok(0)
+            }
         }
     }
 

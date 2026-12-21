@@ -178,6 +178,16 @@ export interface SyncStatus {
   firstUpload: boolean;
   /** Changes of another device this device went on without; `null` when nothing is missing or sync is off. */
   missedChanges: SyncMissedChanges | null;
+  /**
+   * Since when the sync rounds have ended with `problem` (unix seconds); `null` without a
+   * problem, or when the rounds recorded another one.
+   */
+  problemSince: number | null;
+  /**
+   * This device was repaired for exactly `problem` and the problem came back: the fault is not on
+   * this device, and the repair is not offered a second time.
+   */
+  repairDidNotHelp: boolean;
 }
 
 /**

@@ -19,7 +19,7 @@ use crate::services::sync::identity::CertKind;
 use crate::services::sync::relay::http::{
     is_hosted_address, is_insecure_address, normalize_base_url,
 };
-use crate::services::sync::{devices, keys, snapshot, state, view};
+use crate::services::sync::{devices, keys, problem_marks, snapshot, state, view};
 
 /// The relay deletes a lapsed vault this long after the subscription ended (spec §11.6).
 pub const DELETE_AFTER_LAPSE: i64 = 90 * 86_400;
@@ -127,6 +127,8 @@ pub fn status_at(conn: &Connection, runtime: &Runtime, now: i64) -> Result<SyncS
         syncing_since: None,
         first_upload: false,
         missed_changes: None,
+        problem_since: None,
+        repair_did_not_help: false,
     };
     let Some(sync) = state::load(conn)? else {
         return Ok(quiet(SyncPhase::Off));
@@ -180,6 +182,7 @@ pub fn status_at(conn: &Connection, runtime: &Runtime, now: i64) -> Result<SyncS
         })
         .ok();
     let extras = view::extras(conn, runtime, now)?;
+    let (problem_since, repair_did_not_help) = problem_marks::for_status(conn, problem)?;
     let mut shown = SyncStatus {
         phase,
         problem,
@@ -213,6 +216,8 @@ pub fn status_at(conn: &Connection, runtime: &Runtime, now: i64) -> Result<SyncS
         syncing_since: extras.syncing_since,
         first_upload: extras.first_upload,
         missed_changes: extras.missed_changes,
+        problem_since,
+        repair_did_not_help,
     };
     // What is left to upload comes from the same pass as the figures; a summary that cannot be
     // read counts as content left, so the verdict is never "protected" on an error.

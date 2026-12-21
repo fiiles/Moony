@@ -64,6 +64,8 @@ function status(
     syncingSince: null,
     firstUpload: false,
     missedChanges: null,
+    problemSince: null,
+    repairDidNotHelp: false,
   };
 }
 

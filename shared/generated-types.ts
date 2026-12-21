@@ -4699,7 +4699,18 @@ firstUpload: boolean;
  * snapshot has filled them in yet (`state::skipped_miss`). `None` when nothing is missing
  * and while sync is off.
  */
-missedChanges: SyncMissedChanges | null }
+missedChanges: SyncMissedChanges | null; 
+/**
+ * Since when the sync rounds have ended with `problem` (unix seconds); `None` without a
+ * problem, or when the rounds recorded another one (a pause the rounds do not report).
+ */
+problemSince: number | null; 
+/**
+ * This device was repaired for exactly `problem` (changes of another device that could not
+ * be used here) and the problem ended a round again: the fault is not on this device, and
+ * the repair is not offered a second time.
+ */
+repairDidNotHelp: boolean }
 
 /**
  * One system notification to show now (`sync_storage_notice`): the edge, and how many documents

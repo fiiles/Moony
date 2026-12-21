@@ -289,6 +289,15 @@ pub struct SyncStatus {
     /// and while sync is off.
     #[serde(rename = "missedChanges")]
     pub missed_changes: Option<SyncMissedChanges>,
+    /// Since when the sync rounds have ended with `problem` (unix seconds); `None` without a
+    /// problem, or when the rounds recorded another one (a pause the rounds do not report).
+    #[serde(rename = "problemSince")]
+    pub problem_since: Option<i64>,
+    /// This device was repaired for exactly `problem` (changes of another device that could not
+    /// be used here) and the problem ended a round again: the fault is not on this device, and
+    /// the repair is not offered a second time.
+    #[serde(rename = "repairDidNotHelp")]
+    pub repair_did_not_help: bool,
 }
 
 /// The miss a skipped change left (`SyncStatus::missed_changes`).

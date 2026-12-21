@@ -367,13 +367,18 @@ off also deletes the last):
 - `sync.held_gap.<device hex>`: one per author whose change this device holds because an earlier
   change or a parent has not arrived, or because it is dated more than 10 years ahead (kind
   `ahead`); JSON with the kind, the lowest held envelope (sequence, previous hash, hash, relay
-  position) and when it was first held. The person may skip it 14 days after that. Forgotten when
-  it heals or when a pull reaches the end with nothing held (`chain/gaps.rs`).
+  position), when it was first held (`since`), on how many distinct days a pull found it standing
+  (`days`) and the last day counted (`day`; both absent in a record written by version 1.6.0 or
+  older, which reads as seen on one day). A sync round skips it by itself once it has stood 3 days and
+  was seen on 3 distinct days (ADR 0043); nobody is asked. Forgotten when it heals or when a pull
+  reaches the end with nothing held (`chain/gaps.rs`).
 - `sync.skipped_miss`: the newest relay position of a skipped change whose rows this device lacks;
   written into the header of every snapshot this device uploads, so no device heals from it.
 - `sync.skipped_miss_since` and `sync.skipped_miss_at`: written only by a skip made on this device:
   when the oldest skipped change was first held (earliest kept) and when the newest skip was made
-  (latest kept). A change held for a parent within 14 days of that skip is skippable from `since`.
+  (latest kept). A change newly held for a parent within 14 days after that skip is due at once.
+  The status reads the second as `missedChanges.skippedAt`: the quiet "some changes didn't make
+  it here" line is in the open for 30 days after it.
   A miss inherited from a snapshot header or a restore carries the position only, never these two.
   All three skip keys are cleared by a clean snapshot that heals the miss, a replace from a clean
   one and turning sync off.

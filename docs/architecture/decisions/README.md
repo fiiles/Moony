@@ -34,7 +34,7 @@ and what it costs. ADRs are dated point-in-time records — facts in them
 | [0024](0024-device-sync-capture-clocks-merge.md) | Device sync: trigger capture, hybrid clocks and a per-column merge | 2026-11-07 | Accepted; amended by 0027 |
 | [0025](0025-device-sync-relay-client.md) | Device sync: the relay client, the device binding and the Recovery Kit | 2026-11-09 | Accepted; builds on 0024; amended by 0027, 0029 and 0032 (Kit v2) |
 | [0026](0026-device-sync-pairing.md) | Device sync: pairing a second device, joining it and the phone | 2026-11-10 | Accepted; builds on 0024 and 0025; amended by 0027 (protocol 2), 0032 (typed codes, Kit v2) and 0034 (protocol 4) |
-| [0027](0027-device-sync-audit-fixes.md) | Device sync: what the security audit found and what was done about it | 2026-11-12 | Accepted; amends 0024, 0025 and 0026; amended by 0029, 0030, 0032 (H1: removal) and 0034 |
+| [0027](0027-device-sync-audit-fixes.md) | Device sync: what the security audit found and what was done about it | 2026-11-12 | Accepted; amends 0024, 0025 and 0026; amended by 0029, 0030, 0032 (H1: removal), 0034 and 0043 (the skip of a held change) |
 | [0028](0028-asset-logos.md) | Asset logos: only from a party that already knows the ticker, or bundled | 2026-11-14 | Accepted; the Yahoo-only rule is superseded by 0031 |
 | [0029](0029-self-hosted-sync-server-in-the-app.md) | Device sync: own sync servers in the app | 2026-11-14 | Accepted; amends 0025 and 0027; amended by 0034 (plain http and the Kit) |
 | [0030](0030-device-sync-documents-and-photos.md) | Device sync: documents and photos | 2026-11-15 | Accepted; builds on 0017 and 0024; replaces the replace carry of 0027 (H3) |
@@ -50,6 +50,7 @@ and what it costs. ADRs are dated point-in-time records — facts in them
 | [0040](0040-hosted-sync-part-1.md) | Moony cloud, part 1: hosted accounts before payments | 2026-12-11 | Accepted; builds on 0029, 0039 |
 | [0041](0041-hosted-sync-part-2-payments.md) | Moony cloud, part 2: plans and payments in the desktop app | 2026-12-12 | Accepted; builds on 0040, 0039 |
 | [0042](0042-device-sync-finishing-an-unfinished-key-change.md) | Device sync: finishing a key change its maker never finished | 2026-12-21 | Accepted; amends 0034 (its open item 1; head record version 3; the first look; R2-H1 holds for a day against a dishonest server, accepted for own servers); builds on 0032 |
+| [0043](0043-device-sync-what-a-person-meets.md) | Device sync: what a person meets | 2026-12-21 | Accepted; amends 0027 (a held change is skipped by the device itself); builds on 0032 and 0042 |
 
 ## Rules
 
@@ -57,7 +58,7 @@ and what it costs. ADRs are dated point-in-time records — facts in them
   different. To change a decision, write a **new ADR** with the next number
   that links back to the one it supersedes. The only edit ever made to an old
   ADR is flipping its `## Status` to `Superseded by [NNNN](NNNN-....md)`.
-- Numbering is sequential and zero-padded; the next free number is `0042`.
+- Numbering is sequential and zero-padded; the next free number is `0044`.
 - Filename: `NNNN-short-kebab-title.md`. Add every new ADR to the index table
   above.
 - Keep each ADR to one page or less.

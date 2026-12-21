@@ -627,6 +627,29 @@ fn an_added_entry_does_not_mark_a_former_row_nor_a_removed_one_an_active_row() {
     assert!(!of(&list, B).is_news);
 }
 
+/// Re-read of 2026-12-21, F2: D turned sync off and the person took its row off the list; then
+/// another device removes D. The removal is news, and the list is its record: the row comes back
+/// with its mark, so the news is not dropped unread.
+#[test]
+fn a_hidden_former_device_another_device_removes_comes_back_as_news() {
+    let conn = with_former_devices();
+    assert_eq!(hide_former_devices(&conn, &[D.id()], NOW).unwrap(), 1);
+    assert!(!listed(&conn).iter().any(|d| d.id == D.id().to_hex()));
+
+    news::note(&conn, NewsKind::Removed, Some(D.id()), NOW).unwrap();
+
+    let list = listed(&conn);
+    assert!(of(&list, D).is_news);
+    assert_eq!(of(&list, D).status, SyncDeviceStatus::Former);
+    // Unseen, it cannot be taken off; once the list was shown with it, it can, for good.
+    assert_eq!(hide_former_devices(&conn, &[D.id()], NOW).unwrap(), 0);
+    news::shown(&conn, NOW, &[], &[D.id().to_hex()], false).unwrap();
+    assert!(of(&listed(&conn), D).is_news, "its mark stands seven days");
+    assert_eq!(hide_former_devices(&conn, &[D.id()], NOW).unwrap(), 1);
+    assert!(!listed(&conn).iter().any(|d| d.id == D.id().to_hex()));
+    assert!(news::current(&conn, NOW).unwrap().is_empty());
+}
+
 #[test]
 fn an_unseen_former_row_is_not_hidden_by_hide_all() {
     let conn = with_former_devices();

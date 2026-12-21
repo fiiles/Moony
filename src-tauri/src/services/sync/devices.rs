@@ -188,11 +188,16 @@ fn record_facts(value: Option<&str>) -> Option<(RecordType, i64, DeviceId)> {
 /// stamp it wrote (unix seconds).
 ///
 /// A former device the person took off the list here (`hide_former_devices`) is left out. Only a
-/// former one: the same ID listed as anything else shows again. Reads only.
+/// former one: the same ID listed as anything else shows again. And not while it is news: when
+/// another device removes a device that was taken off the list, its row is back for as long as
+/// its mark stands, so that removal is read like any other and its news is not dropped unread
+/// (re-read of 2026-12-21, F2). Reads only.
 pub fn list_devices(conn: &Connection, now: i64) -> Result<Vec<SyncDevice>> {
     let hidden = hidden_devices(conn)?;
     let mut devices = all_devices(conn, now)?;
-    devices.retain(|d| !(d.status == SyncDeviceStatus::Former && hidden.contains(&d.id)));
+    devices.retain(|d| {
+        !(d.status == SyncDeviceStatus::Former && hidden.contains(&d.id) && !d.is_news)
+    });
     Ok(devices)
 }
 
@@ -213,8 +218,8 @@ fn hidden_devices(conn: &Connection) -> Result<HashSet<String>> {
 /// (or not listed at all) is passed over; the stored set keeps only devices the list would still
 /// show as former, so it never outgrows the former group. A former device that is news the list
 /// was not shown with yet is passed over too ("Odstranit vše" cannot take away a removal the
-/// person has not had in front of them); a device that comes off takes its news with it. Returns
-/// how many came off.
+/// person has not had in front of them); a device that comes off takes its news with it, also one
+/// that was off before and came back as news. Returns how many came off.
 pub fn hide_former_devices(conn: &Connection, devices: &[DeviceId], now: i64) -> Result<usize> {
     let former: HashSet<String> = all_devices(conn, now)?
         .into_iter()
@@ -224,17 +229,19 @@ pub fn hide_former_devices(conn: &Connection, devices: &[DeviceId], now: i64) ->
     let current = news::current(conn, now)?;
     let mut hidden = hidden_devices(conn)?;
     hidden.retain(|id| former.contains(id));
-    let before = hidden.len();
+    let mut added = 0;
     for device in devices {
         let id = device.to_hex();
         if !former.contains(&id) || news::is_unseen(&current, NewsKind::Removed, Some(&id)) {
             continue;
         }
-        if hidden.insert(id) {
+        // Back on the list as news (`list_devices`), though it was taken off before.
+        let back = news::is_news(&current, NewsKind::Removed, Some(&id));
+        if hidden.insert(id) || back {
             news::forget(conn, *device)?;
+            added += 1;
         }
     }
-    let added = hidden.len() - before;
     let mut stored: Vec<String> = hidden.into_iter().collect();
     stored.sort();
     let value = if stored.is_empty() {

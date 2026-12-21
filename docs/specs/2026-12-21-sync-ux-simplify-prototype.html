@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moony · Synchronizace jednodušeji</title>
+<!-- Static Czech design prototype of Settings → Sync after docs/specs/2026-11-21-sync-ux-simplify-design.md
+     (on the branch spec/sync-ux-simplify; approved 2026-11-21, not built). Fictional devices and dates, no API calls.
+     Scenes: the six states of the status (with the late form of waiting and the quiet line after a skip),
+     the device list as the record, the shorter removal dialog, the one repair dialog. The card
+     "Vypnutí a smazání" and "Co se synchronizuje" are as in today's app: the design leaves them unchanged.
+     Texts: taken from the design where it sets them, from src/i18n/locales/cs/deviceSync.json where it keeps them.
+     What the prototype had to make up is listed in the notes drawer ("Doplněno v prototypu").
+     Design contract: ../design-system/{tokens,moony}.css (linked, not inlined, so it follows the design system).
+     Font: Inter from node_modules (falls back to the system font). Icons: Lucide (ISC) via icons.js.
+     The dark bar on top and the notes drawer are prototype chrome, not part of the app.
+     Desktop only: the phone's row labels and sheets are not drawn here. Production needs all ten locales. -->
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="../design-system/moony.css">
+<style>
+  :root { --pbar: 44px; }
+
+  /* ---- Prototype chrome (not part of the app) ---- */
+  .pbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 6px; height: var(--pbar); padding: 0 12px; overflow-x: auto; background: #1b1a17; color: #d9d6cf; font-size: 11px; font-weight: 600; }
+  .pbar__label { margin-right: 6px; color: #a5a299; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .pbar button { flex: none; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pbar button:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .pbar button.is-active { background: #f1efe9; color: #1b1a17; }
+  .pbar__sp { flex: 1; }
+  .notes { position: fixed; top: var(--pbar); right: 0; bottom: 0; z-index: 19; width: 380px; max-width: 100vw; padding: 20px 20px 28px; overflow-y: auto; border-left: 1px solid var(--line); background: var(--paper); box-shadow: var(--sh-modal); transform: translateX(105%); transition: transform var(--t-base) var(--ease); }
+  .notes.is-open { transform: none; }
+  .notes h2 { margin: 0 0 4px; font-size: 16px; font-weight: 650; letter-spacing: -0.04em; }
+  .notes h3 { margin: 22px 0 8px; color: var(--ink-4); font-size: var(--fs-eyebrow); font-weight: var(--fw-eyebrow); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; }
+  .notes p, .notes li { color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+  .notes ul { margin: 0; padding-left: 17px; display: grid; gap: 7px; }
+  .notes b { color: var(--ink); font-weight: 650; }
+
+  .app { min-height: calc(100vh - var(--pbar)); }
+  .sidebar { top: var(--pbar); height: calc(100vh - var(--pbar)); }
+
+  /* ---- Settings ---- */
+  .settings { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .snav { display: grid; gap: 3px; }
+  .snav button { display: flex; align-items: center; width: 100%; min-height: 34px; padding: 0 11px; border: 0; border-radius: var(--r-2); background: none; color: var(--ink-2); font-size: 13px; font-weight: 600; text-align: left; }
+  .snav button:hover { background: var(--ink-hover); color: var(--ink); }
+  .snav button.is-active { background: var(--paper); box-shadow: var(--sh-1); color: var(--ink); }
+  .stack { display: grid; gap: 18px; }
+  .stack .card__title { font-size: 16px; letter-spacing: -0.035em; }   /* SettingsCard: 16 / 650 */
+  .card--danger { border-color: var(--loss-line); }                     /* the danger zone: reddish hairline */
+  .more { margin-top: -6px; }
+  .srow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 16px 21px; border-top: 1px solid var(--line-soft); }
+  .srow b { display: block; color: var(--ink); font-size: 13px; font-weight: 650; }
+  .srow b.is-loss { color: var(--loss); }
+  .srow small { display: block; margin-top: 3px; color: var(--ink-3); font-size: var(--fs-table); line-height: 1.45; }
+  .srow .say { margin: 7px 0 0; max-width: 68ch; color: var(--ink-2); font-size: var(--fs-table); line-height: 1.5; }
+  .srow .badge { margin-left: 6px; vertical-align: 1px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* ---- The panel of a state that needs the person, and "Podrobnosti" ---- */
+  .panel { padding: 0 21px 16px; }
+  .panel .alert b { margin-bottom: 3px; }
+  .panel .alert p { margin: 0; max-width: 70ch; line-height: 1.5; }
+  .panel__act { margin-top: 11px; }
+  .det { margin-top: 9px; }
+  .det__btn { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-3); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  .det__body { display: grid; gap: 5px; margin-top: 7px; max-width: 70ch; color: var(--ink-3); font-size: var(--fs-table); line-height: 1.5; }
+  .det__body p { margin: 0; }
+
+  /* ---- Device list ---- */
+  .drow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 24px; padding: 14px 21px; border-top: 1px solid var(--line-soft); }
+  .drow > div:first-child { flex: 1 1 300px; min-width: 0; }
+  .drow b { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--ink); font-size: 13px; font-weight: 600; }
+  .drow small { display: block; margin-top: 3px; color: var(--ink-4); font-size: var(--fs-caption); }
+  .drow p { margin: 7px 0 0; max-width: 66ch; color: var(--ink-2); font-size: var(--fs-caption); line-height: 1.5; }
+  .drow.is-former b { color: var(--ink-2); }
+  .former { border-top: 1px solid var(--line-soft); }
+  .former__head { display: flex; justify-content: space-between; align-items: center; padding: 12px 21px; }
+  .former .drow:first-of-type { border-top: 0; padding-top: 4px; }
+
+  /* ---- Dialogs ---- */
+  .dlg p { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-body); line-height: 1.55; }
+  .dlg .ask { margin-bottom: 8px; color: var(--ink); font-weight: 600; }
+  .dlg .ticks { display: grid; gap: 8px; margin: 0 0 14px; }
+  .dlg .ticks small { margin-left: 6px; color: var(--ink-4); font-size: var(--fs-caption); }
+  .dlg .det { margin: 2px 0 16px; }
+  .dlg .field { margin-bottom: 14px; }
+  .dlg .kvs { margin: 0 0 16px; padding: 4px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); }
+
+  @media (max-width: 900px) { .settings { grid-template-columns: 1fr; } .snav { grid-auto-flow: column; overflow-x: auto; } .snav button { white-space: nowrap; } }
+</style>
+</head>
+<body>
+
+<!-- ================= Prototype chrome ================= -->
+<div class="pbar">
+  <span class="pbar__label">Prototyp</span>
+  <button data-scene="ok" class="is-active">1 V pořádku</button>
+  <button data-scene="wait">2 Čeká se</button>
+  <button data-scene="late">2b Čeká dlouho</button>
+  <button data-scene="skipped">2c Po přeskočení</button>
+  <button data-scene="update">3 Aktualizace</button>
+  <button data-scene="rejoin">4 Připojit znovu</button>
+  <button data-scene="repair">5 Oprava</button>
+  <button data-scene="server">6 Server</button>
+  <span class="pbar__sp"></span>
+  <button id="reset-btn">Vrátit zařízení</button>
+  <button id="theme-btn">Tmavý</button>
+  <button id="notes-btn">Poznámky</button>
+</div>
+
+<aside class="notes" id="notes"></aside>
+
+<!-- ================= Settings → Sync ================= -->
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main>
+    <div class="page">
+      <div class="topbar"><nav class="crumb"><b>Nastavení</b><i>/</i><span>Synchronizace</span></nav></div>
+      <div class="page-head"><div><div class="eyebrow">Nastavení</div><h1>Synchronizace</h1><p>Zařízení drží krok, koncově šifrovaně.</p></div></div>
+      <div class="settings">
+        <nav class="snav" aria-label="Sekce nastavení">
+          <button type="button">Obecné</button>
+          <button type="button">Zabezpečení</button>
+          <button type="button">Data a zálohy</button>
+          <button type="button">AI asistent</button>
+          <button type="button" class="is-active">Synchronizace</button>
+          <button type="button">Kategorizace</button>
+          <button type="button">Účet</button>
+        </nav>
+        <div class="stack">
+          <section class="card card--flat" id="sync-card"></section>
+          <section class="card card--flat" id="dev-card"></section>
+          <section class="card card--flat card--danger">
+            <div class="card__head"><div><h2 class="card__title">Vypnutí a smazání</h2><p class="card__sub">Zastavte synchronizaci na tomto zařízení nebo smažte, co synchronizační server uchovává.</p></div></div>
+            <div class="srow"><div><b>Vypnout synchronizaci tady</b><small>Místní data zůstanou. Ostatní zařízení se synchronizují dál.</small></div><button type="button" class="btn" data-open="m-off">Vypnout synchronizaci tady</button></div>
+            <div class="srow"><div><b>Smazat synchronizovaná data na serveru</b><small>Smaže synchronizovaná data ze synchronizačního serveru pro všechna zařízení.</small></div><button type="button" class="btn btn--danger" data-open="m-delete">Smazat synchronizovaná data na serveru</button></div>
+          </section>
+          <div class="more"><button type="button" class="btn btn--ghost" data-open="m-what">Co se synchronizuje</button></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ================= Dialog: remove a device (design §4.3) ================= -->
+<div class="modal-scrim" id="m-remove"><div class="modal modal--sm dlg" role="dialog" aria-modal="true" aria-labelledby="rm-title" id="rm-box"></div></div>
+
+<!-- ================= Dialog: the one repair (design §2.6) ================= -->
+<div class="modal-scrim" id="m-repair"><div class="modal modal--sm dlg" role="dialog" aria-modal="true" aria-labelledby="rp-title" id="rp-box"></div></div>
+
+<!-- ================= Dialog: connect again ================= -->
+<div class="modal-scrim" id="m-rejoin"><div class="modal modal--sm dlg" role="dialog" aria-modal="true" aria-labelledby="rj-title">
+  <div class="modal__head"><h2 id="rj-title">Připojit toto zařízení znovu?</h2><button type="button" class="modal__close" data-close="m-rejoin" aria-label="Zavřít"><span data-ic="x" data-size="14"></span></button></div>
+  <div class="modal__body"><p>Synchronizace se na tomto zařízení vypne a data tady zůstanou. Pak ho připojíte znovu: potřebujete k tomu jiné své zařízení se synchronizací, nebo záchrannou sadu. Data tohoto zařízení se po zálohování nahradí synchronizovanými. Změny, které odsud neodešly, zůstanou v záloze.</p></div>
+  <div class="modal__foot"><div class="actions"><button type="button" class="btn" data-close="m-rejoin">Zrušit</button><button type="button" class="btn btn--primary" data-close="m-rejoin" data-toast="Otevře průvodce připojením (beze změny)">Připojit znovu</button></div></div>
+</div></div>
+
+<!-- ================= Dialogs of the danger card and "Co se synchronizuje" (today's, unchanged) ================= -->
+<div class="modal-scrim" id="m-off"><div class="modal modal--sm dlg" role="dialog" aria-modal="true" aria-labelledby="off-title">
+  <div class="modal__head"><h2 id="off-title">Vypnout synchronizaci na tomto zařízení?</h2><button type="button" class="modal__close" data-close="m-off" aria-label="Zavřít"><span data-ic="x" data-size="14"></span></button></div>
+  <div class="modal__body"><p>Data tady zůstanou. Ostatní zařízení se synchronizují dál a uvidí, že se toto odpojilo. Když se později připojíte znovu, data tohoto zařízení se nahradí synchronizovanými.</p></div>
+  <div class="modal__foot"><div class="actions"><button type="button" class="btn" data-close="m-off">Zrušit</button><button type="button" class="btn btn--primary" data-close="m-off" data-toast="Synchronizace vypnuta (obrazovka po vypnutí v prototypu není)">Vypnout synchronizaci</button></div></div>
+</div></div>
+<div class="modal-scrim" id="m-delete"><div class="modal modal--sm dlg" role="dialog" aria-modal="true" aria-labelledby="del-title">
+  <div class="modal__head"><h2 id="del-title">Smazat synchronizovaná data?</h2><button type="button" class="modal__close" data-close="m-delete" aria-label="Zavřít"><span data-ic="x" data-size="14"></span></button></div>
+  <div class="modal__body"><p>Tím se na synchronizačním serveru smažou synchronizovaná data pro všechna zařízení. Místní data na každém zařízení zůstanou. Poté můžete synchronizaci nastavit znovu se stejným připojovacím kódem a novou záchrannou sadou.</p></div>
+  <div class="modal__foot"><div class="actions"><button type="button" class="btn" data-close="m-delete">Zrušit</button><button type="button" class="btn btn--destructive" data-close="m-delete" data-toast="Synchronizovaná data smazána (obrazovka po smazání v prototypu není)">Smazat synchronizovaná data</button></div></div>
+</div></div>
+<div class="modal-scrim" id="m-what"><div class="modal modal--sm dlg" role="dialog" aria-modal="true" aria-labelledby="what-title">
+  <div class="modal__head"><h2 id="what-title">Co se synchronizuje</h2><button type="button" class="modal__close" data-close="m-what" aria-label="Zavřít"><span data-ic="x" data-size="14"></span></button></div>
+  <div class="modal__body"><p>Synchronizuje se všechno, co do Moony zadáte. Jazyk, vzhled, menu, oznámení, heslo do Moony, obnovovací klíč a zálohy patří každému zařízení zvlášť. Ceny a historie se dopočítávají na každém zařízení. Dokumenty a fotky se synchronizují také; telefon si je stáhne, až je otevřete.</p></div>
+  <div class="modal__foot"><div class="actions"><button type="button" class="btn" data-close="m-what">Zavřít</button></div></div>
+</div></div>
+
+<script src="../design-system/icons.js"></script>
+<script src="../design-system/shell.js"></script>
+<script>
+(function () {
+  /* Lucide icons (ISC) the style-guide set does not carry. */
+  Object.assign(window.ICONS, {
+    "key-round": '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>'
+  });
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  all("[data-ic]").forEach(function (el) { el.outerHTML = icon(el.dataset.ic, +el.dataset.size || 16); });
+  renderShell({ active: "settings" });
+
+  var TODAY = "21. 12. 2026";
+
+  /* ---------- the states (design §2.3 to §2.5, §3.4) ---------- */
+  var SYNCED = "Naposledy synchronizováno 21. 12. 2026 14:02 · Čeká na odeslání: 0";
+  var STALE = "Naposledy synchronizováno 19. 12. 2026 8:40 · Čeká na odeslání: 5";
+  var STATES = {
+    ok: { label: "Synchronizováno", hint: SYNCED, sync: true },
+    wait: { label: "Čeká se na jiné zařízení", hint: SYNCED,
+      say: "Část změn ze zařízení iPhone sem zatím nedorazila. Všechno ostatní se synchronizuje a Moony to zkouší dál.",
+      det: ["2 změny ze zařízení „iPhone“ chybí už 2 dny.", "Pokud do 22. 12. 2026 nedorazí, Moony bude pokračovat bez nich a doplní je později z kopie dat."] },
+    late: { label: "Čeká se na jiné zařízení", red: true, hint: STALE,
+      panel: { title: "Synchronizace čeká na zařízení iPhone", body: "Zařízení iPhone nedokončilo změnu seznamu zařízení. Otevřete na něm Moony. Pokud ho už nemáte, odeberte ho.", btn: '<button type="button" class="btn" data-remove="iphone">Odebrat iPhone</button>' },
+      det: ["Když to nepomůže, vypněte synchronizaci na všech zařízeních a zapněte ji znovu ze zařízení, které má nejúplnější data."] },
+    skipped: { label: "Synchronizováno", hint: SYNCED, sync: true,
+      quiet: "Část změn z jiného zařízení se sem nedostala. Moony je doplní sama, jakmile je nahraje některé z vašich zařízení.",
+      det: ["Zařízení iPhone · zadrženo od 18. 12. 2026 · Moony pokračovala bez nich 21. 12. 2026"] },
+    update: { label: "Aktualizujte Moony", red: true, hint: STALE,
+      panel: { title: "Aktualizujte Moony", body: "Jiné zařízení používá novější verzi Moony. Pro pokračování aplikaci aktualizujte.", btn: '<button type="button" class="btn btn--primary" data-toast="Spustí aktualizaci aplikace (beze změny)">Aktualizovat</button>' } },
+    rejoin: { label: "Připojte toto zařízení znovu", red: true, hint: STALE,
+      panel: { title: "Toto zařízení je potřeba připojit znovu", body: "Samo se už nepřipojí. Data v něm jsou v pořádku, jen se nesynchronizují.", btn: '<button type="button" class="btn btn--primary" data-open="m-rejoin">Připojit znovu</button>' },
+      det: ["Bylo dlouho bez spojení, nebo se mezitím změnilo, kdo má k datům přístup.", "Změnu provedlo zařízení iPhone, které toto zařízení nezná."] },
+    repair: { label: "Synchronizaci je potřeba opravit", red: true, hint: STALE,
+      panel: { title: "Synchronizaci na tomto zařízení je potřeba opravit", body: "Synchronizace se tu porouchala. Data jsou v pořádku, ale dokud ji neopravíte, nejdou tu ukládat změny.", btn: '<button type="button" class="btn btn--primary" data-repair>Opravit toto zařízení</button>' },
+      det: ["Synchronizace se na tomto zařízení porouchala. Data jsou v pořádku. Lze ji opravit."] },
+    server: { label: "Problém se serverem", red: true, hint: STALE,
+      panel: { title: "Problém se serverem", body: "Na synchronizačním serveru došlo místo. Změny z tohoto zařízení čekají na odeslání. Požádejte toho, kdo server provozuje, o víc místa." },
+      det: ["Synchronizovaná data překračují limit úložiště."] }
+  };
+
+  /* ---------- the devices (fictional) ---------- */
+  function fresh() {
+    return {
+      devices: [
+        { id: "mac", name: "MacBook Pro", self: true, line: "První zařízení · Moony 1.6.0" },
+        { id: "iphone", name: "iPhone", by: "mac", date: "3. 11. 2026", line: "Přidáno 3. 11. 2026 ze zařízení MacBook Pro · aktivní před 2 h · Moony 1.6.0" },
+        { id: "ipad", name: "iPad", by: "iphone", date: "19. 12. 2026", isNew: true, line: "Přidáno 19. 12. 2026 ze zařízení iPhone · aktivní před 5 min · Moony 1.6.0" },
+        { id: "old", name: "Starý iPad", date: "12. 5. 2026", check: "Pixel", line: "Přidáno 12. 5. 2026 ze zařízení Pixel · aktivní před 3 dny · Moony 1.5.0" }
+      ],
+      former: [{ name: "Pixel", line: "odebráno 19. 12. 2026 zařízením iPhone" }],
+      kit: { date: "19. 12. 2026", by: "iphone", byName: "iPhone", isNew: true }
+    };
+  }
+  var state = { scene: "ok", det: false, formerOpen: true, data: fresh(), rm: null };
+  function dev(id) { return state.data.devices.filter(function (d) { return d.id === id; })[0]; }
+  function join(names) { return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " a " + names[names.length - 1]; }
+
+  function details(lines, open, key) {
+    if (!lines) return "";
+    return '<div class="det"><button type="button" class="link det__btn" data-det="' + key + '" aria-expanded="' + open + '">' + icon(open ? "chevron-down" : "chevron-right", 13) + "Podrobnosti</button>" +
+      (open ? '<div class="det__body">' + lines.map(function (l) { return "<p>" + l + "</p>"; }).join("") + "</div>" : "") + "</div>";
+  }
+
+  /* ---------- card: sync status ---------- */
+  function renderSync() {
+    var s = STATES[state.scene], k = state.data.kit, h = "";
+    h += '<div class="card__head"><div><h2 class="card__title">Synchronizace mezi zařízeními</h2><p class="card__sub">Vaše data, koncově šifrovaná, drží krok mezi vašimi zařízeními.</p></div></div>';
+    if (s.panel) {
+      h += '<div class="panel"><div class="alert alert--error" role="status">' + icon("circle-alert", 16) + "<div><b>" + s.panel.title + "</b><p>" + s.panel.body + "</p>" +
+        (s.panel.btn ? '<div class="panel__act">' + s.panel.btn + "</div>" : "") + "</div></div>" + details(s.det, state.det, "status") + "</div>";
+    }
+    h += '<div class="srow"><div><b' + (s.red ? ' class="is-loss"' : "") + ">" + s.label + "</b><small>" + s.hint + "</small>" +
+      (s.say ? '<p class="say">' + s.say + "</p>" : "") + (s.quiet ? "<small>" + s.quiet + "</small>" : "") +
+      (!s.panel ? details(s.det, state.det, "status") : "") + "</div>" +
+      (s.sync ? '<button type="button" class="btn" data-toast="Synchronizováno">' + icon("refresh-cw", 14) + "Synchronizovat</button>" : "<span></span>") + "</div>";
+    h += '<div class="srow"><div><b>Synchronizační server</b><small class="mono">sync.example.org</small></div><button type="button" class="btn" data-toast="Otevře změnu adresy (beze změny)">Změnit adresu</button></div>';
+    h += '<div class="srow"><div><b>Záchranná sada' + (k.isNew ? '<span class="badge">Nová</span>' : "") + "</b><small>Vytvořena " + k.date + " na zařízení " + k.byName + ". Platí, dokud si nevytvoříte novou.</small>" +
+      (k.isNew ? "<small>Dřívější sada už neplatí.</small>" : "") + '</div><div class="actions"><button type="button" class="btn" data-toast="Otevře ověření sady (beze změny)">Ověřit sadu</button><button type="button" class="btn" data-toast="Otevře vytvoření nové sady (beze změny)">Vytvořit novou…</button></div></div>';
+    $("sync-card").innerHTML = h;
+  }
+
+  /* ---------- card: devices, the record (design §5.3) ---------- */
+  function renderDevices() {
+    var d = state.data, h = "";
+    h += '<div class="card__head"><div><h2 class="card__title">Zařízení</h2><p class="card__sub">Tato zařízení mají přístup k vašim datům.</p></div><button type="button" class="btn" data-toast="Otevře přidání zařízení (beze změny)">' + icon("plus", 14) + "Přidat zařízení</button></div>";
+    d.devices.forEach(function (x) {
+      h += '<div class="drow"><div><b>' + x.name + (x.self ? '<span class="badge">Toto zařízení</span>' : "") + (x.isNew ? '<span class="badge">Nové</span>' : "") + (x.check ? '<span class="badge badge--loss">Zkontrolujte</span>' : "") + "</b><small>" + x.line + "</small>" +
+        (x.check ? "<p>Přidalo ho zařízení " + x.check + ", které už ve vaší synchronizaci není. Poznáváte ho? Dokud ho nepotvrdíte, při příštím odebrání zařízení se přestane synchronizovat.</p>" : "") +
+        (x.dropped ? "<p>Nová data už nedostává. Pokud je vaše, připojte ho znovu.</p>" : "") + "</div>" +
+        (x.self ? "" : '<div class="actions">' + (x.check ? '<button type="button" class="btn btn--sm" data-mine="' + x.id + '">Je moje</button>' : "") + '<button type="button" class="btn btn--sm" data-remove="' + x.id + '">Odebrat…</button></div>') + "</div>";
+    });
+    if (d.former.length) {
+      h += '<div class="former"><div class="former__head"><button type="button" class="link det__btn" id="former-btn" aria-expanded="' + state.formerOpen + '">' + icon(state.formerOpen ? "chevron-down" : "chevron-right", 13) + "Dřívější zařízení (" + d.former.length + ')</button><button type="button" class="link" data-toast="Odstraní ze seznamu ta, která už nejsou novinkou (beze změny)">Odstranit vše</button></div>';
+      if (state.formerOpen) d.former.forEach(function (x) {
+        h += '<div class="drow is-former"><div><b>' + x.name + "</b><small>" + x.line + "</small></div></div>";
+      });
+      h += "</div>";
+    }
+    $("dev-card").innerHTML = h;
+  }
+
+  /* ---------- dialog: remove (design §4.3) ---------- */
+  function plan() {
+    var rm = state.rm, d = state.data.devices;
+    var removing = [rm.id].concat(rm.kids.filter(function (k) { return rm.ticks[k]; }));
+    var drops = d.filter(function (x) { return x.check && removing.indexOf(x.id) < 0; });
+    var stays = d.filter(function (x) { return removing.indexOf(x.id) < 0 && drops.indexOf(x) < 0 && !x.dropped; });
+    return { removing: removing, drops: drops, stays: stays, kit: removing.indexOf(state.data.kit.by) >= 0 };
+  }
+  function openRemove(id) {
+    var kids = state.data.devices.filter(function (x) { return x.by === id; }).map(function (x) { return x.id; });
+    var ticks = {}; kids.forEach(function (k) { ticks[k] = true; });   /* added in the last 30 days: ticked beforehand */
+    state.rm = { id: id, kids: kids, ticks: ticks, det: false };
+    renderRemove(); openModal("m-remove");
+  }
+  function renderRemove() {
+    var rm = state.rm, t = dev(rm.id), p = plan();
+    var names = p.removing.map(function (i) { return dev(i).name; });
+    var h = '<div class="modal__head"><h2 id="rm-title">Odebrat zařízení ' + t.name + '?</h2><button type="button" class="modal__close" data-close="m-remove" aria-label="Zavřít">' + icon("x", 14) + "</button></div><div class=\"modal__body\">";
+    h += "<p>" + (names.length > 1 ? join(names) + " přestanou dostávat nová data a nebudou moct nic měnit. Co už v nich je, tam zůstane; chrání to heslo do Moony."
+      : "Zařízení " + t.name + " přestane dostávat nová data a nebude moct nic měnit. Co už v něm je, tam zůstane; chrání to heslo do Moony.") + "</p>";
+    h += "<p>Synchronizovat dál budou: " + p.stays.map(function (x) { return x.self ? x.name + " (toto zařízení)" : x.name; }).join(", ") + ".</p>";
+    if (rm.kids.length) {
+      h += '<p class="ask">Ze zařízení ' + t.name + ' byla přidána další zařízení. Odebrat i je?</p><div class="ticks">' + rm.kids.map(function (k) {
+        return '<label class="check"><input type="checkbox" data-tick="' + k + '"' + (rm.ticks[k] ? " checked" : "") + "><span>" + dev(k).name + "<small>Přidáno " + dev(k).date + "</small></span></label>";
+      }).join("") + "</div>";
+    }
+    if (p.drops.length) {
+      var dn = join(p.drops.map(function (x) { return x.name; }));
+      h += "<p>" + (p.drops.length > 1 ? "Synchronizovat se přestanou i zařízení " : "Synchronizovat se přestane i zařízení ") + dn + ". Co z toho je vaše, potvrďte nejdřív v seznamu zařízení tlačítkem „Je moje“.</p>";
+    }
+    if (p.kit) h += "<p>Hned potom si uložíte novou záchrannou sadu. Dřívější přestane platit.</p>";
+    var more = [];
+    rm.kids.forEach(function (k) { more.push(dev(k).name + ": Přidáno " + dev(k).date + " ze zařízení " + t.name); });
+    if (rm.kids.length) more.push("Zařízení přidaná v posledních 30 dnech jsou zaškrtnutá předem. Pokud některé z nich znáte a chcete si ho nechat, zaškrtnutí zrušte.");
+    if (p.drops.length) more.push("Synchronizovat se přestanou i: " + p.drops.map(function (x) { return x.name + " (přidalo ho zařízení, které se už nesynchronizuje)"; }).join(", "));
+    more.push("Máte " + t.name + " u sebe? Stačí na něm synchronizaci vypnout.");
+    more.push(p.kit ? "Na zařízení " + state.data.kit.byName + " jste si uložili záchrannou sadu, proto přestane platit. Hned potom si vytvoříte novou." : "Tímto odebráním se záchranná sada neaktualizuje.");
+    h += details(more, rm.det, "remove");
+    h += '<div class="field"><label class="field__label" for="rm-pw">Heslo do Moony</label><input class="input" id="rm-pw" type="password" value="prototyp" readonly aria-describedby="rm-pw-hint"><div class="field__hint" id="rm-pw-hint">V prototypu se heslo nezadává.</div></div></div>';
+    h += '<div class="modal__foot"><div class="actions"><button type="button" class="btn" data-close="m-remove">Zrušit</button><button type="button" class="btn btn--destructive" id="rm-confirm">' + (names.length > 1 ? "Odebrat " + names.length + " zařízení" : "Odebrat zařízení") + "</button></div></div>";
+    $("rm-box").innerHTML = h;
+  }
+  function confirmRemove() {
+    var p = plan(), d = state.data;
+    var names = p.removing.map(function (i) { return dev(i).name; });
+    p.removing.forEach(function (i) { d.former.unshift({ name: dev(i).name, line: "odebráno " + TODAY }); });
+    p.drops.forEach(function (x) { x.check = null; x.dropped = true; });
+    d.devices = d.devices.filter(function (x) { return p.removing.indexOf(x.id) < 0; });
+    if (p.kit) d.kit = { date: TODAY, by: "mac", byName: "MacBook Pro", isNew: false };
+    state.formerOpen = true; state.rm = null;
+    closeModal("m-remove");
+    if (state.scene === "late") show("ok"); else render();
+    toast((names.length > 1 ? "Zařízení " + join(names) + " jsou odebraná" : "Zařízení " + names[0] + " je odebrané") + (p.kit ? ". Následuje uložení nové sady (beze změny)" : ""));
+  }
+
+  /* ---------- dialog: the one repair (design §2.6) ---------- */
+  function renderRepair(step) {
+    var h;
+    if (step === 1) {
+      h = '<div class="modal__head"><h2 id="rp-title">Opravit toto zařízení?</h2><button type="button" class="modal__close" data-close="m-repair" aria-label="Zavřít">' + icon("x", 14) + "</button></div><div class=\"modal__body\">" +
+        "<p>Moony uloží zálohu dat tohoto zařízení, odešle změny, které ještě čekají, a pak data tohoto zařízení nahradí synchronizovanými daty.</p>" +
+        '<div class="kvs"><div class="kv"><span>Účty</span><b>6</b></div><div class="kv"><span>Transakce</span><b>2 184</b></div><div class="kv"><span>Změny, které ještě neodešly</span><b>5</b></div><div class="kv"><span>Dokumenty a fotky</span><b>16</b></div></div>' +
+        '<div class="field"><label class="field__label" for="rp-pw">Heslo do Moony</label><input class="input" id="rp-pw" type="password" value="prototyp" readonly aria-describedby="rp-pw-hint"><div class="field__hint" id="rp-pw-hint">V prototypu se heslo nezadává.</div></div></div>' +
+        '<div class="modal__foot"><div class="actions"><button type="button" class="btn" data-close="m-repair">Zrušit</button><button type="button" class="btn btn--primary" id="rp-go">Opravit</button></div></div>';
+    } else {
+      h = '<div class="modal__head"><h2 id="rp-title">Některé změny se nepodařilo odeslat</h2><button type="button" class="modal__close" data-close="m-repair" aria-label="Zavřít">' + icon("x", 14) + "</button></div><div class=\"modal__body\">" +
+        "<p>5 změn z tohoto zařízení se nepodařilo odeslat na synchronizační server. Když budete pokračovat, zůstanou jen v záloze.</p></div>" +
+        '<div class="modal__foot"><div class="actions"><button type="button" class="btn" data-close="m-repair">Zrušit</button><button type="button" class="btn btn--primary" id="rp-anyway">Opravit přesto</button></div></div>';
+    }
+    $("rp-box").innerHTML = h;
+  }
+
+  /* ---------- notes ---------- */
+  var NOTES = {
+    ok: ["V pořádku", ["Řádek stavu jako dnes: popisek, kdy se naposledy synchronizovalo, tlačítko Synchronizovat.", "Co bylo dřív oznámením v rámečku, je řádek v seznamu: značka <b>Nové</b> u iPadu, <b>Nová</b> u sady, Pixel pod Dřívějšími zařízeními.", "<b>Odebrat…</b> u iPhonu otevře kratší dialog. iPad je zaškrtnutý předem, protože byl přidán v posledních 30 dnech.", "<b>Je moje</b> u Starého iPadu ho potvrdí. Dokud to neuděláte, dialog odebrání říká, že se přestane synchronizovat."]],
+    wait: ["Čeká se", ["Zadržená změna není dialog ani chyba. Jedna věta říká, že zbytek se synchronizuje.", "V Podrobnostech je dnešní text a den, kdy Moony bude pokračovat bez chybějících změn. Nic se nepotvrzuje a heslo se nezadává.", "Tlačítko tu není: člověk nemá co udělat."]],
+    late: ["Čeká dlouho", ["Jediná podoba čekání, která je červená: jiné zařízení nedokončilo změnu seznamu zařízení.", "Tady je vidět, kde návrh zestárl. Podle něj panel přijde po jednom dni a nemá tlačítko. V aplikaci po dokončeném převzetí přijde po dvou dnech a má <b>Odebrat iPhone</b>; prototyp ukazuje dnešní podobu."]],
+    skipped: ["Po přeskočení", ["Po třech dnech Moony pokračovala sama. Stav je zase V pořádku, zůstal jen tichý řádek pod ním.", "Řádek je vidět 30 dní, potom se přesune do Podrobností, dokud chybějící změny nedorazí."]],
+    update: ["Aktualizujte Moony", ["Jedna věta a jedno tlačítko. Na telefonu tlačítko není, aktualizaci dodá obchod.", "Podrobnosti tu nejsou: návrh pro tento stav žádné neurčuje."]],
+    rejoin: ["Připojte znovu", ["Věta říká nejdřív, že data jsou v pořádku. Proč se to stalo, je až v Podrobnostech.", "Tlačítko otevře potvrzení s novým zněním: co k připojení potřebujete, je řečeno předem."]],
+    repair: ["Opravte zařízení", ["Dnes jsou tu dvě tlačítka a dva dialogy s různými sliby. Návrh nechává jedno: <b>Opravit toto zařízení</b>.", "Vyzkoušejte ho: když se nepodaří odeslat všechny změny, dialog se zeptá jednou, s počtem změn, které by zůstaly jen v záloze."]],
+    server: ["Server nebo účet", ["Tlačítko chybí schválně: na tomto zařízení se to opravit nedá.", "Druhá věta (koho požádat) se ukáže jen u vlastního serveru."]]
+  };
+  var SAME = ["Karta <b>Vypnutí a smazání</b> a odkaz <b>Co se synchronizuje</b> jsou stejné jako v dnešní aplikaci, včetně textů dialogů. Návrh je nemění."];
+  var STALE_NOTES = ["Návrh počítá s tím, že synchronizace ještě není vydaná. Je vydaná od verze 1.4.1, takže změna příkazů a textů se dotkne lidí, kteří ji používají.", "Návrh bere převzetí změny klíče jako odložené. Je hotové a sloučené, čekací panel přichází po dvou dnech."];
+  var MADE_UP = ["Názvy zařízení, data, adresa serveru a počty v dialogu opravy.", "Popisek tlačítka <b>Aktualizovat</b> a popisky řádků s počty v dialogu opravy (návrh odkazuje na dnešní blok, prototyp ho nepřebírá přesně).", "Řádek zařízení, které se po odebrání přestalo synchronizovat („Nová data už nedostává…“), je upravené dnešní znění.", "Řádek v Podrobnostech po přeskočení (zařízení a data).", "Telefon v prototypu není."];
+  function renderNotes() {
+    var n = NOTES[state.scene];
+    $("notes").innerHTML = "<h2>" + n[0] + "</h2><h3>Co tu vidíte</h3><ul>" + n[1].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
+      "<h3>Co zůstává</h3><ul>" + SAME.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
+      "<h3>Kde návrh zestárl</h3><ul>" + STALE_NOTES.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
+      "<h3>Doplněno v prototypu</h3><ul>" + MADE_UP.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+  }
+
+  /* ---------- scenes ---------- */
+  function render() { renderSync(); renderDevices(); renderNotes(); }
+  function show(scene) {
+    state.scene = scene; state.det = false;
+    all(".pbar [data-scene]").forEach(function (b) { b.classList.toggle("is-active", b.dataset.scene === scene); });
+    render();
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-scene]"); if (t) { show(t.dataset.scene); window.scrollTo(0, 0); return; }
+    t = e.target.closest("[data-det]");
+    if (t) { if (t.dataset.det === "remove") { state.rm.det = !state.rm.det; renderRemove(); } else { state.det = !state.det; renderSync(); } return; }
+    t = e.target.closest("[data-close]"); if (t) closeModal(t.dataset.close);
+    t = e.target.closest("[data-toast]"); if (t) { toast(t.dataset.toast); return; }
+    t = e.target.closest("[data-open]"); if (t) { openModal(t.dataset.open); return; }
+    t = e.target.closest("[data-remove]"); if (t) { if (dev(t.dataset.remove)) openRemove(t.dataset.remove); else toast("Zařízení už je odebrané"); return; }
+    t = e.target.closest("[data-mine]"); if (t) { dev(t.dataset.mine).check = null; renderDevices(); return; }
+    if (e.target.closest("[data-repair]")) { renderRepair(1); openModal("m-repair"); return; }
+    if (e.target.closest("#rp-go")) { renderRepair(2); return; }
+    if (e.target.closest("#rp-anyway")) { closeModal("m-repair"); show("ok"); toast("Zařízení opraveno. Záloha uložena jako moony-zaloha-2026-12-21.db."); return; }
+    if (e.target.closest("#rm-confirm")) { confirmRemove(); return; }
+    if (e.target.closest("#former-btn")) { state.formerOpen = !state.formerOpen; renderDevices(); return; }
+    if (e.target.closest("#reset-btn")) { state.data = fresh(); state.formerOpen = true; render(); toast("Seznam zařízení je zpět na začátku"); return; }
+    if (e.target.closest("#notes-btn")) { $("notes").classList.toggle("is-open"); $("notes-btn").classList.toggle("is-active"); return; }
+    if (e.target.closest("#theme-btn")) {
+      var dark = document.documentElement.dataset.theme !== "dark";
+      if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
+      $("theme-btn").classList.toggle("is-active", dark); return;
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target.closest("[data-tick]"); if (t) { state.rm.ticks[t.dataset.tick] = t.checked; renderRemove(); }
+  });
+
+  show("ok");
+})();
+</script>
+</body>
+</html>

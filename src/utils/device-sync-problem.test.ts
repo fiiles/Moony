@@ -13,6 +13,7 @@ import {
   problemAction,
   problemTextKey,
   skippableGap,
+  waitingTexts,
   type SyncProblemAction,
 } from './device-sync-problem';
 
@@ -240,5 +241,50 @@ describe('problemTextKey', () => {
     expect(problemTextKey('lapsed', { ownChangeFinishing: false, ownServer: true })).toBe(
       'status.problem.lapsed'
     );
+  });
+});
+
+describe('waitingTexts', () => {
+  const named = { by: 'Mac', removable: null, lastResort: false };
+
+  it('names the device in the title and the body, and ends the body with the remove sentence', () => {
+    expect(waitingTexts(named)).toEqual({
+      titleKey: 'problem.waiting.title',
+      bodyKeys: ['problem.waiting.body', 'problem.waiting.bodyRemove'],
+      name: 'Mac',
+      removeKey: null,
+      removable: null,
+    });
+  });
+
+  it('offers the button only when the device can be removed from here', () => {
+    const texts = waitingTexts({ ...named, removable: 'ab12' });
+    expect(texts.removeKey).toBe('problem.waiting.remove');
+    expect(texts.removable).toBe('ab12');
+    expect(waitingTexts(named).removeKey).toBeNull();
+  });
+
+  it('has no button for a device without a name, even if an ID were given', () => {
+    expect(waitingTexts({ by: null, removable: 'ab12', lastResort: false })).toMatchObject({
+      titleKey: 'problem.waiting.titleNoName',
+      bodyKeys: ['problem.waiting.bodyNoName'],
+      name: null,
+      removeKey: null,
+      removable: null,
+    });
+  });
+
+  it('replaces the remove sentence with the last resort for a named device', () => {
+    expect(waitingTexts({ ...named, lastResort: true }).bodyKeys).toEqual([
+      'problem.waiting.body',
+      'problem.waiting.lastResort',
+    ]);
+  });
+
+  it('adds the last resort after the no-name body, which has no remove sentence to replace', () => {
+    expect(waitingTexts({ by: null, removable: null, lastResort: true }).bodyKeys).toEqual([
+      'problem.waiting.bodyNoName',
+      'problem.waiting.lastResort',
+    ]);
   });
 });

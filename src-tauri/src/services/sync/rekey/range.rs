@@ -23,6 +23,12 @@
 //! the base is not known yet. What lies below the base is not bound by anything else (residual R4,
 //! spec §2.4); rule 9 and the notes of handled positions (`engine::seen`, rule 9a) only keep the
 //! server from replacing ops this device has not seen yet.
+//!
+//! `read_range` is also how a device takes its first look at the stretch below an unverified head
+//! (`head::look`) and how the taker of an unfinished key change reads the looked stretches again
+//! before it sends its rotation (`rotate::preflight`); the range of a takeover, read after the
+//! rotation, must hold inside those stretches exactly what the look noted (`head::verify_own`),
+//! else nothing is signed (spec 2026-11-21-sync-key-change-takeover-design §2.3).
 
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
@@ -34,6 +40,7 @@ use crate::services::sync::error::SyncResult;
 use crate::services::sync::in_savepoint;
 use crate::services::sync::keys::VaultAuth;
 use crate::services::sync::relay::{Relay, RelayError};
+use crate::services::sync::state;
 
 const RANGE_DOMAIN: &[u8] = b"moony rekey range v1";
 
@@ -180,7 +187,9 @@ pub enum RangeVerdict {
 /// be this hash, in each of them, so where two ranges overlap an op must match in both. An op
 /// sealed under the newest epoch has no later key change to be checked against. An epoch whose
 /// range this device has not stored (its base is NULL: the head is not verified here yet, or the
-/// device was at or past it) is skipped; while a head is unverified the pull waits for it instead
+/// device was at or past it) is skipped; so is an epoch marked as taken over that has none of its
+/// own: the range of the epoch that took it over covers the ops wherever it reaches (a marked epoch
+/// that has notes of its own keeps them); while a head is unverified the pull waits for it instead
 /// (`head::awaits_head`).
 pub fn range_verdict(
     conn: &Connection,
@@ -209,19 +218,56 @@ pub fn range_verdict(
     Ok(verdict)
 }
 
+/// The base that stands for the range of the key change starting `epoch`: its own when this device
+/// stored one, else, for an epoch marked as taken over (`state::taken_over_by`), that of the epoch
+/// that took it over, following a chain of marks (a takeover of a takeover) to the first epoch
+/// with a base (spec 2026-11-21-sync-key-change-takeover-design §2.4). `None` while none is
+/// known: no base stored on the way, the chain ends unmarked, or it is longer than the number of
+/// epochs (a mark that points back on itself is corrupt, never a loop).
+pub fn effective_base(conn: &Connection, epoch: u32) -> Result<Option<u64>> {
+    let mut at = epoch;
+    // The number of epochs bounds a chain of marks; it is read only when a mark is followed.
+    let mut bound: Option<usize> = None;
+    for hop in 0usize.. {
+        if let Some(base) = base_of(conn, at)? {
+            return Ok(Some(base));
+        }
+        let Some(by) = state::taken_over_by(conn, at)? else {
+            return Ok(None);
+        };
+        let limit = match bound {
+            Some(limit) => limit,
+            None => *bound.insert(state::epochs(conn)?.len()),
+        };
+        if hop >= limit {
+            return Ok(None);
+        }
+        at = by;
+    }
+    Ok(None)
+}
+
 /// Rule 9 of the key-change design (spec 2026-11-20-sync-audit-2-fixes-design §2.3): whether an op
 /// at relay position `pos` must follow the position before it directly. It must when a key change
 /// this device holds has its head at or above `pos` and `pos` is at or below that change's base
 /// or the base is not stored (this device has not verified the range, or was at or past the head):
 /// an honest server assigns positions densely, and below the base nothing else (rule 6) checks
 /// what the server serves. Inside the range a missing position is no error: rule 6 decides there.
+/// A key change marked as taken over with no base of its own has the base of the one that took it
+/// over (`effective_base`).
 pub fn must_follow_directly(conn: &Connection, pos: u64) -> Result<bool> {
-    Ok(conn.query_row(
-        "SELECT EXISTS (SELECT 1 FROM sync_epochs WHERE rotation_head >= ?1 \
-           AND (range_base IS NULL OR ?1 <= range_base))",
-        [signed(pos, "op position")?],
-        |r| r.get(0),
-    )?)
+    let at = signed(pos, "op position")?;
+    let held: Vec<u32> = conn
+        .prepare_cached("SELECT epoch FROM sync_epochs WHERE rotation_head >= ?1")?
+        .query_map([at], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for epoch in held {
+        match effective_base(conn, epoch)? {
+            Some(base) if pos > base => {}
+            _ => return Ok(true),
+        }
+    }
+    Ok(false)
 }
 
 /// How `read_range` ended.
@@ -286,7 +332,6 @@ pub(super) const FROZEN_TWO_NOTE_DIGEST: &str =
 mod tests {
     use super::*;
 
-    use crate::services::sync::state;
     use crate::services::sync::test_support::migrated;
 
     const VAULT: [u8; 16] = [0x22; 16];
@@ -454,6 +499,94 @@ mod tests {
             range_verdict(&conn, 0, 6, &[1; 32]).expect("verdict"),
             RangeVerdict::NotInARange
         );
+    }
+
+    /// Epochs 0, 1 (head 10) and 2 (head 20); the key change of epoch 1 was taken over by epoch 2,
+    /// whose range has base 3 and notes at 5 and 8.
+    fn taken_over() -> Connection {
+        let conn = with_epochs();
+        state::record_epoch(&conn, 2, 20, None, 3).expect("epoch 2");
+        store_notes(&conn, 2, 3, &[note_at(5, 1), note_at(8, 2)]).expect("range 2");
+        state::mark_taken_over(&conn, 1, 2).expect("mark");
+        conn
+    }
+
+    #[test]
+    fn an_old_key_op_in_a_taken_over_stretch_is_judged_by_the_takers_range() {
+        let conn = taken_over();
+        let verdict = |epoch: u32, pos: u64, byte: u8| {
+            range_verdict(&conn, epoch, pos, &[byte; 32]).expect("verdict")
+        };
+        assert_eq!(verdict(0, 5, 1), RangeVerdict::Matches, "the taker's note");
+        assert_eq!(verdict(0, 5, 9), RangeVerdict::Wrong, "another op there");
+        assert_eq!(verdict(0, 6, 1), RangeVerdict::Wrong, "no note there");
+        assert_eq!(
+            verdict(0, 3, 1),
+            RangeVerdict::NotInARange,
+            "below the taker's base no note is asked for"
+        );
+        // A marked epoch with notes of its own keeps them: the mark matters only where it has none.
+        store_notes(&conn, 1, 4, &[note_at(6, 7)]).expect("own range");
+        assert_eq!(
+            verdict(0, 6, 7),
+            RangeVerdict::Wrong,
+            "taker noted nothing at 6"
+        );
+        assert_eq!(
+            verdict(0, 5, 1),
+            RangeVerdict::Wrong,
+            "own range noted nothing at 5"
+        );
+    }
+
+    #[test]
+    fn no_skipped_position_below_the_takers_base_for_a_marked_epoch() {
+        let conn = taken_over();
+        // Epoch 1 (head 10) has no base; the taker's is 3.
+        assert!(must_follow_directly(&conn, 3).expect("below"));
+        assert!(!must_follow_directly(&conn, 4).expect("above the taker's base"));
+        assert!(!must_follow_directly(&conn, 10).expect("at the marked head"));
+        // Without the mark the unknown base holds every position up to the head.
+        let plain = with_epochs();
+        assert!(must_follow_directly(&plain, 4).expect("unmarked"));
+        // The taker has no base yet: unknown.
+        let waiting = with_epochs();
+        state::record_epoch(&waiting, 2, 20, None, 3).expect("epoch 2");
+        state::mark_taken_over(&waiting, 1, 2).expect("mark");
+        assert!(must_follow_directly(&waiting, 9).expect("unknown"));
+        assert_eq!(effective_base(&waiting, 1).expect("base"), None);
+        // The taker's base, once it has one, is the marked epoch's: a position above it is free
+        // (were the mark ignored, the marked epoch's own unknown base would still hold it).
+        store_notes(&waiting, 2, 3, &[]).expect("range 2");
+        assert_eq!(effective_base(&waiting, 1).expect("base"), Some(3));
+        assert!(!must_follow_directly(&waiting, 9).expect("above the taker's base"));
+    }
+
+    #[test]
+    fn a_chain_of_marks_is_followed_to_the_first_base_and_cannot_loop() {
+        let conn = with_epochs();
+        state::record_epoch(&conn, 2, 20, None, 3).expect("epoch 2");
+        state::record_epoch(&conn, 3, 30, None, 4).expect("epoch 3");
+        state::mark_taken_over(&conn, 1, 2).expect("1 by 2");
+        state::mark_taken_over(&conn, 2, 3).expect("2 by 3");
+        assert_eq!(
+            effective_base(&conn, 1).expect("base"),
+            None,
+            "none on the way"
+        );
+        store_notes(&conn, 3, 12, &[]).expect("range 3");
+        assert_eq!(effective_base(&conn, 1).expect("base"), Some(12));
+        assert_eq!(effective_base(&conn, 2).expect("base"), Some(12));
+        assert_eq!(effective_base(&conn, 3).expect("base"), Some(12));
+        assert!(!must_follow_directly(&conn, 13).expect("above"));
+        assert!(must_follow_directly(&conn, 12).expect("at"));
+        // A corrupt self-reference ends as unknown.
+        let looped = with_epochs();
+        state::mark_taken_over(&looped, 1, 1).expect("self");
+        assert_eq!(effective_base(&looped, 1).expect("base"), None);
+        state::mark_taken_over(&looped, 0, 1).expect("0 by 1");
+        state::mark_taken_over(&looped, 1, 0).expect("1 by 0");
+        assert_eq!(effective_base(&looped, 0).expect("base"), None);
     }
 
     fn notes() -> Vec<RangeNote> {

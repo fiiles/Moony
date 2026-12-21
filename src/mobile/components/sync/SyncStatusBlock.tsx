@@ -27,6 +27,7 @@ import {
   problemTextKey,
   skippableGap,
   type SyncProblemAction,
+  waitingTexts,
 } from '@/utils/device-sync-problem';
 import { secondsToDate } from '@/utils/sync-status';
 import { hostOf } from '@/utils/sync-setup';
@@ -58,6 +59,8 @@ interface SyncStatusBlockProps {
   onTurnOff: () => void;
   /** "Připojit znovu" (the rejoin and waiting cards): the password question opens. */
   onRejoin: () => void;
+  /** "Odebrat {name}" (the waiting card): the ordinary removal sheet opens for that device. */
+  onRemove: (id: string, name: string) => void;
   /** A change from another device missing for 14 days or more: its skip confirmation opens. */
   onSkipMissing: (gap: HeldGapView) => void;
 }
@@ -76,6 +79,7 @@ export function SyncStatusBlock({
   onResync,
   onTurnOff,
   onRejoin,
+  onRemove,
   onSkipMissing,
 }: SyncStatusBlockProps) {
   const { t } = useTranslation('deviceSync');
@@ -142,6 +146,7 @@ export function SyncStatusBlock({
           onResync={onResync}
           onTurnOff={onTurnOff}
           onRejoin={onRejoin}
+          onRemove={onRemove}
           onSkipMissing={onSkipMissing}
           onTryAgain={() => void run()}
           tryingAgain={syncNow.isPending}
@@ -269,6 +274,7 @@ function ProblemAlert({
   onResync,
   onTurnOff,
   onRejoin,
+  onRemove,
   onSkipMissing,
   onTryAgain,
   tryingAgain,
@@ -316,9 +322,19 @@ function ProblemAlert({
     ]);
     actions = [connectAgain];
   } else if (problemState?.kind === 'waitingForRemover') {
-    title = t('problem.waiting.title', { by: problemState.by });
-    body = t('problem.waiting.body', { by: problemState.by });
-    // No action: a rejoin cannot work while the removing device has not confirmed the change
+    // No rejoin here: it cannot work while the change is unfinished. The one button is the
+    // ordinary removal of the unfinished device, only when it can be removed from here.
+    const waiting = waitingTexts(problemState);
+    const values = waiting.name === null ? undefined : { name: waiting.name };
+    title = t(waiting.titleKey, values);
+    body = sentences(
+      locale,
+      waiting.bodyKeys.map((key) => t(key, values))
+    );
+    const { removable, removeKey, name } = waiting;
+    if (removable !== null && removeKey !== null && name !== null) {
+      actions = [{ label: t(removeKey, values), onClick: () => onRemove(removable, name) }];
+    }
   }
   // The rejoin and waiting states have their own (or no) button: the problem's ordinary action is skipped
   const effectiveAction: SyncProblemAction = problemState ? 'none' : action;

@@ -12,14 +12,15 @@
 //! is given up and the token rotates with the bundle and the envelope in one call. `200` commits
 //! in one savepoint (`commit`); a lost race (`403 token_read_only`), `409 too_many_rotations`
 //! and any other refusal wipe the pending change; no answer at all (the network, a timeout, a
-//! server error, a rate limit) keeps it. The only key change that removes no device makes a new
-//! Kit ("Vytvořit novou sadu").
+//! server error, a rate limit) keeps it. A key change that removes no device makes a new Kit
+//! ("Vytvořit novou sadu"), or is the automatic takeover below.
 //!
 //! A removal has two preconditions besides the person's consent. No key change may be pending, and
 //! no head may be unverified, this device's own or another's (`check`:
 //! `validation.syncChangeInProgress` for a change of this device, `validation.syncWaitingForDevice`
 //! for another device's head; the same refusals cover a new Kit; one given up is
-//! `validation.syncKeyRotated`). And the range between
+//! `validation.syncKeyRotated`), with one exception: a change that takes the unverified heads
+//! over (next paragraph). And the range between
 //! this device's cursor and the server's head must be one it can read to its end (spec
 //! 2026-11-20-sync-audit-2-fixes-design §2.3 step 1, `range_is_readable`): the server's floor is
 //! not above the cursor, and its head is not more than `REMOVAL_MAX_BEHIND` above it, else the
@@ -29,10 +30,35 @@
 //! pull. The head is the server's and unauthenticated: a lie can only refuse. The vault's newest
 //! snapshot is no precondition: the device being removed could keep moving it.
 //!
+//! **The takeover** (spec 2026-11-21-sync-key-change-takeover-design §2.3, ADR 0042). A key change
+//! whose maker never signs its head would hold every other device for good. A device that waits
+//! finishes it by making a key change of its own whose signed head (record version 3) names every
+//! epoch it held unverified (`Plan::takeover`, `PendingChange::over`, `head::verify_own`). Two
+//! requests may do it. The person's removal of the device that did not finish, the maker of the
+//! newest unverified head (`removal_takeover`): at once, with the usual plan and consent, which
+//! says that it takes over and from which epoch. And the automatic takeover in a round
+//! (`take_over_if_due`), which removes nobody, makes no Kit, asks nobody and shows nothing: after
+//! every unverified head has waited `view::WAITING_AFTER_SECS` and this device's own delay
+//! (`takeover_delay`, up to six hours, so the waiting devices do not all start together), not
+//! within `TAKEOVER_MIN_GAP_SECS` of this device's last one, and an hour after a try that did not
+//! happen. Both need this device's first look of every head done (`head::look`), no refuted head,
+//! no change of its own in progress, and every key change from the lowest unverified one up to
+//! the current key unverified here (`takeable_entries`: the record names them all, and a head
+//! this device verified must not be dropped elsewhere on its word); both read the looked
+//! stretches again before the rotation is sent (`preflight`) and send nothing when the server
+//! shows there anything but what the look saw (`validation.syncTakeoverServerChanged` for the
+//! removal). A removal that cannot take over
+//! from here answers `validation.syncTakeoverNotHere`. The automatic takeover refuses a change
+//! that would have to make a new Kit, leaves no notice when it does not happen, and after a lost
+//! race leaves the winner's change to its round.
+//!
 //! The pending change records the base, this device's cursor when it was first sent (version 3 of
 //! the stored value): the range its signed head binds starts there, and a lost answer commits with
-//! the same base. A stored version-2 value, written before the base existed, is not resolved: it
-//! is wiped with the notice that the removal was not done.
+//! the same base. A takeover is stored as version 4, with the lowest epoch it takes over; one
+//! that did not land is sent again only while it still stands (`takeover_still_stands`, after a
+//! fresh look for the records and the same fresh read of the looked stretches), else dropped. A
+//! stored version-2 value, written before the base existed, is not resolved: it is wiped with the
+//! notice that the removal was not done.
 //!
 //! A pending change is resolved at every engine start and at the start of every round, before
 //! anything else and with no person needed (the consent was given): the new token reads the vault
@@ -68,6 +94,7 @@ use zeroize::Zeroizing;
 use super::bundle::{self, BundleInput, KitPart, Notice, OldKey, Reason, Recipient};
 use super::kit::{self, KitStorage, NewKit};
 use super::pickup::{self, Pickup};
+use super::range::{self, RangeRead};
 use super::{device_name, head, write_removal_not_done, RemovalNotDone};
 use crate::error::{AppError, Result};
 use crate::services::sync::capture::guard;
@@ -82,6 +109,7 @@ use crate::services::sync::in_savepoint;
 use crate::services::sync::keys::{self, Credentials, SecretString, VaultAuth};
 use crate::services::sync::relay::{KitRotation, Relay, RelayError, Rotated, MAX_REKEY_PAGE};
 use crate::services::sync::state::{self, EpochRecord};
+use crate::services::sync::view::{adopted_at, WAITING_AFTER_SECS};
 
 /// How long after this device first verified a device it counts as recently added (30 days,
 /// inclusive), spec §5.1, owner decision D3.
@@ -99,12 +127,25 @@ pub const REMOVAL_NEEDS_SYNC: &str = "validation.syncRemovalNeedsSync";
 /// read of the range returns (`MAX_PULL_PAGES` pages of `PULL_PAGE`). A longer range could never
 /// be read to its end, so nobody would verify the head.
 pub const REMOVAL_MAX_BEHIND: u64 = (MAX_PULL_PAGES as u64 * PULL_PAGE as u64) / 2;
+/// Another device's key change waits for its signed head, and this request is not the takeover
+/// of it (takeover design §3): it finishes by itself, the person is told to try again then.
+pub const WAITING_FOR_DEVICE: &str = "validation.syncWaitingForDevice";
+/// The removal of the device that did not finish cannot take its key change over from this
+/// device: a first look is pending, given up or was not possible, the device is too far behind,
+/// or it holds a head it refuted.
+pub const TAKEOVER_NOT_HERE: &str = "validation.syncTakeoverNotHere";
+/// The server's log no longer holds what this device first saw in the stretch of that key change.
+pub const TAKEOVER_SERVER_CHANGED: &str = "validation.syncTakeoverServerChanged";
+/// The most a device's own delay before an automatic takeover can be (takeover design §2.3).
+pub const TAKEOVER_DELAY_MAX_SECS: i64 = 6 * 3600;
+/// The least time between two automatic takeovers of one device.
+pub const TAKEOVER_MIN_GAP_SECS: i64 = 7 * 86_400;
+/// The least time between two tries of an automatic takeover that did not happen (the server
+/// refused or did not answer, the looked stretches differ, the device is too far behind).
+pub const TAKEOVER_RETRY_SECS: i64 = 3600;
 const CHANGES_PAUSED: &str = "validation.syncChangesPaused";
 const NOT_SET_UP: &str = "validation.syncSetupIncomplete";
 const IN_PROGRESS: &str = "validation.syncChangeInProgress";
-/// Another device's key change is not confirmed yet: waiting here does not end it, the other
-/// device has to be opened.
-const WAITING_FOR_DEVICE: &str = "validation.syncWaitingForDevice";
 const KEY_ROTATED: &str = "validation.syncKeyRotated";
 
 /// Whether, and why, a removal replaces the Recovery Kit (revision §2.7, §4.2; the wire's
@@ -169,6 +210,10 @@ pub struct Plan {
     /// device knows, none asked for): "Tímto odebráním se záchranná sada neaktualizuje" (R-31,
     /// review of Task 17, M1).
     pub kit_not_updated: bool,
+    /// The lowest epoch of the unverified key changes this change takes over (the removal of the
+    /// device that did not finish, `removal_takeover`; the automatic takeover); `None` for an
+    /// ordinary change. Part of the consent.
+    pub takeover: Option<u32>,
     /// Hex SHA-256 over the epoch, the removed devices, each recipient with its certificate's
     /// hash, the current Kit's certificate hash and `replaces_kit`.
     pub consent: String,
@@ -260,7 +305,28 @@ pub fn plan(
     new_kit: bool,
     now: i64,
 ) -> Result<Plan> {
-    let me = check(conn)?;
+    let all = sorted(&[removing, also_remove].concat());
+    plan_under(
+        conn,
+        Gate::Removal(&all),
+        removing,
+        also_remove,
+        new_kit,
+        now,
+    )
+}
+
+/// `plan` for a request of the kind `gate` says. The automatic takeover (`Gate::Automatic`)
+/// removes nobody and makes no new Kit, and refuses a change that would have to make one.
+fn plan_under(
+    conn: &Connection,
+    gate: Gate<'_>,
+    removing: &[DeviceId],
+    also_remove: &[DeviceId],
+    new_kit: bool,
+    now: i64,
+) -> Result<Plan> {
+    let (me, takeover) = check(conn, gate, now)?;
     // Who gets the new key is read from a store brought up to date first (review of Tasks 20–21,
     // finding 2): a `left` or removal record merged while a refresh failed must not leave its
     // device a recipient. A refresh that fails refuses the plan. A record naming this device is
@@ -276,7 +342,8 @@ pub fn plan(
     if removing.contains(&me) {
         return Err(validation(REMOVE_THIS_DEVICE));
     }
-    if removing.is_empty() && !new_kit {
+    let automatic = matches!(gate, Gate::Automatic);
+    if removing.is_empty() && !new_kit && !automatic {
         return Err(validation(PLAN_CHANGED));
     }
     let store = trust::entries(conn)?;
@@ -298,6 +365,12 @@ pub fn plan(
     let others = trust::other_trusted_kits(conn, recipients.kit.as_ref().map(|k| k.device))?;
     let missing = kit::server_has_kit(conn)? || !others.is_empty();
     let replaces_kit = replaces_kit(conn, recipients.kit.as_ref(), &removing, new_kit, missing)?;
+    if automatic && replaces_kit != ReplacesKit::No {
+        // A takeover nobody is asked about makes no new Recovery Kit: nobody would be shown it.
+        // This device has no Kit it can seal to while the vault has one; another device takes
+        // the change over.
+        return Err(validation(TAKEOVER_NOT_HERE));
+    }
     let replaced = recipients
         .kit
         .as_ref()
@@ -331,6 +404,7 @@ pub fn plan(
         replaces_kit,
         retired_kits,
         kit_not_updated,
+        takeover,
         consent: String::new(),
     };
     plan.consent = consent(&plan);
@@ -404,8 +478,29 @@ fn descendants(
     }
 }
 
-/// The preconditions of every removal; this device's ID.
-fn check(conn: &Connection) -> Result<DeviceId> {
+/// What asks for a key change, for `check`.
+#[derive(Clone, Copy)]
+enum Gate<'a> {
+    /// The person's removal of `.0` (everything asked for and ticked; empty for a new Kit alone).
+    Removal(&'a [DeviceId]),
+    /// The takeover no person asked for (`take_over_if_due`).
+    Automatic,
+}
+
+/// The preconditions of every key change; this device's ID, and the lowest epoch the change
+/// takes over (`Some` only for a takeover).
+///
+/// While no head is unverified nothing more is asked of a removal. While one is (takeover design
+/// §2.3, §3):
+/// - this device's own pending change or its own unsigned head: `validation.syncChangeInProgress`,
+///   as before;
+/// - a head this device refuted: `validation.syncTakeoverNotHere` (it is never taken over, and
+///   does not finish by itself);
+/// - the automatic takeover: only when `takeover_state` is `Ready`;
+/// - a removal that names the maker of the newest unverified head (`removal_takeover`): `Ready`
+///   lets it through as a takeover, `NotHere` answers `validation.syncTakeoverNotHere`;
+/// - any other removal and a new Kit: `validation.syncWaitingForDevice`.
+fn check(conn: &Connection, gate: Gate<'_>, now: i64) -> Result<(DeviceId, Option<u32>)> {
     let sync = state::load(conn)?
         .filter(|s| s.enabled)
         .ok_or_else(not_set_up)?;
@@ -421,24 +516,182 @@ fn check(conn: &Connection) -> Result<DeviceId> {
         return Err(validation(REMOVAL_UNSUPPORTED));
     }
     // A head not verified yet, this device's own or another's: no removal, no new Kit (spec
-    // 2026-11-20-sync-audit-2-fixes-design §2.3 step 5). This device's own change is a change in
-    // progress here; another device's head waits for that device.
+    // 2026-11-20-sync-audit-2-fixes-design §2.3 step 5), unless the change takes that head over.
+    // This device's own change is a change in progress here.
     if pending(conn)? || head::own_unverified(conn)? {
         return Err(validation(IN_PROGRESS));
     }
-    if head::any_unverified(conn)? {
+    let unverified = head::unverified_epochs(conn)?;
+    let mut over = None;
+    if unverified.iter().any(|e| e.refuted) {
+        return Err(validation(TAKEOVER_NOT_HERE));
+    }
+    if !unverified.is_empty() {
+        let state = match gate {
+            Gate::Automatic => Some(takeover_state(conn, now)?),
+            Gate::Removal(removing) => removal_takeover(conn, removing)?,
+        };
+        match state {
+            Some(Takeover::Ready { over: lowest }) => over = Some(lowest),
+            Some(Takeover::NotHere) => return Err(validation(TAKEOVER_NOT_HERE)),
+            _ => return Err(validation(WAITING_FOR_DEVICE)),
+        }
+    } else if matches!(gate, Gate::Automatic) {
+        // Nothing to take over.
         return Err(validation(WAITING_FOR_DEVICE));
     }
     if stuck(conn)? {
         return Err(validation(KEY_ROTATED));
     }
-    Ok(sync.device)
+    Ok((sync.device, over))
+}
+
+/// What a device may do about the unverified heads it holds (takeover design §2.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Takeover {
+    /// Nothing to take over: no unverified head, or one is refuted, or one is this device's own
+    /// unsigned one, or a change of its own is pending or given up.
+    Nothing,
+    /// Not yet: a head has waited less than a day plus this device's own delay, this device made
+    /// an automatic takeover less than seven days ago, or its last try is less than an hour old.
+    NotYet,
+    /// Not from here: a first look is pending, given up, or was not possible.
+    NotHere,
+    /// Ready: `over` is the lowest unverified epoch.
+    Ready { over: u32 },
+}
+
+/// A device's own delay before it takes the key change of `epoch` over, 0 to
+/// `TAKEOVER_DELAY_MAX_SECS`, fixed per device and epoch, so that the waiting devices do not all
+/// start in the same minute: the first 8 bytes (big-endian) of
+/// `SHA-256("moony takeover delay v1" ‖ device ‖ epoch (u32, big-endian))` modulo the maximum.
+pub fn takeover_delay(device: DeviceId, epoch: u32) -> i64 {
+    let mut hash = Sha256::new();
+    hash.update(b"moony takeover delay v1");
+    hash.update(device.0);
+    hash.update(epoch.to_be_bytes());
+    let digest = hash.finalize();
+    let mut first = [0u8; 8];
+    first.copy_from_slice(&digest[..8]);
+    (u64::from_be_bytes(first) % TAKEOVER_DELAY_MAX_SECS as u64) as i64
+}
+
+/// The unverified heads this device could take over: all of them, when none is refuted, none is
+/// its own unsigned one, no change of its own is pending or given up, and they are every key
+/// change from the lowest of them up to the key this device holds; else none.
+fn takeable_heads(conn: &Connection) -> Result<Vec<head::UnverifiedEpoch>> {
+    if pending(conn)? || stuck(conn)? {
+        return Ok(Vec::new());
+    }
+    takeable_entries(conn)
+}
+
+/// `takeable_heads` without the question of this device's own pending change (which
+/// `resolve_pending` asks about the very change it holds).
+///
+/// A takeover record names every epoch from its `over` up to its own (`HeadRecord::over`), and
+/// every other device drops what it holds unverified in that span. So the taker must hold every
+/// one of those epochs unverified itself: one it has verified (its maker signed, and this device
+/// checked the signed range) would be dropped elsewhere without that check (audit of 2026-12-21,
+/// F2).
+fn takeable_entries(conn: &Connection) -> Result<Vec<head::UnverifiedEpoch>> {
+    let entries = head::unverified_epochs(conn)?;
+    if entries.iter().any(|e| e.refuted || e.own_pending) {
+        return Ok(Vec::new());
+    }
+    let Some(lowest) = entries.iter().map(|e| e.epoch).min() else {
+        return Ok(Vec::new());
+    };
+    let Some(current) = keys::vault_keys(conn)?.map(|keys| keys.current_epoch()) else {
+        return Ok(Vec::new());
+    };
+    let held: BTreeSet<u32> = entries.iter().map(|e| e.epoch).collect();
+    if current < lowest || !(lowest..=current).all(|epoch| held.contains(&epoch)) {
+        return Ok(Vec::new());
+    }
+    Ok(entries)
+}
+
+/// Whether the stored takeover `over` is still one this device may send (again): the heads it
+/// would take over are still there, from that epoch on, each with its look done.
+fn takeover_still_stands(conn: &Connection, over: u32) -> Result<bool> {
+    let entries = takeable_entries(conn)?;
+    Ok(entries.iter().map(|e| e.epoch).min() == Some(over)
+        && entries.iter().all(|e| e.look == head::Look::Done))
+}
+
+fn config_time(conn: &Connection, key: &str) -> Result<Option<i64>> {
+    Ok(state::config_text(conn, key)?.and_then(|v| v.parse::<i64>().ok()))
+}
+
+/// `Takeover` for the automatic takeover at `now` (takeover design §2.3). The first look is asked
+/// before the times, so that a device that could never take over from here says `NotHere` whatever
+/// the clock (the waiting panel's last resort, `view`). What the server has to say (how far behind
+/// this device is, its limit of key changes) is not known here: `take_over_if_due` meets it.
+pub fn takeover_state(conn: &Connection, now: i64) -> Result<Takeover> {
+    let entries = takeable_heads(conn)?;
+    let Some(over) = entries.iter().map(|e| e.epoch).min() else {
+        return Ok(Takeover::Nothing);
+    };
+    if entries.iter().any(|e| e.look != head::Look::Done) {
+        return Ok(Takeover::NotHere);
+    }
+    let me = state::load(conn)?.ok_or_else(not_set_up)?.device;
+    for entry in &entries {
+        // Every head has waited its day and this device's own delay since it was recorded here.
+        // A head with no time recorded has not.
+        let Some(since) = adopted_at(conn, entry.epoch)? else {
+            return Ok(Takeover::NotYet);
+        };
+        if now.saturating_sub(since) < WAITING_AFTER_SECS + takeover_delay(me, entry.epoch) {
+            return Ok(Takeover::NotYet);
+        }
+    }
+    let within = |key: &str, gap: i64| -> Result<bool> {
+        Ok(config_time(conn, key)?.is_some_and(|at| now.saturating_sub(at) < gap))
+    };
+    if within(state::LAST_TAKEOVER_KEY, TAKEOVER_MIN_GAP_SECS)?
+        || within(state::TAKEOVER_TRIED_KEY, TAKEOVER_RETRY_SECS)?
+    {
+        return Ok(Takeover::NotYet);
+    }
+    Ok(Takeover::Ready { over })
+}
+
+/// `Some(..)` when `removing` names the maker of the newest unverified head: the removal of the
+/// device that did not finish, which takes the change over at once (takeover design §2.3: the
+/// day's wait and the seven days do not apply to it, the first look does). `Ready`, with the
+/// lowest unverified epoch, or `NotHere`. `None` for any other removal, and while nothing can be
+/// taken over (`takeable_heads`) or the maker is not known here.
+pub fn removal_takeover(conn: &Connection, removing: &[DeviceId]) -> Result<Option<Takeover>> {
+    let entries = takeable_heads(conn)?;
+    let Some(newest) = entries.iter().max_by_key(|e| e.epoch) else {
+        return Ok(None);
+    };
+    let Ok(maker) = DeviceId::from_hex(&newest.by) else {
+        return Ok(None);
+    };
+    if !removing.contains(&maker) {
+        return Ok(None);
+    }
+    let over = entries
+        .iter()
+        .map(|e| e.epoch)
+        .min()
+        .unwrap_or(newest.epoch);
+    Ok(Some(
+        if entries.iter().any(|e| e.look != head::Look::Done) {
+            Takeover::NotHere
+        } else {
+            Takeover::Ready { over }
+        },
+    ))
 }
 
 /// Hex SHA-256 over a canonical encoding of what the person confirms.
 pub fn consent(plan: &Plan) -> String {
     let mut hash = Sha256::new();
-    hash.update(b"moony removal consent v3\0");
+    hash.update(b"moony removal consent v4\0");
     hash.update(plan.epoch.to_be_bytes());
     hash.update((plan.removing.len() as u64).to_be_bytes());
     for device in &plan.removing {
@@ -460,6 +713,13 @@ pub fn consent(plan: &Plan) -> String {
     hash.update((plan.retired_kits.len() as u64).to_be_bytes());
     for kit in &plan.retired_kits {
         hash.update(kit.0);
+    }
+    match plan.takeover {
+        Some(over) => {
+            hash.update([1u8]);
+            hash.update(over.to_be_bytes());
+        }
+        None => hash.update([0u8]),
     }
     hash.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -484,6 +744,9 @@ struct PendingChange {
     /// This device's cursor when the change was first sent: where the range its signed head binds
     /// starts (spec §2.3 step 2). Kept here so a lost answer commits with the same base.
     base: u64,
+    /// The lowest epoch this change takes over (`Plan::takeover`): its signed head will be a
+    /// version-3 record naming the epochs from `over` up to `to`. Stored as version 4.
+    over: Option<u32>,
     /// Read from a version-2 value (written before the base existed): the change is not resolved,
     /// it is wiped with the notice that the removal was not done.
     legacy: bool,
@@ -514,6 +777,8 @@ struct PendingIn {
     to: u32,
     #[serde(default)]
     base: Option<u64>,
+    #[serde(default)]
+    over: Option<u32>,
     key: SecretString,
     bundle: String,
     removed: Vec<String>,
@@ -537,6 +802,8 @@ struct PendingKitIn {
 }
 
 const PENDING_VERSION: u32 = 3;
+/// A change that takes others over (`over`) is stored as version 4; every other as version 3.
+const TAKEOVER_PENDING_VERSION: u32 = 4;
 /// The version before the base: still read, so it can be wiped with its notice.
 const LEGACY_PENDING_VERSION: u32 = 2;
 
@@ -552,10 +819,10 @@ fn push_list<T>(json: &mut String, items: &[T], each: impl Fn(&T) -> String) {
 }
 
 impl PendingChange {
-    /// `{"v":3,"from":n,"to":n,"base":n,"key":"<b64url>","bundle":"<b64url>",
+    /// `{"v":3,"from":n,"to":n,"base":n,("over":n,)?"key":"<b64url>","bundle":"<b64url>",
     /// "removed":["<record>"],"confirm":["<hex>"],"kit":{"envelope":"<b64url>","token":"<43>"?,
     /// "cert":"<b64>"?,"replaces":"<record b64>"?,"retired":["<record b64>"]?}?}`, built in one
-    /// wiped buffer reserved up front.
+    /// wiped buffer reserved up front. A takeover is `"v":4` with `"over"`.
     fn to_json(&self) -> Zeroizing<String> {
         let kit_len = self.kit.as_ref().map_or(0, |k| {
             k.envelope.len().div_ceil(3) * 4
@@ -570,10 +837,18 @@ impl PendingChange {
                 + 40 * self.confirm.len()
                 + kit_len,
         ));
+        let version = match self.over {
+            Some(_) => TAKEOVER_PENDING_VERSION,
+            None => PENDING_VERSION,
+        };
         json.push_str(&format!(
-            "{{\"v\":{PENDING_VERSION},\"from\":{},\"to\":{},\"base\":{},\"key\":\"",
+            "{{\"v\":{version},\"from\":{},\"to\":{},\"base\":{},",
             self.from, self.to, self.base
         ));
+        if let Some(over) = self.over {
+            json.push_str(&format!("\"over\":{over},"));
+        }
+        json.push_str("\"key\":\"");
         URL_SAFE_NO_PAD.encode_string(self.key.as_slice(), &mut json);
         json.push_str("\",\"bundle\":\"");
         URL_SAFE_NO_PAD.encode_string(&self.bundle, &mut json);
@@ -617,9 +892,12 @@ impl PendingChange {
         // The serde error may quote the value, so it is dropped.
         let raw: PendingIn = serde_json::from_str(json).map_err(|_| corrupt())?;
         let legacy = raw.v == LEGACY_PENDING_VERSION && raw.base.is_none();
-        if !(legacy || raw.v == PENDING_VERSION && raw.base.is_some())
-            || raw.from.checked_add(1) != Some(raw.to)
-        {
+        let current = raw.v == PENDING_VERSION && raw.base.is_some() && raw.over.is_none();
+        // What a takeover record may name (`HeadRecord::sign_takeover`): `1 <= over <= from`.
+        let takeover = raw.v == TAKEOVER_PENDING_VERSION
+            && raw.base.is_some()
+            && raw.over.is_some_and(|over| over >= 1 && over <= raw.from);
+        if !(legacy || current || takeover) || raw.from.checked_add(1) != Some(raw.to) {
             return Err(corrupt());
         }
         let decoded = Zeroizing::new(
@@ -672,6 +950,7 @@ impl PendingChange {
             from: raw.from,
             to: raw.to,
             base: raw.base.unwrap_or(0),
+            over: raw.over,
             legacy,
             key,
             bundle: URL_SAFE_NO_PAD
@@ -695,6 +974,12 @@ impl PendingChange {
 
     fn removed_devices(&self) -> Vec<DeviceId> {
         self.removed.iter().map(|r| r.subject).collect()
+    }
+
+    /// The automatic takeover: it takes others over, removes nobody and makes no new Kit. No
+    /// person asked for it, so none is told when it is not done.
+    fn silent(&self) -> bool {
+        self.over.is_some() && self.removed.is_empty() && !self.new_kit()
     }
 
     /// Whether the change makes a new Kit.
@@ -774,8 +1059,9 @@ pub async fn remove<R: Relay, D: ConnAccess>(
     now: i64,
 ) -> SyncResult<Outcome> {
     let _no_round = engine::exclusive(db).await;
+    let asked = sorted(request.removing);
     let (creds, seen) = db.with_conn(|conn| {
-        check(conn)?;
+        check(conn, Gate::Removal(&asked), now)?;
         Ok((
             keys::credentials(conn)?.ok_or_else(not_set_up)?,
             state::rekey_seen(conn)?,
@@ -796,19 +1082,42 @@ pub async fn remove<R: Relay, D: ConnAccess>(
     // Spec §2.3 step 1: what lies between this device's cursor and the end of the log must still
     // be on the server and short enough to read in one go, so the range can be signed.
     // Not the vault's newest snapshot: the device being removed could keep it moving.
-    let cursor = db.with_conn(|conn| Ok(state::load(conn)?.map_or(0, |sync| sync.cursor)))?;
+    let (cursor, takes_over) = db.with_conn(|conn| {
+        Ok((
+            state::load(conn)?.map_or(0, |sync| sync.cursor),
+            removal_takeover(conn, &asked)?.is_some(),
+        ))
+    })?;
     if !range_is_readable(info.floor, info.head, cursor) {
-        return Err(SyncError::Local(validation(REMOVAL_NEEDS_SYNC)));
+        // A device that waits for the head it would take over is not caught up by waiting: its
+        // pull stands in the stretch. Another device can do it.
+        return Err(SyncError::Local(validation(if takes_over {
+            TAKEOVER_NOT_HERE
+        } else {
+            REMOVAL_NEEDS_SYNC
+        })));
     }
-    let (change, new_kit, creds) = db.with_conn(|conn| {
+    let (plan, creds) = db.with_conn(|conn| {
         let plan = plan(conn, request.removing, &[], request.new_kit, now)?;
         if plan.consent != request.consent {
             return Err(validation(PLAN_CHANGED));
         }
         let creds = keys::credentials(conn)?.ok_or_else(not_set_up)?;
-        let (change, new_kit) = prepare(conn, &creds, &plan, now)?;
-        Ok((change, new_kit, creds))
+        Ok((plan, creds))
     })?;
+    // A removal that takes a key change over reads the looked stretches again first: what the
+    // server shows now must be what this device first saw (takeover design §2.3).
+    if plan.takeover.is_some() {
+        match preflight(relay, db, &creds).await? {
+            Preflight::Same => {}
+            Preflight::Differs => {
+                return Err(SyncError::Local(validation(TAKEOVER_SERVER_CHANGED)))
+            }
+            Preflight::Unreadable => return Err(SyncError::Local(validation(TAKEOVER_NOT_HERE))),
+        }
+    }
+    let (change, new_kit) =
+        db.with_conn(|conn| prepare(conn, &creds, &plan, Gate::Removal(&plan.removing), now))?;
     forget_pairing();
     match send(relay, db, &creds, &change, Some(data_dir), false, now).await? {
         Sent::Done(Outcome::Raced { by: Some(name) }) => Err(SyncError::Local(
@@ -831,6 +1140,133 @@ pub async fn remove<R: Relay, D: ConnAccess>(
     }
 }
 
+/// What the taker's fresh read of the stretches it looked at found.
+enum Preflight {
+    /// Every stretch is what this device saw: nothing added, nothing missing, nothing changed.
+    Same,
+    /// A stretch differs from the look.
+    Differs,
+    /// A stretch can no longer be read to its end (pruned, or longer than one read).
+    Unreadable,
+}
+
+/// Before a takeover's rotation is sent (takeover design §2.3): reads every looked stretch again
+/// (`head::looked_stretches`, from where the stretch starts now to its head) and compares it with
+/// what the look noted. A relay failure is the error.
+async fn preflight<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+    creds: &Credentials,
+) -> SyncResult<Preflight> {
+    let stretches = db.with_conn(head::looked_stretches)?;
+    let auth = creds.auth();
+    for stretch in stretches {
+        match range::read_range(relay, &auth, stretch.after, stretch.head, MAX_PULL_PAGES).await {
+            Ok(RangeRead::Complete(notes)) => {
+                if !stretch.agrees_with(&notes, 0) {
+                    return Ok(Preflight::Differs);
+                }
+            }
+            Ok(RangeRead::More { .. }) | Err(SyncError::SnapshotRequired) => {
+                return Ok(Preflight::Unreadable)
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(Preflight::Same)
+}
+
+/// How a try of the automatic takeover ended.
+enum Tried {
+    /// The key changed here (signed or not yet).
+    Done,
+    /// Nothing was tried that is worth waiting an hour for: another key change is picked up
+    /// first, or the change waits for the server's answer (it is pending).
+    Later,
+    /// It did not happen: the next try is `TAKEOVER_RETRY_SECS` later.
+    NotNow,
+}
+
+/// The automatic takeover (takeover design §2.3), in a round, under the round lock: when
+/// `takeover_state` is `Ready`, this device makes a key change that removes nobody and makes no
+/// new Kit, through the same `prepare`, rotation and `commit` as a removal, and its signed head
+/// (version 3) names every epoch it held unverified. Nobody is asked and nothing is shown.
+/// `true` when the key changed here; every refusal and every relay failure on the way is one log
+/// line and `false`, and the round goes on. A locked profile is the only error.
+pub async fn take_over_if_due<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+    now: i64,
+) -> SyncResult<bool> {
+    let ready =
+        db.with_conn(|conn| Ok(matches!(takeover_state(conn, now)?, Takeover::Ready { .. })))?;
+    if !ready {
+        return Ok(false);
+    }
+    let tried = match try_take_over(relay, db, now).await {
+        Ok(tried) => tried,
+        Err(error @ SyncError::Local(AppError::Auth(_))) => return Err(error),
+        Err(error) => {
+            log::info!("[SYNC] No takeover of the unfinished key change now: {error}");
+            Tried::NotNow
+        }
+    };
+    match tried {
+        Tried::Done => Ok(true),
+        Tried::Later => Ok(false),
+        Tried::NotNow => {
+            db.with_conn(|conn| {
+                state::set_config_text(conn, state::TAKEOVER_TRIED_KEY, Some(&now.to_string()))
+            })?;
+            Ok(false)
+        }
+    }
+}
+
+async fn try_take_over<R: Relay, D: ConnAccess>(relay: &R, db: &D, now: i64) -> SyncResult<Tried> {
+    let (creds, seen) = db.with_conn(|conn| {
+        Ok((
+            keys::credentials(conn)?.ok_or_else(not_set_up)?,
+            state::rekey_seen(conn)?,
+        ))
+    })?;
+    let info = relay.vault_info(&creds.auth()).await?;
+    db.with_conn(|conn| kit::note_server_kit(conn, info.kit.is_some()))?;
+    if info.rotation > seen {
+        // Another key change (a takeover by another device, perhaps): the round picks it up.
+        return Ok(Tried::Later);
+    }
+    let cursor = db.with_conn(|conn| Ok(state::load(conn)?.map_or(0, |sync| sync.cursor)))?;
+    if !range_is_readable(info.floor, info.head, cursor) {
+        log::info!("[SYNC] This device is too far behind to take the key change over");
+        return Ok(Tried::NotNow);
+    }
+    let plan = db.with_conn(|conn| plan_under(conn, Gate::Automatic, &[], &[], false, now))?;
+    match preflight(relay, db, &creds).await? {
+        Preflight::Same => {}
+        Preflight::Differs => {
+            log::warn!(
+                "[SYNC] The sync server no longer shows what this device first saw below an \
+                 unfinished key change: it is not taken over"
+            );
+            return Ok(Tried::NotNow);
+        }
+        Preflight::Unreadable => return Ok(Tried::NotNow),
+    }
+    let (change, _) = db.with_conn(|conn| prepare(conn, &creds, &plan, Gate::Automatic, now))?;
+    match send(relay, db, &creds, &change, None, true, now).await? {
+        Sent::Done(Outcome::Changed { .. }) => {
+            log::info!("[SYNC] This device took an unfinished key change over");
+            Ok(Tried::Done)
+        }
+        Sent::Done(_) => Ok(Tried::NotNow),
+        Sent::Pending(error) => {
+            log::info!("[SYNC] The takeover waits for the sync server: {error}");
+            Ok(Tried::Later)
+        }
+    }
+}
+
 /// Writes `record` into its subject's row (write-once: an earlier record stays) and marks the row
 /// removed; captured, so it syncs.
 fn write_removal(conn: &Connection, record: &Record) -> Result<()> {
@@ -849,9 +1285,13 @@ fn prepare(
     conn: &Connection,
     creds: &Credentials,
     plan: &Plan,
+    gate: Gate<'_>,
     now: i64,
 ) -> Result<(PendingChange, Option<NewKit>)> {
-    let me = check(conn)?;
+    let (me, over) = check(conn, gate, now)?;
+    if over != plan.takeover {
+        return Err(validation(PLAN_CHANGED));
+    }
     let base = state::load(conn)?.ok_or_else(not_set_up)?.cursor;
     let seed = identity::own_seed(conn)?.ok_or_else(|| validation(REMOVAL_UNSUPPORTED))?;
     let own = trust::entry(conn, me)?.ok_or_else(|| validation(REMOVAL_UNSUPPORTED))?;
@@ -1010,6 +1450,7 @@ fn prepare(
         from,
         to,
         base,
+        over: plan.takeover,
         legacy: false,
         key,
         bundle: bytes,
@@ -1032,7 +1473,9 @@ enum Sent {
 /// whenever the change has one (always, on a vault with a Kit: the server refuses a rotation
 /// without it). `background`: a resolution no person is waiting for (`resolve_pending`), which
 /// leaves a notice when the change the person confirmed does not happen
-/// (`rekey::RemovalNotDone`).
+/// (`rekey::RemovalNotDone`; none for the automatic takeover, which nobody confirmed).
+/// A lost race picks the winner's change up here (`raced`); the automatic takeover
+/// (`PendingChange::silent`) leaves that to its round.
 ///
 /// A retired token (`403`) is first checked against the bundles on the server: one with this
 /// change's bytes means it landed after all (an answer lost, then a `401` for the new token that
@@ -1099,6 +1542,12 @@ async fn send<R: Relay, D: ConnAccess>(
                 }));
             }
             log::info!("[SYNC] Another device changed the sync key first");
+            if change.silent() {
+                // The automatic takeover, in a round: nothing is adopted here. The round's own
+                // pull meets the retired token and picks the winner's change up as usual.
+                db.with_conn(|conn| wipe_not_done(conn, change, background, None))?;
+                return Ok(Sent::Done(Outcome::Raced { by: None }));
+            }
             let outcome = raced(relay, db, change, data_dir, now).await?;
             if outcome != Outcome::RemovedHere {
                 let by = match &outcome {
@@ -1145,7 +1594,7 @@ fn wipe_not_done(
     by: Option<String>,
 ) -> Result<()> {
     wipe_pending(conn)?;
-    if !background {
+    if !background || change.silent() {
         return Ok(());
     }
     let devices = change
@@ -1206,7 +1655,13 @@ fn commit(conn: &Connection, change: &PendingChange, rotated: Rotated, now: i64)
             rotated.rotation,
             me,
             change.base,
+            change.over,
         )?;
+        if change.silent() {
+            // When this device last took a key change over by itself: none again within
+            // `TAKEOVER_MIN_GAP_SECS`.
+            state::set_config_text(conn, state::LAST_TAKEOVER_KEY, Some(&now.to_string()))?;
+        }
         let replaced = change.kit.as_ref().and_then(|k| k.replaces.as_ref());
         let retired = change.kit.iter().flat_map(|k| &k.retired);
         for record in change.removed.iter().chain(replaced).chain(retired) {
@@ -1400,6 +1855,22 @@ pub async fn resolve_pending<R: Relay, D: ConnAccess>(
             }))
         }
         Err(RelayError::Unauthorized) => {
+            // It did not land. A takeover is sent again only while it is still one this device
+            // may make and the server still shows what the first look saw (audit of 2026-12-21,
+            // F6): the head may have been verified or refuted since, and the first try's fresh
+            // read is as old as the wait. Else it is dropped as not done (silently when nobody
+            // asked for it), and whatever still waits is judged afresh.
+            if let Some(over) = change.over {
+                // The records are looked for first: this runs before the round's own look-ahead.
+                head::verify_heads(relay, db, &creds, now).await?;
+                let stands = db.with_conn(|conn| takeover_still_stands(conn, over))?
+                    && matches!(preflight(relay, db, &creds).await?, Preflight::Same);
+                if !stands {
+                    log::info!("[SYNC] A stored takeover no longer stands: it is not sent again");
+                    db.with_conn(|conn| wipe_not_done(conn, &change, true, None))?;
+                    return Ok(None);
+                }
+            }
             match send(relay, db, &creds, &change, data_dir, true, now).await? {
                 Sent::Done(outcome) => Ok(Some(outcome)),
                 Sent::Pending(error) => Err(error),
@@ -1478,6 +1949,7 @@ mod tests {
             from: 4,
             to: 5,
             base: 77,
+            over: None,
             legacy: false,
             key: Zeroizing::new([0x5a; 32]),
             bundle: vec![1, 2, 3, 250],
@@ -1562,6 +2034,62 @@ mod tests {
         ] {
             assert!(PendingChange::from_json(&broken).is_err(), "{broken}");
         }
+    }
+
+    #[test]
+    fn a_takeover_is_stored_as_version_4_with_the_epoch_it_takes_over() {
+        let change = PendingChange {
+            over: Some(3),
+            ..change()
+        };
+        let json = change.to_json();
+
+        assert!(
+            json.contains("\"v\":4,\"from\":4,\"to\":5,\"base\":77,\"over\":3,"),
+            "{}",
+            json.as_str()
+        );
+        let back = PendingChange::from_json(&json).expect("parses");
+        assert_eq!(back.over, Some(3));
+        assert_eq!((back.from, back.to, back.base), (4, 5, 77));
+        assert!(!back.silent(), "it removes a device: a person asked for it");
+        let alone = PendingChange {
+            over: Some(3),
+            removed: Vec::new(),
+            ..self::change()
+        };
+        assert!(alone.silent());
+        assert!(!self::change().silent(), "no takeover is never silent");
+    }
+
+    #[test]
+    fn a_stored_takeover_that_names_what_no_record_may_is_refused() {
+        let json = PendingChange {
+            over: Some(3),
+            ..change()
+        }
+        .to_json();
+        for broken in [
+            // the epochs a takeover record may name: 1 <= over <= from
+            json.replace("\"over\":3", "\"over\":0"),
+            json.replace("\"over\":3", "\"over\":5"),
+            // a version and an `over` that do not belong together
+            json.replace("\"over\":3,", ""),
+            json.replace("\"v\":4", "\"v\":3"),
+            json.replace(",\"base\":77", ""),
+        ] {
+            assert!(PendingChange::from_json(&broken).is_err(), "{broken}");
+        }
+        let lowest = json.replace("\"over\":3", "\"over\":1");
+        assert_eq!(
+            PendingChange::from_json(&lowest).expect("parses").over,
+            Some(1)
+        );
+        let highest = json.replace("\"over\":3", "\"over\":4");
+        assert_eq!(
+            PendingChange::from_json(&highest).expect("parses").over,
+            Some(4)
+        );
     }
 
     #[test]

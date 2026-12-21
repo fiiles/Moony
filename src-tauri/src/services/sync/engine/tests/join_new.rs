@@ -554,7 +554,9 @@ async fn a_join_leaves_none_of_the_notes_of_a_vault_before() {
         .lock()
         .execute_batch(
             "INSERT INTO sync_range_notes (epoch, pos, hash) VALUES (0, 5, x'aa'); \
-             INSERT INTO sync_seen_ops (pos, hash) VALUES (900, x'bb');",
+             INSERT INTO sync_seen_ops (pos, hash) VALUES (900, x'bb'); \
+             INSERT INTO sync_seen_ops (pos, hash, looked) VALUES (901, x'cc', 1); \
+             UPDATE sync_state SET looked_through = 950;",
         )
         .expect("old notes");
     let dir = tempfile::tempdir().expect("dir");
@@ -564,6 +566,10 @@ async fn a_join_leaves_none_of_the_notes_of_a_vault_before() {
     let conn = device.lock();
     assert_eq!(count(&conn, "SELECT COUNT(*) FROM sync_range_notes"), 0);
     assert_eq!(count(&conn, "SELECT COUNT(*) FROM sync_seen_ops"), 0);
+    assert_eq!(
+        crate::services::sync::engine::seen::looked_through(&conn).expect("through"),
+        None
+    );
     assert!(
         crate::services::sync::engine::seen::place(&conn).expect("place") < Some(900),
         "no place left over from the old notes"

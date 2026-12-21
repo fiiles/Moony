@@ -438,6 +438,12 @@ fn adopt(conn: &Connection, prepared: Prepared, rekey: &Rekey, now: i64) -> Resu
         // a key change that names none. Taken as it is; the Kit here stays the one sealed to.
         log::warn!("[SYNC] A key change names no Recovery Kit although this device has one");
     }
+    // Whether the change made a Recovery Kit: every change carries the Kit it is sealed to, so a
+    // new one is a Kit this device did not know before the change is imported.
+    let kit_is_new = match &body.kit {
+        Some(part) => part.replaces.is_some() || !is_kit(conn, part.cert.body.device)?,
+        None => false,
+    };
     in_savepoint(conn, "sync_pickup", || {
         let about_me = match trust::import_bundle(
             conn,
@@ -503,15 +509,20 @@ fn adopt(conn: &Connection, prepared: Prepared, rekey: &Rekey, now: i64) -> Resu
                 removed_names.push(device_name(conn, *device)?);
             }
         }
-        write_key_change_notice(
-            conn,
-            &KeyChangeNotice {
-                by: device_name(conn, by)?,
-                at: body.at,
-                removed: removed_names,
-                kit_replaced,
-            },
-        )?;
+        // A key change that removed nobody and made no Recovery Kit is a takeover of a change
+        // its maker never finished (`rotate::take_over_if_due`): there is nothing to tell a
+        // person (takeover design §3), and an earlier notice stays as it is.
+        if !body.removed.is_empty() || kit_is_new {
+            write_key_change_notice(
+                conn,
+                &KeyChangeNotice {
+                    by: device_name(conn, by)?,
+                    at: body.at,
+                    removed: removed_names,
+                    kit_replaced,
+                },
+            )?;
+        }
         Ok(Step::Adopted {
             epoch: header.to_epoch,
             by,

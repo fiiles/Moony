@@ -204,6 +204,10 @@ export interface SyncProblemState {
   by: string | null;
   /** `waitingForRemover`: since when (unix seconds). */
   since: number | null;
+  /** `waitingForRemover`: the ID of the awaited device when it can be removed from here, else `null`. */
+  removable?: string | null;
+  /** `waitingForRemover`: neither removable from here nor finishable by this device. */
+  lastResort?: boolean;
 }
 
 /**
@@ -226,6 +230,8 @@ export function syncProblemState(status: SyncStatus | undefined): SyncProblemSta
       kind: 'waitingForRemover',
       by: status.waitingForRemover.by,
       since: status.waitingForRemover.since,
+      removable: status.waitingForRemover.removable,
+      lastResort: status.waitingForRemover.lastResort,
     };
   }
   return null;

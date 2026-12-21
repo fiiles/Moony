@@ -114,6 +114,8 @@ fn a_replace_puts_the_place_at_the_snapshots_position() {
         &b,
         "UPDATE sync_state SET cursor = 50, restored_seq = 60; \
          INSERT INTO sync_seen_ops (pos, hash) VALUES (70, x'bb'); \
+         INSERT INTO sync_seen_ops (pos, hash, looked) VALUES (80, x'cc', 1); \
+         UPDATE sync_state SET looked_through = 85; \
          INSERT INTO sync_epochs (epoch, rotation_head, adopted_at) VALUES (1, 4, 1); \
          INSERT INTO sync_range_notes (epoch, pos, hash) VALUES (1, 5, x'aa');",
     );
@@ -124,6 +126,14 @@ fn a_replace_puts_the_place_at_the_snapshots_position() {
     restore_replace(&b, &mut &bytes[..], NOW).expect("replace");
 
     assert_eq!(count(&b, "SELECT COUNT(*) FROM sync_seen_ops"), 0);
+    assert_eq!(
+        count(
+            &b,
+            "SELECT COUNT(*) FROM sync_state WHERE looked_through IS NULL"
+        ),
+        1,
+        "the look's end goes with the notes"
+    );
     assert_eq!(count(&b, "SELECT cursor FROM sync_state"), 9);
     assert_eq!(count(&b, "SELECT restored_seq FROM sync_state"), 9);
     assert_eq!(

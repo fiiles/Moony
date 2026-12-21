@@ -264,6 +264,32 @@ pub fn set_epoch_signer(conn: &Connection, epoch: u32, by: DeviceId) -> Result<(
     Ok(())
 }
 
+/// Marks the key change starting `epoch` as taken over by the one starting `by` (spec
+/// 2026-11-21-sync-key-change-takeover-design §2.4). The mark lives in the epoch's `sync_epochs`
+/// row and goes with it; an epoch with no row has nothing to mark and is left alone.
+pub fn mark_taken_over(conn: &Connection, epoch: u32, by: u32) -> Result<()> {
+    conn.execute(
+        "UPDATE sync_epochs SET taken_over_by = ?2 WHERE epoch = ?1",
+        params![epoch, by],
+    )?;
+    Ok(())
+}
+
+/// The epoch whose key change took over the one starting `epoch`, `None` while it was not taken
+/// over (or the epoch has no row).
+pub fn taken_over_by(conn: &Connection, epoch: u32) -> Result<Option<u32>> {
+    let by: Option<Option<i64>> = conn
+        .query_row(
+            "SELECT taken_over_by FROM sync_epochs WHERE epoch = ?1",
+            [epoch],
+            |r| r.get(0),
+        )
+        .optional()?;
+    by.flatten()
+        .map(|by| unsigned(by, "sync_epochs.taken_over_by"))
+        .transpose()
+}
+
 /// A device that starts syncing at its barrier (turned on, or joined from a snapshot) has nothing
 /// to mark for it: its barrier counts as marked (`marker_barrier`), so the push seals no empty
 /// marker, and as snapshotted (`snapshot_barrier`), so no forced upload follows. Only a device
@@ -801,6 +827,15 @@ pub const SERVER_KIT_KEY: &str = "sync.server_kit";
 /// 20–21, finding 2): every round starts with one until it succeeds.
 pub const TRUST_REFRESH_OWED_KEY: &str = "sync.trust_refresh_owed";
 
+/// The Local `app_config` key holding when this device last made an automatic takeover of a key
+/// change (`rekey::rotate::take_over_if_due`, unix seconds, written with its commit): no second
+/// one within `rotate::TAKEOVER_MIN_GAP_SECS`.
+pub const LAST_TAKEOVER_KEY: &str = "sync.last_takeover";
+
+/// The Local `app_config` key holding when an automatic takeover was last tried here and did not
+/// happen (unix seconds): the next try is `rotate::TAKEOVER_RETRY_SECS` later.
+pub const TAKEOVER_TRIED_KEY: &str = "sync.takeover_tried";
+
 /// The Local `app_config` key holding the former devices the person took off this device's list
 /// ("Odstranit ze seznamu", `devices::hide_former_devices`): a JSON array of device IDs (hex).
 /// Only the list leaves them out; their rows and trust entries stay, so whatever they send later
@@ -808,8 +843,11 @@ pub const TRUST_REFRESH_OWED_KEY: &str = "sync.trust_refresh_owed";
 pub const HIDDEN_DEVICES_KEY: &str = "sync.hidden_devices";
 
 /// The Local keys every turn-off and every join's replace clear besides those listed before
-/// them (review of Tasks 17–21; the hidden former devices since 2026-11-17).
-pub const REVIEW_KEYS: [&str; 7] = [
+/// them (review of Tasks 17–21; the hidden former devices since 2026-11-17; the two times of the
+/// automatic takeover since 2026-12-21).
+pub const REVIEW_KEYS: [&str; 9] = [
+    LAST_TAKEOVER_KEY,
+    TAKEOVER_TRIED_KEY,
     KEY_CHANGE_UNVERIFIED_KEY,
     KEY_CHANGE_STUCK_KEY,
     KEY_CHANGE_COMMIT_FAILURES_KEY,
@@ -1235,6 +1273,36 @@ mod tests {
 
         assert_eq!(count(&conn, "SELECT COUNT(*) FROM sync_blobs"), 0);
         assert_eq!(count(&conn, "SELECT COUNT(*) FROM sync_held_blobs"), 0);
+    }
+
+    #[test]
+    fn the_mark_goes_with_its_epoch_row() {
+        let conn = migrated();
+        enable(&conn, DEVICE).unwrap();
+        record_epoch(&conn, 1, 10, Some(OTHER), 1).unwrap();
+        record_epoch(&conn, 2, 20, Some(OTHER), 1).unwrap();
+        assert_eq!(taken_over_by(&conn, 1).unwrap(), None, "unmarked");
+        assert_eq!(taken_over_by(&conn, 7).unwrap(), None, "no row");
+        mark_taken_over(&conn, 1, 2).unwrap();
+        assert_eq!(taken_over_by(&conn, 1).unwrap(), Some(2));
+        assert_eq!(
+            taken_over_by(&conn, 2).unwrap(),
+            None,
+            "the taker is not marked"
+        );
+        // The mark is not a row of its own: a row recorded again keeps it, and a missing row
+        // has nothing to mark.
+        record_epoch(&conn, 1, 10, Some(OTHER), 5).unwrap();
+        assert_eq!(taken_over_by(&conn, 1).unwrap(), Some(2));
+        mark_taken_over(&conn, 9, 2).unwrap();
+        assert_eq!(taken_over_by(&conn, 9).unwrap(), None);
+
+        conn.execute("DELETE FROM sync_epochs WHERE epoch = 1", [])
+            .unwrap();
+        assert_eq!(taken_over_by(&conn, 1).unwrap(), None, "gone with its row");
+        mark_taken_over(&conn, 2, 3).unwrap();
+        disable(&conn).unwrap();
+        assert_eq!(taken_over_by(&conn, 2).unwrap(), None, "sync off");
     }
 
     #[test]

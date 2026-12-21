@@ -339,14 +339,20 @@ pub struct SyncRemovedNotice {
     pub left: bool,
 }
 
-/// The device whose signed confirmation of a key change this device still waits for
-/// (`waitingForRemover`), since when (unix seconds).
+/// The device whose signed confirmation of the newest key change this device still waits for
+/// (`waitingForRemover`), since when (unix seconds). `by` is its name here (`None`: it has none);
+/// `removable` its device ID when removing it from here takes the change over; `last_resort`
+/// when it cannot be removed from here and this device could not take over either.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct SyncWaitingForRemover {
     #[serde(rename = "by")]
-    pub by: String,
+    pub by: Option<String>,
     #[serde(rename = "since")]
     pub since: i64,
+    #[serde(rename = "removable")]
+    pub removable: Option<String>,
+    #[serde(rename = "lastResort")]
+    pub last_resort: bool,
 }
 
 /// A device that appeared on the list outside a join (`newDevices`): `by` added it (`viaKit`: it

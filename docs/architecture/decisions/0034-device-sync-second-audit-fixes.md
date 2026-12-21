@@ -4,7 +4,11 @@ Date: 2026-11-20
 
 ## Status
 
-Accepted. Amends [ADR 0026](0026-device-sync-pairing.md) (pairing protocol 4),
+Accepted. Amended by [ADR 0042](0042-device-sync-finishing-an-unfinished-key-change.md) (open item 1
+below is answered: a waiting device finishes a key change its maker never signed; the signed head
+record has a version 3; and with that the fix of R2-H1 below holds for about a day, not for good,
+against a sync server that works with a removed device, which the owner accepted on 2026-12-21 for
+a person's own server, that ADR's open item 1). Amends [ADR 0026](0026-device-sync-pairing.md) (pairing protocol 4),
 [ADR 0027](0027-device-sync-audit-fixes.md) (Android has a Files copy; the leave path runs the copy
 check), [ADR 0029](0029-self-hosted-sync-server-in-the-app.md) (a holder of the token on plain `http`
 can also disable the Recovery Kit) and [ADR 0032](0032-device-sync-device-removal-and-the-recovery-kit.md)

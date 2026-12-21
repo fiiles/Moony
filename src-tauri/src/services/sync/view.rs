@@ -23,8 +23,13 @@ use crate::models::sync::{
 use crate::models::ReplacesKit as ReplacesKitView;
 use crate::services::sync::setup;
 
-/// A signed key change whose confirmation has not come for this long is "waiting for {by}".
+/// A signed key change that has not come for this long is waited for by a device that takes it
+/// over by itself (`rotate::takeover_state`).
 pub const WAITING_AFTER_SECS: i64 = 86_400;
+
+/// The waiting panel shows when the newest unverified head has waited this long: two days, one
+/// more than the automatic takeover, which had its chance first.
+pub const WAITING_PANEL_AFTER_SECS: i64 = 2 * WAITING_AFTER_SECS;
 
 /// The status fields of an enabled profile that are read from its stores.
 #[derive(Debug, Default)]
@@ -64,7 +69,7 @@ fn name_of_hex(conn: &Connection, hex: &str) -> Result<Option<String>> {
 }
 
 /// When this device adopted `epoch` (unix seconds), if it recorded it.
-fn adopted_at(conn: &Connection, epoch: u32) -> Result<Option<i64>> {
+pub(crate) fn adopted_at(conn: &Connection, epoch: u32) -> Result<Option<i64>> {
     Ok(conn
         .query_row(
             "SELECT adopted_at FROM sync_epochs WHERE epoch = ?1",
@@ -93,6 +98,56 @@ fn rejoin_by(conn: &Connection) -> Result<Option<String>> {
         .and_then(|v| v.get("by").and_then(|by| by.as_str().map(str::to_owned))))
 }
 
+/// The waiting panel's data: the NEWEST unverified head (not refuted) once it has waited
+/// `WAITING_PANEL_AFTER_SECS`. Never on a device whose own head is unsigned (the remover, or a
+/// taker whose takeover is unsigned). `by` is the maker's name here (`None` when it has no row
+/// here); `removable` is the maker's ID when it has a row and removing it from here would take
+/// the change over;
+/// `last_resort` when it is not removable and this device could not take over either.
+fn waiting_for_remover(conn: &Connection, now: i64) -> Result<Option<SyncWaitingForRemover>> {
+    let epochs = head::unverified_epochs(conn)?;
+    if epochs.iter().any(|e| e.own_pending) {
+        return Ok(None);
+    }
+    let Some(newest) = epochs.iter().max_by_key(|e| e.epoch) else {
+        return Ok(None);
+    };
+    if newest.refuted {
+        return Ok(None);
+    }
+    let Some(since) = adopted_at(conn, newest.epoch)? else {
+        return Ok(None);
+    };
+    if now.saturating_sub(since) < WAITING_PANEL_AFTER_SECS {
+        return Ok(None);
+    }
+    let maker = DeviceId::from_hex(&newest.by).ok();
+    let by = match maker {
+        Some(device) => devices::device_row(conn, device)?.map(|(name, _)| name),
+        None => None,
+    };
+    // Only a maker with a row here can be removed from here: the removal dialog opens for a
+    // device of the list (takeover design §3).
+    let removable = match maker.filter(|_| by.is_some()) {
+        Some(device) => match rotate::removal_takeover(conn, &[device])? {
+            Some(rotate::Takeover::Ready { .. }) => Some(device.to_hex()),
+            _ => None,
+        },
+        None => None,
+    };
+    let last_resort = removable.is_none()
+        && matches!(
+            rotate::takeover_state(conn, now)?,
+            rotate::Takeover::NotHere
+        );
+    Ok(Some(SyncWaitingForRemover {
+        by,
+        since,
+        removable,
+        last_resort,
+    }))
+}
+
 /// The status fields of an enabled profile (`Extras`), at `now`.
 pub fn extras(conn: &Connection, runtime: &Runtime, now: i64) -> Result<Extras> {
     let removal_notice = rekey::key_change_notice(conn)?.map(|n| SyncRemovalNotice {
@@ -113,28 +168,7 @@ pub fn extras(conn: &Connection, runtime: &Runtime, now: i64) -> Result<Extras> 
         }),
         None => None,
     };
-    // The oldest signed head that has not come for a day (a refuted one is a different state:
-    // `keyChangeUnverified`).
-    let mut waiting: Option<(i64, String)> = None;
-    for epoch in head::unverified_epochs(conn)? {
-        // This device's own head is not waited for by anyone it could name: it waits for the
-        // sync server (`ownChangeFinishing`), never "for the remover".
-        if epoch.refuted || epoch.own_pending {
-            continue;
-        }
-        let Some(since) = adopted_at(conn, epoch.epoch)? else {
-            continue;
-        };
-        if now.saturating_sub(since) < WAITING_AFTER_SECS {
-            continue;
-        }
-        if waiting.as_ref().is_none_or(|(oldest, _)| since < *oldest) {
-            if let Some(by) = name_of_hex(conn, &epoch.by)? {
-                waiting = Some((since, by));
-            }
-        }
-    }
-    let waiting_for_remover = waiting.map(|(since, by)| SyncWaitingForRemover { by, since });
+    let waiting_for_remover = waiting_for_remover(conn, now)?;
 
     let notices = trust::new_devices(conn)?;
     let mut new_devices = Vec::new();
@@ -648,26 +682,177 @@ mod tests {
         assert_eq!(status(&conn, &Runtime::default()).rejoin_by, None);
     }
 
+    const C: DeviceId = DeviceId([3; 16]);
+
+    /// Rewrites the stored unverified heads (the first look and the refutation are set by the
+    /// engine's pulls; these tests only read them).
+    fn edit_heads(conn: &Connection, edit: impl Fn(&mut head::UnverifiedEpoch)) {
+        let mut epochs = head::unverified_epochs(conn).unwrap();
+        epochs.iter_mut().for_each(edit);
+        conn.execute(
+            "UPDATE app_config SET value = ?2 WHERE key = ?1",
+            params![
+                state::UNVERIFIED_EPOCHS_KEY,
+                serde_json::to_string(&epochs).unwrap()
+            ],
+        )
+        .unwrap();
+    }
+
+    fn looked(conn: &Connection) {
+        edit_heads(conn, |e| e.look = head::Look::Done);
+    }
+
+    fn waiting(conn: &Connection) -> Option<SyncWaitingForRemover> {
+        status(conn, &Runtime::default()).waiting_for_remover
+    }
+
+    /// The profile holds the vault key of `epoch`, as the pickup of a key change leaves it: what
+    /// this device could take over is judged against the key it holds (`rotate::takeable_entries`).
+    fn hold_key(conn: &Connection, epoch: u32) {
+        let creds = crate::services::sync::keys::Credentials {
+            relay_url: "https://relay.test".into(),
+            account: "account".into(),
+            vault_id: VaultId(VAULT),
+            keys: crate::services::sync::keys::VaultKeys::single(epoch, Zeroizing::new([0x33; 32])),
+        };
+        crate::services::sync::keys::save_credentials(conn, &creds).unwrap();
+    }
+
     #[test]
-    fn a_head_that_has_not_come_for_a_day_is_waiting_for_the_remover() {
+    fn a_head_that_has_not_come_for_two_days_is_waiting_for_the_remover() {
         let conn = enabled();
-        // Adopted 25 hours ago from B; its signed head has not been seen.
-        state::record_epoch(&conn, 1, 10, Some(B), NOW - 25 * 3600).unwrap();
+        hold_key(&conn, 1);
+        // Adopted 49 hours ago from B; its signed head has not been seen.
+        state::record_epoch(&conn, 1, 10, Some(B), NOW - 49 * 3600).unwrap();
+        head::note_unverified(&conn, 1, Some(10), Some(1), B, 4).unwrap();
+        looked(&conn);
+
+        let shown = waiting(&conn).expect("waiting after 48 hours");
+
+        assert_eq!(shown.by.as_deref(), Some("iPhone"));
+        assert_eq!(shown.since, NOW - 49 * 3600);
+        assert_eq!(shown.removable, Some(B.to_hex()));
+        assert!(!shown.last_resort);
+        // Younger than two days (a day is no longer enough): nothing yet.
+        conn.execute("UPDATE sync_epochs SET adopted_at = ?1", [NOW - 25 * 3600])
+            .unwrap();
+        assert_eq!(waiting(&conn), None);
+    }
+
+    #[test]
+    fn the_panel_names_the_maker_of_the_newest_head_and_waits_for_its_own_two_days() {
+        let conn = enabled();
+        hold_key(&conn, 2);
+        insert_row(&conn, C, "iPad", None);
+        state::record_epoch(&conn, 1, 10, Some(B), NOW - 60 * 3600).unwrap();
+        head::note_unverified(&conn, 1, Some(10), Some(1), B, 4).unwrap();
+        state::record_epoch(&conn, 2, 20, Some(C), NOW - 3 * 3600).unwrap();
+        head::note_unverified(&conn, 2, Some(20), Some(2), C, 10).unwrap();
+        looked(&conn);
+
+        // The older head has waited long, the newest only three hours: no panel.
+        assert_eq!(waiting(&conn), None);
+
+        conn.execute(
+            "UPDATE sync_epochs SET adopted_at = ?1 WHERE epoch = 2",
+            [NOW - 50 * 3600],
+        )
+        .unwrap();
+        let shown = waiting(&conn).unwrap();
+        assert_eq!(shown.by.as_deref(), Some("iPad"));
+        assert_eq!(shown.since, NOW - 50 * 3600);
+        assert_eq!(shown.removable, Some(C.to_hex()));
+    }
+
+    #[test]
+    fn a_head_whose_maker_has_no_name_here_has_a_null_by() {
+        let conn = enabled();
+        hold_key(&conn, 1);
+        // C has no row on this device.
+        state::record_epoch(&conn, 1, 10, Some(C), NOW - 49 * 3600).unwrap();
+        head::note_unverified(&conn, 1, Some(10), Some(1), C, 4).unwrap();
+        looked(&conn);
+
+        let shown = waiting(&conn).unwrap();
+
+        assert_eq!(shown.by, None);
+        assert_eq!(shown.since, NOW - 49 * 3600);
+        // No row here, so nothing the removal dialog could be opened for (takeover design §3):
+        // the texts without a name, and no button.
+        assert_eq!(shown.removable, None);
+        assert!(!shown.last_resort, "this device can take over by itself");
+    }
+
+    #[test]
+    fn a_maker_that_is_not_known_by_id_is_neither_named_nor_removable() {
+        let conn = enabled();
+        hold_key(&conn, 1);
+        state::record_epoch(&conn, 1, 10, None, NOW - 49 * 3600).unwrap();
+        head::note_unverified(&conn, 1, Some(10), Some(1), B, 4).unwrap();
+        edit_heads(&conn, |e| {
+            e.by = String::new();
+            e.look = head::Look::Done;
+        });
+
+        let shown = waiting(&conn).unwrap();
+
+        assert_eq!(shown.by, None);
+        assert_eq!(shown.removable, None);
+        // The look is done, so this device could take over by itself: not the last resort.
+        assert!(!shown.last_resort);
+    }
+
+    #[test]
+    fn the_unfinished_device_is_removable_only_where_the_removal_would_be_allowed() {
+        let conn = enabled();
+        hold_key(&conn, 1);
+        state::record_epoch(&conn, 1, 10, Some(B), NOW - 49 * 3600).unwrap();
         head::note_unverified(&conn, 1, Some(10), Some(1), B, 4).unwrap();
 
-        let shown = status(&conn, &Runtime::default());
+        // The first look is pending: the removal answers "not from here", and so would a takeover.
+        let shown = waiting(&conn).unwrap();
+        assert_eq!(shown.by.as_deref(), Some("iPhone"));
+        assert_eq!(shown.removable, None);
+        assert!(shown.last_resort);
 
-        assert_eq!(
-            shown.waiting_for_remover,
-            Some(SyncWaitingForRemover {
-                by: "iPhone".into(),
-                since: NOW - 25 * 3600
-            })
-        );
-        // Younger than a day: nothing yet.
-        conn.execute("UPDATE sync_epochs SET adopted_at = ?1", [NOW - 3600])
-            .unwrap();
-        assert_eq!(status(&conn, &Runtime::default()).waiting_for_remover, None);
+        // The look could not be taken (given up): the same.
+        edit_heads(&conn, |e| e.look = head::Look::None);
+        let shown = waiting(&conn).unwrap();
+        assert_eq!(shown.removable, None);
+        assert!(shown.last_resort);
+
+        // Looked: the removal is allowed, and nothing is a last resort.
+        looked(&conn);
+        let shown = waiting(&conn).unwrap();
+        assert_eq!(shown.removable, Some(B.to_hex()));
+        assert!(!shown.last_resort);
+    }
+
+    #[test]
+    fn a_refuted_newest_head_is_no_waiting_state() {
+        let conn = enabled();
+        state::record_epoch(&conn, 1, 10, Some(B), NOW - 49 * 3600).unwrap();
+        head::note_unverified(&conn, 1, Some(10), Some(1), B, 4).unwrap();
+        edit_heads(&conn, |e| e.refuted = true);
+
+        assert_eq!(waiting(&conn), None);
+    }
+
+    #[test]
+    fn nothing_waits_on_the_device_whose_own_head_is_unsigned() {
+        let conn = enabled();
+        // This device's own committed change (a remover, or a taker whose takeover is unsigned).
+        state::record_epoch(&conn, 1, 10, Some(ME), NOW - 49 * 3600).unwrap();
+        head::note_own_unverified(&conn, 1, 10, 1, ME, 4, None).unwrap();
+        assert_eq!(waiting(&conn), None);
+
+        // The same with a takeover (`over` set), beside another device's older head.
+        state::record_epoch(&conn, 2, 20, Some(ME), NOW - 49 * 3600).unwrap();
+        head::note_unverified(&conn, 0, Some(5), Some(0), B, 1).unwrap();
+        state::record_epoch(&conn, 0, 5, Some(B), NOW - 60 * 3600).unwrap();
+        head::note_own_unverified(&conn, 2, 20, 2, ME, 10, Some(0)).unwrap();
+        assert_eq!(waiting(&conn), None);
     }
 
     #[test]

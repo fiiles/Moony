@@ -681,8 +681,13 @@
       "button": "Koble til igjen"
     },
     "waiting": {
-      "title": "Synkroniseringen venter på {{by}}",
-      "body": "{{by}} fullførte ikke en endring av enhetslisten. Åpne Moony på den. Hvis du ikke har den lenger, slår du av synkroniseringen på alle enheter og slår den på igjen fra enheten med de mest fullstendige dataene."
+      "title": "Synkroniseringen venter på {{name}}",
+      "body": "{{name}} fullførte ikke en endring av enhetslisten. Åpne Moony på den.",
+      "bodyRemove": "Hvis du ikke har den lenger, fjerner du den.",
+      "remove": "Fjern {{name}}",
+      "titleNoName": "Synkroniseringen venter på en annen enhet",
+      "bodyNoName": "En av enhetene dine fullførte ikke en endring av enhetslisten. Åpne Moony på de andre enhetene dine.",
+      "lastResort": "Hvis det ikke hjelper, slår du av synkroniseringen på alle enheter og slår den på igjen fra enheten med de mest fullstendige dataene."
     }
   },
   "rejoin": {

@@ -290,10 +290,12 @@ async fn a_stretch_longer_than_one_read_gets_no_look_and_is_not_asked_again() {
         assert!(looked_rows(&b).is_empty());
         assert_eq!(seen::looked_through(&b).expect("through"), None);
     }
+    // A look that was given up reads nothing when it is called again.
     let before = pulls(&three);
     head::look(&three.vault.relay, &three.vault.b, &creds)
         .await
         .expect("look");
+    assert_eq!(pulls(&three), before, "no read for a look given up");
     round_of(&three.vault, &three.vault.b).await;
     assert_eq!(
         unverified_of(&three.vault.b.lock(), 1)
@@ -302,10 +304,6 @@ async fn a_stretch_longer_than_one_read_gets_no_look_and_is_not_asked_again() {
         Look::None
     );
     assert!(looked_rows(&three.vault.b.lock()).is_empty());
-    // Two rounds' worth of reads: the look is not among them (the round's own look-ahead and pull
-    // are; the direct call above made none).
-    let after_look = pulls(&three);
-    assert!(after_look > before, "the round reads");
     round_of(&three.vault, &three.vault.b).await;
     assert!(looked_rows(&three.vault.b.lock()).is_empty());
 }

@@ -5,10 +5,11 @@
 //! `rekey_takeover.rs`.
 
 use super::pull::write_and_seal;
-use super::rekey_audit2::last_seq;
+use super::rekey_audit2::{last_seq, push_a_record};
 use super::rekey_fixture::*;
 use super::rekey_takeover::{
-    change_entries, records_on_server, refute, rounds, unfinished_a, unverified_of,
+    change_entries, records_on_server, refute, rounds, sign_without_sending, takeover_by,
+    unfinished_a, unverified_of,
 };
 use super::*;
 use crate::error::AppError;
@@ -20,6 +21,7 @@ use crate::services::sync::error::SyncError;
 use crate::services::sync::pairing::holder;
 use crate::services::sync::rekey;
 use crate::services::sync::rekey::head::{self, HeadRecord};
+use crate::services::sync::rekey::range;
 use crate::services::sync::rekey::rotate::{self, Outcome, Takeover};
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::{Relay, RelayError};
@@ -571,17 +573,14 @@ async fn a_write_placed_in_the_stretch_after_the_look_stops_the_takeover_before_
     assert_eq!(rotations(&three), before, "no rotation was sent");
 }
 
-/// The same write placed after the fresh read and before the taker reads its range (here: the
-/// rotation's first try got no answer, and the write came before the second): the taker has
-/// changed the key and does not sign. It holds still like any device whose own head is unsigned,
-/// and after its own wait another device takes its change over.
+/// The same write placed after the rotation and before the taker reads its range (here: the
+/// server took the rotation, its answer was lost, and the write came before the next round):
+/// the taker has changed the key and does not sign. It holds still like any device whose own
+/// head is unsigned, and after its own wait another device takes its change over.
 #[tokio::test]
 async fn a_write_placed_in_the_stretch_after_the_rotation_is_not_signed() {
     let Held { three, free, .. } = held().await;
-    three
-        .vault
-        .relay
-        .fail_next(Route::RotateToken, RelayError::Network("offline".into()));
+    three.vault.relay.lose_next_answer(Route::RotateToken);
     assert!(!try_takeover(&three, B, DUE).await);
     assert!(rotation_pending(&three.vault.b.lock()), "the change waits");
     assert_eq!(place_late(&three).await, free);
@@ -904,4 +903,227 @@ fn assert_finished(three: &Three, rotation_calls: usize) {
         rotate::takeover_state(&b, DUE + 30 * DAY).expect("state"),
         Takeover::Nothing
     );
+}
+
+// ---- The adversarial reading of 2026-12-21 (ADR 0042) -------------------------------------
+
+/// Finding F2: a takeover record names every epoch from `over` up to its own, so a device may
+/// take over only when it holds every one of them unverified. One that holds epoch 1 unverified
+/// and epoch 2 verified would otherwise sign a record that makes the other devices drop epoch 2
+/// without ever checking the range its maker signed.
+#[tokio::test]
+async fn no_takeover_over_a_key_change_the_device_has_verified() {
+    let three = unfinished_a().await;
+    // B makes an ordinary second key change (its gate set aside) and C verifies it: C holds
+    // epoch 1 unverified and epoch 2 verified.
+    takeover_by(&three, B, None).await;
+    rounds(&three, &[B], 1).await;
+    rounds(&three, &[C], 3).await;
+    {
+        let c = three.c.lock();
+        assert_eq!(entries(&c), vec![1]);
+        assert_eq!(key_epoch(&c), 2);
+        assert_eq!(
+            rotate::takeover_state(&c, DUE + 30 * DAY).expect("state"),
+            Takeover::Nothing
+        );
+        assert_eq!(rotate::removal_takeover(&c, &[A]).expect("state"), None);
+        let error = rotate::plan(&c, &[A], &[], false, NOW).expect_err("refused");
+        assert_eq!(
+            plan_refusal(&error).as_deref(),
+            Some(rotate::WAITING_FOR_DEVICE)
+        );
+    }
+    let before = rotations(&three);
+
+    round_at(&three, C, DUE + 30 * DAY).await;
+
+    assert_eq!(rotations(&three), before, "no rotation");
+    assert_eq!(key_epoch(&three.c.lock()), 2);
+}
+
+/// Finding F5: the device that did not finish is removed by the takeover, and then, with a
+/// server that still takes its writes, puts a record for its own change on the server. The
+/// record sits above the head of the change that removed it, in an envelope sealed under the
+/// key of before that change: no honest device writes there with that key. A device that has
+/// picked the removal up and not verified it yet does not take that record; the takeover
+/// settles the epoch.
+#[tokio::test]
+async fn a_record_placed_by_the_removed_maker_after_its_removal_verifies_nothing() {
+    let three = unfinished_a().await;
+    // A signs its own change and never sends the record.
+    sign_without_sending(&three).await;
+    remove(&three, B, &[A]).await.expect("removed");
+    rounds(&three, &[B], 1).await;
+    three.vault.relay.set_accept_retired_writes(true);
+    push_a_record(&three).await;
+    three.vault.relay.set_accept_retired_writes(false);
+
+    // C picks B's change up. The records are looked for in the order of their epochs, so A's
+    // is met first.
+    rounds(&three, &[C], 3).await;
+
+    let c = three.c.lock();
+    assert_eq!(key_epoch(&c), 2);
+    assert_eq!(
+        range::base_of(&c, 1).expect("base"),
+        None,
+        "A's late record verified nothing"
+    );
+    assert_eq!(entries(&c), Vec::<u32>::new());
+    assert_eq!(mark(&c, 1), Some(2), "the takeover settles the epoch");
+}
+
+/// Finding F6: a taker that refuted a head it names, between its commit and its signature,
+/// signs nothing: the others must not be made to drop a head this device found to be false.
+#[tokio::test]
+async fn a_taker_that_refuted_a_head_it_names_signs_nothing() {
+    let Held { three, .. } = held().await;
+    // The rotation lands, the range read fails: B's takeover is committed and unsigned.
+    three
+        .vault
+        .relay
+        .fail_after(Route::Pull, 1, RelayError::Network("offline".into()));
+    assert!(try_takeover(&three, B, DUE).await, "the key changed");
+    refute(&three.vault.b.lock(), 1);
+
+    let signed = head::verify_own(&three.vault.relay, &three.vault.b)
+        .await
+        .expect("no error");
+
+    assert_ne!(signed, head::OwnHead::Signed);
+    let b = three.vault.b.lock();
+    assert!(head::own_unverified(&b).expect("own"));
+    assert!(head::unsent_records(&b).expect("records").is_empty());
+    assert_eq!(mark(&b, 1), None);
+}
+
+/// Finding F6, second half: a takeover whose answer was lost is sent again only while it is
+/// still one this device may make. Here the original record arrived meanwhile and verified the
+/// head, so there is nothing left to take over: the stored change is dropped, with no notice.
+#[tokio::test]
+async fn a_stored_takeover_is_not_sent_again_once_its_head_is_verified() {
+    let three = unfinished_a().await;
+    let before = rotations(&three);
+    // The rotation call fails before the server takes it: the change stays pending.
+    three
+        .vault
+        .relay
+        .fail_next(Route::RotateToken, RelayError::Network("offline".into()));
+    assert!(!try_takeover(&three, B, DUE).await);
+    assert!(rotation_pending(&three.vault.b.lock()));
+    // A comes back and signs; its record reaches the server.
+    rounds(&three, &[A], 2).await;
+
+    round_at(&three, B, DUE).await;
+    round_at(&three, B, DUE).await;
+
+    let b = three.vault.b.lock();
+    assert!(!rotation_pending(&b), "the stored takeover is dropped");
+    assert_eq!(key_epoch(&b), 1, "no second key change");
+    assert_eq!(entries(&b), Vec::<u32>::new(), "A's record verified it");
+    assert_eq!(mark(&b, 1), None);
+    assert_eq!(rekey::removal_not_done(&b).expect("notice"), None);
+    assert_eq!(rotations(&three), before + 1, "only the call that failed");
+}
+
+/// Finding F6, second half, the other reason: a write placed in the stretch between the try
+/// that failed and the next one. The first try's fresh read is as old as the wait; the stored
+/// takeover is read against the look again and dropped.
+#[tokio::test]
+async fn a_stored_takeover_is_not_sent_again_when_the_stretch_changed() {
+    let Held { three, free, .. } = held().await;
+    let before = rotations(&three);
+    three
+        .vault
+        .relay
+        .fail_next(Route::RotateToken, RelayError::Network("offline".into()));
+    assert!(!try_takeover(&three, B, DUE).await);
+    assert!(rotation_pending(&three.vault.b.lock()));
+    assert_eq!(place_late(&three).await, free);
+
+    round_at_ignoring(&three, B, DUE).await;
+
+    let b = three.vault.b.lock();
+    assert!(!rotation_pending(&b), "the stored takeover is dropped");
+    assert_eq!(key_epoch(&b), 1);
+    assert!(!has_institution(&b, "late"));
+    assert_eq!(rekey::removal_not_done(&b).expect("notice"), None);
+    assert_eq!(rotations(&three), before + 1, "only the call that failed");
+}
+
+/// OPEN, waits for the owner's ruling (ADR 0042, open item 1; finding F1 of the audit of
+/// 2026-12-21). This test states what happens today, not what should.
+///
+/// The remover is alive and has signed, and the server took its record. A server that works with
+/// the removed device hides that record (here: the remover altogether) from the other devices,
+/// lets the removed device write into the room below a lifted head, and only then shows the
+/// others the key change. Each of them first sees the stretch with that write in it. Before the
+/// takeover existed they waited for the remover's record for good and applied nothing. Now one
+/// of them takes the change over after a day, on its first look alone, and the removed device's
+/// write is applied. The remover verifies the takeover (the range is what the taker signed) and
+/// reports nothing; it never applies the write itself, because its pull passed that position
+/// while it was empty.
+#[tokio::test]
+async fn open_a_signed_removal_the_server_hides_for_a_day_is_taken_over_on_the_first_look() {
+    let three = three().await;
+    three.vault.relay.lift_next_rotation_head(1);
+    remove(&three, A, &[C]).await.expect("removed");
+    assert!(
+        !head::own_unverified(&three.vault.a.lock()).expect("own"),
+        "A signed in the call"
+    );
+    let free = state::epochs(&three.vault.a.lock()).expect("epochs")[&1];
+    // A sends its record; its pull passes the free position while that is empty.
+    round_of(&three.vault, &three.vault.a).await;
+    assert_eq!(records_on_server(&three, A).len(), 1, "the server took it");
+    // The server hides everything the remover wrote since.
+    for seq in free + 1..=last_seq(&three) {
+        three.vault.relay.drop_op(seq);
+    }
+    // The removed device writes into the room below the head.
+    three.vault.relay.set_accept_retired_writes(true);
+    let sealed = write_and_seal(&three.vault, &three.c, "from-removed");
+    let id = op_id(&sealed);
+    push(&three.vault.relay, &three.vault.creds, &[sealed]).await;
+    three.vault.relay.set_accept_retired_writes(false);
+    let placed = three
+        .vault
+        .relay
+        .ops()
+        .iter()
+        .find(|op| op.id == id)
+        .expect("the server took it")
+        .seq;
+    assert_eq!(placed, free);
+
+    // B is shown the key change only now, looks, waits its day and takes over.
+    round_of(&three.vault, &three.vault.b).await;
+    assert_eq!(
+        unverified_of(&three.vault.b.lock(), 1).expect("waits").look,
+        head::Look::Done
+    );
+    assert!(!has_institution(&three.vault.b.lock(), "from-removed"));
+    for _ in 0..3 {
+        round_at(&three, B, DUE).await;
+    }
+    {
+        let b = three.vault.b.lock();
+        assert_eq!(key_epoch(&b), 2, "B took the change over");
+        assert_eq!(entries(&b), Vec::<u32>::new());
+        assert!(
+            has_institution(&b, "from-removed"),
+            "today: the removed device's write is applied"
+        );
+        assert_eq!(rekey::key_change_overrun(&b).expect("notice"), None);
+    }
+    // The remover, the only device that holds the signed truth, goes along and says nothing.
+    let mut problems = Vec::new();
+    for _ in 0..3 {
+        problems.push(round_at(&three, A, DUE).await.problem);
+    }
+    let a = three.vault.a.lock();
+    assert_eq!(key_epoch(&a), 2);
+    assert_eq!(problems.last(), Some(&None), "{problems:?}");
+    assert!(!has_institution(&a, "from-removed"));
 }

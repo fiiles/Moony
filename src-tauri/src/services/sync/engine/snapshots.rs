@@ -30,7 +30,9 @@
 //! re-sync answers `validation.syncSnapshotWaiting`). The snapshot a restore or a heal found
 //! waiting is remembered in `SnapshotPolicy::waiting_snapshot` with its position and seal epoch,
 //! and is not downloaded again while the vault's newest snapshot is still that one and the rule
-//! still does not say yes.
+//! still does not say yes. A key change that was taken over (`state::taken_over_by`: its maker
+//! never signed it, a later change's record named it) has no base of its own; the rule uses the
+//! lower of the base of the change that took it over and its own head (`snapshot_admissible`).
 //!
 //! **Who uploads.** Every device that has verified a key change owes the vault a snapshot under
 //! the new key until the vault holds one above that change's head (`state::owe_snapshot`; an
@@ -252,6 +254,11 @@ pub enum Taker {
 /// A key change marked as taken over (`state::taken_over_by`) with no base of its own has the
 /// lower of the base of the change that took it over and its own head.
 ///
+/// A catching-up device that has looked at the stretch below an unverified head (`head::look`)
+/// waits with every old-key snapshot at or below the end of that stretch
+/// (`seen::looked_through`), whatever the base: the look binds ops, and a snapshot would pass
+/// them unseen (audit of 2026-12-21, F3).
+///
 /// A catching-up device that verified a head while at or past it has no base: for it every
 /// old-key snapshot is `No` by the place test alone.
 pub fn snapshot_admissible(
@@ -281,6 +288,13 @@ pub fn snapshot_admissible(
         let place = super::seen::place(conn)?.unwrap_or(0);
         if seq <= place {
             return Ok(Admissible::No);
+        }
+        // Inside the stretch this device looked at (takeover design §2.2): restoring it would
+        // put the profile past ops the look noted without one of them being compared, and a
+        // holder of the old key, a removed device for one, can make such a snapshot. A snapshot
+        // under the new key replaces it (every device that verified the key change owes one).
+        if super::seen::looked_through(conn)?.is_some_and(|end| seq <= end) {
+            return Ok(Admissible::Wait);
         }
     }
     let Some((epoch, head)) = ending else {

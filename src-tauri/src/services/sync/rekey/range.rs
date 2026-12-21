@@ -23,6 +23,12 @@
 //! the base is not known yet. What lies below the base is not bound by anything else (residual R4,
 //! spec §2.4); rule 9 and the notes of handled positions (`engine::seen`, rule 9a) only keep the
 //! server from replacing ops this device has not seen yet.
+//!
+//! `read_range` is also how a device takes its first look at the stretch below an unverified head
+//! (`head::look`) and how the taker of an unfinished key change reads the looked stretches again
+//! before it sends its rotation (`rotate::preflight`); the range of a takeover, read after the
+//! rotation, must hold inside those stretches exactly what the look noted (`head::verify_own`),
+//! else nothing is signed (spec 2026-11-21-sync-key-change-takeover-design §2.3).
 
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};

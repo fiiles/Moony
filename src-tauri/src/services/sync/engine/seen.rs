@@ -20,7 +20,11 @@
 //! The first look of a key change (spec 2026-11-21-sync-key-change-takeover-design §2.2) keeps its
 //! notes in the same table, told apart by `looked = 1`: a hash seen at a position, not an op
 //! handled. The place ignores them, and so does the watermark (it never reads the table). The end
-//! of the furthest looked stretch is `sync_state.looked_through`. They leave on the same terms as
+//! of the furthest looked stretch is `sync_state.looked_through`. A later look, whose stretch lies
+//! over an earlier one, notes nothing at or below that end (`head::set_look`): what the device saw
+//! there first stands, and an op the server shows there later was not seen. The taker of a key
+//! change compares these notes with what the server shows before and after its rotation
+//! (`noted_between`, `head::looked_stretches`). They leave on the same terms as
 //! the handled notes: the cursor passing them, a replace, sync turned off; a re-join under a new
 //! ID and a server found to have gone back leave them alone.
 //!

@@ -79,6 +79,25 @@ async fn an_old_key_snapshot_below_the_takers_base_is_restored_by_a_device_catch
     );
 }
 
+/// Finding F3 of the audit of 2026-12-21: a snapshot under the old key that lies inside the
+/// stretch this device looked at would put the profile past that stretch without one op of it
+/// being compared with what the device saw there. A holder of the old key can make such a
+/// snapshot, a removed device for one. It waits: a snapshot under the new key replaces it.
+#[tokio::test]
+async fn an_old_key_snapshot_inside_the_looked_stretch_waits() {
+    let (three, base, _) = marked_vault().await;
+    let conn = three.vault.a.lock();
+    seen::raise_looked_through(&conn, base).expect("looked");
+
+    let judged = |seq| snapshot_admissible(&conn, 0, seq, Taker::CatchingUp).expect("judged");
+    assert_eq!(judged(base), Admissible::Wait);
+    // A snapshot under the newest key is restored as always.
+    assert_eq!(
+        snapshot_admissible(&conn, 2, base, Taker::CatchingUp).expect("judged"),
+        Admissible::Yes
+    );
+}
+
 #[tokio::test]
 async fn an_old_key_snapshot_above_the_takers_base_waits() {
     let (three, base, head1) = marked_vault().await;
@@ -175,8 +194,10 @@ async fn a_late_record_of_the_original_remover_for_a_marked_epoch_changes_nothin
         .expect("checked");
 
     let b = three.vault.b.lock();
-    assert_ne!(checked, head::HeadCheck::Refuted);
-    assert!(!entries(&b).contains(&1), "{:?}", entries(&b));
+    // Only the hand-made epoch 2 waits (it has no record): A's record made no entry for epoch 1,
+    // verified nothing and refuted nothing.
+    assert_eq!(checked, head::HeadCheck::Waiting);
+    assert_eq!(entries(&b), vec![2]);
     assert_eq!(range::base_of(&b, 1).expect("base"), None);
     assert_eq!(state::taken_over_by(&b, 1).expect("mark"), Some(2));
 }
@@ -197,7 +218,7 @@ async fn a_late_record_of_the_original_remover_for_a_marked_epoch_changes_nothin
 /// and the taker's own entries for the span are removed and marked as the real taker will do in
 /// the step that signs. `over: None` keeps the version-2 record and every entry: an ordinary
 /// second key change.
-async fn takeover_by(three: &Three, taker: DeviceId, over: Option<u32>) {
+pub(super) async fn takeover_by(three: &Three, taker: DeviceId, over: Option<u32>) {
     let device = three.device(taker);
     let before = {
         let conn = device.lock();
@@ -314,7 +335,7 @@ pub(super) async fn unfinished_a() -> Three {
 
 /// A reads its range and signs its head (`verify_own`, as a round or the resolution of a pending
 /// change runs it): the record waits in `sync_unsent` and nothing is pushed.
-async fn sign_without_sending(three: &Three) {
+pub(super) async fn sign_without_sending(three: &Three) {
     let signed = head::verify_own(&three.vault.relay, &three.vault.a)
         .await
         .expect("signs");

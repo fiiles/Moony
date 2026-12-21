@@ -37,7 +37,8 @@
 //! re-sync are refused (`join.rs`), since a new device ID would leave the other devices waiting
 //! for a record signed by the old one. With any head unverified, the device's own or another's, it
 //! uploads no snapshot (`snapshots::ready_to_dump`), shows no pairing code and seals no key as the
-//! holder (`pairing::holder`), and starts no removal or new Kit (`rotate::check`), and what it
+//! holder (`pairing::holder`), and starts no removal or new Kit (`rotate::check`; the one
+//! exception is a key change that takes the unverified heads over, below), and what it
 //! vouches for leaves the provisional heads out (`verified_epochs`: what a holder hands a joiner,
 //! a snapshot's key list, a bundle's older keys). The pull stops before any op sealed under an
 //! older epoch past the cursor the device had when it adopted the key (`awaits_head`,
@@ -94,8 +95,8 @@
 //! waits for the original's record like any other device's. Signed head records still waiting in
 //! `sync_unsent` are queued again as marker envelopes of the new ID (`unsent_records`,
 //! `requeue_records`); the record's own signature, the old ID's, is what the others check, never
-//! the envelope's author. If the original is gone for good nobody signs that change and every
-//! device keeps waiting for it (spec §2.3 step 5); no exit is built.
+//! the envelope's author. If the original is gone for good nobody signs that change; another
+//! device finishes it by a takeover (below).
 //!
 //! An entry made by `rotate::commit` (`own_pending`) is settled only by `verify_own`; one made by
 //! `require_ranges` for an epoch this device signed before a replace (the replace gives it another
@@ -114,9 +115,36 @@
 //! is ever signed), or verify as an ordinary change (then it is signed afterwards). A record the
 //! device signed before it saw the takeover, and which reaches the log later, is ignored by a
 //! device that dropped the head (it has no entry any more) and verifies the head on one that had
-//! not verified the takeover yet. `after_restore` is unchanged: a snapshot's key list names only
+//! not verified the takeover yet, when its envelope's key fits its position (`key_fits_position`:
+//! an envelope sealed under a key older than a later key change this device holds, above that
+//! change's head, carries no record; a maker the takeover removed can place one only there).
+//! `after_restore` is unchanged: a snapshot's key list names only
 //! heads its dumper had verified, a dropped one included, and settles an entry whose head it names
 //! as before; it carries no mark.
+//!
+//! A takeover record is not verified while the first look (`look`) of its own entry, or of an
+//! entry it would drop, is still to come on this device (`takeover_waits_for_a_look`: nothing is
+//! dropped unlooked; a look that was given up does not hold it back). A dropped entry whose head
+//! this device had already passed leaves the same overrun notice its own verification would have
+//! left. The stretches of the two changes overlap, and the later look notes nothing at or below
+//! the end of the earlier one (`set_look`).
+//!
+//! **The taker's side** (`rotate`, spec §2.3). Its own entry carries the lowest epoch it takes
+//! over (`UnverifiedEpoch::over`, from the pending change), and that is every epoch from there
+//! up to its own key: a device that holds one of them verified takes nothing over
+//! (`rotate::takeable_entries`), since the record would make others drop a head whose signed
+//! range they never checked. `verify_own` then signs a version-3 record, and only when no entry
+//! it names was refuted meanwhile, every entry it names has had its look and the range it read holds,
+//! inside every stretch this device looked at (`looked_stretches`, `Stretch::agrees_with`),
+//! exactly what the look noted: nothing added, nothing missing, nothing changed. Otherwise
+//! nothing is signed, the device is an ordinary remover with an unsigned head, and another device
+//! takes its change over after its own wait. On success the same step drops and marks every entry
+//! the record names.
+//!
+//! **An entry stored by a version from before the takeover** (1.4.1 to 1.6.0) has no format mark
+//! (`UnverifiedEpoch::format`). Such a version could not read a version-3 record, so its
+//! look-ahead passed one and remembered a place above it; `restart_older_scans` starts the
+//! look-ahead of such an entry again from where it began, once (spec §10).
 //!
 //! A device that had already applied ops past the verified head (the server hid the key change
 //! from it) learns it here and keeps a notice (`rekey::KeyChangeOverrun`); nothing is undone.
@@ -828,11 +856,16 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(relay: &R, db: &D) -> SyncResul
                     // after its own wait). Every head it names must have had its look: nothing
                     // is dropped unlooked.
                     let named = |e: &&UnverifiedEpoch| (over..entry.epoch).contains(&e.epoch);
-                    if epochs
-                        .iter()
-                        .filter(named)
-                        .any(|e| !e.refuted && e.look != Look::Done)
-                    {
+                    if epochs.iter().filter(named).any(|e| e.refuted) {
+                        // A head this device found to be false since it started: the others
+                        // must not be made to drop it on this device's word (audit F6).
+                        log::warn!(
+                            "[SYNC] This device refuted a key change its takeover names: \
+                             nothing is signed"
+                        );
+                        return Ok(false);
+                    }
+                    if epochs.iter().filter(named).any(|e| e.look != Look::Done) {
                         log::info!("[SYNC] This device's takeover waits for a first look");
                         return Ok(false);
                     }
@@ -1086,6 +1119,9 @@ async fn look_ahead<R: Relay, D: ConnAccess>(
     else {
         return Ok(Found::NotYet(stored));
     };
+    // The heads this device holds, verified or not: a record counts only from an envelope whose
+    // key fits its position (`key_fits_position`).
+    let heads = db.with_conn(state::epochs)?;
     let auth = creds.auth();
     for _ in 0..MAX_LOOKAHEAD_PAGES {
         let page = match relay.pull(&auth, after, LOOKAHEAD_PAGE).await {
@@ -1117,7 +1153,8 @@ async fn look_ahead<R: Relay, D: ConnAccess>(
                 broken = true;
             }
             if let Some(record) = signed_head_in(creds, op, entry.epoch) {
-                if record.signer == by
+                if key_fits_position(&heads, envelope_epoch(&op.ct), op.seq)
+                    && record.signer == by
                     && record.vault_id == creds.vault_id.0
                     && record.to_epoch == entry.epoch
                     && record.verify(&signer_pub).is_ok()
@@ -1223,6 +1260,21 @@ async fn signer_from_bundle<R: Relay, D: ConnAccess>(
             return Ok(None);
         }
     }
+}
+
+/// Whether an envelope sealed under `sealed` may sit at `position`, by the heads this device
+/// holds: not above the head of a later key change. An honest device above that head writes
+/// under the later key, and the server takes no write with a retired token; so a record found
+/// there under an older key was placed by a device that key change cut off, a maker removed by
+/// the takeover of its own change for one (audit of 2026-12-21, F5). A head the server lied
+/// about can only make this say no, and the entry waits.
+fn key_fits_position(heads: &BTreeMap<u32, u64>, sealed: Option<u32>, position: u64) -> bool {
+    let Some(sealed) = sealed else {
+        return false;
+    };
+    !heads
+        .iter()
+        .any(|(epoch, head)| *epoch > sealed && position > *head)
 }
 
 /// The signed head an op carries, if it is sealed under `epoch` or later, opens with a key this

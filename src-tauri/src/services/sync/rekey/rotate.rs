@@ -42,16 +42,21 @@
 //! (`takeover_delay`, up to six hours, so the waiting devices do not all start together), not
 //! within `TAKEOVER_MIN_GAP_SECS` of this device's last one, and an hour after a try that did not
 //! happen. Both need this device's first look of every head done (`head::look`), no refuted head,
-//! and no change of its own in progress; both read the looked stretches again before the rotation
-//! is sent (`preflight`) and send nothing when the server shows there anything but what the look
-//! saw (`validation.syncTakeoverServerChanged` for the removal). A removal that cannot take over
+//! no change of its own in progress, and every key change from the lowest unverified one up to
+//! the current key unverified here (`takeable_entries`: the record names them all, and a head
+//! this device verified must not be dropped elsewhere on its word); both read the looked
+//! stretches again before the rotation is sent (`preflight`) and send nothing when the server
+//! shows there anything but what the look saw (`validation.syncTakeoverServerChanged` for the
+//! removal). A removal that cannot take over
 //! from here answers `validation.syncTakeoverNotHere`. The automatic takeover refuses a change
 //! that would have to make a new Kit, leaves no notice when it does not happen, and after a lost
 //! race leaves the winner's change to its round.
 //!
 //! The pending change records the base, this device's cursor when it was first sent (version 3 of
 //! the stored value): the range its signed head binds starts there, and a lost answer commits with
-//! the same base. A takeover is stored as version 4, with the lowest epoch it takes over. A
+//! the same base. A takeover is stored as version 4, with the lowest epoch it takes over; one
+//! that did not land is sent again only while it still stands (`takeover_still_stands`, after a
+//! fresh look for the records and the same fresh read of the looked stretches), else dropped. A
 //! stored version-2 value, written before the base existed, is not resolved: it is wiped with the
 //! notice that the removal was not done.
 //!
@@ -572,13 +577,47 @@ pub fn takeover_delay(device: DeviceId, epoch: u32) -> i64 {
 }
 
 /// The unverified heads this device could take over: all of them, when none is refuted, none is
-/// its own unsigned one and no change of its own is pending or given up; else none.
+/// its own unsigned one, no change of its own is pending or given up, and they are every key
+/// change from the lowest of them up to the key this device holds; else none.
 fn takeable_heads(conn: &Connection) -> Result<Vec<head::UnverifiedEpoch>> {
+    if pending(conn)? || stuck(conn)? {
+        return Ok(Vec::new());
+    }
+    takeable_entries(conn)
+}
+
+/// `takeable_heads` without the question of this device's own pending change (which
+/// `resolve_pending` asks about the very change it holds).
+///
+/// A takeover record names every epoch from its `over` up to its own (`HeadRecord::over`), and
+/// every other device drops what it holds unverified in that span. So the taker must hold every
+/// one of those epochs unverified itself: one it has verified (its maker signed, and this device
+/// checked the signed range) would be dropped elsewhere without that check (audit of 2026-12-21,
+/// F2).
+fn takeable_entries(conn: &Connection) -> Result<Vec<head::UnverifiedEpoch>> {
     let entries = head::unverified_epochs(conn)?;
-    if entries.iter().any(|e| e.refuted || e.own_pending) || pending(conn)? || stuck(conn)? {
+    if entries.iter().any(|e| e.refuted || e.own_pending) {
+        return Ok(Vec::new());
+    }
+    let Some(lowest) = entries.iter().map(|e| e.epoch).min() else {
+        return Ok(Vec::new());
+    };
+    let Some(current) = keys::vault_keys(conn)?.map(|keys| keys.current_epoch()) else {
+        return Ok(Vec::new());
+    };
+    let held: BTreeSet<u32> = entries.iter().map(|e| e.epoch).collect();
+    if current < lowest || !(lowest..=current).all(|epoch| held.contains(&epoch)) {
         return Ok(Vec::new());
     }
     Ok(entries)
+}
+
+/// Whether the stored takeover `over` is still one this device may send (again): the heads it
+/// would take over are still there, from that epoch on, each with its look done.
+fn takeover_still_stands(conn: &Connection, over: u32) -> Result<bool> {
+    let entries = takeable_entries(conn)?;
+    Ok(entries.iter().map(|e| e.epoch).min() == Some(over)
+        && entries.iter().all(|e| e.look == head::Look::Done))
 }
 
 fn config_time(conn: &Connection, key: &str) -> Result<Option<i64>> {
@@ -1816,6 +1855,22 @@ pub async fn resolve_pending<R: Relay, D: ConnAccess>(
             }))
         }
         Err(RelayError::Unauthorized) => {
+            // It did not land. A takeover is sent again only while it is still one this device
+            // may make and the server still shows what the first look saw (audit of 2026-12-21,
+            // F6): the head may have been verified or refuted since, and the first try's fresh
+            // read is as old as the wait. Else it is dropped as not done (silently when nobody
+            // asked for it), and whatever still waits is judged afresh.
+            if let Some(over) = change.over {
+                // The records are looked for first: this runs before the round's own look-ahead.
+                head::verify_heads(relay, db, &creds, now).await?;
+                let stands = db.with_conn(|conn| takeover_still_stands(conn, over))?
+                    && matches!(preflight(relay, db, &creds).await?, Preflight::Same);
+                if !stands {
+                    log::info!("[SYNC] A stored takeover no longer stands: it is not sent again");
+                    db.with_conn(|conn| wipe_not_done(conn, &change, true, None))?;
+                    return Ok(None);
+                }
+            }
             match send(relay, db, &creds, &change, data_dir, true, now).await? {
                 Sent::Done(outcome) => Ok(Some(outcome)),
                 Sent::Pending(error) => Err(error),

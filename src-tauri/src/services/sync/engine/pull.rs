@@ -12,8 +12,9 @@
 //! later envelopes of its author as gaps behind it, until the person skips it (audit M6,
 //! `chain::too_far_ahead`).
 //!
-//! Three rules keep the server from rewriting what a key change signed or what this device has
-//! already read (spec 2026-11-20-sync-audit-2-fixes-design §2.3). Each ends the pull as `Invalid`
+//! Four rules keep the server from rewriting what a key change signed or what this device has
+//! already read (spec 2026-11-20-sync-audit-2-fixes-design §2.3; the fourth, spec
+//! 2026-11-21-sync-key-change-takeover-design §2.2). Each ends the pull as `Invalid`
 //! with the cursor before the op, and none applies to the scan after a newer-schema stop, which
 //! applies nothing and jumps by design.
 //!
@@ -35,6 +36,12 @@
 //!   the cursor with no note (a crash came between) is noted when it is next read. Notes go as the
 //!   cursor passes them, with a replace and with turning sync off; neither a server found to have
 //!   gone back nor a re-join under a new ID clears them (`seen` says why).
+//! - **The first look, what a device saw below an unverified head.** Up to the end of the
+//!   furthest stretch this device has looked at (`seen::looked_through`, set by `head::look` when
+//!   it takes a new key), an op must be the one it saw at that position (`seen::looked`): an op at
+//!   a position that was empty then, or another op, is refused. This is what lets a key change
+//!   its maker never signed be finished by another device (a takeover): the range a takeover
+//!   signs is held to what the taker first saw, and every other device to what it first saw.
 //!
 //! An op that shows this profile was copied or rolled back makes the device re-join under a new ID
 //! (`rejoin_as_new_device`): the signed head records still waiting to be sent are queued again

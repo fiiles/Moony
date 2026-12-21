@@ -1,6 +1,6 @@
 # Device sync: finishing a key change its maker never finished — design
 
-Date: 2026-11-21. Status: **approved by the owner on 2026-11-21** (T1 to T5), and **changed by him the same day** after an independent review of what a person meets in sync: the takeover happens by itself, nobody is asked (T1 and T4 as they now read; §9). The owner parked the build on 2026-11-21, before it was finished, and asked for it to be finished on 2026-12-21; §10 says what changed in between (sync is released, so mixed versions meet) and ADR 0042 records what was built. It follows
+Date: 2026-11-21. Status: **approved by the owner on 2026-11-21** (T1 to T5), and **changed by him the same day** after an independent review of what a person meets in sync: the takeover happens by itself, nobody is asked (T1 and T4 as they now read; §9). **Built** in December 2026: the build was set aside on 2026-11-21 and finished on 2026-12-21 at the owner's request; §10 says what changed in between (sync is released, so mixed versions meet) and [ADR 0042](../architecture/decisions/0042-device-sync-finishing-an-unfinished-key-change.md) records what was built and where it departs from this text, and what an audit of the finished build found: the cost §2.2 states for a remover that is gone also holds for a remover the server hides (that ADR's open item 1). This document is a snapshot of the design, not current truth. It follows
 `2026-11-20-sync-audit-2-fixes-design.md` ("the audit-2 design") and ADR 0034, whose first open
 item it answers. When it was written sync was behind `feature::RELEASED = false`; it has been
 released since version 1.4.1 (§10). A reader who was asked to plan the build from this document alone raised nine
@@ -457,11 +457,11 @@ snapshot format was needed):
 
 - An entry stored by a version that could not read a version-3 record remembers how far its
   look-ahead had read, and that is past the record it skipped. Left alone, the updated device
-  would search above the record for good. So an entry that was stored without the first-look
-  field starts its look-ahead again from where it began, once, when the updated version first
-  meets it. This is the one defect the trace found; it has a test
+  would search above the record for good. So an entry that was stored without this build's
+  format mark starts its look-ahead again from where it began, once, when the updated version
+  first meets it. This is the one defect the trace found; it has a test
   (`an_entry_an_older_version_scanned_past_a_takeover_record_finds_it_after_the_update`).
-- A key change that removes nobody and replaces no Recovery Kit (an automatic takeover) writes no
+- A key change that removes nobody and makes no Recovery Kit (an automatic takeover) writes no
   key-change notice on the devices that pick it up (§3: nothing is shown).
 
 **What a person sees on a device that is not updated yet**, which this build cannot change: the

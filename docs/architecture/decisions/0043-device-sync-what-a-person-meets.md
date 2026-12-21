@@ -312,13 +312,62 @@ data), and the text that would have promised that a removal helps is not in the 
     stands.
 12. **The top bar's popover keeps "Synchronizovat"** in a waiting state, as the plan says; the
     Settings card and the phone offer a round only where it can help.
-13. **The reminder in Údržba (`sync_stalled`) is unchanged.** The plan's task that would make it
-    follow the six states is not in the design and waits for the owner's word. Until then it still
-    asks for a look at once for a held change or another device's unfinished key change, where the
-    sync screen now says there is nothing to do.
+13. **The reminder in Údržba (`sync_stalled`) follows the sync screen, further than the plan's
+    task said.** The task (Plan 4, Task 4; not in the design, built on the owner's yes of
+    2026-12-21) kept "everything else as today". Held to that, the reminder would still have parted
+    from the screen in four places, so it reads the status the way `syncState` does instead (see
+    "The reminder in Údržba" below):
+    - *a round running over a problem* no longer hides it. The reminder used to go quiet for the
+      length of every retry, as the label once read "syncing"; the screen now keeps the problem
+      named, and so does the reminder.
+    - *a stopped phase without a problem* no longer asks: the screen has nothing to name or to do
+      there and reads it as waiting.
+    - *Moony cloud's ended access* asks also when no write was refused (a device with nothing to
+      send only reads), since every surface reads it red.
+    - *the list of problems that wait* has six entries, not the plan's five: `missingParent`, which
+      the engine no longer produces, reads as a held change on the screen and is listed with it.
+
+    What the plan called "the waiting panel after 48 hours" is on the branch the panel the status
+    carries (`waitingForRemover`, set after `WAITING_PANEL_AFTER_SECS`): the reminder asks exactly
+    when the status carries it, and holds no time of its own.
 14. **The parent rule waits for a second pull.** The design keeps the rule as it was ("due at
     once"). With nobody asked any more, that would have given a change up in the round that first
     met it; it is now due when a later pull still finds it held (the re-read of 2026-12-21, F1).
+
+## The reminder in Údržba
+
+`sync_stalled` (`services/milestones/upkeep.rs`) is the one place outside the sync surfaces that
+says "look at sync". It is raised exactly where the sync screen asks the person for something, and
+is quiet where the screen says there is nothing to do:
+
+| What the status carries | The screen | The reminder |
+| --- | --- | --- |
+| the server out of reach (`TRANSIENT_PROBLEMS`) | waiting; red after 7 days | after 7 days |
+| Moony cloud access ended, unless the server is out of reach | red | asks |
+| no problem, whatever the phase | calm or waiting | quiet |
+| a held change, secure storage not ready (`WAITING_PROBLEMS`) | waiting | quiet |
+| a key change another device has not finished | waiting; red once the waiting panel shows | once the status carries the panel |
+| an internal error | waiting for a day, then the repair | after the same day |
+| every other problem | update, connect again, repair or the server: red | asks at once |
+
+The two never read the status through shared code (one is Rust, one is TypeScript), so they are
+held together by tests: `sync-state.test.ts` checks, for every problem and phase, that the screen
+reads red exactly the problems that are on none of the lists of those that wait, and
+`sync-state-backend-pin.test.ts` reads the Rust source and fails when a list, the day of an
+internal error or the arm that reads the waiting panel parts from the TypeScript values. A problem
+added later asks in Údržba until it is placed; if the screen reads it as waiting, the first test
+fails.
+
+The reminder reads the instant, not the day (`list_milestones_at`): the day an internal error is
+waited out and the end of Moony cloud access are counted in seconds, as on the screen. The week of
+a server out of reach is still counted in whole UTC days.
+
+`sync_protects` (the "your data are safe" verdict) did not change with this: a problem that only
+waits still withdraws it, since what waits is not on the server yet, or the copy here misses what
+other devices made. The reminder being quiet does not mean protected.
+
+One thing the reminder cannot say: its row reads "sync needs a look" with the date of the last
+success, whatever the state. The words for the state are on the sync screen it opens.
 
 ## The audit of 2026-12-21
 

@@ -876,5 +876,6 @@ cloud keeps the access wording for a deleted copy. No price, plan or payment tex
   (`gap` or `clockAhead`), which is exactly when the old dialog was offered. Anything that
   outranks a held change (a held chain, a server that went back, a stop on an unreadable or
   unverifiable change, a key change waiting) also stops the automatic skip. ADR 0043 says why.
-- Plan 4's Task 4 (the reminder `sync_stalled` follows the states) waited for the owner's yes on
-  2026-11-21 and has none. It is not built; the final report asks.
+- Plan 4's Task 4 (the reminder `sync_stalled` follows the states) waited for the owner's yes,
+  which came on 2026-12-21. It is built, and follows the sync screen further than the task said
+  (ADR 0043, departure 13 and "The reminder in Údržba").

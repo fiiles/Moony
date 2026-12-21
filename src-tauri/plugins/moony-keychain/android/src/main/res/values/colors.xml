@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The brand mark of the privacy cover in the light theme: the `dark` and `canvas-glow`
+         tokens (src/index.css). The cover's own colour is the app theme's colorBackground. -->
+    <color name="moony_keychain_mark_disc">#2C2A25</color>
+    <color name="moony_keychain_mark_glow">#FBFAF7</color>
+</resources>

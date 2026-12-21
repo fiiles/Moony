@@ -16,6 +16,7 @@ All notable changes to Moony are documented in this file. The format follows
 
 - **Watchlist: a buy target and a sell target.** A watched stock can now have both: a buy target that waits for the price to fall to it and a sell target that waits for it to rise to it, each optional, the buy target below the sell target. The direction choice is gone; each target is its own milestone once reached. The table shows both targets under each other with their distance, the 52-week bar a tick for each, and the detail chart a line for each; the phone shows a badge for each. The AI assistant's `watchlist_set_target_price` tool is replaced by `watchlist_set_targets` with `buyTargetPrice` and `sellTargetPrice`. Devices on an older version keep syncing; they see and edit the first target only and leave the second one as it is.
 - **Phone: the privacy policy and the source code** are linked from the end of Settings.
+- **Phone: Moony's own page in place of a white one.** When the app goes to the background, the page that covers it is now Moony's background colour with the Moony mark in the middle, in the light and the dark look alike. On the iPhone it replaces the blurred, almost white card in the app switcher, and the app starts on the same page instead of a white screen. On Android the cover carries the mark too; from Android 13 on the recent-apps screen still gets no picture of the app and shows the system's own plain page, now in the colour of the look you use. What the app switcher can show of your figures is unchanged: nothing.
 
 ### Fixed
 

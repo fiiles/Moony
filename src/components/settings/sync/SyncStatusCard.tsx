@@ -5,23 +5,24 @@ import { Link } from 'wouter';
 import type { SyncStatus } from '@shared/schema';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { useAttachmentsStatusText } from '@/hooks/use-attachments-status-text';
+import { useSyncStateView, useSyncText } from '@/hooks/use-sync-state';
 import { useFormat } from '@/lib/use-format';
 import { translateApiError } from '@/lib/translate-api-error';
 import { missedLineShown } from '@/utils/device-sync-problem';
 import { shownProblem } from '@/utils/sync-attachments';
 import { secondsToDate } from '@/utils/sync-status';
 import { hostOf } from '@/utils/sync-setup';
-import { isRecentlyOutOfReach, serverOutOfReach, syncState } from '@/utils/sync-state';
+import { hasPanel, offersRound } from '@/utils/sync-state';
 import { SettingsCard, SettingsRow } from '@/components/settings/SettingsCard';
 import { ChangeServerDialog } from '@/components/settings/sync/ChangeServerDialog';
 import { HostedAccessNotice } from '@/components/settings/sync/HostedAccessNotice';
 import { HostedAccessRow } from '@/components/settings/sync/HostedAccessRow';
 import { KitRow } from '@/components/settings/sync/KitRow';
 import { NoticeList } from '@/components/settings/sync/NoticeList';
+import { SyncDetails } from '@/components/settings/sync/SyncDetails';
 import { SyncProblemAlert } from '@/components/settings/sync/SyncProblemAlert';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Clock, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 
 /** Settings → Sync, sync on: where sync stands, what is waiting, and the two everyday actions. */
 export function SyncStatusCard({
@@ -51,23 +52,24 @@ export function SyncStatusCard({
   };
 
   const now = Math.floor(Date.now() / 1000);
-  // The server out of reach is a problem from the first failed round: the label in red, and under
-  // 7 days the line that sync resumes on its own (the alert box comes after 7 days)
-  const outOfReach = serverOutOfReach(status);
-  const resumesNote = isRecentlyOutOfReach(status, now);
-  // The same label the top bar shows, so the surfaces never contradict each other
-  const indicator = syncState(status, now);
-  const stateText = indicator ? t(indicator.labelKey, { count: indicator.days }) : '';
-  const stateLabel = outOfReach ? (
-    <span className="font-650 text-loss" data-testid="sync-state-out-of-reach">
+  // The same state the top bar shows, so the surfaces never contradict each other
+  const view = useSyncStateView(status, now);
+  const text = useSyncText();
+  // A state that needs the person has its panel above, with the one button that answers it; the
+  // row then keeps the label, in red, and offers no sync round of its own
+  const panel = view !== null && hasPanel(view);
+  const stale = view?.tone === 'stale';
+  const stateText = view ? t(view.labelKey, { count: view.days }) : '';
+  const stateLabel = stale ? (
+    <span className="font-650 text-loss" data-testid="sync-state-problem">
       {stateText}
     </span>
   ) : (
     stateText
   );
-  // A round that takes too long reads "taking longer than usual": the button then tries again
-  const slow = indicator?.kind === 'syncingLong';
-  const running = !slow && (syncNow.isPending || status.phase === 'syncing');
+  // A round that takes too long, or a wait a new round may end: the button then tries again
+  const tryAgain = view?.action === 'tryAgain';
+  const running = view?.kind !== 'syncingLong' && (syncNow.isPending || status.phase === 'syncing');
   // A note, never a problem: this device's clock stands more than a day ahead (audit M6)
   const clockAheadUntil = secondsToDate(status.clockAheadUntil);
   const lastSynced =
@@ -81,32 +83,40 @@ export function SyncStatusCard({
     <>
       <SettingsCard title={t('title')} description={t('description')}>
         <div className="grid gap-3">
-          <SyncProblemAlert status={status} onRejoin={onRejoin} />
+          <SyncProblemAlert status={status} view={view} onRejoin={onRejoin} />
           {!status.ownServer && <HostedAccessNotice status={status} />}
           <NoticeList status={status} />
-          {clockAheadUntil && (
-            <Alert>
-              <Clock />
-              <AlertDescription>
-                {t('status.clockAhead', { date: date(clockAheadUntil, { dateStyle: 'long' }) })}
-              </AlertDescription>
-            </Alert>
-          )}
           <div>
             <SettingsRow
               label={stateLabel}
               hint={
                 <>
                   {`${lastSynced} · ${t('status.pending', { number: status.pendingChanges })}`}
-                  {indicator?.kind === 'firstUpload' && (
-                    <span className="block">{t('setup.done.body')}</span>
-                  )}
-                  {resumesNote && <span className="block">{t('status.unreachableNote')}</span>}
+                  {/* What Moony is waiting for or doing, in a sentence; a panel says its own */}
+                  {!panel &&
+                    view?.open.map((line) => (
+                      <span
+                        key={line.key}
+                        className={view.state === 'waiting' ? 'block text-ink-2' : 'block'}
+                        data-testid="sync-state-sentence"
+                      >
+                        {text(line)}
+                      </span>
+                    ))}
                   {/* This device went on without a change that never arrived: said quietly for
                       a month, with nothing to press (a clean copy of the data fills it in) */}
                   {missedLineShown(status.missedChanges, now) && (
                     <span className="block" data-testid="sync-missed-changes">
                       {t('status.note.missed')}
+                    </span>
+                  )}
+                  {/* A note, never a problem: a clock ran ahead, so changes from here carry a
+                      later date (audit M6) */}
+                  {clockAheadUntil && (
+                    <span className="block" data-testid="sync-clock-ahead">
+                      {t('status.clockAhead', {
+                        date: date(clockAheadUntil, { dateStyle: 'long' }),
+                      })}
                     </span>
                   )}
                   {/* Documents and photos are data like any other: a line only when there is
@@ -129,17 +139,20 @@ export function SyncStatusCard({
                       {t('attachments.roomDetails', { place: tSettings('sections.data') })}
                     </Link>
                   )}
+                  {!panel && view && <SyncDetails texts={view.details} className="mt-1.5" />}
                 </>
               }
             >
-              <Button type="button" onClick={handleSyncNow} loading={running}>
-                <RefreshCw />
-                {running
-                  ? t('indicator.syncing')
-                  : slow || outOfReach
-                    ? t('pairing.tryAgain')
-                    : t('status.syncNow')}
-              </Button>
+              {view && offersRound(view) && (
+                <Button type="button" onClick={handleSyncNow} loading={running}>
+                  <RefreshCw />
+                  {running
+                    ? t('indicator.syncing')
+                    : tryAgain
+                      ? t('pairing.tryAgain')
+                      : t('status.syncNow')}
+                </Button>
+              )}
             </SettingsRow>
             {!status.ownServer && <HostedAccessRow status={status} />}
             {status.serverAddress && (

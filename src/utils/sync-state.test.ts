@@ -8,7 +8,6 @@ import type {
 } from '@shared/schema';
 import {
   INTERNAL_WAITS_SECS,
-  isRecentlyOutOfReach,
   serverOutOfReach,
   statusPopoverLines,
   syncAge,
@@ -850,31 +849,6 @@ describe('syncAge', () => {
     for (const [elapsed, key, count] of cases) {
       expect(syncAge(now - elapsed, now)).toEqual({ key, count });
     }
-  });
-});
-
-describe('isRecentlyOutOfReach', () => {
-  const two = now - 2 * D;
-  it('holds for a transient problem under 7 days, whatever the phase', () => {
-    expect(isRecentlyOutOfReach(status('syncing', 'offline', two), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('idle', 'offline', two), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('paused', 'offline', two), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('syncing', 'relayError', two), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('idle', 'rateLimited', two), now)).toBe(true);
-  });
-  it('does not hold after 7 days, even while a round runs', () => {
-    expect(isRecentlyOutOfReach(status('syncing', 'offline', now - 8 * D), now)).toBe(false);
-  });
-  it('does not hold for other problems or none', () => {
-    expect(isRecentlyOutOfReach(status('paused', 'lapsed', two), now)).toBe(false);
-    expect(isRecentlyOutOfReach(status('waiting', 'gap', now - 30 * D), now)).toBe(false);
-    expect(isRecentlyOutOfReach(status('idle', null, two), now)).toBe(false);
-  });
-  it('counts from enabledAt without a success, and never a negative day count', () => {
-    expect(isRecentlyOutOfReach(status('idle', 'offline', null, now - 9 * D), now)).toBe(false);
-    expect(isRecentlyOutOfReach(status('idle', 'offline', null, null), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('idle', 'offline', now + 5 * D), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('idle', 'lapsed', now + 5 * D), now)).toBe(false);
   });
 });
 

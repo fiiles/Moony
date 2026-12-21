@@ -54,7 +54,7 @@ import { readBackgroundLockMinutes } from '@/mobile/lib/background-lock';
 import { BIOMETRIC_STATUS_KEY } from '@/lib/biometrics';
 import { clearQuietLock, requestQuietLock } from '@/mobile/lib/quiet-lock';
 import { areasFromPreferences } from '@/utils/tracked-areas';
-import { serverOutOfReach, syncAge, syncState } from '@/utils/sync-state';
+import { syncAge, syncState } from '@/utils/sync-state';
 import {
   categorizationSummary,
   renderTextRef,
@@ -181,8 +181,8 @@ export default function Settings() {
   const syncNow = Math.floor(Date.now() / 1000);
   const syncView = syncState(syncStatus.data, syncNow);
   let syncSub: string | undefined;
-  // The server out of reach is a problem from the first failed round: the row's state reads red, bold
-  const syncOutOfReach = serverOutOfReach(syncStatus.data);
+  // Red and bold only when sync needs the person; a wait Moony carries on from by itself reads calm
+  const syncNeedsPerson = syncView?.tone === 'stale';
   if (!syncStatus.isPending) {
     if (!syncView) {
       syncSub = tsync('phone.row.off');
@@ -349,8 +349,8 @@ export default function Settings() {
             sub={
               isDemo ? (
                 lockedSub
-              ) : !syncFeature ? undefined : syncOutOfReach && syncSub ? (
-                <span className="font-semibold text-loss" data-testid="sync-row-out-of-reach">
+              ) : !syncFeature ? undefined : syncNeedsPerson && syncSub ? (
+                <span className="font-semibold text-loss" data-testid="sync-row-problem">
                   {syncSub}
                 </span>
               ) : (

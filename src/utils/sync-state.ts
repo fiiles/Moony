@@ -180,7 +180,7 @@ function syncingKind(status: SyncStatus, now: number): SyncStateKind {
 }
 
 /** The problems that all mean "this device must connect again" (one state, one button). */
-export const REJOIN_PROBLEMS: readonly SyncProblem[] = [
+const REJOIN_PROBLEMS: readonly SyncProblem[] = [
   'keyNotGiven',
   'keyChangeUnverified',
   'unauthorized',
@@ -457,15 +457,6 @@ export function syncState(
   return shown;
 }
 
-/**
- * The server is out of reach under 7 days (`syncState`'s `unreachable`): the status line says so
- * with the line that sync resumes on its own, and no panel comes with it. `now` in unix seconds.
- */
-export function isRecentlyOutOfReach(status: SyncStatus, now: number): boolean {
-  const days = outOfReachDays(status, now);
-  return days !== null && days < SYNC_STALE_DAYS;
-}
-
 export type SyncAgeKey = 'justNow' | 'minutes' | 'hours' | 'days';
 
 /** "před 4 min": whole minutes/hours/days since `from`; under a minute or in the future is `justNow` (count 0). */
@@ -475,47 +466,6 @@ export function syncAge(from: number, now: number): { key: SyncAgeKey; count: nu
   if (elapsed < 3_600) return { key: 'minutes', count: Math.floor(elapsed / 60) };
   if (elapsed < 86_400) return { key: 'hours', count: Math.floor(elapsed / 3_600) };
   return { key: 'days', count: Math.floor(elapsed / 86_400) };
-}
-
-export type SyncProblemStateKind = 'rejoin' | 'waitingForRemover';
-
-export interface SyncProblemState {
-  kind: SyncProblemStateKind;
-  /** `rejoin`: the device that made the key change, which this device does not know (`rejoinBy`); `waitingForRemover`: the device awaited. */
-  by: string | null;
-  /** `waitingForRemover`: since when (unix seconds). */
-  since: number | null;
-  /** `waitingForRemover`: the ID of the awaited device when it can be removed from here, else `null`. */
-  removable?: string | null;
-  /** `waitingForRemover`: neither removable from here nor finishable by this device. */
-  lastResort?: boolean;
-}
-
-/**
- * The state the status card shows for a key-change problem: `keyNotGiven`, `keyChangeUnverified`
- * and `unauthorized` are one "connect this device again" state; a confirmation awaited for more
- * than a day (`waitingForRemover`, beside `keyChangeWaiting` or `keyRotated`) is the waiting state.
- * `null` for any other problem. A rejoin wins over waiting.
- */
-export function syncProblemState(status: SyncStatus | undefined): SyncProblemState | null {
-  if (!status || status.phase === 'off' || status.phase === 'settingUp') return null;
-  const problem = status.problem;
-  if (problem !== null && REJOIN_PROBLEMS.includes(problem)) {
-    return { kind: 'rejoin', by: problem === 'unauthorized' ? null : status.rejoinBy, since: null };
-  }
-  if (
-    status.waitingForRemover !== null &&
-    (problem === 'keyChangeWaiting' || problem === 'keyRotated')
-  ) {
-    return {
-      kind: 'waitingForRemover',
-      by: status.waitingForRemover.by,
-      since: status.waitingForRemover.since,
-      removable: status.waitingForRemover.removable,
-      lastResort: status.waitingForRemover.lastResort,
-    };
-  }
-  return null;
 }
 
 export type PopoverLineKind =
@@ -598,4 +548,24 @@ export function statusPopoverLines(status: SyncStatus | undefined): PopoverLine[
     });
   }
   return lines;
+}
+
+/**
+ * Whether the state has a panel: it needs the person (red), so a surface says it in a box with
+ * the one button that answers it. Moony cloud's ended access is the access notice's instead, with
+ * what the app can do about it.
+ */
+export function hasPanel(view: SyncStateView): boolean {
+  return view.tone === 'stale' && view.kind !== 'accessEnded';
+}
+
+/**
+ * Whether the status row offers a sync round of its own ("Synchronizovat", or "Zkusit znovu" for
+ * `tryAgain`): never beside a panel, whose button is the one action; never while Moony only waits
+ * for something a round cannot bring. Moony cloud's ended access keeps it: this device still reads
+ * what the others sent.
+ */
+export function offersRound(view: SyncStateView): boolean {
+  if (hasPanel(view)) return false;
+  return view.action === 'syncNow' || view.action === 'tryAgain' || view.kind === 'accessEnded';
 }

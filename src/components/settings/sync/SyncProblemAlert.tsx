@@ -4,26 +4,19 @@ import { toast } from 'sonner';
 import { AlertTriangle } from 'lucide-react';
 import type { SyncStatus } from '@shared/schema';
 import { useAccessText } from '@/hooks/use-access-text';
-import { useHeldGaps } from '@/hooks/use-device-sync';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
+import { useSyncText } from '@/hooks/use-sync-state';
+import { useUpdater } from '@/hooks/use-updater';
 import { useFormat } from '@/lib/use-format';
 import { translateApiError } from '@/lib/translate-api-error';
-import {
-  heldOpenText,
-  offersResync,
-  oldestHeld,
-  problemAction,
-  problemTextKey,
-  type SyncProblemAction,
-  waitingTexts,
-} from '@/utils/device-sync-problem';
 import { sentences } from '@/utils/sentences';
-import { isRecentlyOutOfReach, syncProblemState } from '@/utils/sync-state';
+import { hasPanel, type SyncStateView } from '@/utils/sync-state';
 import { Alert, AlertActions, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { RepairDeviceDialog } from '@/components/settings/sync/SyncRepairDialogs';
 import { RemoveDeviceDialog } from '@/components/settings/sync/RemoveDeviceDialog';
 import { RejoinDialog } from '@/components/settings/sync/RejoinDialog';
+import { SyncDetails } from '@/components/settings/sync/SyncDetails';
 import { TurnOffSyncDialog } from '@/components/settings/sync/TurnOffSyncDialog';
 
 type Open = 'repair' | 'turnOff' | 'rejoin' | null;
@@ -35,15 +28,19 @@ interface Removing {
 }
 
 /**
- * The problem that paused or stopped sync, next to its cause, with the action that answers it. The
- * dialogs its buttons open live here, outside the box: the problem may clear while one is open
- * (a round succeeded meanwhile) and the dialog must not vanish under the person.
+ * The panel of a state that needs the person: what happened in one or two sentences, the one
+ * action that answers it, and "Podrobnosti" under it. The dialogs its button opens live here,
+ * outside the panel: the state may clear while one is open (a round succeeded meanwhile) and the
+ * dialog must not vanish under the person.
  */
 export function SyncProblemAlert({
   status,
+  view,
   onRejoin,
 }: {
   status: SyncStatus;
+  /** `syncState()` of `status`, as the status row shows it. */
+  view: SyncStateView | null;
   /** "Připojit znovu" turned sync off on this device: the join choice follows. */
   onRejoin: () => void;
 }) {
@@ -54,11 +51,9 @@ export function SyncProblemAlert({
 
   return (
     <>
-      <ProblemBox
-        status={status}
-        onOpen={setOpen}
-        onRemove={(id, name) => setRemoving({ id, name })}
-      />
+      {view && hasPanel(view) && (
+        <Panel status={status} view={view} onOpen={setOpen} onRemove={setRemoving} />
+      )}
       {open === 'repair' && <RepairDeviceDialog onClose={close} />}
       {open === 'turnOff' && <TurnOffSyncDialog onClose={close} />}
       {open === 'rejoin' && <RejoinDialog onTurnedOff={onRejoin} onClose={close} />}
@@ -73,31 +68,24 @@ export function SyncProblemAlert({
   );
 }
 
-function ProblemBox({
+function Panel({
   status,
+  view,
   onOpen,
   onRemove,
 }: {
   status: SyncStatus;
+  view: SyncStateView;
   onOpen: (open: Open) => void;
-  onRemove: (id: string, name: string) => void;
+  onRemove: (device: Removing) => void;
 }) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
   const { locale } = useFormat();
+  const text = useSyncText();
   const { syncNow } = useDeviceSyncMutations();
   const accessText = useAccessText();
-  const heldGaps = useHeldGaps(status.problem === 'gap' || status.problem === 'clockAhead');
-  const problem = status.problem;
-  if (!problem) return null;
-  // Moony cloud's ended access is HostedAccessNotice's, with what part 1 can do
-  if (problem === 'lapsed' && !status.ownServer) return null;
-  const problemState = syncProblemState(status);
-  // A key change another device made, not yet confirmed: the ordinary "Synchronizuji…", no alert
-  if (problem === 'keyRotated' && !problemState) return null;
-  // Out of reach under 7 days: the engine retries; the status card's own label says so in red, with
-  // the line that sync resumes, so no alert box repeats it
-  if (isRecentlyOutOfReach(status, Math.floor(Date.now() / 1000))) return null;
+  const updater = useUpdater();
 
   const tryAgain = async () => {
     try {
@@ -107,61 +95,42 @@ function ProblemBox({
     }
   };
 
-  const action = problemAction(problem, status.ownServer);
-  // A held change: one sentence that names its device and asks for nothing (a sync round goes on
-  // without the change by itself); the general sentence while the list of held changes loads
-  const held = oldestHeld(problem, heldGaps.data);
-  const heldText = held ? heldOpenText(held) : null;
-  const textKey = problemTextKey(problem, status) ?? 'status.problem.gap';
-  let title: string | null = null;
-  let body: string | null = heldText ? t(heldText.key, { device: heldText.device }) : t(textKey);
+  let title = view.title ? text(view.title) : t(view.labelKey, { count: view.days });
+  let body = sentences(locale, view.open.map(text));
+  // Moony cloud deleted its copy (90 days after access ended, or the account was deleted)
+  if (status.problem === 'vaultGone' && !status.ownServer) {
+    ({ title, body } = accessText.notice({ kind: 'deleted' }));
+  }
+
   let actions: React.ReactNode = null;
-  const connectAgain = (
-    <Button type="button" size="sm" onClick={() => onOpen('rejoin')}>
-      {t('problem.rejoin.button')}
-    </Button>
-  );
-  if (problemState?.kind === 'rejoin') {
-    title = t('problem.rejoin.title');
-    body = sentences(locale, [
-      t('problem.rejoin.body'),
-      problemState.by ? t('problem.rejoin.by', { by: problemState.by }) : null,
-    ]);
-    actions = connectAgain;
-  } else if (problemState?.kind === 'waitingForRemover') {
-    // No rejoin here: it cannot work while the change is unfinished. The one button is the
-    // ordinary removal of the unfinished device, only when it can be removed from here.
-    const waiting = waitingTexts(problemState);
-    const values = waiting.name === null ? undefined : { name: waiting.name };
-    title = t(waiting.titleKey, values);
-    body = sentences(
-      locale,
-      waiting.bodyKeys.map((key) => t(key, values))
-    );
-    const { removable, removeKey, name } = waiting;
-    if (removable !== null && removeKey !== null && name !== null) {
+  switch (view.action) {
+    case 'repair':
       actions = (
-        <Button type="button" size="sm" onClick={() => onRemove(removable, name)}>
-          {t(removeKey, values)}
+        <Button type="button" size="sm" onClick={() => onOpen('repair')}>
+          {t('repair.button')}
         </Button>
       );
-    }
-  }
-  // The rejoin and waiting states have their own (or no) button: the problem's ordinary action is skipped
-  const effectiveAction: SyncProblemAction = problemState ? 'none' : action;
-  switch (effectiveAction) {
-    case 'askOperator':
-      // Only an own server reaches here: a Moony cloud profile's ended access is the notice's
-      title = t('alert.lapsed.titleOwnServer');
-      body = t('alert.lapsed.selfHosted');
       break;
-    case 'turnOffOrRetry':
-      if (status.ownServer) {
-        body = t('alert.vaultGone.text');
-      } else {
-        // Moony cloud deleted its copy (90 days after access ended, or the account was deleted)
-        ({ title, body } = accessText.notice({ kind: 'deleted' }));
+    case 'connectAgain':
+      actions = (
+        <Button type="button" size="sm" onClick={() => onOpen('rejoin')}>
+          {t('problem.rejoin.button')}
+        </Button>
+      );
+      break;
+    case 'removeDevice': {
+      // The ordinary removal of the unfinished device; a rejoin cannot work while its change waits
+      const device = view.remove;
+      if (device) {
+        actions = (
+          <Button type="button" size="sm" onClick={() => onRemove(device)}>
+            {t('problem.waiting.remove', { name: device.name })}
+          </Button>
+        );
       }
+      break;
+    }
+    case 'turnOffOrRetry':
       actions = (
         <>
           <Button type="button" size="sm" onClick={() => onOpen('turnOff')}>
@@ -179,40 +148,42 @@ function ProblemBox({
         </>
       );
       break;
-    case 'repair':
-      actions = (
-        <Button type="button" size="sm" onClick={() => onOpen('repair')}>
-          {t('repair.button')}
-        </Button>
-      );
-      break;
-    case 'updateApp':
-      title = t('alert.newerSchema');
-      body = null;
-      break;
-    case 'none':
-      // The one repair answers these problems too
-      if (offersResync(problem)) {
+    case 'update':
+      // The app's own update, once the updater holds one: its dialog says what happens
+      if (updater.status === 'available' && updater.update) {
         actions = (
-          <Button type="button" size="sm" onClick={() => onOpen('repair')}>
-            {t('repair.button')}
+          <Button type="button" size="sm" onClick={updater.showPrompt}>
+            {tc('update.dialogTitle', { version: updater.update.version })}
           </Button>
         );
       }
       break;
+    case 'tryAgain':
+      actions = (
+        <Button type="button" size="sm" onClick={tryAgain} loading={syncNow.isPending}>
+          {t('pairing.tryAgain')}
+        </Button>
+      );
+      break;
+    case 'syncNow':
+    case 'none':
+      break;
     default: {
-      // A new SyncProblemAction must be placed above: this fails to compile until it is
-      const unhandled: never = effectiveAction;
+      // A new SyncAction must be placed above: this fails to compile until it is
+      const unhandled: never = view.action;
       return unhandled;
     }
   }
 
   return (
-    <Alert variant={status.phase === 'error' ? 'destructive' : 'default'}>
-      <AlertTriangle />
-      {title && <AlertTitle>{title}</AlertTitle>}
-      {body && <AlertDescription>{body}</AlertDescription>}
-      {actions && <AlertActions className="flex-wrap">{actions}</AlertActions>}
-    </Alert>
+    <div data-testid="sync-panel">
+      <Alert variant="destructive">
+        <AlertTriangle />
+        <AlertTitle>{title}</AlertTitle>
+        {body && <AlertDescription>{body}</AlertDescription>}
+        {actions && <AlertActions className="flex-wrap">{actions}</AlertActions>}
+      </Alert>
+      <SyncDetails texts={view.details} className="mt-2" />
+    </div>
   );
 }

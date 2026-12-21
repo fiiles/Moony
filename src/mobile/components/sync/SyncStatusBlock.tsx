@@ -2,41 +2,28 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Link } from 'wouter';
-import { AlertTriangle, Clock, Download, Info, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Download, Info, RefreshCw } from 'lucide-react';
 import type { SyncStatus } from '@shared/schema';
 import { Button } from '@/components/ui/button';
 import { useAccessText } from '@/hooks/use-access-text';
 import { useAttachmentsStatusText } from '@/hooks/use-attachments-status-text';
-import { useHeldGaps } from '@/hooks/use-device-sync';
 import { useHostedAccess } from '@/hooks/use-hosted-access';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
+import { useSyncStateView, useSyncText } from '@/hooks/use-sync-state';
 import { cn } from '@/lib/utils';
 import { translateApiError } from '@/lib/translate-api-error';
 import { useFormat } from '@/lib/use-format';
 import { accessNotice } from '@/utils/hosted-access';
 import { sentences } from '@/utils/sentences';
-import {
-  heldOpenText,
-  missedLineShown,
-  offersResync,
-  oldestHeld,
-  problemAction,
-  problemTextKey,
-  type SyncProblemAction,
-  waitingTexts,
-} from '@/utils/device-sync-problem';
+import { missedLineShown } from '@/utils/device-sync-problem';
 import { secondsToDate } from '@/utils/sync-status';
 import { hostOf } from '@/utils/sync-setup';
 import { offerDownloadEverything, onOtherDevices, shownProblem } from '@/utils/sync-attachments';
 import { settingsPath } from '@/mobile/shell/routes';
-import {
-  isRecentlyOutOfReach,
-  serverOutOfReach,
-  syncProblemState,
-  syncState,
-} from '@/utils/sync-state';
+import { hasPanel, offersRound, serverOutOfReach, type SyncStateView } from '@/utils/sync-state';
 import { InlineAlert } from '@/mobile/components/InlineAlert';
 import { KeyValueRow } from '@/mobile/components/KeyValueRow';
+import { SyncDetailsRow } from '@/mobile/components/sync/SyncDetailsRow';
 import { SyncNotices } from '@/mobile/components/sync/SyncNotices';
 
 /** The card the status lines sit in (`.m-card`). */
@@ -58,11 +45,13 @@ interface SyncStatusBlockProps {
 }
 
 /**
- * Settings → Sync, sync on: the problem that paused or stopped sync with the action that answers it,
- * where sync stands (the phase, when it last finished, what waits to be sent) and "Sync now". A
- * lapsed subscription is renewed elsewhere: the phone never opens a checkout (spec §16a), so on a
- * self-hosted server the alert points at the operator. A Moony cloud profile also shows its access
- * (plan, size, end) and the access notices, without anything that buys (design §5).
+ * Settings → Sync, sync on: the state sync is in. A state that needs the person has its panel on
+ * top (one or two sentences, the one action that answers it, "Podrobnosti" under it); otherwise the
+ * status row says in a sentence what Moony waits for, with "Sync now" where a round can help. Then
+ * when it last finished and what waits to be sent. A lapsed subscription is renewed elsewhere: the
+ * phone never opens a checkout (spec §16a), so on a self-hosted server the panel points at the
+ * operator. A Moony cloud profile also shows its access (plan, size, end) and the access notices,
+ * without anything that buys (design §5).
  */
 export function SyncStatusBlock({
   status,
@@ -74,7 +63,8 @@ export function SyncStatusBlock({
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
   const { t: tm } = useTranslation('mobile');
-  const { dateTime, date } = useFormat();
+  const { dateTime, date, locale } = useFormat();
+  const syncText = useSyncText();
   const { syncNow, downloadEverything } = useDeviceSyncMutations();
   const attachments = useAttachmentsStatusText(status.attachments);
   const elsewhere = onOtherDevices(status.attachments);
@@ -108,16 +98,19 @@ export function SyncStatusBlock({
   // A fact only: the phone shows no price and offers nothing (ADR 0041). A notice above states its
   // dates: the row keeps the plan and the state
   const accessLine = access ? text.line(access, { notice }) : '';
-  // The server out of reach is a problem from the first failed round: the state reads red and bold,
-  // under 7 days with the line that sync resumes on its own; what needs the server waits
+  // What needs the server waits while it is out of reach
   const outOfReach = serverOutOfReach(status);
-  const resumesNote = isRecentlyOutOfReach(status, now);
   // The same state the top bar shows, in the phone's row wording
-  const indicator = syncState(status, now);
-  // A round that takes too long reads "taking longer than usual": the button then tries again
-  const slow = indicator?.kind === 'syncingLong';
-  const running = !slow && (syncNow.isPending || status.phase === 'syncing');
-  const stateLabel = indicator ? t(indicator.rowKey, { count: indicator.days }) : '';
+  const view = useSyncStateView(status, now);
+  // A state that needs the person has its panel on top; the row then keeps the label, in red
+  const panel = view !== null && hasPanel(view);
+  const stale = view?.tone === 'stale';
+  // A round that takes too long, or a wait a new round may end: the button then tries again
+  const tryAgain = view?.action === 'tryAgain';
+  const running = view?.kind !== 'syncingLong' && (syncNow.isPending || status.phase === 'syncing');
+  const stateLabel = view ? t(view.rowKey, { count: view.days }) : '';
+  // What Moony is waiting for or doing, in a sentence; a panel says its own
+  const sentence = !panel && view ? sentences(locale, view.open.map(syncText)) : '';
   // A note, never a problem: this device's clock stands more than a day ahead (audit M6)
   const clockAheadUntil = secondsToDate(status.clockAheadUntil);
   const lastSynced =
@@ -127,9 +120,10 @@ export function SyncStatusBlock({
 
   return (
     <>
-      {status.problem && (
-        <ProblemAlert
+      {view && panel && (
+        <Panel
           status={status}
+          view={view}
           onRepair={onRepair}
           onTurnOff={onTurnOff}
           onRejoin={onRejoin}
@@ -147,30 +141,19 @@ export function SyncStatusBlock({
           {text.notice(notice).body}
         </InlineAlert>
       )}
-      {clockAheadUntil && (
-        <InlineAlert icon={Clock} muted>
-          {t('status.clockAhead', { date: date(clockAheadUntil, { dateStyle: 'long' }) })}
-        </InlineAlert>
-      )}
       <div className={CARD}>
         <KeyValueRow
           label={t('phone.status')}
           value={
-            outOfReach ? (
-              <span className="font-semibold text-loss" data-testid="sync-state-out-of-reach">
+            stale ? (
+              <span className="font-semibold text-loss" data-testid="sync-state-problem">
                 {stateLabel}
               </span>
             ) : (
               stateLabel
             )
           }
-          sub={
-            indicator?.kind === 'firstUpload'
-              ? t('setup.done.body')
-              : resumesNote
-                ? t('status.unreachableNote')
-                : undefined
-          }
+          sub={sentence || undefined}
           wrap
         />
         <KeyValueRow label={t('phone.lastSynced')} value={lastSynced} wrap />
@@ -193,11 +176,18 @@ export function SyncStatusBlock({
           />
         )}
       </div>
+      {!panel && view && <SyncDetailsRow texts={view.details} />}
       {/* This device went on without a change that never arrived: said quietly for a month, with
           nothing to press (a clean copy of the data fills it in) */}
       {missedLineShown(status.missedChanges, now) && (
         <p className="m-0 mb-3 px-1 text-m-sub text-ink-3" data-testid="sync-missed-changes">
           {t('status.note.missed')}
+        </p>
+      )}
+      {/* A note, never a problem: a clock ran ahead, so changes from here carry a later date */}
+      {clockAheadUntil && (
+        <p className="m-0 mb-3 px-1 text-m-sub text-ink-3" data-testid="sync-clock-ahead">
+          {t('status.clockAhead', { date: date(clockAheadUntil, { dateStyle: 'long' }) })}
         </p>
       )}
       {/* Documents and photos are data like any other: lines only when there is something to say */}
@@ -244,20 +234,27 @@ export function SyncStatusBlock({
           )}
         </>
       )}
-      <Button className={BUTTON} onClick={() => void run()} loading={running}>
-        <RefreshCw />
-        {running
-          ? t('indicator.syncing')
-          : slow || outOfReach
-            ? t('pairing.tryAgain')
-            : t('status.syncNow')}
-      </Button>
+      {view && offersRound(view) && (
+        <Button className={BUTTON} onClick={() => void run()} loading={running}>
+          <RefreshCw />
+          {running
+            ? t('indicator.syncing')
+            : tryAgain
+              ? t('pairing.tryAgain')
+              : t('status.syncNow')}
+        </Button>
+      )}
     </>
   );
 }
 
-function ProblemAlert({
+/**
+ * The panel of a state that needs the person: what happened, the one action that answers it, and
+ * "Podrobnosti" under it. An update has no button here: the store updates the app.
+ */
+function Panel({
   status,
+  view,
   onRepair,
   onTurnOff,
   onRejoin,
@@ -265,101 +262,73 @@ function ProblemAlert({
   onTryAgain,
   tryingAgain,
 }: SyncStatusBlockProps & {
+  view: SyncStateView;
   onTryAgain: () => void;
   tryingAgain: boolean;
 }) {
   const { t } = useTranslation('deviceSync');
   const { locale } = useFormat();
   const text = useAccessText();
-  const heldGaps = useHeldGaps(status.problem === 'gap' || status.problem === 'clockAhead');
-  const problem = status.problem;
-  if (!problem) return null;
-  const problemState = syncProblemState(status);
-  // A key change another device made, not yet confirmed: the ordinary "Synchronizuji…", no alert
-  if (problem === 'keyRotated' && !problemState) return null;
-  // Out of reach under 7 days: the engine retries; the status row says so in red with the line that
-  // sync resumes, so no alert box repeats it
-  if (isRecentlyOutOfReach(status, Math.floor(Date.now() / 1000))) return null;
-  // Moony cloud's ended access is the notice above the card (`accessNotice`), not a problem alert
-  if (problem === 'lapsed' && !status.ownServer) return null;
+  const syncText = useSyncText();
 
-  const action = problemAction(problem, status.ownServer);
-  // A held change: one sentence that names its device and asks for nothing (a sync round goes on
-  // without the change by itself); the general sentence while the list of held changes loads
-  const held = oldestHeld(problem, heldGaps.data);
-  const heldText = held ? heldOpenText(held) : null;
-  const textKey = problemTextKey(problem, status) ?? 'status.problem.gap';
-  let title: string | undefined;
-  let body = heldText ? t(heldText.key, { device: heldText.device }) : t(textKey);
-  let actions: Array<{ label: string; onClick: () => void; disabled?: boolean }> = [];
-  const connectAgain = { label: t('problem.rejoin.button'), onClick: onRejoin };
-  if (problemState?.kind === 'rejoin') {
-    title = t('problem.rejoin.title');
-    body = sentences(locale, [
-      t('problem.rejoin.body'),
-      problemState.by ? t('problem.rejoin.by', { by: problemState.by }) : null,
-    ]);
-    actions = [connectAgain];
-  } else if (problemState?.kind === 'waitingForRemover') {
-    // No rejoin here: it cannot work while the change is unfinished. The one button is the
-    // ordinary removal of the unfinished device, only when it can be removed from here.
-    const waiting = waitingTexts(problemState);
-    const values = waiting.name === null ? undefined : { name: waiting.name };
-    title = t(waiting.titleKey, values);
-    body = sentences(
-      locale,
-      waiting.bodyKeys.map((key) => t(key, values))
-    );
-    const { removable, removeKey, name } = waiting;
-    if (removable !== null && removeKey !== null && name !== null) {
-      actions = [{ label: t(removeKey, values), onClick: () => onRemove(removable, name) }];
-    }
+  let title = view.title ? syncText(view.title) : t(view.labelKey, { count: view.days });
+  let body = sentences(locale, view.open.map(syncText));
+  // Moony cloud: the account and the server copy are gone
+  if (status.problem === 'vaultGone' && !status.ownServer) {
+    ({ title, body } = text.notice({ kind: 'deleted' }));
   }
-  // The rejoin and waiting states have their own (or no) button: the problem's ordinary action is skipped
-  const effectiveAction: SyncProblemAction = problemState ? 'none' : action;
-  switch (effectiveAction) {
-    case 'askOperator':
-      title = t('alert.lapsed.titleOwnServer');
-      body = t('alert.lapsed.selfHosted');
+
+  let actions: Array<{ label: string; onClick: () => void; disabled?: boolean }> = [];
+  switch (view.action) {
+    case 'repair':
+      actions = [{ label: t('repair.button'), onClick: onRepair }];
       break;
-    case 'turnOffOrRetry':
-      if (status.ownServer) {
-        body = t('alert.vaultGone.text');
-      } else {
-        // Moony cloud: the account and the server copy are gone
-        ({ title, body } = text.notice({ kind: 'deleted' }));
+    case 'connectAgain':
+      actions = [{ label: t('problem.rejoin.button'), onClick: onRejoin }];
+      break;
+    case 'removeDevice': {
+      // The ordinary removal of the unfinished device; a rejoin cannot work while its change waits
+      const device = view.remove;
+      if (device) {
+        actions = [
+          {
+            label: t('problem.waiting.remove', { name: device.name }),
+            onClick: () => onRemove(device.id, device.name),
+          },
+        ];
       }
+      break;
+    }
+    case 'turnOffOrRetry':
       actions = [
         { label: t('alert.vaultGone.turnOff'), onClick: onTurnOff },
         { label: t('alert.vaultGone.retry'), onClick: onTryAgain, disabled: tryingAgain },
       ];
       break;
-    case 'repair':
-      actions = [{ label: t('repair.button'), onClick: onRepair }];
+    case 'tryAgain':
+      actions = [{ label: t('pairing.tryAgain'), onClick: onTryAgain, disabled: tryingAgain }];
       break;
-    case 'updateApp':
-      body = t('alert.newerSchema');
-      break;
+    case 'update':
+    case 'syncNow':
     case 'none':
-      // The one repair answers these problems too
-      if (!problemState && offersResync(problem)) {
-        actions = [{ label: t('repair.button'), onClick: onRepair }];
-      }
       break;
     default: {
-      // A new SyncProblemAction must be placed above: this fails to compile until it is
-      const unhandled: never = effectiveAction;
+      // A new SyncAction must be placed above: this fails to compile until it is
+      const unhandled: never = view.action;
       return unhandled;
     }
   }
 
   return (
-    <InlineAlert
-      icon={AlertTriangle}
-      title={title}
-      action={actions.length > 0 ? actions : undefined}
-    >
-      {body}
-    </InlineAlert>
+    <>
+      <InlineAlert
+        icon={AlertTriangle}
+        title={title}
+        action={actions.length > 0 ? actions : undefined}
+      >
+        {body}
+      </InlineAlert>
+      <SyncDetailsRow texts={view.details} />
+    </>
   );
 }

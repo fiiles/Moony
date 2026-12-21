@@ -80,9 +80,26 @@ function status(over: Partial<SyncStatus>): SyncStatus {
     },
     waitingForRemover: { by: 'Mac', since: now - 2 * DAY, removable: null, lastResort: false },
     rejoinBy: null,
+    ownServer: true,
+    ownChangeFinishing: false,
+    removalPending: false,
+    firstUpload: false,
+    syncingSince: null,
+    syncEnabledAt: null,
+    paidUntil: null,
+    missedChanges: null,
+    problemSince: null,
+    repairDidNotHelp: false,
     ...over,
   } as SyncStatus;
 }
+
+const problem = (of: SyncStatus['problem'], over: Partial<SyncStatus> = {}) =>
+  status({ phase: 'error', problem: of, waitingForRemover: null, ...over });
+
+/** The card's own "Sync now" / "Try again" button (the alert's actions are `data-action` spans). */
+const roundButton = (html: string) =>
+  (html.match(/<button[^>]*>.*?<\/button>/g) ?? []).filter((b) => !b.includes('details.toggle'));
 
 const render = (s: SyncStatus) =>
   renderToStaticMarkup(
@@ -108,19 +125,52 @@ function gap(over: Partial<HeldGapView> = {}): HeldGapView {
   };
 }
 
-describe('SyncStatusBlock, a held change', () => {
+describe('SyncStatusBlock, in order', () => {
+  it('shows the state and "Sync now", with no panel and no "Podrobnosti"', () => {
+    const html = render(status({ phase: 'idle', problem: null, waitingForRemover: null }));
+    expect(html).toContain('phone.row.synced|');
+    expect(html).not.toContain('data-testid="alert"');
+    expect(html).not.toContain('sync-state-problem');
+    expect(html).not.toContain('details.toggle');
+    expect(roundButton(html)).toHaveLength(1);
+    expect(html).toContain('status.syncNow|');
+  });
+
+  it('says a clock ran ahead as a quiet line, not a box', () => {
+    const html = render(
+      status({
+        phase: 'idle',
+        problem: null,
+        waitingForRemover: null,
+        clockAheadUntil: now + 40 * DAY,
+      })
+    );
+    expect(html).toContain('data-testid="sync-clock-ahead"');
+    expect(html).toContain('status.clockAhead|D');
+    expect(html).not.toContain('data-testid="alert"');
+  });
+});
+
+describe('SyncStatusBlock, waiting', () => {
   afterEach(() => {
     heldGaps.data = undefined;
   });
-  const held = (problem: 'gap' | 'clockAhead') =>
-    status({ problem, waitingForRemover: null, ownServer: true, missedChanges: null });
+  const held = (of: 'gap' | 'clockAhead') => problem(of, { phase: 'waiting' });
 
-  it('names the device in one sentence and offers nothing, however long it has waited', () => {
+  it('names the device of a held change in one sentence and offers nothing', () => {
     heldGaps.data = [gap()];
     const html = render(held('gap'));
+    expect(html).toContain('phone.row.waitingDevice|');
     expect(html).toContain('status.wait.heldChanges|iPhone');
+    // Neutral: no panel, no red, nothing to press
+    expect(html).not.toContain('data-testid="alert"');
+    expect(html).not.toContain('sync-state-problem');
     expect(html).not.toContain('data-action');
+    expect(roundButton(html)).toHaveLength(0);
     expect(html).not.toContain('skip');
+    // What is held and until when waits behind "Podrobnosti"
+    expect(html).toContain('details.toggle|');
+    expect(html).not.toContain('details.heldUntil');
   });
 
   it('asks to check the clock of a device whose change is held for its date', () => {
@@ -131,9 +181,82 @@ describe('SyncStatusBlock, a held change', () => {
   });
 
   it('shows the general sentence while the list of held changes loads', () => {
-    for (const problem of ['gap', 'clockAhead'] as const) {
-      expect(render(held(problem))).toContain('status.problem.gap|');
+    for (const of of ['gap', 'clockAhead'] as const) {
+      expect(render(held(of))).toContain('status.problem.gap|');
     }
+  });
+
+  it('says the server is out of reach without red, and offers to try again', () => {
+    const html = render(problem('offline', { lastSuccessAt: now - DAY }));
+    expect(html).toContain('phone.row.unreachable|');
+    expect(html).toContain('status.unreachableNote|');
+    expect(html).not.toContain('sync-state-problem');
+    expect(html).not.toContain('data-testid="alert"');
+    expect(roundButton(html)).toHaveLength(1);
+    expect(html).toContain('pairing.tryAgain|');
+  });
+});
+
+describe('SyncStatusBlock, a state that needs the person', () => {
+  const actionsOf = (html: string) => html.match(/data-action/g) ?? [];
+
+  it('puts the sentence and the one action in the panel, and keeps the row to the red label', () => {
+    const html = render(problem('quarantined'));
+    expect(html).toContain('data-testid="alert"');
+    expect(html).toContain('problem.repair.title|');
+    expect(html.match(/problem\.repair\.incoming\|/g)).toHaveLength(1);
+    expect(html).toContain('data-testid="sync-state-problem"');
+    expect(html).toContain('phone.row.repair|');
+    expect(actionsOf(html)).toHaveLength(1);
+    expect(html).toContain('repair.button|');
+    // No "Sync now" beside the repair; one "Podrobnosti", closed
+    expect(roundButton(html)).toHaveLength(0);
+    expect(html.match(/details\.toggle\|/g)).toHaveLength(1);
+    expect(html).not.toContain('status.problem.quarantined');
+  });
+
+  it('offers the one repair for every problem it answers, and none after one that did not help', () => {
+    for (const of of ['captureBroken', 'undecryptable', 'invalidChain', 'quarantined'] as const) {
+      const html = render(problem(of));
+      expect(actionsOf(html), of).toHaveLength(1);
+      expect(html).toContain('repair.button|');
+    }
+    const failed = render(problem('quarantined', { repairDidNotHelp: true }));
+    expect(failed).toContain('problem.repairFailed|');
+    expect(actionsOf(failed)).toHaveLength(0);
+  });
+
+  it('asks for an update without a button: the store updates the app', () => {
+    const html = render(problem('newerSchema'));
+    expect(html).toContain('indicator.update|');
+    expect(html).toContain('status.problem.newerSchema|');
+    expect(actionsOf(html)).toHaveLength(0);
+    expect(roundButton(html)).toHaveLength(0);
+  });
+
+  it('offers to try again in the panel once the server has been out of reach for a week', () => {
+    const html = render(problem('offline', { lastSuccessAt: now - 9 * DAY }));
+    expect(html).toContain('data-testid="alert"');
+    expect(html).toContain('status.problem.offline| problem.server.askOperator|');
+    expect(actionsOf(html)).toHaveLength(1);
+    expect(html).toContain('pairing.tryAgain|');
+    expect(roundButton(html)).toHaveLength(0);
+  });
+
+  it('offers to turn sync off or try again when the server copy is gone', () => {
+    const html = render(problem('vaultGone'));
+    expect(html).toContain('alert.vaultGone.text|');
+    expect(actionsOf(html)).toHaveLength(2);
+  });
+
+  it('leaves Moony cloud\'s ended access to its notice, and keeps "Sync now"', () => {
+    const html = render(problem('lapsed', { ownServer: false }));
+    // The one box is the access notice (mocked empty here), not a panel of the state
+    expect(html.match(/data-testid="alert"/g)).toHaveLength(1);
+    expect(html).not.toContain('alert.lapsed');
+    expect(html).not.toContain('data-action');
+    expect(html).toContain('phone.row.accessEnded|');
+    expect(roundButton(html)).toHaveLength(1);
   });
 });
 
@@ -201,10 +324,9 @@ describe('SyncStatusBlock, the waiting state', () => {
     expect(html).not.toContain('problem.waiting.bodyRemove');
   });
 
-  it('still offers "Connect again" in the rejoin state', () => {
-    const html = render(
-      status({ problem: 'keyNotGiven', waitingForRemover: null, rejoinBy: 'Tablet' })
-    );
+  it('gives way to "Connect again" in the rejoin state', () => {
+    const html = render(status({ problem: 'keyNotGiven', rejoinBy: 'Tablet' }));
     expect(html).toContain('problem.rejoin.button');
+    expect(html).not.toContain('problem.waiting');
   });
 });

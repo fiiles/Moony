@@ -1,75 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { HeldGapView, SyncProblem } from '@shared/schema';
+import type { HeldGapView } from '@shared/schema';
 import {
-  aheadGap,
-  aheadText,
   heldFor,
   heldDays,
   heldGapDevice,
   heldOpenText,
   MISSED_LINE_SECS,
   missedLineShown,
-  offersResync,
   oldestHeld,
-  problemAction,
-  problemTextKey,
   waitingTexts,
-  type SyncProblemAction,
 } from './device-sync-problem';
-
-const TABLE: Record<SyncProblem, [SyncProblemAction, SyncProblemAction]> = {
-  // [normal server, self-hosted]
-  captureBroken: ['repair', 'repair'],
-  vaultGone: ['turnOffOrRetry', 'turnOffOrRetry'],
-  // Moony cloud's ended access is the access notice's (hosted-access.ts)
-  lapsed: ['none', 'askOperator'],
-  quotaExceeded: ['none', 'none'],
-  snapshotTooLarge: ['none', 'none'],
-  newerSchema: ['updateApp', 'updateApp'],
-  gap: ['none', 'none'],
-  clockAhead: ['none', 'none'],
-  undecryptable: ['none', 'none'],
-  invalidChain: ['none', 'none'],
-  missingParent: ['none', 'none'],
-  quarantined: ['none', 'none'],
-  offline: ['none', 'none'],
-  relayError: ['none', 'none'],
-  rateLimited: ['none', 'none'],
-  unauthorized: ['none', 'none'],
-  keyRotated: ['none', 'none'],
-  keyNotGiven: ['none', 'none'],
-  keyChangeUnverified: ['none', 'none'],
-  keyChangeWaiting: ['none', 'none'],
-  secureStorage: ['none', 'none'],
-  serverWentBack: ['none', 'none'],
-  internal: ['none', 'none'],
-};
-
-describe('problemAction', () => {
-  it.each(Object.entries(TABLE) as [SyncProblem, [SyncProblemAction, SyncProblemAction]][])(
-    '%s',
-    (problem, [normal, selfHosted]) => {
-      expect(problemAction(problem, false)).toBe(normal);
-      expect(problemAction(problem, true)).toBe(selfHosted);
-    }
-  );
-
-  it('offers nothing for a held change, however long it has waited', () => {
-    for (const ownServer of [false, true]) {
-      expect(problemAction('gap', ownServer)).toBe('none');
-      expect(problemAction('clockAhead', ownServer)).toBe('none');
-    }
-    // The skip is the device's own (ADR 0043): no action of the alert names it
-    const actions = new Set(Object.values(TABLE).flat());
-    expect([...actions].sort()).toEqual([
-      'askOperator',
-      'none',
-      'repair',
-      'turnOffOrRetry',
-      'updateApp',
-    ]);
-  });
-});
 
 const DAY = 86_400;
 const SINCE = 1_772_323_200;
@@ -169,80 +109,6 @@ describe('heldFor', () => {
     expect(heldFor('clockAhead', all)).toEqual([ahead]);
     expect(heldFor('quarantined', all)).toEqual([]);
     expect(heldFor('gap', undefined)).toEqual([]);
-  });
-});
-
-describe('aheadGap and aheadText', () => {
-  const t = (key: string, options?: Record<string, unknown>) =>
-    `${key} ${JSON.stringify(options ?? {})}`;
-  const dateText = (seconds: number) => `day ${seconds}`;
-
-  it('is the oldest change dated ahead, named with its device and date', () => {
-    const older = gap({ kind: 'ahead', since: SINCE - DAY, datedAt: 4_000_000_000 });
-    const younger = gap({ deviceId: 'dd'.repeat(16), kind: 'ahead', since: SINCE });
-    expect(aheadGap([gap(), younger, older])).toBe(older);
-    expect(aheadGap([gap()])).toBeNull();
-    expect(aheadText(older, t, dateText)).toBe(
-      'alert.clockAhead.text {"device":"Work laptop","date":"day 4000000000"}'
-    );
-    expect(aheadText(younger, t, dateText)).toBe(
-      'alert.clockAhead.textFar {"device":"Work laptop"}'
-    );
-  });
-});
-
-describe('offersResync', () => {
-  it('is offered for the problems only a re-sync answers, never for a gap or the server', () => {
-    for (const problem of [
-      'undecryptable',
-      'invalidChain',
-      'missingParent',
-      'quarantined',
-      'internal',
-    ] as const) {
-      expect(offersResync(problem)).toBe(true);
-    }
-    for (const problem of [
-      'gap',
-      'clockAhead',
-      'serverWentBack',
-      'lapsed',
-      'offline',
-      'keyNotGiven',
-      'captureBroken',
-    ] as const) {
-      expect(offersResync(problem)).toBe(false);
-    }
-  });
-});
-
-describe('problemTextKey', () => {
-  it('gives a key change this device made itself its own text, and only that', () => {
-    expect(problemTextKey('keyChangeWaiting', { ownChangeFinishing: true, ownServer: false })).toBe(
-      'status.problem.keyChangeWaitingOwn'
-    );
-    expect(
-      problemTextKey('keyChangeWaiting', { ownChangeFinishing: false, ownServer: false })
-    ).toBe('status.problem.keyChangeWaiting');
-    expect(problemTextKey('offline', { ownChangeFinishing: true, ownServer: false })).toBe(
-      'status.problem.offline'
-    );
-  });
-
-  it('has no sentence for a change held for its date: the old one promised a manual skip', () => {
-    expect(problemTextKey('clockAhead', { ownChangeFinishing: false, ownServer: true })).toBeNull();
-    expect(problemTextKey('gap', { ownChangeFinishing: false, ownServer: true })).toBe(
-      'status.problem.gap'
-    );
-  });
-
-  it('reads an ended Moony cloud access as access, never as a subscription; an own server keeps its text', () => {
-    expect(problemTextKey('lapsed', { ownChangeFinishing: false, ownServer: false })).toBe(
-      'access.ended.bodyNoDate'
-    );
-    expect(problemTextKey('lapsed', { ownChangeFinishing: false, ownServer: true })).toBe(
-      'status.problem.lapsed'
-    );
   });
 });
 

@@ -707,9 +707,22 @@ mod tests {
         status(conn, &Runtime::default()).waiting_for_remover
     }
 
+    /// The profile holds the vault key of `epoch`, as the pickup of a key change leaves it: what
+    /// this device could take over is judged against the key it holds (`rotate::takeable_entries`).
+    fn hold_key(conn: &Connection, epoch: u32) {
+        let creds = crate::services::sync::keys::Credentials {
+            relay_url: "https://relay.test".into(),
+            account: "account".into(),
+            vault_id: VaultId(VAULT),
+            keys: crate::services::sync::keys::VaultKeys::single(epoch, Zeroizing::new([0x33; 32])),
+        };
+        crate::services::sync::keys::save_credentials(conn, &creds).unwrap();
+    }
+
     #[test]
     fn a_head_that_has_not_come_for_two_days_is_waiting_for_the_remover() {
         let conn = enabled();
+        hold_key(&conn, 1);
         // Adopted 49 hours ago from B; its signed head has not been seen.
         state::record_epoch(&conn, 1, 10, Some(B), NOW - 49 * 3600).unwrap();
         head::note_unverified(&conn, 1, Some(10), Some(1), B, 4).unwrap();
@@ -730,6 +743,7 @@ mod tests {
     #[test]
     fn the_panel_names_the_maker_of_the_newest_head_and_waits_for_its_own_two_days() {
         let conn = enabled();
+        hold_key(&conn, 2);
         insert_row(&conn, C, "iPad", None);
         state::record_epoch(&conn, 1, 10, Some(B), NOW - 60 * 3600).unwrap();
         head::note_unverified(&conn, 1, Some(10), Some(1), B, 4).unwrap();
@@ -754,6 +768,7 @@ mod tests {
     #[test]
     fn a_head_whose_maker_has_no_name_here_has_a_null_by() {
         let conn = enabled();
+        hold_key(&conn, 1);
         // C has no row on this device.
         state::record_epoch(&conn, 1, 10, Some(C), NOW - 49 * 3600).unwrap();
         head::note_unverified(&conn, 1, Some(10), Some(1), C, 4).unwrap();
@@ -772,6 +787,7 @@ mod tests {
     #[test]
     fn a_maker_that_is_not_known_by_id_is_neither_named_nor_removable() {
         let conn = enabled();
+        hold_key(&conn, 1);
         state::record_epoch(&conn, 1, 10, None, NOW - 49 * 3600).unwrap();
         head::note_unverified(&conn, 1, Some(10), Some(1), B, 4).unwrap();
         edit_heads(&conn, |e| {
@@ -790,6 +806,7 @@ mod tests {
     #[test]
     fn the_unfinished_device_is_removable_only_where_the_removal_would_be_allowed() {
         let conn = enabled();
+        hold_key(&conn, 1);
         state::record_epoch(&conn, 1, 10, Some(B), NOW - 49 * 3600).unwrap();
         head::note_unverified(&conn, 1, Some(10), Some(1), B, 4).unwrap();
 

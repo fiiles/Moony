@@ -25,7 +25,7 @@ pub const NEWS_KEY: &str = "sync.list_news";
 /// How long a row stays marked after the list was first shown with it.
 pub const NEWS_MARK_SECS: i64 = 7 * 86_400;
 
-/// The most entries kept; past it the oldest shown ones go first, then the oldest unseen.
+/// The most entries kept; past it the oldest shown ones go first, then the oldest unseen (`note`).
 pub const MAX_NEWS: usize = 64;
 
 /// What kind of news an entry is.
@@ -85,7 +85,8 @@ fn store(conn: &Connection, news: &[News]) -> Result<()> {
 }
 
 /// Records news at `now`; an entry of the same kind and device is replaced (unseen again). Entries
-/// past their time go, and past `MAX_NEWS` the oldest shown ones go first.
+/// past their time go, and past `MAX_NEWS` the oldest shown ones go first, then the oldest unseen
+/// added devices, and an unseen removal or kit last (re-read of 2026-12-21, F3).
 pub fn note(conn: &Connection, kind: NewsKind, device: Option<DeviceId>, now: i64) -> Result<()> {
     let device = device.map(|d| d.to_hex());
     let mut news = stored(conn)?;
@@ -97,14 +98,19 @@ pub fn note(conn: &Connection, kind: NewsKind, device: Option<DeviceId>, now: i6
         shown_at: None,
     });
     while news.len() > MAX_NEWS {
-        let oldest = |shown: bool| {
-            news.iter()
-                .enumerate()
-                .filter(|(_, n)| n.shown_at.is_some() == shown)
-                .min_by_key(|(_, n)| n.at)
-                .map(|(index, _)| index)
+        // 0: shown; 1: an unseen added device; 2: an unseen removal or kit, which the line about
+        // another device's key change waits for (`view::list_shown`).
+        let rank = |n: &News| match (n.shown_at, n.kind) {
+            (Some(_), _) => 0,
+            (None, NewsKind::Added) => 1,
+            (None, NewsKind::Removed | NewsKind::Kit) => 2,
         };
-        let Some(index) = oldest(true).or_else(|| oldest(false)) else {
+        let Some(index) = news
+            .iter()
+            .enumerate()
+            .min_by_key(|(_, n)| (rank(n), n.at))
+            .map(|(index, _)| index)
+        else {
             break;
         };
         news.remove(index);
@@ -304,6 +310,24 @@ mod tests {
         assert!(is_news(&news, NewsKind::Added, Some(&hex(device(1)))));
         assert!(is_news(&news, NewsKind::Added, Some(&hex(device(2)))));
         assert!(is_news(&news, NewsKind::Removed, Some(&hex(B))));
+    }
+
+    /// Re-read of 2026-12-21, F3: a removal nobody has seen is the last to go. It stays unseen
+    /// until its row was shown among the former devices, so it is often the oldest unseen entry,
+    /// and with it the line about the key change would go.
+    #[test]
+    fn past_the_cap_an_unseen_removal_goes_last() {
+        let conn = migrated();
+        let device = |n: usize| DeviceId([n as u8 + 10; 16]);
+        note(&conn, NewsKind::Removed, Some(B), NOW).unwrap();
+        for n in 0..MAX_NEWS {
+            note(&conn, NewsKind::Added, Some(device(n)), NOW + 1 + n as i64).unwrap();
+        }
+        let news = current(&conn, NOW + 100).unwrap();
+        assert_eq!(news.len(), MAX_NEWS);
+        assert!(is_unseen(&news, NewsKind::Removed, Some(&hex(B))));
+        assert!(!is_news(&news, NewsKind::Added, Some(&hex(device(0)))));
+        assert!(is_news(&news, NewsKind::Added, Some(&hex(device(1)))));
     }
 
     #[test]

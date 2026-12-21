@@ -157,6 +157,35 @@ pub fn noted(conn: &Connection, epoch: u32, pos: u64) -> Result<Option<[u8; 32]>
     .transpose()
 }
 
+/// The notes of the range stored for `epoch` at the positions above `lo` up to and including
+/// `hi`, ascending.
+pub fn notes_between(conn: &Connection, epoch: u32, lo: u64, hi: u64) -> Result<Vec<RangeNote>> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT pos, hash FROM sync_range_notes \
+         WHERE epoch = ?1 AND pos > ?2 AND pos <= ?3 ORDER BY pos",
+    )?;
+    let rows = stmt.query_map(
+        params![
+            epoch,
+            signed(lo, "note position")?,
+            signed(hi, "note position")?
+        ],
+        |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Vec<u8>>(1)?)),
+    )?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (pos, hash) = row?;
+        out.push(RangeNote {
+            pos: u64::try_from(pos).map_err(|_| {
+                AppError::Internal(format!("sync_range_notes.pos is out of range: {pos}"))
+            })?,
+            hash: <[u8; 32]>::try_from(hash.as_slice())
+                .map_err(|_| AppError::Internal("sync_range_notes.hash is not 32 bytes".into()))?,
+        });
+    }
+    Ok(out)
+}
+
 /// Drops the range stored for `epoch`: its notes, base and count.
 pub fn forget(conn: &Connection, epoch: u32) -> Result<()> {
     in_savepoint(conn, "sync_forget_range_notes", || {

@@ -336,7 +336,7 @@ pub(super) async fn unfinished_a() -> Three {
 /// A reads its range and signs its head (`verify_own`, as a round or the resolution of a pending
 /// change runs it): the record waits in `sync_unsent` and nothing is pushed.
 pub(super) async fn sign_without_sending(three: &Three) {
-    let signed = head::verify_own(&three.vault.relay, &three.vault.a)
+    let signed = head::verify_own(&three.vault.relay, &three.vault.a, NOW)
         .await
         .expect("signs");
     assert_eq!(signed, head::OwnHead::Signed);

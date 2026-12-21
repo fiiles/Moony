@@ -624,6 +624,15 @@ impl FakeRelay {
         }
     }
 
+    /// Ends `drop_op` for `seq`: pulls return the op again. A dishonest relay that hid an op from
+    /// one device's pull and serves it to the next.
+    pub fn show_op(&self, seq: u64) {
+        let mut state = self.lock();
+        for vault in state.vaults.values_mut() {
+            vault.dropped.remove(&seq);
+        }
+    }
+
     /// A relay that lost op `seq` after acknowledging it (it never stored it durably): the op
     /// leaves the log and its ID is forgotten, so a push of the same op stores it again under a new
     /// sequence number. The head stays. This is not a relay restored from an older backup: that

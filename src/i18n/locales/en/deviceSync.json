@@ -245,16 +245,15 @@
   "repair": {
     "button": "Repair this device",
     "title": "Repair this device?",
-    "description": "Moony saves a backup of this device's data, sends the changes still waiting, and then replaces this device's data with the synced data. If the changes cannot all be sent, nothing is replaced.",
+    "description": "Moony saves a backup of this device's data, sends the changes still waiting, and then replaces this device's data with the synced data.",
     "confirm": "Repair",
-    "success": "Device repaired. Backup saved as {{file}}."
-  },
-  "resync": {
-    "button": "Re-sync this device",
-    "title": "Re-sync this device?",
-    "description": "This device's data is replaced with the synced data. A backup is saved first.",
-    "confirm": "Re-sync",
-    "success": "Device re-synced. Backup saved as {{file}}."
+    "success": "Device repaired. Backup saved as {{file}}.",
+    "unsent": {
+      "title": "Some changes couldn't be sent",
+      "body_one": "{{count}} change from this device couldn't be sent to the sync server. If you continue, it stays only in the backup.",
+      "body_other": "{{count}} changes from this device couldn't be sent to the sync server. If you continue, they stay only in the backup.",
+      "confirm": "Repair anyway"
+    }
   },
   "turnOff": {
     "button": "Turn off sync here",
@@ -493,7 +492,6 @@
       "photos": "Photos: {{count}}"
     },
     "attachments": "Afterwards, the documents and photos are those of the synced data; this device's documents and photos that the synced data does not have stay only in the backup.",
-    "unsent": "Moony sends the waiting changes first; anything it cannot send stays only in the backup.",
     "backupWhere": "The backup is listed under Settings → Data and backups, under “Backups made before sync replaced data”.",
     "loading": "Counting what is at stake…",
     "outcome": {

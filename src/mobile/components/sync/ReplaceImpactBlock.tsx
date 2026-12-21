@@ -12,7 +12,7 @@ interface ReplaceImpactBlockProps {
 }
 
 /**
- * What a join, repair or re-sync puts at stake on this phone, with the true counts: the phone's
+ * What a join or a repair puts at stake on this phone, with the true counts: the phone's
  * counterpart of the desktop's `ReplaceImpactNotice` (same lines, same keys; only the sentence
  * saying where the backup is listed is the phone's). The confirm that carries it stays off until
  * `impact` is in, and sends the consent of exactly these numbers.
@@ -33,7 +33,6 @@ export function ReplaceImpactBlock({ flow, impact, error }: ReplaceImpactBlockPr
   const unsent = lines.filter((line) => line.key === 'items' || line.key === 'batches');
   const onDevice = lines.filter((line) => line.key !== 'items' && line.key !== 'batches');
   const hasAttachments = impact.documents + impact.photos > 0;
-  const hasUnsent = flow === 'resync' && impact.pendingItems + impact.pendingBatches > 0;
   return (
     <div className="grid gap-2 text-m-lead text-ink-2" data-testid="replace-impact">
       {unsent.length > 0 && (
@@ -53,7 +52,6 @@ export function ReplaceImpactBlock({ flow, impact, error }: ReplaceImpactBlockPr
           </ul>
         </div>
       )}
-      {hasUnsent && <p className="m-0">{t('replace.unsent')}</p>}
       {hasAttachments && <p className="m-0">{t('replace.attachments')}</p>}
       <p className="m-0">{t('replace.backupWherePhone')}</p>
     </div>

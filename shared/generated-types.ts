@@ -2419,6 +2419,21 @@ addedAt: number | null;
 addedBy: string | null }
 
 /**
+ * What one call of "Repair this device" came to (`sync_repair_device`): exactly one of the two
+ * is set.
+ */
+export type RepairStepView = { 
+/**
+ * The data were replaced: the backup and what stayed only in it.
+ */
+outcome: ReplaceOutcomeView | null; 
+/**
+ * Nothing was replaced: these changes did not reach the sync server and would stay only in
+ * the backup. The confirmation shows the numbers and sends the consent to them.
+ */
+unsent: ReplaceImpactView | null }
+
+/**
  * What the person agreed to in a replace's confirmation: the watermark of the impact it showed,
  * and the documents and photos it showed.
  */
@@ -2446,6 +2461,11 @@ pendingItems: number;
  */
 pendingBatches: number; 
 /**
+ * The changed items behind both, in one number: those not sealed yet plus those inside the
+ * unconfirmed batches. For the repair's question; never part of the consent.
+ */
+pendingChanges: number; 
+/**
  * Documents of properties and insurance policies.
  */
 documents: number; 
@@ -2468,7 +2488,7 @@ transactions: number;
 changesThrough: string }
 
 /**
- * What a join, repair or re-sync did: its backup and what stayed only in it.
+ * What a join or a repair did: its backup and what stayed only in it.
  */
 export type ReplaceOutcomeView = { 
 /**

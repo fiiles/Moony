@@ -19,6 +19,9 @@
 
 use rusqlite::Connection;
 
+use super::changeset::from_json;
+use super::envelope::open_op;
+use super::keys;
 use crate::error::{AppError, Result};
 
 /// Something changed on this device after the person agreed to the replace.
@@ -52,6 +55,10 @@ pub struct ReplaceImpact {
     /// `sync_unsent` rows: sealed batches this device has not pulled back from the sync server
     /// (not sent yet, or sent and not echoed).
     pub pending_batches: u32,
+    /// The changed items behind both, in one number for the repair's question: the outbox rows
+    /// plus the rows inside every unsent batch (`items_in_batches`). A display figure only: the
+    /// consent is the watermark, and `holds_nothing` and the checks read the two counts above.
+    pub pending_changes: u32,
     /// `real_estate_documents` + `insurance_documents`.
     pub documents: u32,
     /// `real_estate_photos`.
@@ -113,9 +120,13 @@ pub fn replace_impact(conn: &Connection) -> Result<ReplaceImpact> {
         [],
         |r| r.get(0),
     )?;
+    let pending_items = rows(conn, "sync_outbox")?;
     Ok(ReplaceImpact {
-        pending_items: rows(conn, "sync_outbox")?,
+        pending_items,
         pending_batches: rows(conn, "sync_unsent")?,
+        pending_changes: pending_items
+            .checked_add(items_in_batches(conn)?)
+            .ok_or_else(too_many)?,
         documents,
         photos: rows(conn, "real_estate_photos")?,
         accounts,
@@ -271,6 +282,33 @@ pub fn check_consent_after_push(
     Ok(())
 }
 
+/// The changed items inside this device's unsent batches: each batch is opened with this device's
+/// own keys and its rows counted. A batch without rows (a marker) and one that does not open
+/// count as one, so the figure never reads as nothing while a batch waits.
+fn items_in_batches(conn: &Connection) -> Result<u32> {
+    let envelopes: Vec<Vec<u8>> = conn
+        .prepare("SELECT envelope FROM sync_unsent ORDER BY seq")?
+        .query_map([], |r| r.get(0))?
+        .collect::<std::result::Result<_, _>>()?;
+    if envelopes.is_empty() {
+        return Ok(0);
+    }
+    let creds = keys::credentials(conn)?;
+    let mut total = 0u32;
+    for envelope in &envelopes {
+        let items = creds
+            .as_ref()
+            .and_then(|c| open_op(|epoch| c.keys.get(epoch), &c.vault_id.0, envelope).ok())
+            .and_then(|json| from_json(&json).ok())
+            .map_or(1, |changeset| changeset.rows.len().max(1));
+        total = u32::try_from(items)
+            .ok()
+            .and_then(|items| total.checked_add(items))
+            .ok_or_else(too_many)?;
+    }
+    Ok(total)
+}
+
 /// The rows of `table` (a name from this module, never from input).
 fn rows(conn: &Connection, table: &str) -> Result<u32> {
     let n: i64 = conn.query_row(&format!("SELECT COUNT(*) FROM main.{table}"), [], |r| {
@@ -421,13 +459,15 @@ mod tests {
             ReplaceImpact {
                 pending_items: 2,
                 pending_batches: 1,
+                pending_changes: 3,
                 documents: 2,
                 photos: 1,
                 accounts: 5,
                 transactions: 3,
                 changes_through: 6,
             },
-            "bonds count among accounts; items and batches apart; the outbox's newest clock"
+            "bonds count among accounts; items and batches apart, and a batch that does not open \
+             counts as one changed item; the outbox's newest clock"
         );
     }
 

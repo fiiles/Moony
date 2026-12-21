@@ -1,38 +1,88 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ReplaceImpactView, ReplaceOutcomeView } from '@shared/schema';
 import { useReplaceImpact } from '@/hooks/use-device-sync';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
+import { useServerGate } from '@/hooks/use-server-gate';
 import { ApiError } from '@/lib/api-error';
+import { translateApiError } from '@/lib/translate-api-error';
 import { backupFileName } from '@/utils/sync-status';
 import { consentOf } from '@/utils/replace-impact';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import { ReplaceImpactNotice } from '@/components/settings/sync/ReplaceImpactNotice';
 import {
   IMPACT_CHANGED_KEY,
   replaceOutcomeToast,
 } from '@/components/settings/sync/replace-outcome';
+import { ServerNeededNote } from '@/components/settings/sync/ServerNeededNote';
 import { SyncPasswordDialog } from '@/components/settings/sync/SyncPasswordDialog';
 
-/** The key the backend sends when a repair could not send every change and replaced nothing. */
-export const DRAIN_INCOMPLETE_KEY = 'validation.syncRepairDrainIncomplete';
+/** The repair's question: what could not be sent, and the password its first step checked. */
+interface Unsent {
+  impact: ReplaceImpactView;
+  password: string;
+}
 
 /**
- * Repair a device whose change tracking is damaged (password needed; after a backup, replaces its
- * data). The dialog stays while the repair runs; a failure shows under the field.
+ * "Repair this device": the one repair (after a backup it replaces this device's data with the
+ * synced data). First the description, what is at stake and the password. When every waiting
+ * change was sent the data are replaced and the dialog closes. When some could not be sent,
+ * nothing is replaced yet: the dialog says how many would stay only in the backup and asks once.
+ * The dialog stays while the repair runs; a failure shows in it. The password lives in the
+ * mutation's variable and this dialog's step, and leaves with the dialog.
  */
-export function RepairDeviceDialog({
-  onClose,
-  onDrainIncomplete,
-}: {
-  onClose: () => void;
-  /** The repair stopped because not every change could be sent: re-syncing is the way on. */
-  onDrainIncomplete: () => void;
-}) {
+export function RepairDeviceDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('deviceSync');
   const { repairDevice } = useDeviceSyncMutations();
-  // The password is the mutation's variable: it leaves the cache with the dialog.
   const resetRepair = repairDevice.reset;
   useEffect(() => resetRepair, [resetRepair]);
   const impact = useReplaceImpact();
+  const [unsent, setUnsent] = useState<Unsent | null>(null);
+
+  const done = (outcome: ReplaceOutcomeView) => {
+    replaceOutcomeToast(
+      t,
+      t('repair.success', { file: backupFileName(outcome.backupPath) }),
+      outcome
+    );
+    onClose();
+  };
+
+  if (unsent) {
+    return (
+      <RepairUnsentDialog
+        unsent={unsent}
+        onConfirm={async () => {
+          try {
+            const step = await repairDevice.mutateAsync({
+              password: unsent.password,
+              // The consent to exactly the numbers on screen
+              consent: consentOf('repair', unsent.impact),
+            });
+            if (step.outcome) done(step.outcome);
+            else if (step.unsent) setUnsent({ ...unsent, impact: step.unsent });
+          } catch (error) {
+            if (error instanceof ApiError && error.key === IMPACT_CHANGED_KEY) {
+              // Something changed since the numbers were shown: the new ones, and the question again
+              const fresh = await impact.refetch();
+              if (fresh.data) setUnsent({ ...unsent, impact: fresh.data });
+            }
+            throw error;
+          }
+        }}
+        onClose={onClose}
+      />
+    );
+  }
   return (
     <SyncPasswordDialog
       needsServer
@@ -48,18 +98,12 @@ export function RepairDeviceDialog({
       submitDisabled={!impact.data || impact.isFetching}
       confirmLabel={t('repair.confirm')}
       destructive
+      // It closes itself once the data are replaced; the question takes its place otherwise
+      closeOnSuccess={false}
       onSubmit={async (password) => {
-        try {
-          const outcome = await repairDevice.mutateAsync(password);
-          replaceOutcomeToast(
-            t,
-            t('repair.success', { file: backupFileName(outcome.backupPath) }),
-            outcome
-          );
-        } catch (error) {
-          if (error instanceof ApiError && error.key === DRAIN_INCOMPLETE_KEY) onDrainIncomplete();
-          throw error;
-        }
+        const step = await repairDevice.mutateAsync({ password, consent: null });
+        if (step.outcome) done(step.outcome);
+        else if (step.unsent) setUnsent({ impact: step.unsent, password });
       }}
       onClose={onClose}
     />
@@ -67,55 +111,69 @@ export function RepairDeviceDialog({
 }
 
 /**
- * Re-sync this device: the confirmation shows what is at stake (loaded when it opens), then the
- * password; the backend gets the consent of exactly the numbers shown. If they changed meanwhile,
- * the new ones replace them and the dialog stays.
+ * The repair's one question: these changes could not be sent and would stay only in the backup.
+ * "Repair anyway" replaces under the consent to the numbers shown; when they changed meanwhile
+ * the caller puts the new ones in and the question stays.
  */
-export function ResyncDeviceDialog({ onClose }: { onClose: () => void }) {
+function RepairUnsentDialog({
+  unsent,
+  onConfirm,
+  onClose,
+}: {
+  unsent: Unsent;
+  /** Rejects with the failure to show; resolves once the dialog was closed or its numbers replaced. */
+  onConfirm: () => Promise<void>;
+  onClose: () => void;
+}) {
   const { t } = useTranslation('deviceSync');
-  const { resyncDevice } = useDeviceSyncMutations();
-  const impact = useReplaceImpact();
-  // The password is the mutation's variable: it leaves the cache with the dialog.
-  const resetResync = resyncDevice.reset;
-  useEffect(() => resetResync, [resetResync]);
+  const { t: tc } = useTranslation('common');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const server = useServerGate();
+
+  const confirm = async () => {
+    if (busy || server.blocked) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onConfirm();
+    } catch (failure) {
+      setError(translateApiError(failure as Error, tc));
+    }
+    setBusy(false);
+  };
+
   return (
-    <SyncPasswordDialog
-      needsServer
-      title={t('resync.title')}
-      description={t('resync.description')}
-      extra={
-        <ReplaceImpactNotice
-          flow="resync"
-          impact={impact.data}
-          error={impact.isError ? (impact.error as Error) : null}
-        />
-      }
-      submitDisabled={!impact.data || impact.isFetching}
-      confirmLabel={t('resync.confirm')}
-      destructive
-      onSubmit={async (password) => {
-        // The confirm is off until the numbers are in; this only narrows the type, and never lets
-        // the dialog close without replacing
-        const shown = impact.data;
-        if (!shown) throw new Error('The numbers to confirm are not loaded.');
-        try {
-          const outcome = await resyncDevice.mutateAsync({
-            password,
-            consent: consentOf('resync', shown),
-          });
-          replaceOutcomeToast(
-            t,
-            t('resync.success', { file: backupFileName(outcome.backupPath) }),
-            outcome
-          );
-        } catch (error) {
-          if (error instanceof ApiError && error.key === IMPACT_CHANGED_KEY) {
-            await impact.refetch();
-          }
-          throw error;
-        }
-      }}
-      onClose={onClose}
-    />
+    <AlertDialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <AlertDialogContent data-testid="repair-unsent">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('repair.unsent.title')}</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-2">
+              <p>{t('repair.unsent.body', { count: unsent.impact.pendingChanges })}</p>
+              <ReplaceImpactNotice flow="repair" impact={unsent.impact} error={null} />
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {error && (
+          <p className="m-0 text-micro font-500 text-loss" role="alert">
+            {error}
+          </p>
+        )}
+        {server.blocked && <ServerNeededNote id={server.noteId} />}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>{tc('buttons.cancel')}</AlertDialogCancel>
+          <Button
+            type="button"
+            variant="destructive"
+            loading={busy}
+            onClick={() => void confirm()}
+            {...server.props}
+          >
+            {t('repair.unsent.confirm')}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

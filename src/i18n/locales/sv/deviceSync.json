@@ -245,16 +245,15 @@
   "repair": {
     "button": "Reparera den här enheten",
     "title": "Reparera den här enheten?",
-    "description": "Moony sparar en säkerhetskopia av enhetens data, skickar ändringarna som fortfarande väntar och ersätter sedan enhetens data med de synkroniserade uppgifterna. Om inte alla ändringar kan skickas ersätts ingenting.",
+    "description": "Moony sparar en säkerhetskopia av enhetens data, skickar ändringarna som fortfarande väntar och ersätter sedan enhetens data med de synkroniserade uppgifterna.",
     "confirm": "Reparera",
-    "success": "Enheten är reparerad. Säkerhetskopia sparad som {{file}}."
-  },
-  "resync": {
-    "button": "Synkronisera den här enheten igen",
-    "title": "Synkronisera den här enheten igen?",
-    "description": "Enhetens data ersätts med de synkroniserade uppgifterna. En säkerhetskopia sparas först.",
-    "confirm": "Synkronisera igen",
-    "success": "Enheten är synkroniserad igen. Säkerhetskopia sparad som {{file}}."
+    "success": "Enheten är reparerad. Säkerhetskopia sparad som {{file}}.",
+    "unsent": {
+      "title": "Vissa ändringar kunde inte skickas",
+      "body_one": "{{count}} ändring från den här enheten kunde inte skickas till synkroniseringsservern. Om du fortsätter finns den bara kvar i säkerhetskopian.",
+      "body_other": "{{count}} ändringar från den här enheten kunde inte skickas till synkroniseringsservern. Om du fortsätter finns de bara kvar i säkerhetskopian.",
+      "confirm": "Reparera ändå"
+    }
   },
   "turnOff": {
     "button": "Stäng av synkroniseringen här",
@@ -493,7 +492,6 @@
       "photos": "Foton: {{count}}"
     },
     "attachments": "Efteråt är dokumenten och fotona de som de synkroniserade uppgifterna har; dokument och foton på den här enheten som de synkroniserade uppgifterna inte har finns bara kvar i säkerhetskopian.",
-    "unsent": "Moony skickar de väntande ändringarna först; det som inte kan skickas finns bara kvar i säkerhetskopian.",
     "backupWhere": "Säkerhetskopian finns under Inställningar → Data och säkerhetskopior, under ”Säkerhetskopior gjorda innan synkroniseringen ersatte data”.",
     "loading": "Räknar vad som står på spel …",
     "outcome": {

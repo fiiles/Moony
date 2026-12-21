@@ -155,16 +155,11 @@ export function useDeviceSyncMutations() {
   });
   const repairDevice = useMutation({
     mutationKey: REPLACE_DEVICE_MUTATION_KEY,
-    mutationFn: (password: string) => deviceSyncApi.repairDevice(password),
+    mutationFn: ({ password, consent }: { password: string; consent: ReplaceConsentView | null }) =>
+      deviceSyncApi.repairDevice(password, consent),
     gcTime: 0,
-    onSuccess: refreshLocalData,
-  });
-  const resyncDevice = useMutation({
-    mutationKey: REPLACE_DEVICE_MUTATION_KEY,
-    mutationFn: ({ password, consent }: { password: string; consent: ReplaceConsentView }) =>
-      deviceSyncApi.resyncDevice(password, consent),
-    gcTime: 0,
-    onSuccess: refreshLocalData,
+    // A repair that only came back with its question replaced nothing
+    onSuccess: (step) => (step.outcome ? refreshLocalData() : undefined),
   });
   // The password is a mutation variable: the dialog or sheet that asks for it calls `reset()` when
   // it leaves.
@@ -298,7 +293,6 @@ export function useDeviceSyncMutations() {
     turnOff,
     deleteSyncedData,
     repairDevice,
-    resyncDevice,
     changeServerAddress,
     joinWithRecoveryKit,
     deleteBackup,

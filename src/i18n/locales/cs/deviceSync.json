@@ -255,16 +255,17 @@
   "repair": {
     "button": "Opravit toto zařízení",
     "title": "Opravit toto zařízení?",
-    "description": "Moony uloží zálohu dat tohoto zařízení, odešle změny, které ještě čekají, a pak data tohoto zařízení nahradí synchronizovanými daty. Pokud nelze odeslat všechny změny, nic se nenahradí.",
+    "description": "Moony uloží zálohu dat tohoto zařízení, odešle změny, které ještě čekají, a pak data tohoto zařízení nahradí synchronizovanými daty.",
     "confirm": "Opravit",
-    "success": "Zařízení opraveno. Záloha uložena jako {{file}}."
-  },
-  "resync": {
-    "button": "Synchronizovat toto zařízení znovu",
-    "title": "Synchronizovat toto zařízení znovu?",
-    "description": "Data tohoto zařízení budou nahrazena synchronizovanými daty. Nejdřív se uloží záloha.",
-    "confirm": "Synchronizovat znovu",
-    "success": "Zařízení znovu synchronizováno. Záloha uložena jako {{file}}."
+    "success": "Zařízení opraveno. Záloha uložena jako {{file}}.",
+    "unsent": {
+      "title": "Některé změny se nepodařilo odeslat",
+      "body_one": "{{count}} změnu z tohoto zařízení se nepodařilo odeslat na synchronizační server. Když budete pokračovat, zůstane jen v záloze.",
+      "body_few": "{{count}} změny z tohoto zařízení se nepodařilo odeslat na synchronizační server. Když budete pokračovat, zůstanou jen v záloze.",
+      "body_many": "{{count}} změny z tohoto zařízení se nepodařilo odeslat na synchronizační server. Když budete pokračovat, zůstane jen v záloze.",
+      "body_other": "{{count}} změn z tohoto zařízení se nepodařilo odeslat na synchronizační server. Když budete pokračovat, zůstanou jen v záloze.",
+      "confirm": "Opravit přesto"
+    }
   },
   "turnOff": {
     "button": "Vypnout synchronizaci tady",
@@ -509,7 +510,6 @@
       "photos": "Fotky: {{count}}"
     },
     "attachments": "Dokumenty a fotky pak budou ty ze synchronizovaných dat; dokumenty a fotky tohoto zařízení, které synchronizovaná data nemají, zůstanou jen v záloze.",
-    "unsent": "Moony nejdřív odešle čekající změny; co odeslat nedokáže, zůstane jen v záloze.",
     "backupWhere": "Záloha je v seznamu v Nastavení → Data a zálohy, v části „Zálohy vytvořené před nahrazením dat synchronizací“.",
     "loading": "Počítám, co je v sázce…",
     "outcome": {

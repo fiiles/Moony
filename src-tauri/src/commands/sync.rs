@@ -28,7 +28,7 @@ use crate::commands::auth::get_db_path;
 use crate::db::Database;
 use crate::error::{AppError, Result};
 use crate::models::sync::{
-    RecoveryKit, ReplaceConsentView, ReplaceOutcomeView, SyncAccount, SyncProfileState,
+    RecoveryKit, RepairStepView, ReplaceConsentView, SyncAccount, SyncProfileState,
     SyncServerCheck, SyncServerUsage, SyncStatus, SyncStorageNotice,
 };
 use crate::services::auth;
@@ -44,7 +44,7 @@ use crate::services::sync::rekey::kit::KitStorage;
 use crate::services::sync::relay::http::{default_base_url, is_hosted_address, HttpRelay};
 use crate::services::sync::{feature, join, keys, server, setup, state, storage_notice, usage};
 
-use super::sync_backups::{consent_of, outcome_view};
+use super::sync_backups::{consent_of, repair_step_view};
 
 const UNAVAILABLE: &str = "validation.syncUnavailable";
 const DEV_ONLY: &str = "validation.syncDevOnly";
@@ -1267,16 +1267,25 @@ pub async fn sync_delete_synced_data(
     .await
 }
 
-/// Repairs a capture-broken profile (`join::repair_capture`) once the device password is checked;
-/// its backup and what stayed only in it.
+/// "Repair this device" (`join::repair_device`), once the device password is checked: the one
+/// repair (design of 2026-11-21 §2.6).
+///
+/// Without `consent`: backup, change tracking installed again, what waits is sent, and the data
+/// are replaced (`outcome`). When not everything could be sent, nothing is replaced and the
+/// numbers come back (`unsent`); the confirmation shows them and calls again with `consent`.
+/// With `consent`: the data are replaced within what the person agreed to (a change after it
+/// stops the repair with `validation.syncReplaceImpactChanged`); what could not be sent survives
+/// only in the backup, and the outcome says how much.
 #[tauri::command]
 pub async fn sync_repair_device(
     app: AppHandle,
     db: State<'_, Database>,
     password: String,
-) -> Result<ReplaceOutcomeView> {
+    consent: Option<ReplaceConsentView>,
+) -> Result<RepairStepView> {
     let password = Zeroizing::new(password);
     require_feature()?;
+    let consent = consent.as_ref().map(consent_of).transpose()?;
     password_given(&password)?;
     verify_password(&app, password).await?;
     let session = db.current_session()?;
@@ -1285,44 +1294,13 @@ pub async fn sync_repair_device(
     let native = KeychainBinding { app: app.clone() };
     let repair = mapped_for_server(
         stored_relay_url(&db)?,
-        join::repair_capture(&relay, &session, &dir, &native, now()),
+        join::repair_device(&relay, &session, consent, &dir, &native, now()),
     );
-    let replaced = guarded_change(&AppEngine { app: &app, db: &db }, repair).await;
+    let step = guarded_change(&AppEngine { app: &app, db: &db }, repair).await;
     // Also after an error: the replace may have committed before it (the start's run is
     // idempotent, so an extra one costs a plan)
     notify_profile_replaced(&app);
-    Ok(outcome_view(&replaced?))
-}
-
-/// "Re-sync this device" (ruling T8-4): backup, then join by replace without a drain, once the
-/// device password is checked, within what the person agreed to (`consent`: a change after it
-/// stops the re-sync with `validation.syncReplaceImpactChanged`). Changes not sent yet survive
-/// only in the backup; the outcome says how many.
-#[tauri::command]
-pub async fn sync_resync_device(
-    app: AppHandle,
-    db: State<'_, Database>,
-    password: String,
-    consent: ReplaceConsentView,
-) -> Result<ReplaceOutcomeView> {
-    let password = Zeroizing::new(password);
-    require_feature()?;
-    let consent = consent_of(&consent)?;
-    password_given(&password)?;
-    verify_password(&app, password).await?;
-    let session = db.current_session()?;
-    let relay = profile_relay(&session)?;
-    let dir = data_dir(&app)?;
-    let native = KeychainBinding { app: app.clone() };
-    let resync = mapped_for_server(
-        stored_relay_url(&db)?,
-        join::resync_by_replace(&relay, &session, consent, &dir, &native, now()),
-    );
-    let replaced = guarded_change(&AppEngine { app: &app, db: &db }, resync).await;
-    // Also after an error: the replace may have committed before it (the start's run is
-    // idempotent, so an extra one costs a plan)
-    notify_profile_replaced(&app);
-    Ok(outcome_view(&replaced?))
+    Ok(repair_step_view(&step?))
 }
 
 /// Changes the sync server address of a device that syncs (`server::change_server_address`) once
@@ -1792,7 +1770,7 @@ mod tests {
             .map(|name| name.trim_end_matches(','))
             .collect();
         assert_eq!(found, registered);
-        assert_eq!(found.len(), 57);
+        assert_eq!(found.len(), 56);
         for (name, first_three) in &commands {
             // The flag itself, a read-only question, and the way out of an enabled profile.
             if [
@@ -1856,13 +1834,12 @@ mod tests {
         &body[..body.find("\n}\n").expect("the end of the command")]
     }
 
-    /// Final review B, minor 6 (audit L10): the repair, the re-sync and deleting the synced data
+    /// Final review B, minor 6 (audit L10): the repair and deleting the synced data
     /// check the device password, and refuse an empty one before the key check runs.
     #[test]
     fn every_password_command_refuses_an_empty_password_then_checks_it() {
         for (source, name) in [
             (include_str!("sync.rs"), "sync_repair_device"),
-            (include_str!("sync.rs"), "sync_resync_device"),
             (include_str!("sync.rs"), "sync_delete_synced_data"),
             (include_str!("sync.rs"), "sync_change_server_address"),
             (include_str!("sync_devices.rs"), "sync_remove_devices"),
@@ -1942,7 +1919,6 @@ mod tests {
     fn every_server_change_maps_its_error_for_the_server() {
         for (source, name) in [
             (include_str!("sync.rs"), "sync_repair_device"),
-            (include_str!("sync.rs"), "sync_resync_device"),
             (include_str!("sync.rs"), "sync_change_server_address"),
             (
                 include_str!("sync_pairing.rs"),

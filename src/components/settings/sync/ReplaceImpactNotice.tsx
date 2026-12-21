@@ -11,8 +11,7 @@ interface ReplaceImpactNoticeProps {
 }
 
 /**
- * What a replace puts at stake, with the true counts, for the join, repair and re-sync
- * confirmations. Lines with a zero count are left out; the confirm stays off until `impact` is in.
+ * What a replace puts at stake, with the true counts, for the join and repair confirmations. Lines with a zero count are left out; the confirm stays off until `impact` is in.
  */
 export function ReplaceImpactNotice({ flow, impact, error }: ReplaceImpactNoticeProps) {
   const { t } = useTranslation('deviceSync');
@@ -30,7 +29,6 @@ export function ReplaceImpactNotice({ flow, impact, error }: ReplaceImpactNotice
   const unsent = lines.filter((line) => line.key === 'items' || line.key === 'batches');
   const onDevice = lines.filter((line) => line.key !== 'items' && line.key !== 'batches');
   const hasAttachments = impact.documents + impact.photos > 0;
-  const hasUnsent = flow === 'resync' && impact.pendingItems + impact.pendingBatches > 0;
   return (
     <div className="grid gap-2 text-body text-ink-2" data-testid="replace-impact">
       {unsent.length > 0 && (
@@ -50,7 +48,6 @@ export function ReplaceImpactNotice({ flow, impact, error }: ReplaceImpactNotice
           </ul>
         </div>
       )}
-      {hasUnsent && <p className="m-0">{t('replace.unsent')}</p>}
       {hasAttachments && <p className="m-0">{t('replace.attachments')}</p>}
       <p className="m-0">{t('replace.backupWhere')}</p>
     </div>

@@ -250,16 +250,16 @@
   "repair": {
     "button": "Ripara questo dispositivo",
     "title": "Riparare questo dispositivo?",
-    "description": "Moony salva un backup dei dati di questo dispositivo, invia le modifiche ancora in attesa e poi sostituisce i dati di questo dispositivo con quelli sincronizzati. Se non è possibile inviare tutte le modifiche, non viene sostituito nulla.",
+    "description": "Moony salva un backup dei dati di questo dispositivo, invia le modifiche ancora in attesa e poi sostituisce i dati di questo dispositivo con quelli sincronizzati.",
     "confirm": "Ripara",
-    "success": "Dispositivo riparato. Backup salvato come {{file}}."
-  },
-  "resync": {
-    "button": "Risincronizza questo dispositivo",
-    "title": "Risincronizzare questo dispositivo?",
-    "description": "I dati di questo dispositivo vengono sostituiti con quelli sincronizzati. Prima viene salvato un backup.",
-    "confirm": "Risincronizza",
-    "success": "Dispositivo risincronizzato. Backup salvato come {{file}}."
+    "success": "Dispositivo riparato. Backup salvato come {{file}}.",
+    "unsent": {
+      "title": "Non è stato possibile inviare alcune modifiche",
+      "body_one": "Non è stato possibile inviare al server di sincronizzazione {{count}} modifica di questo dispositivo. Se continui, resta solo nel backup.",
+      "body_many": "Non è stato possibile inviare al server di sincronizzazione {{count}} di modifiche di questo dispositivo. Se continui, restano solo nel backup.",
+      "body_other": "Non è stato possibile inviare al server di sincronizzazione {{count}} modifiche di questo dispositivo. Se continui, restano solo nel backup.",
+      "confirm": "Ripara comunque"
+    }
   },
   "turnOff": {
     "button": "Disattiva la sincronizzazione qui",
@@ -501,7 +501,6 @@
       "photos": "Foto: {{count}}"
     },
     "attachments": "Dopo, i documenti e le foto sono quelli dei dati sincronizzati; i documenti e le foto di questo dispositivo che non sono nei dati sincronizzati restano solo nel backup.",
-    "unsent": "Moony invia prima le modifiche in attesa; ciò che non riesce a inviare resta solo nel backup.",
     "backupWhere": "Il backup è elencato in Impostazioni → Dati e backup, sotto «Backup creati prima che la sincronizzazione sostituisse i dati».",
     "loading": "Conteggio di ciò che è in gioco…",
     "outcome": {

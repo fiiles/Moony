@@ -48,7 +48,7 @@ async fn repair(vault: &Vault, device: &TestConn) {
 
 /// `C` writes c1; then two second envelopes of `C` exist, c2 (position 2) and c2x (position 3).
 /// `A` never sees c2x before its snapshot; `B` sees both and holds `C`'s chain.
-async fn b_holds_a_chain_a_never_saw_fork(vault: &Vault) -> u64 {
+pub(super) async fn b_holds_a_chain_a_never_saw_fork(vault: &Vault) -> u64 {
     let c1 = forge(&vault.creds, &changeset(C, 1, None, vec![]));
     push(&vault.relay, &vault.creds, &[c1]).await;
     let c1_hash = hash_at(&vault.relay, 1);

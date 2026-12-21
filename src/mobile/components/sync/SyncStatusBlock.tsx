@@ -48,10 +48,8 @@ const BUTTON =
 
 interface SyncStatusBlockProps {
   status: SyncStatus;
-  /** A repair that could not send every change: re-syncing is offered next to it. */
-  offerResync: boolean;
+  /** "Opravit toto zařízení": the repair's sheet opens. */
   onRepair: () => void;
-  onResync: () => void;
   onTurnOff: () => void;
   /** "Připojit znovu" (the rejoin and waiting cards): the password question opens. */
   onRejoin: () => void;
@@ -68,9 +66,7 @@ interface SyncStatusBlockProps {
  */
 export function SyncStatusBlock({
   status,
-  offerResync,
   onRepair,
-  onResync,
   onTurnOff,
   onRejoin,
   onRemove,
@@ -134,9 +130,7 @@ export function SyncStatusBlock({
       {status.problem && (
         <ProblemAlert
           status={status}
-          offerResync={offerResync}
           onRepair={onRepair}
-          onResync={onResync}
           onTurnOff={onTurnOff}
           onRejoin={onRejoin}
           onRemove={onRemove}
@@ -264,9 +258,7 @@ export function SyncStatusBlock({
 
 function ProblemAlert({
   status,
-  offerResync,
   onRepair,
-  onResync,
   onTurnOff,
   onRejoin,
   onRemove,
@@ -343,18 +335,15 @@ function ProblemAlert({
       ];
       break;
     case 'repair':
-      actions = [
-        { label: t('repair.button'), onClick: onRepair },
-        ...(offerResync ? [{ label: t('resync.button'), onClick: onResync }] : []),
-      ];
+      actions = [{ label: t('repair.button'), onClick: onRepair }];
       break;
     case 'updateApp':
       body = t('alert.newerSchema');
       break;
     case 'none':
-      // Re-syncing fixes only these problems (and a repair that could not send everything)
+      // The one repair answers these problems too
       if (!problemState && offersResync(problem)) {
-        actions = [{ label: t('resync.button'), onClick: onResync }];
+        actions = [{ label: t('repair.button'), onClick: onRepair }];
       }
       break;
     default: {

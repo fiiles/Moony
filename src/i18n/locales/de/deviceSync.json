@@ -245,16 +245,15 @@
   "repair": {
     "button": "Dieses Gerät reparieren",
     "title": "Dieses Gerät reparieren?",
-    "description": "Moony sichert die Daten dieses Geräts, sendet die noch wartenden Änderungen und ersetzt die Daten dieses Geräts dann durch die synchronisierten Daten. Können nicht alle Änderungen gesendet werden, wird nichts ersetzt.",
+    "description": "Moony sichert die Daten dieses Geräts, sendet die noch wartenden Änderungen und ersetzt die Daten dieses Geräts dann durch die synchronisierten Daten.",
     "confirm": "Reparieren",
-    "success": "Gerät repariert. Sicherung gespeichert als {{file}}."
-  },
-  "resync": {
-    "button": "Dieses Gerät neu synchronisieren",
-    "title": "Dieses Gerät neu synchronisieren?",
-    "description": "Die Daten dieses Geräts werden durch die synchronisierten Daten ersetzt. Zuvor wird eine Sicherung gespeichert.",
-    "confirm": "Neu synchronisieren",
-    "success": "Gerät neu synchronisiert. Sicherung gespeichert als {{file}}."
+    "success": "Gerät repariert. Sicherung gespeichert als {{file}}.",
+    "unsent": {
+      "title": "Einige Änderungen konnten nicht gesendet werden",
+      "body_one": "{{count}} Änderung dieses Geräts konnte nicht an den Synchronisierungsserver gesendet werden. Wenn Sie fortfahren, bleibt sie nur in der Sicherung.",
+      "body_other": "{{count}} Änderungen dieses Geräts konnten nicht an den Synchronisierungsserver gesendet werden. Wenn Sie fortfahren, bleiben sie nur in der Sicherung.",
+      "confirm": "Trotzdem reparieren"
+    }
   },
   "turnOff": {
     "button": "Synchronisierung hier ausschalten",
@@ -493,7 +492,6 @@
       "photos": "Fotos: {{count}}"
     },
     "attachments": "Danach gelten die Dokumente und Fotos der synchronisierten Daten; Dokumente und Fotos dieses Geräts, die in den synchronisierten Daten fehlen, bleiben nur in der Sicherung.",
-    "unsent": "Moony sendet zuerst die wartenden Änderungen; was nicht gesendet werden kann, bleibt nur in der Sicherung.",
     "backupWhere": "Die Sicherung finden Sie unter Einstellungen → Daten und Sicherungen, im Abschnitt „Sicherungen vor dem Ersetzen von Daten durch die Synchronisierung“.",
     "loading": "Es wird gezählt, was betroffen ist …",
     "outcome": {

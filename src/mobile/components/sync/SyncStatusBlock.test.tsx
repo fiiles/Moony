@@ -88,9 +88,7 @@ const render = (s: SyncStatus) =>
   renderToStaticMarkup(
     <SyncStatusBlock
       status={s}
-      offerResync={false}
       onRepair={() => undefined}
-      onResync={() => undefined}
       onTurnOff={() => undefined}
       onRejoin={() => undefined}
       onRemove={() => undefined}

@@ -3,7 +3,7 @@
 //! keeps pushing (`PullEnd::Waiting`, the `Gap` problem).
 
 use super::gap_skip::b1_withheld;
-use super::join::{break_capture, device_of, snapshot_of_a, validation_key};
+use super::join::{break_capture, device_of, snapshot_of_a};
 use super::repair::relay_has_institution;
 use super::runtime::{routes, write_and_seal};
 use super::*;
@@ -363,9 +363,12 @@ async fn a_gap_only_round_records_success() {
     assert_eq!(last_error.as_deref(), Some("sync stopped: quarantined"));
 }
 
-/// The repair's drain: a quarantine is not clean, with or without a gap beside it.
+/// The repair's drain: a quarantine is not clean, with or without a gap beside it. The repair is
+/// offered for exactly that, so once everything of this device is on the sync server it replaces
+/// (design of 2026-11-21 §2.6); the copy it replaces from lies below the fork, so the hold comes
+/// back at the next pull (`quarantine_exit`).
 #[tokio::test]
-async fn a_repair_with_a_gap_and_a_quarantine_does_not_finish() {
+async fn a_repair_with_a_gap_and_a_quarantine_replaces_once_this_devices_changes_are_sent() {
     let vault = vault().await;
     snapshot_of_a(&vault, "a1").await;
     round(&vault, &vault.b, RoundMode::Normal).await;
@@ -377,17 +380,22 @@ async fn a_repair_with_a_gap_and_a_quarantine_does_not_finish() {
     withhold_one_of_a(&vault).await;
     let dir = tempfile::tempdir().expect("dir");
 
-    let error = repair_capture(&vault.relay, &vault.b, dir.path(), &NoBinding, NOW)
+    let outcome = repair_capture(&vault.relay, &vault.b, dir.path(), &NoBinding, NOW)
         .await
-        .expect_err("a quarantined author is not a clean drain");
+        .expect("nothing of this device is left to send");
 
-    assert_eq!(
-        validation_key(&error),
-        Some("validation.syncRepairDrainIncomplete"),
-        "{error:?}"
-    );
     assert!(relay_has_institution(&vault, "b-local"), "the drain pushed");
-    assert_eq!(device_of(&vault.b.lock()), B, "nothing replaced");
+    assert_eq!(
+        (
+            outcome.unsent_items_in_backup_only,
+            outcome.unsent_batches_in_backup_only
+        ),
+        (0, 0)
+    );
+    assert!(outcome.kept);
+    assert_ne!(device_of(&vault.b.lock()), B, "replaced");
+    let after = round(&vault, &vault.b, RoundMode::Normal).await;
+    assert_eq!(after.problem, Some(SyncProblem::Quarantined), "{after:?}");
 }
 
 /// The hash of the envelope the relay holds at `seq`.

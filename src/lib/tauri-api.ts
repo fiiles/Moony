@@ -187,6 +187,7 @@ import type {
   KitCheck,
   SyncNoticeKind,
   PairingView,
+  RepairStepView,
   ReplaceImpactView,
   ReplaceConsentView,
   ReplaceOutcomeView,
@@ -505,16 +506,14 @@ export const deviceSyncApi = {
   deleteSyncedData: (password: string) =>
     tauriInvoke<void>('sync_delete_synced_data', { password }),
 
-  /** Repairs a capture-broken device once the password is checked; its backup and what is only in it. */
-  repairDevice: (password: string) =>
-    tauriInvoke<ReplaceOutcomeView>('sync_repair_device', { password }),
-
   /**
-   * Re-syncs this device from the vault within `consent` (what the confirmation showed); what it
-   * could not send stays only in the backup, and the outcome says how much.
+   * "Repair this device", once the password is checked. Without `consent`: backup, what waits is
+   * sent, and the data are replaced (`outcome`), or, when not everything could be sent, nothing is
+   * replaced and the numbers come back (`unsent`). With `consent` (to the numbers the confirmation
+   * showed): replaced; what could not be sent stays only in the backup.
    */
-  resyncDevice: (password: string, consent: ReplaceConsentView) =>
-    tauriInvoke<ReplaceOutcomeView>('sync_resync_device', { password, consent }),
+  repairDevice: (password: string, consent: ReplaceConsentView | null) =>
+    tauriInvoke<RepairStepView>('sync_repair_device', { password, consent }),
 
   /**
    * Moves a device that syncs to another address of the same sync server (the address of a

@@ -21,15 +21,12 @@ import { sentences } from '@/utils/sentences';
 import { isRecentlyOutOfReach, syncProblemState } from '@/utils/sync-state';
 import { Alert, AlertActions, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import {
-  RepairDeviceDialog,
-  ResyncDeviceDialog,
-} from '@/components/settings/sync/SyncRepairDialogs';
+import { RepairDeviceDialog } from '@/components/settings/sync/SyncRepairDialogs';
 import { RemoveDeviceDialog } from '@/components/settings/sync/RemoveDeviceDialog';
 import { RejoinDialog } from '@/components/settings/sync/RejoinDialog';
 import { TurnOffSyncDialog } from '@/components/settings/sync/TurnOffSyncDialog';
 
-type Open = 'repair' | 'resync' | 'turnOff' | 'rejoin' | null;
+type Open = 'repair' | 'turnOff' | 'rejoin' | null;
 
 /** The unfinished device whose ordinary removal dialog is open. */
 interface Removing {
@@ -51,8 +48,6 @@ export function SyncProblemAlert({
   onRejoin: () => void;
 }) {
   const [open, setOpen] = useState<Open>(null);
-  /** A repair that could not send every change: re-syncing is offered next to it. */
-  const [offerResync, setOfferResync] = useState(false);
   /** The unfinished device the waiting panel's button removes. */
   const [removing, setRemoving] = useState<Removing | null>(null);
   const close = () => setOpen(null);
@@ -61,14 +56,10 @@ export function SyncProblemAlert({
     <>
       <ProblemBox
         status={status}
-        offerResync={offerResync}
         onOpen={setOpen}
         onRemove={(id, name) => setRemoving({ id, name })}
       />
-      {open === 'repair' && (
-        <RepairDeviceDialog onClose={close} onDrainIncomplete={() => setOfferResync(true)} />
-      )}
-      {open === 'resync' && <ResyncDeviceDialog onClose={close} />}
+      {open === 'repair' && <RepairDeviceDialog onClose={close} />}
       {open === 'turnOff' && <TurnOffSyncDialog onClose={close} />}
       {open === 'rejoin' && <RejoinDialog onTurnedOff={onRejoin} onClose={close} />}
       {removing && (
@@ -84,12 +75,10 @@ export function SyncProblemAlert({
 
 function ProblemBox({
   status,
-  offerResync,
   onOpen,
   onRemove,
 }: {
   status: SyncStatus;
-  offerResync: boolean;
   onOpen: (open: Open) => void;
   onRemove: (id: string, name: string) => void;
 }) {
@@ -192,16 +181,9 @@ function ProblemBox({
       break;
     case 'repair':
       actions = (
-        <>
-          <Button type="button" size="sm" onClick={() => onOpen('repair')}>
-            {t('repair.button')}
-          </Button>
-          {offerResync && (
-            <Button type="button" size="sm" variant="outline" onClick={() => onOpen('resync')}>
-              {t('resync.button')}
-            </Button>
-          )}
-        </>
+        <Button type="button" size="sm" onClick={() => onOpen('repair')}>
+          {t('repair.button')}
+        </Button>
       );
       break;
     case 'updateApp':
@@ -209,10 +191,11 @@ function ProblemBox({
       body = null;
       break;
     case 'none':
+      // The one repair answers these problems too
       if (offersResync(problem)) {
         actions = (
-          <Button type="button" size="sm" variant="outline" onClick={() => onOpen('resync')}>
-            {t('resync.button')}
+          <Button type="button" size="sm" onClick={() => onOpen('repair')}>
+            {t('repair.button')}
           </Button>
         );
       }

@@ -905,6 +905,10 @@ pub struct ReplaceImpactView {
     /// Sealed batches the sync server has not confirmed (`sync_unsent` rows).
     #[serde(rename = "pendingBatches")]
     pub pending_batches: u32,
+    /// The changed items behind both, in one number: those not sealed yet plus those inside the
+    /// unconfirmed batches. For the repair's question; never part of the consent.
+    #[serde(rename = "pendingChanges")]
+    pub pending_changes: u32,
     /// Documents of properties and insurance policies.
     #[serde(rename = "documents")]
     pub documents: u32,
@@ -935,7 +939,20 @@ pub struct ReplaceConsentView {
     pub attachments: u32,
 }
 
-/// What a join, repair or re-sync did: its backup and what stayed only in it.
+/// What one call of "Repair this device" came to (`sync_repair_device`): exactly one of the two
+/// is set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct RepairStepView {
+    /// The data were replaced: the backup and what stayed only in it.
+    #[serde(rename = "outcome")]
+    pub outcome: Option<ReplaceOutcomeView>,
+    /// Nothing was replaced: these changes did not reach the sync server and would stay only in
+    /// the backup. The confirmation shows the numbers and sends the consent to them.
+    #[serde(rename = "unsent")]
+    pub unsent: Option<ReplaceImpactView>,
+}
+
+/// What a join or a repair did: its backup and what stayed only in it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ReplaceOutcomeView {
     /// The backup made before the replace (listed in Restore).

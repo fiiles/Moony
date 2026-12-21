@@ -521,12 +521,14 @@ export interface PairingView {
   attemptsLeft: number | null;
 }
 
-/** What a replace (a join, a repair, a re-sync) puts at stake on this device, for its confirmation. */
+/** What a replace (a join, a repair) puts at stake on this device, for its confirmation. */
 export interface ReplaceImpactView {
   /** Changed items not sealed yet. */
   pendingItems: number;
   /** Sealed batches the sync server has not confirmed. */
   pendingBatches: number;
+  /** The changed items behind both, in one number (those inside the batches included). */
+  pendingChanges: number;
   /** Documents of properties and insurance policies. */
   documents: number;
   /** Photos of properties. */
@@ -547,7 +549,18 @@ export interface ReplaceConsentView {
   attachments: number;
 }
 
-/** What a join, repair or re-sync did: its backup and what stayed only in it. */
+/** What one call of "Repair this device" came to: exactly one of the two is set. */
+export interface RepairStepView {
+  /** The data were replaced: the backup and what stayed only in it. */
+  outcome: ReplaceOutcomeView | null;
+  /**
+   * Nothing was replaced: these changes did not reach the sync server and would stay only in the
+   * backup. The confirmation shows the numbers and calls again with the consent to them.
+   */
+  unsent: ReplaceImpactView | null;
+}
+
+/** What a join or a repair did: its backup and what stayed only in it. */
 export interface ReplaceOutcomeView {
   /** The backup made before the replace (listed in Restore). */
   backupPath: string;

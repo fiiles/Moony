@@ -245,16 +245,15 @@
   "repair": {
     "button": "Reparer denne enheten",
     "title": "Reparere denne enheten?",
-    "description": "Moony lagrer en sikkerhetskopi av dataene på denne enheten, sender endringene som fortsatt venter, og erstatter deretter dataene på denne enheten med de synkroniserte dataene. Hvis ikke alle endringene kan sendes, erstattes ingenting.",
+    "description": "Moony lagrer en sikkerhetskopi av dataene på denne enheten, sender endringene som fortsatt venter, og erstatter deretter dataene på denne enheten med de synkroniserte dataene.",
     "confirm": "Reparer",
-    "success": "Enheten er reparert. Sikkerhetskopi lagret som {{file}}."
-  },
-  "resync": {
-    "button": "Synkroniser denne enheten på nytt",
-    "title": "Synkronisere denne enheten på nytt?",
-    "description": "Dataene på denne enheten erstattes med de synkroniserte dataene. En sikkerhetskopi lagres først.",
-    "confirm": "Synkroniser på nytt",
-    "success": "Enheten er synkronisert på nytt. Sikkerhetskopi lagret som {{file}}."
+    "success": "Enheten er reparert. Sikkerhetskopi lagret som {{file}}.",
+    "unsent": {
+      "title": "Noen endringer kunne ikke sendes",
+      "body_one": "{{count}} endring fra denne enheten kunne ikke sendes til synkroniseringsserveren. Hvis du fortsetter, finnes den bare i sikkerhetskopien.",
+      "body_other": "{{count}} endringer fra denne enheten kunne ikke sendes til synkroniseringsserveren. Hvis du fortsetter, finnes de bare i sikkerhetskopien.",
+      "confirm": "Reparer likevel"
+    }
   },
   "turnOff": {
     "button": "Slå av synkronisering her",
@@ -493,7 +492,6 @@
       "photos": "Bilder: {{count}}"
     },
     "attachments": "Etterpå er dokumentene og bildene de som de synkroniserte dataene har; dokumenter og bilder på denne enheten som de synkroniserte dataene ikke har, finnes bare i sikkerhetskopien.",
-    "unsent": "Moony sender de ventende endringene først; det som ikke kan sendes, finnes bare i sikkerhetskopien.",
     "backupWhere": "Sikkerhetskopien står under Innstillinger → Data og sikkerhetskopier, under «Sikkerhetskopier laget før synkronisering erstattet data».",
     "loading": "Teller hva som står på spill …",
     "outcome": {

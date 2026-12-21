@@ -5,6 +5,7 @@ import { consentOf, impactLines, outcomeLines } from '@/utils/replace-impact';
 const impact: ReplaceImpactView = {
   pendingItems: 4,
   pendingBatches: 2,
+  pendingChanges: 9,
   documents: 3,
   photos: 5,
   accounts: 7,
@@ -31,8 +32,10 @@ describe('impactLines', () => {
     ]);
   });
 
-  it('resync lists items and batches apart', () => {
-    expect(impactLines('resync', impact)).toEqual([
+  it('repair lists what is replaced, then items and batches apart, then documents and photos', () => {
+    expect(impactLines('repair', impact)).toEqual([
+      { key: 'accounts', count: 7 },
+      { key: 'transactions', count: 120 },
       { key: 'items', count: 4 },
       { key: 'batches', count: 2 },
       { key: 'documents', count: 3 },
@@ -40,13 +43,11 @@ describe('impactLines', () => {
     ]);
   });
 
-  it('repair lists only the attachments', () => {
-    expect(impactLines('repair', impact).map((l) => l.key)).toEqual(['documents', 'photos']);
-  });
-
   it('zero counts are left out', () => {
-    const lines = impactLines('resync', { ...impact, pendingItems: 0, documents: 0 });
+    const lines = impactLines('repair', { ...impact, pendingItems: 0, documents: 0 });
     expect(lines).toEqual([
+      { key: 'accounts', count: 7 },
+      { key: 'transactions', count: 120 },
       { key: 'batches', count: 2 },
       { key: 'photos', count: 5 },
     ]);
@@ -59,7 +60,7 @@ describe('consentOf', () => {
       changesThrough: '9007199254740993',
       attachments: 8,
     });
-    expect(consentOf('resync', impact)).toEqual({
+    expect(consentOf('repair', impact)).toEqual({
       changesThrough: '9007199254740993',
       attachments: 0,
     });

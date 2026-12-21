@@ -250,16 +250,16 @@
   "repair": {
     "button": "Reparar este dispositivo",
     "title": "¿Reparar este dispositivo?",
-    "description": "Moony guarda una copia de seguridad de los datos de este dispositivo, envía los cambios que siguen pendientes y después sustituye los datos de este dispositivo por los sincronizados. Si no se pueden enviar todos los cambios, no se sustituye nada.",
+    "description": "Moony guarda una copia de seguridad de los datos de este dispositivo, envía los cambios que siguen pendientes y después sustituye los datos de este dispositivo por los sincronizados.",
     "confirm": "Reparar",
-    "success": "Dispositivo reparado. Copia de seguridad guardada como {{file}}."
-  },
-  "resync": {
-    "button": "Volver a sincronizar este dispositivo",
-    "title": "¿Volver a sincronizar este dispositivo?",
-    "description": "Los datos de este dispositivo se sustituyen por los sincronizados. Antes se guarda una copia de seguridad.",
-    "confirm": "Volver a sincronizar",
-    "success": "Dispositivo sincronizado de nuevo. Copia de seguridad guardada como {{file}}."
+    "success": "Dispositivo reparado. Copia de seguridad guardada como {{file}}.",
+    "unsent": {
+      "title": "Algunos cambios no se pudieron enviar",
+      "body_one": "{{count}} cambio de este dispositivo no se pudo enviar al servidor de sincronización. Si continúas, queda solo en la copia de seguridad.",
+      "body_many": "{{count}} de cambios de este dispositivo no se pudieron enviar al servidor de sincronización. Si continúas, quedan solo en la copia de seguridad.",
+      "body_other": "{{count}} cambios de este dispositivo no se pudieron enviar al servidor de sincronización. Si continúas, quedan solo en la copia de seguridad.",
+      "confirm": "Reparar de todos modos"
+    }
   },
   "turnOff": {
     "button": "Desactivar la sincronización aquí",
@@ -501,7 +501,6 @@
       "photos": "Fotos: {{count}}"
     },
     "attachments": "Después, los documentos y las fotos son los de los datos sincronizados; los documentos y las fotos de este dispositivo que no tienen los datos sincronizados quedan solo en la copia de seguridad.",
-    "unsent": "Moony envía primero los cambios pendientes; lo que no pueda enviar queda solo en la copia de seguridad.",
     "backupWhere": "La copia de seguridad aparece en Ajustes → Datos y copias de seguridad, en «Copias de seguridad hechas antes de que la sincronización reemplazara datos».",
     "loading": "Contando lo que está en juego…",
     "outcome": {

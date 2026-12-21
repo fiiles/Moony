@@ -16,7 +16,13 @@
     "firstUpload": "Wysyłanie pierwszej kopii",
     "removing": "Kończenie usuwania urządzenia…",
     "noRoom": "Załączniki czekają na miejsce",
-    "accessEnded": "Dostęp zakończony"
+    "accessEnded": "Dostęp zakończony",
+    "waitingDevice": "Oczekiwanie na inne urządzenie",
+    "waitingHere": "Synchronizacja czeka",
+    "update": "Zaktualizuj Moony",
+    "connectAgain": "Połącz to urządzenie ponownie",
+    "repair": "Synchronizację trzeba naprawić",
+    "server": "Problem z serwerem"
   },
   "age": {
     "justNow": "przed chwilą",
@@ -82,13 +88,16 @@
     "lastSynced": "Ostatnia synchronizacja: {{date}}",
     "neverSynced": "Jeszcze nie zsynchronizowano",
     "pending": "Oczekuje na wysłanie: {{number}}",
-    "clockAhead": "Zegar tego urządzenia (albo urządzenia, z którym się synchronizowało) w pewnym momencie się spieszył, więc jego zmiany mają datę {{date}}, dopóki ten dzień nie nadejdzie. Nadal się synchronizują; jeśli ten sam element zostanie zmieniony na innym urządzeniu, do tej daty wygrywa wersja z tego urządzenia.",
+    "clockAhead": "Zegar tego urządzenia albo innego z twoich urządzeń się spieszył, więc zmiany stąd mają datę {{date}}. Do tego dnia mają pierwszeństwo przed edycjami tego samego elementu wykonanymi gdzie indziej. Sprawdź datę i godzinę na swoich urządzeniach.",
     "subscription": "Subskrypcja",
     "paidUntil": "Opłacone do {{date}}",
     "syncNow": "Synchronizuj teraz",
     "wait": {
       "heldChanges": "Część zmian z urządzenia {{device}} jeszcze tu nie dotarła. Wszystko inne się synchronizuje, a Moony próbuje dalej.",
-      "heldDate": "Zmiana z urządzenia {{device}} ma błędną datę, dlatego nie została tu jeszcze zastosowana. Sprawdź datę i godzinę na urządzeniu {{device}}."
+      "heldDate": "Zmiana z urządzenia {{device}} ma błędną datę, dlatego nie została tu jeszcze zastosowana. Sprawdź datę i godzinę na urządzeniu {{device}}.",
+      "ownChange": "Moony dokończy to sama. Dane na tym urządzeniu są w porządku.",
+      "otherDevice": "Inne z twoich urządzeń kończy zmianę listy urządzeń. Na razie nie musisz nic robić.",
+      "keepsTrying": "Moony próbuje dalej."
     },
     "note": {
       "missed": "Część zmian z innego urządzenia tu nie dotarła. Moony uzupełni je sama, gdy tylko prześle je któreś z twoich urządzeń."
@@ -466,7 +475,13 @@
       "syncingLong": "Trwa dłużej niż zwykle",
       "firstUpload": "Wysyłanie pierwszej kopii",
       "removing": "Usuwanie urządzenia…",
-      "accessEnded": "Dostęp zakończony"
+      "accessEnded": "Dostęp zakończony",
+      "waitingDevice": "Oczekiwanie na inne urządzenie",
+      "waitingHere": "Czeka",
+      "update": "Zaktualizuj Moony",
+      "connectAgain": "Połącz ponownie",
+      "repair": "Wymaga naprawy",
+      "server": "Problem z serwerem"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -693,9 +708,10 @@
   "problem": {
     "rejoin": {
       "title": "To urządzenie trzeba połączyć ponownie",
-      "body": "Było długo bez połączenia albo w międzyczasie zmieniło się, kto ma dostęp do danych. Dane na tym urządzeniu są w porządku, tylko się nie synchronizują.",
+      "body": "Samo już się nie połączy. Dane na nim są w porządku, tylko się nie synchronizują.",
       "by": "Zmianę wprowadziło urządzenie {{by}}, którego to urządzenie nie zna.",
-      "button": "Połącz ponownie"
+      "button": "Połącz ponownie",
+      "why": "Było długo bez połączenia albo w międzyczasie zmieniło się, kto ma dostęp do danych."
     },
     "waiting": {
       "title": "Synchronizacja czeka na urządzenie {{name}}",
@@ -705,11 +721,24 @@
       "titleNoName": "Synchronizacja czeka na inne urządzenie",
       "bodyNoName": "Jedno z twoich urządzeń nie dokończyło zmiany listy urządzeń. Otwórz Moony na pozostałych urządzeniach.",
       "lastResort": "Jeśli to nie pomoże, wyłącz synchronizację na wszystkich urządzeniach i włącz ją ponownie z urządzenia, które ma najpełniejsze dane."
+    },
+    "repair": {
+      "title": "Synchronizację na tym urządzeniu trzeba naprawić",
+      "here": "Synchronizacja przestała działać na tym urządzeniu. Twoje dane są w porządku, ale dopóki jej nie naprawisz, nie da się tu zapisywać zmian.",
+      "stopped": "Synchronizacja zatrzymała się na tym urządzeniu i sama nie ruszyła ponownie. Dane na tym urządzeniu są w porządku.",
+      "incoming": "Zmian z innego urządzenia nie udało się tu bezpiecznie odczytać. Dane na tym urządzeniu są w porządku."
+    },
+    "repairFailed": "Naprawa nie pomogła. Błąd nie leży po stronie tego urządzenia, tylko w zsynchronizowanych danych na serwerze. Dane tutaj są w porządku.",
+    "server": {
+      "askOperator": "Jeśli to potrwa dłużej, zwróć się do osoby, która prowadzi serwer.",
+      "full": "Na serwerze synchronizacji skończyło się miejsce. Zmiany z tego urządzenia czekają na wysłanie.",
+      "askRoom": "Poproś osobę, która prowadzi serwer, o więcej miejsca.",
+      "wentBack": "Serwer synchronizacji ma starsze dane niż te, które to urządzenie już widziało. Na innych twoich urządzeniach może brakować ostatnich zmian. Dane na tym urządzeniu są w porządku."
     }
   },
   "rejoin": {
     "title": "Połączyć to urządzenie ponownie?",
-    "description": "Synchronizacja zostanie wyłączona na tym urządzeniu, a Twoje dane tu zostaną. Potem połączysz się ponownie, a dane tego urządzenia zostaną po utworzeniu kopii zapasowej zastąpione zsynchronizowanymi. Zmiany, które nie opuściły tego urządzenia, zostaną w kopii zapasowej."
+    "description": "Synchronizacja zostanie wyłączona na tym urządzeniu, a Twoje dane tu zostaną. Potem połączysz je ponownie: potrzebujesz do tego innego swojego urządzenia z synchronizacją albo zestawu odzyskiwania. Dane tego urządzenia zostaną po utworzeniu kopii zapasowej zastąpione zsynchronizowanymi. Zmiany, które nie opuściły tego urządzenia, zostaną w kopii zapasowej."
   },
   "removed": {
     "title": "To urządzenie zostało usunięte z synchronizacji",
@@ -836,5 +865,10 @@
     "checkAgain": "Sprawdź ponownie",
     "arrived": "Subskrypcja jest aktywna. Synchronizacja działa.",
     "portalOpened": "Zarządzanie subskrypcją otworzyło się w przeglądarce."
+  },
+  "details": {
+    "heldUntil": "Jeśli nie dotrą do {{date}}, Moony będzie działać dalej bez nich i uzupełni je później z kopii danych.",
+    "toggle": "Szczegóły",
+    "lastResort": "Jeśli to nie pomoże, wyłącz synchronizację na wszystkich urządzeniach i włącz ją ponownie z urządzenia, które ma najpełniejsze dane."
   }
 }

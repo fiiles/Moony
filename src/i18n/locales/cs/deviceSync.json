@@ -16,7 +16,13 @@
     "firstUpload": "Nahrávám první kopii",
     "removing": "Dokončuji odebrání zařízení…",
     "noRoom": "Přílohy čekají na místo",
-    "accessEnded": "Přístup skončil"
+    "accessEnded": "Přístup skončil",
+    "waitingDevice": "Čeká se na jiné zařízení",
+    "waitingHere": "Synchronizace čeká",
+    "update": "Aktualizujte Moony",
+    "connectAgain": "Připojte toto zařízení znovu",
+    "repair": "Synchronizaci je potřeba opravit",
+    "server": "Problém se serverem"
   },
   "age": {
     "justNow": "právě teď",
@@ -82,13 +88,16 @@
     "lastSynced": "Naposledy synchronizováno {{date}}",
     "neverSynced": "Zatím nesynchronizováno",
     "pending": "Čeká na odeslání: {{number}}",
-    "clockAhead": "Hodiny tohoto zařízení (nebo zařízení, se kterým se synchronizovalo) byly v jednu chvíli napřed, takže jeho změny nesou datum {{date}}, dokud ten den nenastane. Synchronizují se dál; pokud se stejná položka upraví na jiném zařízení, do toho data vyhraje verze z tohoto zařízení.",
+    "clockAhead": "Hodiny tohoto nebo jiného vašeho zařízení šly napřed, takže změny odsud nesou datum {{date}}. Do toho dne mají přednost před úpravami stejné položky jinde. Zkontrolujte na svých zařízeních datum a čas.",
     "subscription": "Předplatné",
     "paidUntil": "Zaplaceno do {{date}}",
     "syncNow": "Synchronizovat",
     "wait": {
       "heldChanges": "Část změn ze zařízení {{device}} sem zatím nedorazila. Všechno ostatní se synchronizuje a Moony to zkouší dál.",
-      "heldDate": "Změna ze zařízení {{device}} má chybné datum, a proto se tu zatím nepoužila. Zkontrolujte na zařízení {{device}} datum a čas."
+      "heldDate": "Změna ze zařízení {{device}} má chybné datum, a proto se tu zatím nepoužila. Zkontrolujte na zařízení {{device}} datum a čas.",
+      "ownChange": "Moony to dokončí sama. Data na tomto zařízení jsou v pořádku.",
+      "otherDevice": "Jiné vaše zařízení dokončuje změnu seznamu zařízení. Zatím nic dělat nemusíte.",
+      "keepsTrying": "Moony to zkouší dál."
     },
     "note": {
       "missed": "Část změn z jiného zařízení se sem nedostala. Moony je doplní sama, jakmile je nahraje některé z vašich zařízení."
@@ -466,7 +475,13 @@
       "syncingLong": "Trvá déle než obvykle",
       "firstUpload": "Nahrává se první kopie",
       "removing": "Odebírá se zařízení…",
-      "accessEnded": "Přístup skončil"
+      "accessEnded": "Přístup skončil",
+      "waitingDevice": "Čeká se na jiné zařízení",
+      "waitingHere": "Čeká",
+      "update": "Aktualizujte Moony",
+      "connectAgain": "Připojte znovu",
+      "repair": "Potřebuje opravit",
+      "server": "Problém se serverem"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -690,9 +705,10 @@
   "problem": {
     "rejoin": {
       "title": "Toto zařízení je potřeba připojit znovu",
-      "body": "Bylo dlouho bez spojení, nebo se mezitím změnilo, kdo má k datům přístup. Data v tomto zařízení jsou v pořádku, jen se nesynchronizují.",
+      "body": "Samo se už nepřipojí. Data v něm jsou v pořádku, jen se nesynchronizují.",
       "by": "Změnu provedlo zařízení {{by}}, které toto zařízení nezná.",
-      "button": "Připojit znovu"
+      "button": "Připojit znovu",
+      "why": "Bylo dlouho bez spojení, nebo se mezitím změnilo, kdo má k datům přístup."
     },
     "waiting": {
       "title": "Synchronizace čeká na zařízení {{name}}",
@@ -702,11 +718,24 @@
       "titleNoName": "Synchronizace čeká na jiné zařízení",
       "bodyNoName": "Jedno z vašich zařízení nedokončilo změnu seznamu zařízení. Otevřete Moony na svých ostatních zařízeních.",
       "lastResort": "Když to nepomůže, vypněte synchronizaci na všech zařízeních a zapněte ji znovu ze zařízení, které má nejúplnější data."
+    },
+    "repair": {
+      "title": "Synchronizaci na tomto zařízení je potřeba opravit",
+      "here": "Synchronizace se tu porouchala. Data jsou v pořádku, ale dokud ji neopravíte, nejdou tu ukládat změny.",
+      "stopped": "Synchronizace se tu zastavila a sama se neobnovila. Data na tomto zařízení jsou v pořádku.",
+      "incoming": "Změny z jiného zařízení se tu nepodařilo bezpečně načíst. Data na tomto zařízení jsou v pořádku."
+    },
+    "repairFailed": "Oprava nepomohla. Chyba není v tomto zařízení, ale v synchronizovaných datech na serveru. Data tady jsou v pořádku.",
+    "server": {
+      "askOperator": "Pokud to trvá, obraťte se na toho, kdo server provozuje.",
+      "full": "Na synchronizačním serveru došlo místo. Změny z tohoto zařízení čekají na odeslání.",
+      "askRoom": "Požádejte toho, kdo server provozuje, o víc místa.",
+      "wentBack": "Synchronizační server má starší data, než která tu už byla. Na vašich dalších zařízeních mohou chybět nedávné změny. Data na tomto zařízení jsou v pořádku."
     }
   },
   "rejoin": {
     "title": "Připojit toto zařízení znovu?",
-    "description": "Synchronizace se na tomto zařízení vypne a data tady zůstanou. Pak se připojíte znovu a data tohoto zařízení se po zálohování nahradí synchronizovanými. Změny, které odsud neodešly, zůstanou v záloze."
+    "description": "Synchronizace se na tomto zařízení vypne a data tady zůstanou. Pak ho připojíte znovu: potřebujete k tomu jiné své zařízení se synchronizací, nebo záchrannou sadu. Data tohoto zařízení se po zálohování nahradí synchronizovanými. Změny, které odsud neodešly, zůstanou v záloze."
   },
   "removed": {
     "title": "Toto zařízení bylo odebráno ze synchronizace",
@@ -833,5 +862,10 @@
     "checkAgain": "Zkontrolovat znovu",
     "arrived": "Předplatné je aktivní. Synchronizace běží.",
     "portalOpened": "Správa předplatného se otevřela v prohlížeči."
+  },
+  "details": {
+    "heldUntil": "Pokud do {{date}} nedorazí, Moony bude pokračovat bez nich a doplní je později z kopie dat.",
+    "toggle": "Podrobnosti",
+    "lastResort": "Když to nepomůže, vypněte synchronizaci na všech zařízeních a zapněte ji znovu ze zařízení, které má nejúplnější data."
   }
 }

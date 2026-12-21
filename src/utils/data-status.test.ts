@@ -9,6 +9,12 @@ const sync = (kind: SyncStateView['kind'], tone: SyncStateView['tone']): SyncSta
   rowKey: `phone.row.${kind}`,
   days: 0,
   ageFrom: null,
+  state: tone === 'stale' ? 'repair' : tone === 'fresh' ? 'ok' : 'waiting',
+  title: null,
+  open: [],
+  details: [],
+  action: 'none',
+  remove: null,
 });
 
 const calm: DataStatusInput = {
@@ -79,7 +85,7 @@ describe('dataStatus', () => {
   });
 
   it('counts two problems', () => {
-    expect(dataStatus({ ...calm, pricesStale: true, sync: sync('error', 'stale') })).toEqual({
+    expect(dataStatus({ ...calm, pricesStale: true, sync: sync('repair', 'stale') })).toEqual({
       tone: 'stale',
       label: { kind: 'problems', count: 2 },
     });

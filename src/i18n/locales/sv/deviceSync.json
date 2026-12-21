@@ -14,7 +14,13 @@
     "firstUpload": "Laddar upp första kopian",
     "removing": "Slutför borttagning av en enhet…",
     "noRoom": "Bilagor väntar på utrymme",
-    "accessEnded": "Åtkomsten upphörde"
+    "accessEnded": "Åtkomsten upphörde",
+    "waitingDevice": "Väntar på en annan enhet",
+    "waitingHere": "Synkroniseringen väntar",
+    "update": "Uppdatera Moony",
+    "connectAgain": "Anslut den här enheten igen",
+    "repair": "Synkroniseringen behöver repareras",
+    "server": "Problem med servern"
   },
   "age": {
     "justNow": "just nu",
@@ -74,13 +80,16 @@
     "lastSynced": "Senast synkroniserad {{date}}",
     "neverSynced": "Ännu inte synkroniserad",
     "pending": "Väntar på att skickas: {{number}}",
-    "clockAhead": "Klockan på den här enheten (eller på en enhet den synkroniserade med) gick före vid något tillfälle, så dess ändringar är daterade {{date}} fram till dess. De synkroniseras fortfarande; om samma post redigeras på en annan enhet vinner den här enhetens version fram till det datumet.",
+    "clockAhead": "Klockan på den här enheten, eller på en annan av dina enheter, gick före, så ändringar härifrån är daterade {{date}}. Fram till den dagen vinner de över redigeringar av samma post som görs någon annanstans. Kontrollera datum och tid på dina enheter.",
     "subscription": "Prenumeration",
     "paidUntil": "Betald till {{date}}",
     "syncNow": "Synkronisera nu",
     "wait": {
       "heldChanges": "Vissa ändringar från {{device}} har inte kommit hit än. Allt annat synkroniseras, och Moony fortsätter att försöka.",
-      "heldDate": "En ändring från {{device}} har fel datum och har därför inte använts här än. Kontrollera datum och tid på {{device}}."
+      "heldDate": "En ändring från {{device}} har fel datum och har därför inte använts här än. Kontrollera datum och tid på {{device}}.",
+      "ownChange": "Moony slutför det här själv. Data på den här enheten är i ordning.",
+      "otherDevice": "En annan av dina enheter håller på att slutföra en ändring av enhetslistan. Du behöver inte göra något än.",
+      "keepsTrying": "Moony fortsätter att försöka."
     },
     "note": {
       "missed": "Vissa ändringar från en annan enhet kom inte hit. Moony fyller i dem själv så snart en av dina enheter laddar upp dem."
@@ -448,7 +457,13 @@
       "syncingLong": "Tar längre tid än vanligt",
       "firstUpload": "Laddar upp första kopian",
       "removing": "Tar bort en enhet…",
-      "accessEnded": "Åtkomsten upphörde"
+      "accessEnded": "Åtkomsten upphörde",
+      "waitingDevice": "Väntar på en annan enhet",
+      "waitingHere": "Väntar",
+      "update": "Uppdatera Moony",
+      "connectAgain": "Anslut igen",
+      "repair": "Behöver repareras",
+      "server": "Problem med servern"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -661,9 +676,10 @@
   "problem": {
     "rejoin": {
       "title": "Den här enheten behöver anslutas igen",
-      "body": "Den var offline under lång tid, eller så ändrades det under tiden vem som har åtkomst till data. Data på den här enheten är i ordning, de synkroniseras bara inte.",
+      "body": "Den ansluter inte igen av sig själv. Data på den är i ordning, de synkroniseras bara inte.",
       "by": "Ändringen gjordes av {{by}}, som den här enheten inte känner till.",
-      "button": "Anslut igen"
+      "button": "Anslut igen",
+      "why": "Den var offline under lång tid, eller så ändrades det under tiden vem som har åtkomst till data."
     },
     "waiting": {
       "title": "Synkroniseringen väntar på {{name}}",
@@ -673,11 +689,24 @@
       "titleNoName": "Synkroniseringen väntar på en annan enhet",
       "bodyNoName": "En av dina enheter slutförde inte en ändring av enhetslistan. Öppna Moony på dina andra enheter.",
       "lastResort": "Om det inte hjälper, stäng av synkroniseringen på alla enheter och slå på den igen från enheten med mest fullständiga data."
+    },
+    "repair": {
+      "title": "Synkroniseringen på den här enheten behöver repareras",
+      "here": "Synkroniseringen har slutat fungera på den här enheten. Dina data är i ordning, men tills du reparerar den går det inte att spara ändringar här.",
+      "stopped": "Synkroniseringen stannade på den här enheten och kom inte igång av sig själv. Data på den här enheten är i ordning.",
+      "incoming": "Ändringar från en annan enhet kunde inte läsas säkert här. Data på den här enheten är i ordning."
+    },
+    "repairFailed": "Reparationen hjälpte inte. Felet ligger inte på den här enheten utan i de synkroniserade uppgifterna på servern. Data här är i ordning.",
+    "server": {
+      "askOperator": "Om det håller i sig, kontakta den som driver servern.",
+      "full": "Synkroniseringsservern har slut på utrymme. Ändringar från den här enheten väntar på att skickas.",
+      "askRoom": "Be den som driver servern om mer utrymme.",
+      "wentBack": "Synkroniseringsservern har äldre data än den här enheten redan har sett. Nya ändringar kan saknas på dina andra enheter. Data på den här enheten är i ordning."
     }
   },
   "rejoin": {
     "title": "Anslut den här enheten igen?",
-    "description": "Synkroniseringen stängs av på den här enheten och dina data blir kvar. Sedan ansluter du igen, och den här enhetens data ersätts av de synkroniserade efter en säkerhetskopia. Ändringar som inte lämnade den här enheten blir kvar i säkerhetskopian."
+    "description": "Synkroniseringen stängs av på den här enheten och dina data blir kvar. Sedan ansluter du den igen: du behöver en annan av dina enheter med synkronisering, eller ditt återställningskit. Den här enhetens data ersätts av de synkroniserade efter en säkerhetskopia. Ändringar som inte lämnade den här enheten blir kvar i säkerhetskopian."
   },
   "removed": {
     "title": "Den här enheten togs bort från synkroniseringen",
@@ -800,5 +829,10 @@
     "checkAgain": "Kontrollera igen",
     "arrived": "Prenumerationen är aktiv. Synkroniseringen körs.",
     "portalOpened": "Prenumerationsinställningarna öppnades i webbläsaren."
+  },
+  "details": {
+    "heldUntil": "Om de inte har kommit senast {{date}} fortsätter Moony utan dem och fyller i dem senare från en kopia av data.",
+    "toggle": "Detaljer",
+    "lastResort": "Om det inte hjälper, stäng av synkroniseringen på alla enheter och slå på den igen från enheten med mest fullständiga data."
   }
 }

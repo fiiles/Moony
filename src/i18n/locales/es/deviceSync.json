@@ -15,7 +15,13 @@
     "firstUpload": "Subiendo la primera copia",
     "removing": "Terminando de quitar un dispositivo…",
     "noRoom": "Adjuntos a la espera de espacio",
-    "accessEnded": "Acceso terminado"
+    "accessEnded": "Acceso terminado",
+    "waitingDevice": "Esperando a otro dispositivo",
+    "waitingHere": "La sincronización está esperando",
+    "update": "Actualiza Moony",
+    "connectAgain": "Vuelve a conectar este dispositivo",
+    "repair": "Hay que reparar la sincronización",
+    "server": "Problema con el servidor"
   },
   "age": {
     "justNow": "ahora mismo",
@@ -78,13 +84,16 @@
     "lastSynced": "Última sincronización: {{date}}",
     "neverSynced": "Aún sin sincronizar",
     "pending": "Pendientes de enviar: {{number}}",
-    "clockAhead": "El reloj de este dispositivo (o el de un dispositivo con el que se sincronizó) estuvo adelantado en algún momento, así que sus cambios llevan la fecha {{date}} hasta entonces. Se siguen sincronizando; si se edita el mismo elemento en otro dispositivo, gana la versión de este dispositivo hasta esa fecha.",
+    "clockAhead": "El reloj de este dispositivo, o el de otro de los tuyos, estuvo adelantado, así que los cambios hechos aquí llevan la fecha {{date}}. Hasta ese día prevalecen sobre las ediciones del mismo elemento hechas en otro sitio. Comprueba la fecha y la hora en tus dispositivos.",
     "subscription": "Suscripción",
     "paidUntil": "Pagado hasta {{date}}",
     "syncNow": "Sincronizar ahora",
     "wait": {
       "heldChanges": "Algunos cambios de {{device}} todavía no han llegado aquí. Todo lo demás se sincroniza y Moony sigue intentándolo.",
-      "heldDate": "Un cambio de {{device}} lleva una fecha incorrecta, así que todavía no se ha aplicado aquí. Comprueba la fecha y la hora en {{device}}."
+      "heldDate": "Un cambio de {{device}} lleva una fecha incorrecta, así que todavía no se ha aplicado aquí. Comprueba la fecha y la hora en {{device}}.",
+      "ownChange": "Moony lo termina por sí sola. Los datos de este dispositivo están bien.",
+      "otherDevice": "Otro de tus dispositivos está terminando un cambio de la lista de dispositivos. Por ahora no tienes que hacer nada.",
+      "keepsTrying": "Moony sigue intentándolo."
     },
     "note": {
       "missed": "Algunos cambios de otro dispositivo no llegaron aquí. Moony los completará por sí sola en cuanto uno de tus dispositivos los suba."
@@ -457,7 +466,13 @@
       "syncingLong": "Tarda más de lo habitual",
       "firstUpload": "Subiendo la primera copia",
       "removing": "Quitando un dispositivo…",
-      "accessEnded": "Acceso terminado"
+      "accessEnded": "Acceso terminado",
+      "waitingDevice": "Esperando a otro dispositivo",
+      "waitingHere": "En espera",
+      "update": "Actualiza Moony",
+      "connectAgain": "Vuelve a conectar",
+      "repair": "Necesita reparación",
+      "server": "Problema con el servidor"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -677,9 +692,10 @@
   "problem": {
     "rejoin": {
       "title": "Hay que volver a conectar este dispositivo",
-      "body": "Estuvo mucho tiempo sin conexión, o mientras tanto cambió quién tiene acceso a los datos. Los datos de este dispositivo están bien; solo que no se sincronizan.",
+      "body": "Ya no se conectará por sí solo. Sus datos están bien; solo que no se sincronizan.",
       "by": "El cambio lo hizo {{by}}, que este dispositivo no conoce.",
-      "button": "Volver a conectar"
+      "button": "Volver a conectar",
+      "why": "Estuvo mucho tiempo sin conexión, o mientras tanto cambió quién tiene acceso a los datos."
     },
     "waiting": {
       "title": "La sincronización espera a {{name}}",
@@ -689,11 +705,24 @@
       "titleNoName": "La sincronización espera a otro dispositivo",
       "bodyNoName": "Uno de tus dispositivos no terminó un cambio de la lista de dispositivos. Abre Moony en tus otros dispositivos.",
       "lastResort": "Si eso no ayuda, desactiva la sincronización en todos los dispositivos y vuelve a activarla desde el dispositivo con los datos más completos."
+    },
+    "repair": {
+      "title": "Hay que reparar la sincronización en este dispositivo",
+      "here": "La sincronización ha fallado en este dispositivo. Tus datos están bien, pero hasta que la repares aquí no se pueden guardar cambios.",
+      "stopped": "La sincronización se detuvo en este dispositivo y no se recuperó por sí sola. Los datos de este dispositivo están bien.",
+      "incoming": "Los cambios de otro dispositivo no se pudieron leer aquí de forma segura. Los datos de este dispositivo están bien."
+    },
+    "repairFailed": "La reparación no ha ayudado. El fallo no está en este dispositivo, sino en los datos sincronizados del servidor. Los datos de aquí están bien.",
+    "server": {
+      "askOperator": "Si continúa, consulta a quien gestiona el servidor.",
+      "full": "El servidor de sincronización se ha quedado sin espacio. Los cambios de este dispositivo están pendientes de enviar.",
+      "askRoom": "Pide más espacio a quien gestiona el servidor.",
+      "wentBack": "El servidor de sincronización tiene datos más antiguos que los que este dispositivo ya había visto. Puede que falten cambios recientes en tus otros dispositivos. Los datos de este dispositivo están bien."
     }
   },
   "rejoin": {
     "title": "¿Volver a conectar este dispositivo?",
-    "description": "La sincronización se desactivará en este dispositivo y tus datos se quedarán aquí. Después te conectas de nuevo y los datos de este dispositivo se sustituyen por los sincronizados, tras una copia de seguridad. Los cambios que no salieron de este dispositivo se quedan en la copia."
+    "description": "La sincronización se desactivará en este dispositivo y tus datos se quedarán aquí. Después lo conectas de nuevo: necesitas otro de tus dispositivos con sincronización o tu kit de recuperación. Los datos de este dispositivo se sustituyen por los sincronizados, tras una copia de seguridad. Los cambios que no salieron de este dispositivo se quedan en la copia."
   },
   "removed": {
     "title": "Este dispositivo se quitó de la sincronización",
@@ -818,5 +847,10 @@
     "checkAgain": "Comprobar de nuevo",
     "arrived": "La suscripción está activa. La sincronización está en marcha.",
     "portalOpened": "La gestión de la suscripción se ha abierto en el navegador."
+  },
+  "details": {
+    "heldUntil": "Si no han llegado antes del {{date}}, Moony seguirá sin ellos y los completará más adelante a partir de una copia de los datos.",
+    "toggle": "Detalles",
+    "lastResort": "Si eso no ayuda, desactiva la sincronización en todos los dispositivos y vuelve a activarla desde el dispositivo con los datos más completos."
   }
 }

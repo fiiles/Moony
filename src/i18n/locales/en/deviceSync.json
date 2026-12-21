@@ -14,7 +14,13 @@
     "firstUpload": "Uploading the first copy",
     "removing": "Finishing removing a device…",
     "noRoom": "Attachments wait for room",
-    "accessEnded": "Access ended"
+    "accessEnded": "Access ended",
+    "waitingDevice": "Waiting for another device",
+    "waitingHere": "Sync is waiting",
+    "update": "Update Moony",
+    "connectAgain": "Connect this device again",
+    "repair": "Sync needs repairing",
+    "server": "Server problem"
   },
   "age": {
     "justNow": "just now",
@@ -74,13 +80,16 @@
     "lastSynced": "Last synced {{date}}",
     "neverSynced": "Not synced yet",
     "pending": "Waiting to be sent: {{number}}",
-    "clockAhead": "This device's clock was ahead at some point (or that of a device it synced with), so its changes are dated {{date}} until then. They still sync; if the same item is edited on another device, this device's version wins until that date.",
+    "clockAhead": "The clock of this device, or of another of yours, ran ahead, so changes from here are dated {{date}}. Until that day they win over edits of the same item made elsewhere. Check the date and time on your devices.",
     "subscription": "Subscription",
     "paidUntil": "Paid until {{date}}",
     "syncNow": "Sync now",
     "wait": {
       "heldChanges": "Some changes from {{device}} haven't arrived here yet. Everything else syncs, and Moony keeps trying.",
-      "heldDate": "A change from {{device}} carries a wrong date, so it hasn't been used here yet. Check the date and time on {{device}}."
+      "heldDate": "A change from {{device}} carries a wrong date, so it hasn't been used here yet. Check the date and time on {{device}}.",
+      "ownChange": "Moony finishes this by itself. The data on this device are fine.",
+      "otherDevice": "Another of your devices is finishing a change of the device list. You don't need to do anything yet.",
+      "keepsTrying": "Moony keeps trying."
     },
     "note": {
       "missed": "Some changes from another device didn't make it here. Moony fills them in by itself once one of your devices uploads them."
@@ -448,7 +457,13 @@
       "syncingLong": "Taking longer than usual",
       "firstUpload": "Uploading the first copy",
       "removing": "Removing a device…",
-      "accessEnded": "Access ended"
+      "accessEnded": "Access ended",
+      "waitingDevice": "Waiting for another device",
+      "waitingHere": "Waiting",
+      "update": "Update Moony",
+      "connectAgain": "Connect again",
+      "repair": "Needs repairing",
+      "server": "Server problem"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -661,9 +676,10 @@
   "problem": {
     "rejoin": {
       "title": "This device needs to connect again",
-      "body": "It was offline for a long time, or who can access the data changed meanwhile. The data on this device are fine; they just don't sync.",
+      "body": "It can't reconnect by itself. The data on it are fine; they just don't sync.",
       "by": "{{by}}, which this device doesn't know, made the change.",
-      "button": "Connect again"
+      "button": "Connect again",
+      "why": "It was offline for a long time, or who can access the data changed meanwhile."
     },
     "waiting": {
       "title": "Sync is waiting for {{name}}",
@@ -673,11 +689,24 @@
       "titleNoName": "Sync is waiting for another device",
       "bodyNoName": "One of your devices did not finish a change of the device list. Open Moony on your other devices.",
       "lastResort": "If that does not help, turn sync off on every device and turn it on again from the device with the most complete data."
+    },
+    "repair": {
+      "title": "Sync on this device needs repairing",
+      "here": "Sync broke on this device. Your data are fine, but until you repair it, changes can't be saved here.",
+      "stopped": "Sync stopped on this device and did not recover by itself. The data on this device are fine.",
+      "incoming": "Changes from another device couldn't be read safely here. The data on this device are fine."
+    },
+    "repairFailed": "The repair didn't help. The fault is not on this device but in the synced data on the server. The data here are fine.",
+    "server": {
+      "askOperator": "If it lasts, ask whoever runs the server.",
+      "full": "The sync server has run out of room. Changes from this device are waiting to be sent.",
+      "askRoom": "Ask whoever runs the server for more room.",
+      "wentBack": "The sync server holds older data than this device has already seen. Recent changes may be missing on your other devices. The data on this device are fine."
     }
   },
   "rejoin": {
     "title": "Connect this device again?",
-    "description": "Sync will be turned off on this device and your data stays here. Then you connect again, and this device's data is replaced by the synced data after a backup. Changes that didn't leave this device stay in the backup."
+    "description": "Sync will be turned off on this device and your data stays here. Then you connect it again: you need another of your devices with sync, or your Recovery Kit. This device's data is replaced by the synced data after a backup. Changes that didn't leave this device stay in the backup."
   },
   "removed": {
     "title": "This device was removed from sync",
@@ -800,5 +829,10 @@
     "checkAgain": "Check again",
     "arrived": "Your subscription is active. Sync is running.",
     "portalOpened": "The subscription settings opened in your browser."
+  },
+  "details": {
+    "heldUntil": "If they haven't arrived by {{date}}, Moony carries on without them and fills them in later from a copy of the data.",
+    "toggle": "Details",
+    "lastResort": "If that does not help, turn sync off on every device and turn it on again from the device with the most complete data."
   }
 }

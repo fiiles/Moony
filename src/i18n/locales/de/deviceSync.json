@@ -14,7 +14,13 @@
     "firstUpload": "Erste Kopie wird hochgeladen",
     "removing": "Entfernen eines Geräts wird abgeschlossen…",
     "noRoom": "Anhänge warten auf Platz",
-    "accessEnded": "Zugang beendet"
+    "accessEnded": "Zugang beendet",
+    "waitingDevice": "Warten auf ein anderes Gerät",
+    "waitingHere": "Synchronisierung wartet",
+    "update": "Moony aktualisieren",
+    "connectAgain": "Dieses Gerät erneut verbinden",
+    "repair": "Synchronisierung muss repariert werden",
+    "server": "Problem mit dem Server"
   },
   "age": {
     "justNow": "gerade eben",
@@ -74,13 +80,16 @@
     "lastSynced": "Zuletzt synchronisiert {{date}}",
     "neverSynced": "Noch nicht synchronisiert",
     "pending": "Zum Senden vorgemerkt: {{number}}",
-    "clockAhead": "Die Uhr dieses Geräts (oder die eines Geräts, mit dem es synchronisiert hat) ging einmal vor, daher tragen seine Änderungen bis dahin das Datum {{date}}. Sie werden weiter synchronisiert; wird derselbe Eintrag auf einem anderen Gerät bearbeitet, setzt sich bis zu diesem Datum die Version dieses Geräts durch.",
+    "clockAhead": "Die Uhr dieses Geräts oder eines anderen Ihrer Geräte ging vor, daher tragen Änderungen von hier das Datum {{date}}. Bis zu diesem Tag setzen sie sich gegen Bearbeitungen desselben Eintrags an anderer Stelle durch. Prüfen Sie Datum und Uhrzeit auf Ihren Geräten.",
     "subscription": "Abonnement",
     "paidUntil": "Bezahlt bis {{date}}",
     "syncNow": "Jetzt synchronisieren",
     "wait": {
       "heldChanges": "Ein Teil der Änderungen vom Gerät {{device}} ist hier noch nicht eingetroffen. Alles andere wird synchronisiert, und Moony versucht es weiter.",
-      "heldDate": "Eine Änderung vom Gerät {{device}} trägt ein falsches Datum und wurde hier deshalb noch nicht übernommen. Prüfen Sie Datum und Uhrzeit auf dem Gerät {{device}}."
+      "heldDate": "Eine Änderung vom Gerät {{device}} trägt ein falsches Datum und wurde hier deshalb noch nicht übernommen. Prüfen Sie Datum und Uhrzeit auf dem Gerät {{device}}.",
+      "ownChange": "Moony schließt das von selbst ab. Die Daten auf diesem Gerät sind in Ordnung.",
+      "otherDevice": "Ein anderes Ihrer Geräte schließt gerade eine Änderung der Geräteliste ab. Sie müssen vorerst nichts tun.",
+      "keepsTrying": "Moony versucht es weiter."
     },
     "note": {
       "missed": "Ein Teil der Änderungen von einem anderen Gerät ist hier nicht eingetroffen. Moony ergänzt sie von selbst, sobald eines Ihrer Geräte sie hochlädt."
@@ -448,7 +457,13 @@
       "syncingLong": "Dauert länger als üblich",
       "firstUpload": "Erste Kopie wird hochgeladen",
       "removing": "Gerät wird entfernt…",
-      "accessEnded": "Zugang beendet"
+      "accessEnded": "Zugang beendet",
+      "waitingDevice": "Warten auf ein anderes Gerät",
+      "waitingHere": "Wartet",
+      "update": "Moony aktualisieren",
+      "connectAgain": "Erneut verbinden",
+      "repair": "Reparatur nötig",
+      "server": "Problem mit dem Server"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -661,9 +676,10 @@
   "problem": {
     "rejoin": {
       "title": "Dieses Gerät muss erneut verbunden werden",
-      "body": "Es war lange ohne Verbindung, oder es hat sich inzwischen geändert, wer auf die Daten zugreifen darf. Die Daten auf diesem Gerät sind in Ordnung, sie werden nur nicht synchronisiert.",
+      "body": "Von selbst verbindet es sich nicht mehr. Die Daten darauf sind in Ordnung, sie werden nur nicht synchronisiert.",
       "by": "Die Änderung hat {{by}} vorgenommen, das dieses Gerät nicht kennt.",
-      "button": "Erneut verbinden"
+      "button": "Erneut verbinden",
+      "why": "Es war lange ohne Verbindung, oder es hat sich inzwischen geändert, wer auf die Daten zugreifen darf."
     },
     "waiting": {
       "title": "Die Synchronisierung wartet auf {{name}}",
@@ -673,11 +689,24 @@
       "titleNoName": "Die Synchronisierung wartet auf ein anderes Gerät",
       "bodyNoName": "Eines Ihrer Geräte hat eine Änderung der Geräteliste nicht abgeschlossen. Öffnen Sie Moony auf Ihren anderen Geräten.",
       "lastResort": "Wenn das nicht hilft, schalten Sie die Synchronisierung auf allen Geräten aus und von dem Gerät mit den vollständigsten Daten wieder ein."
+    },
+    "repair": {
+      "title": "Die Synchronisierung auf diesem Gerät muss repariert werden",
+      "here": "Die Synchronisierung ist auf diesem Gerät ausgefallen. Ihre Daten sind in Ordnung, aber bis zur Reparatur lassen sich hier keine Änderungen speichern.",
+      "stopped": "Die Synchronisierung ist auf diesem Gerät stehen geblieben und hat sich nicht von selbst erholt. Die Daten auf diesem Gerät sind in Ordnung.",
+      "incoming": "Änderungen von einem anderen Gerät konnten hier nicht sicher gelesen werden. Die Daten auf diesem Gerät sind in Ordnung."
+    },
+    "repairFailed": "Die Reparatur hat nicht geholfen. Der Fehler liegt nicht an diesem Gerät, sondern in den synchronisierten Daten auf dem Server. Die Daten hier sind in Ordnung.",
+    "server": {
+      "askOperator": "Wenn das anhält, wenden Sie sich an den Betreiber des Servers.",
+      "full": "Auf dem Synchronisierungsserver ist kein Platz mehr. Änderungen von diesem Gerät warten auf das Senden.",
+      "askRoom": "Bitten Sie den Betreiber des Servers um mehr Speicherplatz.",
+      "wentBack": "Der Synchronisierungsserver hält ältere Daten, als dieses Gerät bereits gesehen hat. Auf Ihren anderen Geräten können neuere Änderungen fehlen. Die Daten auf diesem Gerät sind in Ordnung."
     }
   },
   "rejoin": {
     "title": "Dieses Gerät erneut verbinden?",
-    "description": "Die Synchronisierung wird auf diesem Gerät ausgeschaltet, Ihre Daten bleiben hier. Danach verbinden Sie sich erneut, und die Daten dieses Geräts werden nach einer Sicherung durch die synchronisierten Daten ersetzt. Änderungen, die dieses Gerät nicht verlassen haben, bleiben in der Sicherung."
+    "description": "Die Synchronisierung wird auf diesem Gerät ausgeschaltet, Ihre Daten bleiben hier. Danach verbinden Sie es erneut: Dafür brauchen Sie ein anderes Ihrer Geräte mit Synchronisierung oder Ihr Wiederherstellungs-Kit. Die Daten dieses Geräts werden nach einer Sicherung durch die synchronisierten Daten ersetzt. Änderungen, die dieses Gerät nicht verlassen haben, bleiben in der Sicherung."
   },
   "removed": {
     "title": "Dieses Gerät wurde aus der Synchronisierung entfernt",
@@ -800,5 +829,10 @@
     "checkAgain": "Erneut prüfen",
     "arrived": "Ihr Abonnement ist aktiv. Die Synchronisierung läuft.",
     "portalOpened": "Die Abonnementverwaltung wurde im Browser geöffnet."
+  },
+  "details": {
+    "heldUntil": "Wenn sie bis zum {{date}} nicht eingetroffen sind, macht Moony ohne sie weiter und ergänzt sie später aus einer Kopie der Daten.",
+    "toggle": "Details",
+    "lastResort": "Wenn das nicht hilft, schalten Sie die Synchronisierung auf allen Geräten aus und von dem Gerät mit den vollständigsten Daten wieder ein."
   }
 }

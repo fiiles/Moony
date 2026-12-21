@@ -49,7 +49,7 @@ and what it costs. ADRs are dated point-in-time records — facts in them
 | [0039](0039-storage-overview-usage-on-demand.md) | Storage overview: the server's usage on demand, notices once per device | 2026-12-10 | Accepted; builds on 0030 |
 | [0040](0040-hosted-sync-part-1.md) | Moony cloud, part 1: hosted accounts before payments | 2026-12-11 | Accepted; builds on 0029, 0039 |
 | [0041](0041-hosted-sync-part-2-payments.md) | Moony cloud, part 2: plans and payments in the desktop app | 2026-12-12 | Accepted; builds on 0040, 0039 |
-| [0042](0042-device-sync-finishing-an-unfinished-key-change.md) | Device sync: finishing a key change its maker never finished | 2026-12-21 | Accepted; amends 0034 (its open item 1; head record version 3; the first look); builds on 0032 |
+| [0042](0042-device-sync-finishing-an-unfinished-key-change.md) | Device sync: finishing a key change its maker never finished | 2026-12-21 | Accepted; amends 0034 (its open item 1; head record version 3; the first look; R2-H1 holds for a day against a dishonest server, accepted for own servers); builds on 0032 |
 
 ## Rules
 

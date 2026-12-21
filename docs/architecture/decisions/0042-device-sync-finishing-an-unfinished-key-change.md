@@ -16,9 +16,11 @@ features. Between the two dates sync was released (version 1.4.1, [ADR 0035](003
 so devices that cannot read the new record exist; the section "Mixed versions" says what they do. No
 change to the sync server, to pairing or to the snapshot format was needed. Where the design differs
 from the code, the code and this ADR win; "Where the build departed from the design" lists each
-difference. **Open item 1** under "Residuals and open items" waits for the owner's ruling: an
-independent audit of the finished build showed that the guarantee this decision gives up for a maker
-that is gone is given up for every removal on a dishonest server.
+difference. An independent audit of the finished build showed that the guarantee this decision gives
+up for a maker that is gone is given up for every removal on a dishonest server (**open item 1**
+under "Residuals and open items"). The owner accepted that on 2026-12-21 for a person's own server,
+on the condition that it is settled before a server run by anyone else is offered
+(`feature::HOSTED_RELEASED`).
 
 ## Context
 
@@ -199,7 +201,7 @@ finished branch; each has a test that failed first):
 
 ## Residuals and open items
 
-### Open item 1, for the owner to rule on: a removal the server hides for a day
+### Open item 1, accepted by the owner for own servers: a removal the server hides for a day
 
 Before this decision a device applied nothing below a key change's head unless the device that made
 the change had signed it. That held against a dishonest server working with a removed device
@@ -223,16 +225,27 @@ anything written after its removal. The test
 `open_a_signed_removal_the_server_hides_for_a_day_is_taken_over_on_the_first_look` shows the run as
 it is today.
 
-What could be done, none of it built:
+**The ruling.** On 2026-12-21 the owner accepted this as the price of T1 and T2 (a vault never
+stays held for good by one device). Sync is offered for a person's own server only
+([ADR 0035](0035-device-sync-released-for-own-servers.md)), so the dishonest server of this item is
+the person's own machine, or whoever has broken into it.
 
-- **Accept it** as the price of T1 and T2 (a vault never stays held for good by one device), and say
-  so wherever the removal's guarantee is described. Sync is offered for a person's own server only.
-- **An alarm on the remover's device** (recommended before a server run by anyone else is switched
-  on): the remover notes where the server stored its record; a takeover that names its change and
-  whose head is above that place means the server withheld the record, and the device reports
-  `keyChangeUnverified`. For this to raise no false alarm the taker must look for the record once
-  more after its rotation and sign an ordinary record when it finds one. It tells the person after
-  the fact, on one device; it does not undo what the others applied.
+**The condition.** The item is settled before a server run by anyone else is offered:
+`feature::HOSTED_RELEASED` is not switched on while it stands as it is, and no Moony cloud
+connection code is handed out before then either, since every build accepts such a code with the
+flag off. The release playbook's pre-flight for that switch names this item.
+
+What could be done then, not taken now:
+
+- **An alarm on the remover's device**: the remover notes that the server took its record; a
+  takeover that names its change although the record was taken before the taker rotated means the
+  server withheld the record, and the device reports `keyChangeUnverified`. For this to raise no
+  false alarm the taker must look for the record once more after its rotation and sign an ordinary
+  record when it finds one. It tells the person after the fact, on one device; it does not undo what
+  the others applied, and a server that never takes the remover's pushes gets around it.
+- **The remover compares the stretch it signed** with the taker's range when it is shown the
+  takeover. It finds the write itself and needs no word from the server, but a server that answers
+  that read as pruned gets around it.
 - **The bundle carries the remover's base** (the design's "later, not here"): the stretch the remover
   saw could then be told from what came after even when its record never arrives. It changes the
   bundle's format.

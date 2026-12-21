@@ -85,7 +85,10 @@ Then, by hand:
 - [ ] Refresh the built-in demo prices: `cd src-tauri && cargo test --lib refresh_demo_prices
       -- --ignored` (network), then commit `src/services/demo/prices_data.rs`.
 - [ ] A release that switches `feature::HOSTED_RELEASED` on (Moony cloud's sign-up: the setup card
-      and vouchers, ADR 0040) needs, before the tag: the production address final in
+      and vouchers, ADR 0040) needs, before the tag: open item 1 of ADR 0042 settled (a removal
+      that a dishonest server hides for a day; accepted by the owner for own servers only, and it
+      must in fact be settled before the first Moony cloud connection code is handed out); the
+      production address final in
       `relay::http::DEFAULT_RELAY_URL` (it is a placeholder until then, and a Recovery Kit made on
       Moony cloud does not carry it); it must in fact be final before the first Moony cloud
       connection code is handed out, because every build accepts a code with the flag off; the same switch in the phone's store build

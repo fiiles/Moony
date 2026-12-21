@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import deviceSyncEn from '@/i18n/locales/en/deviceSync.json';
 import type {
   HeldGapView,
   SyncAttachments,
@@ -544,6 +545,100 @@ describe('syncState: the six states', () => {
       syncState(problem('internal', { problemSince: now - age }), now)?.state;
     expect(at(INTERNAL_WAITS_SECS - 1)).toBe('waiting');
     expect(at(INTERNAL_WAITS_SECS)).toBe('repair');
+  });
+});
+
+describe('syncState: its texts', () => {
+  const ALL: SyncProblem[] = [
+    'captureBroken',
+    'vaultGone',
+    'lapsed',
+    'quotaExceeded',
+    'snapshotTooLarge',
+    'newerSchema',
+    'gap',
+    'clockAhead',
+    'undecryptable',
+    'invalidChain',
+    'missingParent',
+    'quarantined',
+    'offline',
+    'relayError',
+    'rateLimited',
+    'unauthorized',
+    'keyRotated',
+    'keyNotGiven',
+    'keyChangeUnverified',
+    'keyChangeWaiting',
+    'secureStorage',
+    'serverWentBack',
+    'internal',
+  ];
+
+  /** Whether `key` is a string of the English locale, in any plural form. */
+  function exists(key: string): boolean {
+    const parts = key.split('.');
+    const last = parts.pop() as string;
+    let node: unknown = deviceSyncEn;
+    for (const part of parts) {
+      if (typeof node !== 'object' || node === null) return false;
+      node = (node as Record<string, unknown>)[part];
+    }
+    if (typeof node !== 'object' || node === null) return false;
+    const group = node as Record<string, unknown>;
+    return typeof group[last] === 'string' || typeof group[`${last}_other`] === 'string';
+  }
+
+  it('shows only texts the locale has, in every state a status can give', () => {
+    const variants: Partial<SyncStatus>[] = [
+      {},
+      { ownServer: true },
+      { ownChangeFinishing: true },
+      { repairDidNotHelp: true },
+      { rejoinBy: 'iPad' },
+      { problemSince: now - 2 * D },
+      { lastSuccessAt: now - 9 * D },
+      { lastSuccessAt: now - 9 * D, ownServer: true },
+      { waitingForRemover: awaited },
+      { waitingForRemover: { ...awaited, removable: 'ab12' } },
+      { waitingForRemover: { ...awaited, by: null, lastResort: true } },
+      { waitingForRemover: { ...awaited, lastResort: true } },
+      { missedChanges: { skippedAt: null } },
+      { firstUpload: true },
+      { removalPending: true },
+      { syncingSince: now - 600, phase: 'syncing' },
+      { paidUntil: now - D },
+    ];
+    const helds: (HeldGapView[] | undefined)[] = [
+      undefined,
+      [gap()],
+      [gap({ kind: 'parent' })],
+      [gap({ kind: 'ahead', datedAt: now + 4000 * D })],
+      [gap({ kind: 'ahead', datedAt: null })],
+    ];
+    const seen = new Set<string>();
+    for (const of of [null, ...ALL]) {
+      for (const over of variants) {
+        for (const held of helds) {
+          const base = of === null ? status('idle', null, now - 240) : problem(of);
+          const view = syncState({ ...base, ...over }, now, held);
+          if (!view) continue;
+          for (const key of [
+            view.labelKey,
+            view.rowKey,
+            ...(view.title ? [view.title.key] : []),
+            ...keys(view, 'open'),
+            ...keys(view, 'details'),
+          ]) {
+            seen.add(key);
+          }
+        }
+      }
+    }
+    const missing = [...seen].filter((key) => !exists(key)).sort();
+    expect(missing).toEqual([]);
+    // The walk really reached the states
+    expect(seen.size).toBeGreaterThan(60);
   });
 });
 

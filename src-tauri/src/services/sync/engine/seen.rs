@@ -86,6 +86,32 @@ pub fn looked(conn: &Connection, pos: u64) -> Result<Option<[u8; 32]>> {
     noted(conn, pos)
 }
 
+/// The rows (looked or handled) at positions above `after` and up to `head`, ascending: what this
+/// device saw or handled there.
+pub fn noted_between(conn: &Connection, after: u64, head: u64) -> Result<Vec<(u64, [u8; 32])>> {
+    let mut stmt = conn
+        .prepare("SELECT pos, hash FROM sync_seen_ops WHERE pos > ?1 AND pos <= ?2 ORDER BY pos")?;
+    let rows = stmt
+        .query_map(
+            params![
+                signed(after, "seen position")?,
+                signed(head, "seen position")?
+            ],
+            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Vec<u8>>(1)?)),
+        )?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    rows.into_iter()
+        .map(|(pos, hash)| {
+            Ok((
+                u64::try_from(pos)
+                    .map_err(|_| AppError::Internal("sync_seen_ops.pos is negative".into()))?,
+                <[u8; 32]>::try_from(hash.as_slice())
+                    .map_err(|_| AppError::Internal("sync_seen_ops.hash is not 32 bytes".into()))?,
+            ))
+        })
+        .collect()
+}
+
 /// The end of the furthest stretch this device has looked at (`sync_state.looked_through`), `None`
 /// while there is none (or no `sync_state` row).
 pub fn looked_through(conn: &Connection) -> Result<Option<u64>> {

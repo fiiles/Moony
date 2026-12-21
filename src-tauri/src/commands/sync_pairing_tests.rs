@@ -723,7 +723,7 @@ fn a_holder_with_an_unverified_head_is_refused_before_a_code_is_shown() {
     holder_may_hand_keys_on(&db, Role::Joiner).expect("a joiner hands nothing on");
 
     // This device's own unsigned change is a change in progress on this device.
-    db.with_conn(|conn| head::note_own_unverified(conn, 2, 9, 2, DeviceId([7; 16]), 5))
+    db.with_conn(|conn| head::note_own_unverified(conn, 2, 9, 2, DeviceId([7; 16]), 5, None))
         .expect("an own head waits");
     assert_eq!(
         key_of(holder_may_hand_keys_on(&db, Role::Holder)),

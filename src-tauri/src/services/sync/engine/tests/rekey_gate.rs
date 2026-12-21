@@ -188,41 +188,52 @@ async fn a_device_with_an_unverified_head_uploads_no_snapshot() {
     assert!(report.snapshot_uploaded, "verified, it uploads: {report:?}");
 }
 
+/// While a head is unverified a device starts no key change, with one exception the takeover
+/// design (§2.3) made on 2026-11-21: the device that waits may remove the device whose change is
+/// not finished, and that removal takes the change over (`rekey_taker`). Before that design this
+/// test expected the wait for that removal too.
 #[tokio::test]
-async fn a_device_with_an_unverified_head_starts_no_removal() {
+async fn a_device_with_an_unverified_head_starts_no_removal_but_of_the_unfinished_device() {
     let three = unsigned_remover().await;
-    for id in [A, B] {
-        let conn = three.device(id).lock();
-        for (removing, new_kit) in [(vec![A, B], false), (vec![], true)] {
-            let removing: Vec<_> = removing.into_iter().filter(|d| *d != id).collect();
+    {
+        // The remover itself: its own change is in progress, whatever it asks for.
+        let conn = three.vault.a.lock();
+        for (removing, new_kit) in [(vec![B], false), (vec![], true)] {
             let error = rotate::plan(&conn, &removing, &[], new_kit, NOW).expect_err("refused");
-            assert_eq!(key_of(&error), Some(refusal_of(id)), "{id:?}: {error}");
+            assert_eq!(key_of(&error), Some(refusal_of(A)), "{error}");
         }
+    }
+    {
+        // The device that waits: no new Kit; the removal of the remover is a takeover.
+        let conn = three.vault.b.lock();
+        let error = rotate::plan(&conn, &[], &[], true, NOW).expect_err("refused");
+        assert_eq!(key_of(&error), Some(refusal_of(B)), "{error}");
+        let plan = rotate::plan(&conn, &[A], &[], false, NOW).expect("a takeover");
+        assert_eq!(plan.takeover, Some(1));
     }
     // The call itself answers the same, before anything is sent (the consent is never read).
     let before = three.vault.relay.ops().len();
-    for (removing, new_kit) in [(vec![A], false), (vec![], true)] {
-        let error = rotate::remove(
-            &three.vault.relay,
-            &three.vault.b,
-            rotate::Removal {
-                removing: &removing,
-                new_kit,
-                consent: "not read",
-            },
-            three.dir.path(),
-            &|| {},
-            NOW,
-        )
-        .await
-        .expect_err("refused");
-        assert_eq!(sync_key_of(&error).as_deref(), Some(WAITING), "{error:?}");
-    }
+    let error = rotate::remove(
+        &three.vault.relay,
+        &three.vault.b,
+        rotate::Removal {
+            removing: &[],
+            new_kit: true,
+            consent: "not read",
+        },
+        three.dir.path(),
+        &|| {},
+        NOW,
+    )
+    .await
+    .expect_err("refused");
+    assert_eq!(sync_key_of(&error).as_deref(), Some(WAITING), "{error:?}");
     assert_eq!(three.vault.relay.ops().len(), before);
     assert_eq!(key_epoch(&three.vault.b.lock()), 1, "no second change");
 
     verified(&three).await;
-    rotate::plan(&three.vault.b.lock(), &[A], &[], false, NOW).expect("a plan again");
+    let plan = rotate::plan(&three.vault.b.lock(), &[A], &[], false, NOW).expect("a plan again");
+    assert_eq!(plan.takeover, None, "an ordinary removal");
 }
 
 /// A key change of this device that is committed in the store and not finished (pending) is a
@@ -385,6 +396,7 @@ async fn a_server_head_below_the_stored_base_shows_the_finishing_status_and_name
             own.rotation.expect("rotation"),
             state::load(&a).expect("state").expect("row").device,
             own.after,
+            None,
         )
         .expect("note");
     }

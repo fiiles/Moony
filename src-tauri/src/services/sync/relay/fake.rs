@@ -150,6 +150,9 @@ struct FakeState {
     failures: HashMap<usize, VecDeque<RelayError>>,
     /// Failures that hold for every call of a route until cleared (`set_failing`).
     failing: HashMap<usize, RelayError>,
+    /// A failure for one later call of a route: the calls still to let through, and the error
+    /// (`fail_after`).
+    failing_after: HashMap<usize, (usize, RelayError)>,
     lose_push_answer: bool,
     /// Test override of the per-vault op byte quota.
     op_quota: Option<u64>,
@@ -223,6 +226,7 @@ impl Default for FakeState {
             next_account: 0,
             failures: HashMap::new(),
             failing: HashMap::new(),
+            failing_after: HashMap::new(),
             lose_push_answer: false,
             op_quota: None,
             calls: Vec::new(),
@@ -329,6 +333,14 @@ impl FakeRelay {
             .entry(route as usize)
             .or_default()
             .push_back(error);
+    }
+
+    /// Lets the next `calls` calls of `route` through and makes the one after them fail with
+    /// `error`, once: a failure in the middle of one engine call.
+    pub fn fail_after(&self, route: Route, calls: usize, error: RelayError) {
+        self.lock()
+            .failing_after
+            .insert(route as usize, (calls, error));
     }
 
     /// Makes every call of `route` fail with `error` from now on (`None` clears it), unlike
@@ -939,6 +951,15 @@ impl FakeState {
     /// Records the call and takes the failure queued for it, if any.
     fn enter(&mut self, route: Route) -> RelayResult<()> {
         self.calls.push(route);
+        if let Some((left, _)) = self.failing_after.get_mut(&(route as usize)) {
+            if *left == 0 {
+                if let Some((_, error)) = self.failing_after.remove(&(route as usize)) {
+                    return Err(error);
+                }
+            } else {
+                *left -= 1;
+            }
+        }
         let queued = self
             .failures
             .get_mut(&(route as usize))

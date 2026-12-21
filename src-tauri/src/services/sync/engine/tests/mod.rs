@@ -36,6 +36,7 @@ mod rekey_review;
 mod rekey_rotate;
 mod rekey_scenarios;
 mod rekey_takeover;
+mod rekey_taker;
 mod relay_faults;
 mod repair;
 mod replace_safety;

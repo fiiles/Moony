@@ -64,7 +64,7 @@ fn name_of_hex(conn: &Connection, hex: &str) -> Result<Option<String>> {
 }
 
 /// When this device adopted `epoch` (unix seconds), if it recorded it.
-fn adopted_at(conn: &Connection, epoch: u32) -> Result<Option<i64>> {
+pub(crate) fn adopted_at(conn: &Connection, epoch: u32) -> Result<Option<i64>> {
     Ok(conn
         .query_row(
             "SELECT adopted_at FROM sync_epochs WHERE epoch = ?1",

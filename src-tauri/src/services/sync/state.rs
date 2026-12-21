@@ -827,6 +827,15 @@ pub const SERVER_KIT_KEY: &str = "sync.server_kit";
 /// 20–21, finding 2): every round starts with one until it succeeds.
 pub const TRUST_REFRESH_OWED_KEY: &str = "sync.trust_refresh_owed";
 
+/// The Local `app_config` key holding when this device last made an automatic takeover of a key
+/// change (`rekey::rotate::take_over_if_due`, unix seconds, written with its commit): no second
+/// one within `rotate::TAKEOVER_MIN_GAP_SECS`.
+pub const LAST_TAKEOVER_KEY: &str = "sync.last_takeover";
+
+/// The Local `app_config` key holding when an automatic takeover was last tried here and did not
+/// happen (unix seconds): the next try is `rotate::TAKEOVER_RETRY_SECS` later.
+pub const TAKEOVER_TRIED_KEY: &str = "sync.takeover_tried";
+
 /// The Local `app_config` key holding the former devices the person took off this device's list
 /// ("Odstranit ze seznamu", `devices::hide_former_devices`): a JSON array of device IDs (hex).
 /// Only the list leaves them out; their rows and trust entries stay, so whatever they send later
@@ -834,8 +843,11 @@ pub const TRUST_REFRESH_OWED_KEY: &str = "sync.trust_refresh_owed";
 pub const HIDDEN_DEVICES_KEY: &str = "sync.hidden_devices";
 
 /// The Local keys every turn-off and every join's replace clear besides those listed before
-/// them (review of Tasks 17–21; the hidden former devices since 2026-11-17).
-pub const REVIEW_KEYS: [&str; 7] = [
+/// them (review of Tasks 17–21; the hidden former devices since 2026-11-17; the two times of the
+/// automatic takeover since 2026-12-21).
+pub const REVIEW_KEYS: [&str; 9] = [
+    LAST_TAKEOVER_KEY,
+    TAKEOVER_TRIED_KEY,
     KEY_CHANGE_UNVERIFIED_KEY,
     KEY_CHANGE_STUCK_KEY,
     KEY_CHANGE_COMMIT_FAILURES_KEY,

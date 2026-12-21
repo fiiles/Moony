@@ -395,6 +395,11 @@ pub struct UnverifiedEpoch {
     /// version before the takeover wrote (it has no such field). `restart_older_scans` reads it.
     #[serde(rename = "v", default)]
     pub format: u8,
+    /// For this device's own key change that takes others over (`rotate`, takeover design §2.3):
+    /// the lowest epoch its signed record will name (`HeadRecord::over`). Set by `rotate::commit`
+    /// from the pending change, read by `verify_own`.
+    #[serde(rename = "over", default, skip_serializing_if = "Option::is_none")]
+    pub over: Option<u32>,
 }
 
 /// The entry format of a build that reads a takeover record (version 3 of the signed head).
@@ -459,11 +464,12 @@ pub(crate) fn note_unverified(
     by: DeviceId,
     after: u64,
 ) -> Result<()> {
-    note(conn, epoch, head, rotation, by.to_hex(), after, false)
+    note(conn, epoch, head, rotation, by.to_hex(), after, None)
 }
 
 /// `rotate::commit`: this device's own key change is committed and its head not signed yet
-/// (`verify_own`), `after` being the base.
+/// (`verify_own`), `after` being the base. `over`: the lowest epoch the change takes over, when it
+/// is a takeover (its signed record will be version 3).
 pub(crate) fn note_own_unverified(
     conn: &Connection,
     epoch: u32,
@@ -471,6 +477,7 @@ pub(crate) fn note_own_unverified(
     rotation: u32,
     me: DeviceId,
     base: u64,
+    over: Option<u32>,
 ) -> Result<()> {
     note(
         conn,
@@ -479,10 +486,12 @@ pub(crate) fn note_own_unverified(
         Some(rotation),
         me.to_hex(),
         base,
-        true,
+        Some(over),
     )
 }
 
+/// `own`: `Some` for this device's own change (with the `over` of a takeover), `None` for
+/// another device's.
 fn note(
     conn: &Connection,
     epoch: u32,
@@ -490,7 +499,7 @@ fn note(
     rotation: Option<u32>,
     by: String,
     after: u64,
-    own_pending: bool,
+    own: Option<Option<u32>>,
 ) -> Result<()> {
     let mut epochs = unverified_epochs(conn)?;
     epochs.retain(|e| e.epoch != epoch);
@@ -502,9 +511,10 @@ fn note(
         after,
         scanned: head.unwrap_or(after),
         refuted: false,
-        own_pending,
+        own_pending: own.is_some(),
         look: Look::default(),
         format: ENTRY_FORMAT,
+        over: own.flatten(),
     });
     epochs.sort_by_key(|e| e.epoch);
     store(conn, &epochs)
@@ -610,7 +620,10 @@ pub(crate) fn awaits_head(conn: &Connection, epoch: u32, position: u64) -> Resul
 /// The remover's signature (`verify_own`, in its savepoint): its next envelope, with no rows,
 /// carries the signed head of the change, sealed into `sync_unsent` under the current key (the
 /// new one, or a later one adopted meanwhile) so it goes out with the next push, a crash or not.
-/// The record binds the range `(base, head]` as `notes` found it: their number and digest.
+/// The record binds the range `(base, head]` as `notes` found it: their number and digest. With
+/// `over` it is a takeover record (version 3) naming the epochs from `over` up to `to`. The record
+/// is returned.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn queue_signed_head(
     conn: &Connection,
     me: DeviceId,
@@ -619,7 +632,8 @@ pub(crate) fn queue_signed_head(
     rotated: Rotated,
     base: u64,
     notes: &[range::RangeNote],
-) -> Result<()> {
+    over: Option<u32>,
+) -> Result<HeadRecord> {
     let creds = keys::credentials(conn)?
         .ok_or_else(|| AppError::Internal("sync: the key change has no credentials".into()))?;
     // Sealed under the current key: a later key change adopted while the head was unsigned makes
@@ -635,24 +649,90 @@ pub(crate) fn queue_signed_head(
     let count = u32::try_from(notes.len())
         .map_err(|_| AppError::Internal("sync: the range of a key change is too long".into()))?;
     let digest = range::range_digest(&creds.vault_id.0, to, base, rotated.head, notes)?;
-    let record = HeadRecord::sign(
-        creds.vault_id.0,
-        me,
-        from,
-        to,
-        rotated.rotation,
-        rotated.head,
-        base,
-        count,
-        digest,
-        &seed,
-    );
+    let record = match over {
+        None => HeadRecord::sign(
+            creds.vault_id.0,
+            me,
+            from,
+            to,
+            rotated.rotation,
+            rotated.head,
+            base,
+            count,
+            digest,
+            &seed,
+        ),
+        Some(over) => HeadRecord::sign_takeover(
+            creds.vault_id.0,
+            me,
+            from,
+            to,
+            rotated.rotation,
+            rotated.head,
+            base,
+            count,
+            digest,
+            over,
+            &seed,
+        )?,
+    };
     let mut built = build_marker(conn)?;
     built.changeset.rekey_head = Some(record.encode());
     seal_into_unsent(conn, &creds, &built)?;
     let sync =
         state::load(conn)?.ok_or_else(|| AppError::Internal("sync: sync is not set up".into()))?;
-    state::note_sealed_at_barrier(conn, sync.barrier)
+    state::note_sealed_at_barrier(conn, sync.barrier)?;
+    Ok(record)
+}
+
+/// The stretch of an unverified head this device has looked at, with what it noted there, for the
+/// taker's two comparisons (takeover design §2.3): its fresh read before the rotation
+/// (`rotate::preflight`) and its range read after it (`verify_own`).
+pub(crate) struct Stretch {
+    /// Where the stretch starts now: the entry's `after`, or this device's cursor when that is
+    /// higher (the notes at or below the cursor are gone: the pull judged those positions as it
+    /// passed them).
+    pub after: u64,
+    pub head: u64,
+    seen: Vec<(u64, [u8; 32])>,
+}
+
+impl Stretch {
+    /// Whether `notes` (what the server shows now, ascending) are what this device saw at the
+    /// positions of the stretch above `floor`: the same positions with the same hashes, none
+    /// added, none missing.
+    pub fn agrees_with(&self, notes: &[range::RangeNote], floor: u64) -> bool {
+        let lo = self.after.max(floor);
+        let seen = self.seen.iter().filter(|(pos, _)| *pos > lo).copied();
+        let read = notes
+            .iter()
+            .filter(|n| n.pos > lo && n.pos <= self.head)
+            .map(|n| (n.pos, n.hash));
+        seen.eq(read)
+    }
+}
+
+/// The looked stretches of every unverified head that is not this device's own (look `Done`, a
+/// stretch not empty and not passed by the cursor).
+pub(crate) fn looked_stretches(conn: &Connection) -> Result<Vec<Stretch>> {
+    let cursor = state::load(conn)?.map_or(0, |sync| sync.cursor);
+    let mut out = Vec::new();
+    for entry in unverified_epochs(conn)? {
+        let Some(head) = entry.head else { continue };
+        if entry.own_pending || entry.look != Look::Done {
+            continue;
+        }
+        let after = entry.after.max(cursor);
+        if after >= head {
+            continue;
+        }
+        out.push(Stretch {
+            after,
+            head,
+            seen: seen::noted_between(conn, after, head)?,
+        });
+    }
+    Ok(out)
 }
 
 /// What `verify_own` found.
@@ -741,8 +821,34 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(relay: &R, db: &D) -> SyncResul
                     // A later key change arrived while the range was read.
                     return Ok(false);
                 }
+                if let Some(over) = entry.over {
+                    // A takeover (design §2.3): the range, inside the stretches this device
+                    // looked at, must hold what it saw there; else nothing is signed, and this
+                    // device is an ordinary remover with an unsigned head (taken over in turn
+                    // after its own wait). Every head it names must have had its look: nothing
+                    // is dropped unlooked.
+                    let named = |e: &&UnverifiedEpoch| (over..entry.epoch).contains(&e.epoch);
+                    if epochs
+                        .iter()
+                        .filter(named)
+                        .any(|e| !e.refuted && e.look != Look::Done)
+                    {
+                        log::info!("[SYNC] This device's takeover waits for a first look");
+                        return Ok(false);
+                    }
+                    if !looked_stretches(conn)?
+                        .iter()
+                        .all(|stretch| stretch.agrees_with(&notes, entry.after))
+                    {
+                        log::warn!(
+                            "[SYNC] The range of this device's takeover is not what it first \
+                             saw: nothing is signed"
+                        );
+                        return Ok(false);
+                    }
+                }
                 range::store_notes(conn, entry.epoch, entry.after, &notes)?;
-                queue_signed_head(
+                let record = queue_signed_head(
                     conn,
                     me,
                     entry.epoch.saturating_sub(1),
@@ -750,7 +856,10 @@ pub async fn verify_own<R: Relay, D: ConnAccess>(relay: &R, db: &D) -> SyncResul
                     Rotated { rotation, head },
                     entry.after,
                     &notes,
+                    entry.over,
                 )?;
+                // A takeover's record drops, in this step, every head it names (and marks it).
+                drop_taken_over(conn, &mut epochs, &record)?;
                 store(conn, &epochs)?;
                 state::owe_snapshot(conn, entry.epoch)?;
                 log::info!(
@@ -1489,6 +1598,7 @@ pub(crate) fn require_ranges(conn: &Connection, mark: u64, replaced: bool) -> Re
             own_pending: false,
             look: Look::default(),
             format: ENTRY_FORMAT,
+            over: None,
         });
         changed = true;
     }
@@ -1761,6 +1871,7 @@ mod tests {
             own_pending,
             look: Look::Pending,
             format: ENTRY_FORMAT,
+            over: None,
         }
     }
 

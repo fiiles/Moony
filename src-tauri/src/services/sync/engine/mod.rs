@@ -15,7 +15,9 @@
 //!    (`pickup::pick_up`); then the first look at the stretch of every key change not looked at yet
 //!    (`head::look`, only in a round with an unverified head), then the look-ahead for every
 //!    provisional head, which settles the ones
-//!    whose signed record it finds (`head::verify_heads`).
+//!    whose signed record it finds (`head::verify_heads`); a head still waiting after that, which
+//!    has waited a day and this device's own delay, is taken over by this device
+//!    (`rotate::take_over_if_due`), with nothing shown.
 //! 3. The pull (`pull::pull_all`). A `410` restores the vault's snapshot by merge when it fits the
 //!    key of its position (`snapshots::snapshot_admissible`, rule 10) and pulls again.
 //! 4. Gates before anything leaves: while the device's own head is unsigned nothing is sent
@@ -702,7 +704,7 @@ async fn round_steps<R: Relay, D: ConnAccess>(
     }
     // Still unsigned after the tries: `round_pass` sends nothing. Read again only when one of the
     // tries could have changed it, so the common round takes the profile no more often than before.
-    let own_waiting = if tried_own_head || own_unverified {
+    let mut own_waiting = if tried_own_head || own_unverified {
         db.with_conn(head::own_unverified)?
     } else {
         false
@@ -782,7 +784,22 @@ async fn round_steps<R: Relay, D: ConnAccess>(
                     return Ok(());
                 }
                 Ok(HeadCheck::Clear) => check_heads = false,
-                Ok(HeadCheck::Waiting) => {}
+                Ok(HeadCheck::Waiting) => {
+                    // A head that has waited its day (and this device's own delay) is taken over
+                    // by this device, in the round and with nothing shown (takeover design §2.3).
+                    // Only a round with an unverified head gets here. When it ran, the key is new
+                    // here, and this device's own head is signed or waits like any remover's.
+                    if mode == RoundMode::Normal && rotate::take_over_if_due(relay, db, now).await?
+                    {
+                        creds = db.with_conn(keys::credentials)?.ok_or_else(|| {
+                            SyncError::Local(AppError::Internal(
+                                "sync: the credentials went during a takeover".into(),
+                            ))
+                        })?;
+                        own_waiting = db.with_conn(head::own_unverified)?;
+                        check_heads = db.with_conn(head::any_unverified)?;
+                    }
+                }
                 // The look-ahead reads ops: a retired token is refused there like in the pull,
                 // and means the same, a key change to pick up (protocol 3).
                 Err(SyncError::ReadOnlyToken) => {

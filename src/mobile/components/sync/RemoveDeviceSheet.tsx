@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import type { RecoveryKit, RemovalPlanDevice } from '@shared/schema';
+import type { RecoveryKit } from '@shared/schema';
 import { Button } from '@/components/ui/button';
 import { useRemovalPlan } from '@/hooks/use-device-sync';
 import { useDefaultAlsoRemove } from '@/hooks/use-default-also-remove';
@@ -9,11 +9,9 @@ import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { ApiError } from '@/lib/api-error';
 import { translateApiError } from '@/lib/translate-api-error';
 import {
-  canKeepDropping,
-  dropReasonKey,
-  kitLineKey,
   outcomeView,
   planNeedsReload,
+  removalCount,
   removalErrorKey,
   removalRequest,
   removalTitleNames,
@@ -22,9 +20,9 @@ import {
   withoutKit,
 } from '@/utils/sync-removal';
 import { Sheet } from '@/mobile/components/Sheet';
-import { AlsoRemoveList } from '@/mobile/components/sync/AlsoRemoveList';
 import { NewKitStep } from '@/mobile/components/sync/NewKitStep';
 import { PasswordField } from '@/mobile/components/sync/PasswordField';
+import { RemovalPlanBlock } from '@/mobile/components/sync/RemovalPlanBlock';
 import { useServerGate } from '@/hooks/use-server-gate';
 
 /** The 48 pt buttons of a sheet's footer. */
@@ -37,9 +35,10 @@ type Step =
 
 /**
  * "Odebrat zařízení" on the phone, the counterpart of the desktop's `RemoveDeviceDialog`: one sheet
- * (what happens, who stays, who drops out, the devices the removed one added, the recovery-kit
- * line, the Moony password), then "Odebírám {name}…", then a toast, or the Kit step when the
- * removal made a new recovery kit. Every removal changes the vault key. Mounted only while open;
+ * (one question, who keeps syncing, by name every device that would go with it or stop syncing:
+ * `RemovalPlanBlock`; the Moony password), then "Odebírám {name}…", then a toast, or the Kit step
+ * when the removal made a new recovery kit. The confirm button counts the devices when it removes
+ * more than one. Every removal changes the vault key. Mounted only while open;
  * `onClose` runs once it is done. The password and a new kit's seed live in a ref and the mutation
  * (gcTime 0) only while the sheet is mounted.
  */
@@ -62,7 +61,7 @@ export function RemoveDeviceSheet({
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
   const fieldId = useId();
-  const { removeDevices, removeDevicesWithPassword, keepDevice } = useDeviceSyncMutations();
+  const { removeDevices, removeDevicesWithPassword } = useDeviceSyncMutations();
   const [alsoRemove, setAlsoRemove] = useState<string[]>([]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +75,8 @@ export function RemoveDeviceSheet({
   useDefaultAlsoRemove(plan, setAlsoRemove);
   const name = removalTitleNames(plan, deviceIds) ?? deviceNames?.join(', ') ?? '';
   const several = deviceIds.length > 1;
+  // Every device the confirmation removes is on screen with its tick; the button counts them
+  const count = removalCount(plan, deviceIds, alsoRemove);
   const reload = planQuery.refetch;
 
   // The new kit's seed (the mutation's result) and the password leave with the sheet.
@@ -130,16 +131,6 @@ export function RemoveDeviceSheet({
     }
   };
 
-  const keep = async (device: RemovalPlanDevice) => {
-    try {
-      await keepDevice.mutateAsync(device.id);
-    } catch {
-      // The row is no longer there to keep (or is no longer trusted): say so, the list reloads
-      toast.error(t('devices.check.keepFailed'));
-    }
-    void reload();
-  };
-
   if (step.kind === 'kit') {
     return (
       <NewKitStep
@@ -153,7 +144,6 @@ export function RemoveDeviceSheet({
 
   const working = step.kind === 'working';
   const formId = `${fieldId}-form`;
-  const kitLine = plan ? kitLineKey(plan) : null;
 
   return (
     <Sheet
@@ -187,7 +177,7 @@ export function RemoveDeviceSheet({
             loading={working}
             {...server.props}
           >
-            {t('remove.confirm')}
+            {count > 1 ? t('remove.confirmMany', { count }) : t('remove.confirm')}
           </Button>
         </>
       }
@@ -216,64 +206,13 @@ export function RemoveDeviceSheet({
         )}
 
         {plan && (
-          <div className="space-y-3.5 text-m-lead text-ink-2">
-            <section className="space-y-1">
-              <p className="m-0 font-semibold text-ink">{t('remove.stays')}</p>
-              <ul className="m-0 list-none space-y-0.5 p-0">
-                {plan.staying.map((device) => (
-                  <li key={device.id} className="break-words">
-                    {device.thisDevice
-                      ? t('remove.thisDevice', { name: device.name })
-                      : device.name}
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            {plan.droppingOut.length > 0 && (
-              <section className="space-y-1">
-                <p className="m-0 font-semibold text-ink">{t('remove.drops')}</p>
-                <ul className="m-0 list-none p-0">
-                  {plan.droppingOut.map(({ device, reason }) => (
-                    <li key={device.id} className="py-1">
-                      <span className="break-words">
-                        {device.name} · {t(dropReasonKey(reason))}
-                      </span>
-                      {canKeepDropping(reason) && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          className="mt-0.5 block h-auto min-h-11 px-0 text-m-lead font-semibold text-ink-2 underline"
-                          loading={keepDevice.isPending && keepDevice.variables === device.id}
-                          onClick={() => void keep(device)}
-                        >
-                          {t('remove.keep')}
-                        </Button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {plan.addedByRemoving.length > 0 && (
-              <section className="space-y-1">
-                <p className="m-0">{t('remove.added', { name })}</p>
-                {plan.tickedByDefault.length > 0 && (
-                  <p className="m-0 text-m-sub text-ink-3">{t('remove.recentNote')}</p>
-                )}
-                <AlsoRemoveList
-                  idPrefix={`${fieldId}-also`}
-                  devices={plan.addedByRemoving}
-                  ticked={alsoRemove}
-                  onToggle={(id) => setAlsoRemove((ids) => toggleId(ids, id))}
-                />
-              </section>
-            )}
-
-            <p className="m-0 text-m-sub text-ink-3">{t('remove.inHand', { name })}</p>
-            {kitLine && <p className="m-0 font-semibold text-ink">{t(kitLine, { name })}</p>}
-          </div>
+          <RemovalPlanBlock
+            plan={plan}
+            name={name}
+            alsoRemove={alsoRemove}
+            onToggle={(id) => setAlsoRemove((ids) => toggleId(ids, id))}
+            idPrefix={`${fieldId}-also`}
+          />
         )}
 
         <PasswordField

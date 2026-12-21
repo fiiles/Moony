@@ -345,13 +345,12 @@
     "check": {
       "badge": "Prüfen",
       "keep": "Es ist meins",
-      "keepNote": "Bestätigen Sie es, bevor Sie das nächste Mal ein Gerät entfernen; danach müsste es sich neu verbinden.",
       "keepFailed": "Das Gerät konnte nicht bestätigt werden. Die Liste wurde neu geladen.",
       "unverified": "Dieses Gerät konnte nicht überprüft werden. Wenn Sie das nächste Mal ein Gerät entfernen, wird es nicht mehr synchronisiert. Wenn es Ihnen gehört, verbinden Sie es neu: Schalten Sie darauf die Synchronisierung aus und wählen Sie Verbinden.",
       "copy": "Dieses Gerät hat sich neu verbunden, aber seine frühere Kopie schreibt weiter Änderungen. Wenn Sie sie nicht kennen, entfernen Sie sie.",
       "issuerRemoved": "Es wurde von einem Gerät hinzugefügt, das Sie entfernt haben, und erhält keine neuen Daten mehr. Wenn es Ihnen gehört, verbinden Sie es neu.",
-      "lateVouch": "{{by}} hat es hinzugefügt, synchronisiert aber nicht mehr oder lässt sich nicht überprüfen, und Moony kann nicht bestätigen, dass das geschah, bevor es sich abgemeldet hat. Wenn Sie das nächste Mal ein Gerät entfernen, wird es nicht mehr synchronisiert, außer Sie bestätigen es.",
-      "lateVouchNoName": "Das Gerät, das es hinzugefügt hat, synchronisiert nicht mehr oder lässt sich nicht überprüfen, und Moony kann nicht bestätigen, dass das geschah, bevor es sich abgemeldet hat. Wenn Sie das nächste Mal ein Gerät entfernen, wird es nicht mehr synchronisiert, außer Sie bestätigen es."
+      "lateVouch": "{{by}} hat es hinzugefügt, und {{by}} gehört nicht mehr zu Ihrer Synchronisierung. Erkennen Sie es? Solange Sie es nicht bestätigen, wird es nicht mehr synchronisiert, sobald Sie das nächste Mal ein Gerät entfernen.",
+      "lateVouchNoName": "Es wurde von einem Gerät hinzugefügt, das nicht mehr zu Ihrer Synchronisierung gehört. Erkennen Sie es? Solange Sie es nicht bestätigen, wird es nicht mehr synchronisiert, sobald Sie das nächste Mal ein Gerät entfernen."
     },
     "via": {
       "created": "Erstes Gerät",
@@ -569,8 +568,6 @@
       "issuerRemoved": "von einem entfernten Gerät hinzugefügt",
       "lateVouch": "von einem Gerät hinzugefügt, das nicht mehr synchronisiert"
     },
-    "keep": "Es ist meins",
-    "added": "Diese Geräte haben Sie von {{name}} (oder von ihnen) aus hinzugefügt. Entfernen Sie auch die, die Sie nicht kennen.",
     "addedRow": "Hinzugefügt am {{date}} von {{name}}",
     "addedRowNoIssuer": "Hinzugefügt am {{date}}",
     "recentNote": "Geräte, die in den letzten 30 Tagen hinzugefügt wurden, sind vorab angekreuzt. Wenn Sie eines davon kennen und behalten möchten, entfernen Sie das Häkchen.",
@@ -579,7 +576,8 @@
       "creatorRemoved": "Ihr Wiederherstellungs-Kit wurde auf {{name}} gespeichert und verliert deshalb seine Gültigkeit. Gleich danach erstellen Sie ein neues.",
       "cloud": "Ihr Wiederherstellungs-Kit liegt in einem Ordner, der mit der Cloud synchronisiert wird, und verliert deshalb seine Gültigkeit. Gleich danach erstellen Sie ein neues.",
       "missing": "Die Synchronisierung hat derzeit kein gültiges Wiederherstellungs-Kit, deshalb erstellen Sie gleich danach ein neues.",
-      "notUpdated": "Dieses Entfernen aktualisiert das Wiederherstellungs-Kit nicht."
+      "notUpdated": "Dieses Entfernen aktualisiert das Wiederherstellungs-Kit nicht.",
+      "replaced": "Gleich danach speichern Sie ein neues Wiederherstellungs-Kit. Das bisherige wird ungültig."
     },
     "confirm": "Gerät entfernen",
     "progress": "{{name}} wird entfernt…",
@@ -593,7 +591,14 @@
     "loadError": "Das Entfernen konnte nicht vorbereitet werden. Versuchen Sie es erneut.",
     "retry": "Erneut versuchen",
     "bodyMany": "{{name}} erhalten keine neuen Daten mehr und können nichts mehr ändern. Was bereits darauf ist, bleibt dort, geschützt durch das Moony-Passwort.",
-    "unreachable": "Der Synchronisierungsserver ist nicht erreichbar, daher wurde nichts geändert. Versuchen Sie es erneut, sobald Sie mit dem Internet verbunden sind."
+    "unreachable": "Der Synchronisierungsserver ist nicht erreichbar, daher wurde nichts geändert. Versuchen Sie es erneut, sobald Sie mit dem Internet verbunden sind.",
+    "alsoAsk": "Von {{name}} aus wurden weitere Geräte hinzugefügt. Auch diese entfernen?",
+    "dropsLine_one": "Auch {{names}} wird nicht mehr synchronisiert.",
+    "dropsLine_other": "Auch {{names}} werden nicht mehr synchronisiert.",
+    "dropsKeep": "Wenn eines davon Ihnen gehört, bestätigen Sie es zuerst in der Geräteliste mit „Es ist meins“.",
+    "details": "Details",
+    "confirmMany_one": "{{count}} Gerät entfernen",
+    "confirmMany_other": "{{count}} Geräte entfernen"
   },
   "newKit": {
     "title": "Ihr neues Wiederherstellungs-Kit",

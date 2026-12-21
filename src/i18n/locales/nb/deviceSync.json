@@ -345,13 +345,12 @@
     "check": {
       "badge": "Sjekk dette",
       "keep": "Den er min",
-      "keepNote": "Bekreft den før du neste gang fjerner en enhet; etter det måtte den koble til på nytt.",
       "keepFailed": "Kunne ikke bekrefte enheten. Listen ble lastet på nytt.",
       "unverified": "Denne enheten kunne ikke verifiseres. Neste gang du fjerner en enhet, slutter den å synkronisere. Hvis den er din, koble den til på nytt: slå av synkronisering på den og velg Koble til.",
       "copy": "Denne enheten koblet til på nytt, men den tidligere kopien skriver fortsatt endringer. Hvis du ikke kjenner den igjen, fjern den.",
       "issuerRemoved": "Den ble lagt til av en enhet du fjernet og får ikke lenger nye data. Hvis den er din, koble den til på nytt.",
-      "lateVouch": "{{by}} la den til, men {{by}} synkroniserer ikke lenger eller kan ikke verifiseres, og Moony kan ikke bekrefte at det skjedde før den koblet seg fra. Neste gang du fjerner en enhet, slutter den å synkronisere hvis du ikke bekrefter den.",
-      "lateVouchNoName": "Enheten som la den til, synkroniserer ikke lenger eller kan ikke verifiseres, og Moony kan ikke bekrefte at det skjedde før den koblet seg fra. Neste gang du fjerner en enhet, slutter den å synkronisere hvis du ikke bekrefter den."
+      "lateVouch": "{{by}} la den til, og {{by}} er ikke lenger med i synkroniseringen din. Kjenner du den igjen? Hvis du ikke bekrefter den, slutter den å synkronisere neste gang du fjerner en enhet.",
+      "lateVouchNoName": "Den ble lagt til av en enhet som ikke lenger er med i synkroniseringen din. Kjenner du den igjen? Hvis du ikke bekrefter den, slutter den å synkronisere neste gang du fjerner en enhet."
     },
     "via": {
       "created": "Første enhet",
@@ -569,8 +568,6 @@
       "issuerRemoved": "lagt til av en enhet du fjernet",
       "lateVouch": "lagt til av en enhet som ikke lenger synkroniserer"
     },
-    "keep": "Den er min",
-    "added": "Du la til disse enhetene fra {{name}} (eller fra dem). Fjern også de du ikke kjenner igjen.",
     "addedRow": "Lagt til {{date}} fra {{name}}",
     "addedRowNoIssuer": "Lagt til {{date}}",
     "recentNote": "Enheter som er lagt til de siste 30 dagene, er avkrysset på forhånd. Hvis du kjenner igjen en av dem og vil beholde den, fjerner du avkrysningen.",
@@ -579,7 +576,8 @@
       "creatorRemoved": "Gjenopprettingssettet ditt ble lagret på {{name}}, så det slutter å gjelde. Rett etterpå lager du et nytt.",
       "cloud": "Gjenopprettingssettet ditt ligger i en mappe som synkroniseres med skyen, så det slutter å gjelde. Rett etterpå lager du et nytt.",
       "missing": "Synkroniseringen har ikke noe gyldig gjenopprettingssett nå, så du lager et nytt rett etterpå.",
-      "notUpdated": "Denne fjerningen oppdaterer ikke gjenopprettingssettet."
+      "notUpdated": "Denne fjerningen oppdaterer ikke gjenopprettingssettet.",
+      "replaced": "Rett etterpå lagrer du et nytt gjenopprettingssett. Det forrige slutter å gjelde."
     },
     "confirm": "Fjern enhet",
     "progress": "Fjerner {{name}}…",
@@ -593,7 +591,14 @@
     "loadError": "Fjerningen kunne ikke forberedes. Prøv igjen.",
     "retry": "Prøv igjen",
     "bodyMany": "{{name}} får ikke lenger nye data og kan ikke endre noe. Det som allerede er på dem, blir der, beskyttet av Moony-passordet.",
-    "unreachable": "Synkroniseringsserveren kan ikke nås, så ingenting er endret. Prøv igjen når du er koblet til internett."
+    "unreachable": "Synkroniseringsserveren kan ikke nås, så ingenting er endret. Prøv igjen når du er koblet til internett.",
+    "alsoAsk": "Fra {{name}} ble det lagt til flere enheter. Fjerne dem også?",
+    "dropsLine_one": "{{names}} slutter også å synkronisere.",
+    "dropsLine_other": "{{names}} slutter også å synkronisere.",
+    "dropsKeep": "Hvis en av dem er din, bekrefter du den først i enhetslisten med «Den er min».",
+    "details": "Detaljer",
+    "confirmMany_one": "Fjern {{count}} enhet",
+    "confirmMany_other": "Fjern {{count}} enheter"
   },
   "newKit": {
     "title": "Ditt nye gjenopprettingssett",

@@ -345,13 +345,12 @@
     "check": {
       "badge": "Kontrollera",
       "keep": "Den är min",
-      "keepNote": "Bekräfta den innan du nästa gång tar bort en enhet; efter det skulle den behöva ansluta igen.",
       "keepFailed": "Det gick inte att bekräfta enheten. Listan lästes in igen.",
       "unverified": "Den här enheten kunde inte verifieras. Nästa gång du tar bort en enhet slutar den synkronisera. Om den är din, anslut den igen: stäng av synkroniseringen på den och välj Anslut.",
       "copy": "Den här enheten anslöt igen, men den tidigare kopian skriver fortfarande ändringar. Om du inte känner igen den, ta bort den.",
       "issuerRemoved": "Den lades till av en enhet som du tog bort och får inte längre nya data. Om den är din, anslut den igen.",
-      "lateVouch": "{{by}} lade till den, men {{by}} synkroniserar inte längre eller kan inte verifieras, och Moony kan inte bekräfta att det skedde innan den kopplade från sig. Nästa gång du tar bort en enhet slutar den synkronisera om du inte bekräftar den.",
-      "lateVouchNoName": "Enheten som lade till den synkroniserar inte längre eller kan inte verifieras, och Moony kan inte bekräfta att det skedde innan den kopplade från sig. Nästa gång du tar bort en enhet slutar den synkronisera om du inte bekräftar den."
+      "lateVouch": "{{by}} lade till den, och {{by}} finns inte längre i din synkronisering. Känner du igen den? Om du inte bekräftar den slutar den synkronisera nästa gång du tar bort en enhet.",
+      "lateVouchNoName": "Den lades till av en enhet som inte längre finns i din synkronisering. Känner du igen den? Om du inte bekräftar den slutar den synkronisera nästa gång du tar bort en enhet."
     },
     "via": {
       "created": "Första enheten",
@@ -569,8 +568,6 @@
       "issuerRemoved": "lades till av en enhet du tog bort",
       "lateVouch": "lades till av en enhet som inte längre synkroniserar"
     },
-    "keep": "Den är min",
-    "added": "Du lade till de här enheterna från {{name}} (eller från dem). Ta också bort de du inte känner igen.",
     "addedRow": "Tillagd {{date}} från {{name}}",
     "addedRowNoIssuer": "Tillagd {{date}}",
     "recentNote": "Enheter som lagts till de senaste 30 dagarna är förkryssade. Om du känner igen någon av dem och vill behålla den, ta bort krysset.",
@@ -579,7 +576,8 @@
       "creatorRemoved": "Ditt återställningskit sparades på {{name}}, så det slutar gälla. Direkt efteråt skapar du ett nytt.",
       "cloud": "Ditt återställningskit ligger i en mapp som synkroniseras med molnet, så det slutar gälla. Direkt efteråt skapar du ett nytt.",
       "missing": "Synkroniseringen har inget giltigt återställningskit just nu, så du skapar ett nytt direkt efteråt.",
-      "notUpdated": "Den här borttagningen uppdaterar inte återställningskitet."
+      "notUpdated": "Den här borttagningen uppdaterar inte återställningskitet.",
+      "replaced": "Direkt efteråt sparar du ett nytt återställningskit. Det tidigare slutar gälla."
     },
     "confirm": "Ta bort enhet",
     "progress": "Tar bort {{name}}…",
@@ -593,7 +591,14 @@
     "loadError": "Borttagningen kunde inte förberedas. Försök igen.",
     "retry": "Försök igen",
     "bodyMany": "{{name}} får inga nya data och kan inte ändra något. Det som redan finns på dem blir kvar, skyddat av deras Moony-lösenord.",
-    "unreachable": "Synkroniseringsservern går inte att nå, så inget har ändrats. Försök igen när du är ansluten till internet."
+    "unreachable": "Synkroniseringsservern går inte att nå, så inget har ändrats. Försök igen när du är ansluten till internet.",
+    "alsoAsk": "Från {{name}} lades fler enheter till. Ta bort dem också?",
+    "dropsLine_one": "{{names}} slutar också synkronisera.",
+    "dropsLine_other": "{{names}} slutar också synkronisera.",
+    "dropsKeep": "Om någon av dem är din, bekräfta den först i enhetslistan med ”Den är min”.",
+    "details": "Detaljer",
+    "confirmMany_one": "Ta bort {{count}} enhet",
+    "confirmMany_other": "Ta bort {{count}} enheter"
   },
   "newKit": {
     "title": "Ditt nya återställningskit",

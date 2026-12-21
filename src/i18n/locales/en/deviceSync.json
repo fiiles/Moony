@@ -345,13 +345,12 @@
     "check": {
       "badge": "Check this",
       "keep": "It's mine",
-      "keepNote": "Confirm it before the next time you remove a device; after that it would have to connect again.",
       "keepFailed": "Couldn't confirm the device. The list was reloaded.",
       "unverified": "This device couldn't be verified. The next time you remove a device, it will stop syncing. If it's yours, connect it again: turn sync off on it and choose Connect.",
       "copy": "This device connected again, but its earlier copy still writes changes. If you don't recognise it, remove it.",
       "issuerRemoved": "It was added by a device you removed and no longer gets new data. If it's yours, connect it again.",
-      "lateVouch": "{{by}} added it, but {{by}} no longer syncs or can't be verified, and Moony can't confirm this happened before it left. The next time you remove a device, it will stop syncing unless you keep it.",
-      "lateVouchNoName": "The device that added it no longer syncs or can't be verified, and Moony can't confirm this happened before it left. The next time you remove a device, it will stop syncing unless you keep it."
+      "lateVouch": "{{by}} added it, and {{by}} is no longer in your sync. Do you recognise it? Unless you confirm it, it stops syncing the next time you remove a device.",
+      "lateVouchNoName": "It was added by a device that is no longer in your sync. Do you recognise it? Unless you confirm it, it stops syncing the next time you remove a device."
     },
     "via": {
       "created": "First device",
@@ -569,8 +568,6 @@
       "issuerRemoved": "added by a device you removed",
       "lateVouch": "added by a device that no longer syncs"
     },
-    "keep": "It's mine",
-    "added": "You added these from {{name}} (or from them). Remove any you don't recognise too.",
     "addedRow": "Added on {{date}} from {{name}}",
     "addedRowNoIssuer": "Added on {{date}}",
     "recentNote": "Devices added in the last 30 days are ticked in advance. If you know one of them and want to keep it, untick it.",
@@ -579,7 +576,8 @@
       "creatorRemoved": "Your recovery kit was saved on {{name}}, so it will stop working. You'll make a new one right after.",
       "cloud": "Your recovery kit is in a folder that syncs to the cloud, so it will stop working. You'll make a new one right after.",
       "missing": "Sync has no valid recovery kit right now, so you'll make a new one right after.",
-      "notUpdated": "This removal doesn't update the recovery kit."
+      "notUpdated": "This removal doesn't update the recovery kit.",
+      "replaced": "Right after, you'll save a new recovery kit. The earlier one stops working."
     },
     "confirm": "Remove device",
     "progress": "Removing {{name}}…",
@@ -593,7 +591,14 @@
     "loadError": "The removal couldn't be prepared. Try again.",
     "retry": "Try again",
     "bodyMany": "{{name}} will stop getting new data and won't be able to change anything. What's already on them stays there, protected by their Moony password.",
-    "unreachable": "The sync server can't be reached, so nothing has changed. Try again once you're connected to the internet."
+    "unreachable": "The sync server can't be reached, so nothing has changed. Try again once you're connected to the internet.",
+    "alsoAsk": "Other devices were added from {{name}}. Remove them too?",
+    "dropsLine_one": "{{names}} will also stop syncing.",
+    "dropsLine_other": "{{names}} will also stop syncing.",
+    "dropsKeep": "If one of them is yours, confirm it in the device list first, with “It's mine”.",
+    "details": "Details",
+    "confirmMany_one": "Remove {{count}} device",
+    "confirmMany_other": "Remove {{count}} devices"
   },
   "newKit": {
     "title": "Your new recovery kit",

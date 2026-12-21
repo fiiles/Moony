@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { SyncDevice } from '@shared/schema';
 import { useFormat } from '@/lib/use-format';
-import { sentences } from '@/utils/sentences';
 import {
   canHideDevice,
   canKeepDevice,
@@ -50,7 +49,7 @@ export function DeviceRow({
   hiding,
 }: DeviceRowProps) {
   const { t } = useTranslation('deviceSync');
-  const { date, dateTime, locale } = useFormat();
+  const { date, dateTime } = useFormat();
 
   const day = (seconds: number) => date(new Date(seconds * 1000), { dateStyle: 'medium' });
   const label = deviceLabelKey(device);
@@ -110,10 +109,7 @@ export function DeviceRow({
         )}
         {reasonKey && (
           <p className="m-0 mt-1.5 text-caption text-ink-2">
-            {sentences(locale, [
-              t(reasonKey, { by: device.addedBy ?? '' }),
-              canKeepDevice(device) ? t('devices.check.keepNote') : null,
-            ])}
+            {t(reasonKey, { by: device.addedBy ?? '' })}
           </p>
         )}
       </div>

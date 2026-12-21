@@ -365,13 +365,12 @@
     "check": {
       "badge": "Zkontrolujte",
       "keep": "Je moje",
-      "keepNote": "Potvrďte ho před příštím odebráním zařízení; potom by se muselo připojit znovu.",
       "keepFailed": "Zařízení se nepodařilo potvrdit. Seznam jsme načetli znovu.",
       "unverified": "Tohle zařízení se nepodařilo ověřit. Až příště odeberete nějaké zařízení, přestane se synchronizovat. Pokud je vaše, připojte ho znovu: na něm vypněte synchronizaci a zvolte Připojit.",
       "copy": "Toto zařízení se znovu připojilo, ale jeho dřívější kopie pořád zapisuje změny. Pokud ji nepoznáváte, odeberte ji.",
       "issuerRemoved": "Přidalo ho zařízení, které jste odebrali, a nová data už nedostává. Pokud je vaše, připojte ho znovu.",
-      "lateVouch": "Přidalo ho zařízení {{by}}, které se už nesynchronizuje nebo ho Moony nemůže ověřit, a nemůže potvrdit, že to bylo dřív, než se odpojilo. Až příště odeberete nějaké zařízení, přestane se synchronizovat, pokud ho nepotvrdíte.",
-      "lateVouchNoName": "Přidalo ho zařízení, které se už nesynchronizuje nebo ho Moony nemůže ověřit, a nemůže potvrdit, že to bylo dřív, než se odpojilo. Až příště odeberete nějaké zařízení, přestane se synchronizovat, pokud ho nepotvrdíte."
+      "lateVouch": "Přidalo ho zařízení {{by}}, které už ve vaší synchronizaci není. Poznáváte ho? Dokud ho nepotvrdíte, při příštím odebrání zařízení se přestane synchronizovat.",
+      "lateVouchNoName": "Přidalo ho zařízení, které už ve vaší synchronizaci není. Poznáváte ho? Dokud ho nepotvrdíte, při příštím odebrání zařízení se přestane synchronizovat."
     },
     "via": {
       "created": "První zařízení",
@@ -600,8 +599,6 @@
       "issuerRemoved": "přidalo ho odebrané zařízení",
       "lateVouch": "přidalo ho zařízení, které se už nesynchronizuje"
     },
-    "keep": "Je moje",
-    "added": "Tato zařízení jste přidali ze zařízení {{name}} (nebo z nich). Odeberte i ta, která nepoznáváte.",
     "addedRow": "Přidáno {{date}} ze zařízení {{name}}",
     "addedRowNoIssuer": "Přidáno {{date}}",
     "recentNote": "Zařízení přidaná v posledních 30 dnech jsou zaškrtnutá předem. Pokud některé z nich znáte a chcete si ho nechat, zaškrtnutí zrušte.",
@@ -610,7 +607,8 @@
       "creatorRemoved": "Na zařízení {{name}} jste si uložili záchrannou sadu, proto přestane platit. Hned potom si vytvoříte novou.",
       "cloud": "Záchrannou sadu máte ve složce, která se synchronizuje s cloudem, proto přestane platit. Hned potom si vytvoříte novou.",
       "missing": "Synchronizace teď nemá platnou záchrannou sadu, proto si hned potom vytvoříte novou.",
-      "notUpdated": "Tímto odebráním se záchranná sada neaktualizuje."
+      "notUpdated": "Tímto odebráním se záchranná sada neaktualizuje.",
+      "replaced": "Hned potom si uložíte novou záchrannou sadu. Dřívější přestane platit."
     },
     "confirm": "Odebrat zařízení",
     "progress": "Odebírám {{name}}…",
@@ -624,7 +622,18 @@
     "loadError": "Odebrání se nepodařilo připravit. Zkuste to znovu.",
     "retry": "Zkusit znovu",
     "bodyMany": "{{name}} přestanou dostávat nová data a nebudou moct nic měnit. Co už v nich je, tam zůstane; chrání to heslo do Moony.",
-    "unreachable": "Synchronizační server není dostupný, takže se nic nezměnilo. Zkuste to znovu, až budete připojeni k internetu."
+    "unreachable": "Synchronizační server není dostupný, takže se nic nezměnilo. Zkuste to znovu, až budete připojeni k internetu.",
+    "alsoAsk": "Ze zařízení {{name}} byla přidána další zařízení. Odebrat i je?",
+    "dropsLine_one": "Synchronizovat se přestane i zařízení {{names}}.",
+    "dropsLine_few": "Synchronizovat se přestanou i zařízení {{names}}.",
+    "dropsLine_many": "Synchronizovat se přestanou i zařízení {{names}}.",
+    "dropsLine_other": "Synchronizovat se přestanou i zařízení {{names}}.",
+    "dropsKeep": "Co z toho je vaše, potvrďte nejdřív v seznamu zařízení tlačítkem „Je moje“.",
+    "details": "Podrobnosti",
+    "confirmMany_one": "Odebrat {{count}} zařízení",
+    "confirmMany_few": "Odebrat {{count}} zařízení",
+    "confirmMany_many": "Odebrat {{count}} zařízení",
+    "confirmMany_other": "Odebrat {{count}} zařízení"
   },
   "newKit": {
     "title": "Vaše nová záchranná sada",

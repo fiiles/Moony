@@ -355,13 +355,12 @@
     "check": {
       "badge": "Controlla",
       "keep": "È mio",
-      "keepNote": "Confermalo prima di rimuovere un altro dispositivo; dopo dovrebbe collegarsi di nuovo.",
       "keepFailed": "Impossibile confermare il dispositivo. L'elenco è stato ricaricato.",
       "unverified": "Questo dispositivo non è stato verificato. La prossima volta che rimuovi un dispositivo, smetterà di sincronizzarsi. Se è tuo, ricollegalo: disattiva la sincronizzazione su di esso e scegli Collega.",
       "copy": "Questo dispositivo si è ricollegato, ma la sua copia precedente scrive ancora modifiche. Se non la riconosci, rimuovila.",
       "issuerRemoved": "È stato aggiunto da un dispositivo che hai rimosso e non riceve più dati nuovi. Se è tuo, ricollegalo.",
-      "lateVouch": "È stato aggiunto da {{by}}, che non si sincronizza più o non può essere verificato, e Moony non può confermare che sia avvenuto prima che si scollegasse. La prossima volta che rimuovi un dispositivo, smetterà di sincronizzarsi se non lo confermi.",
-      "lateVouchNoName": "Il dispositivo che lo ha aggiunto non si sincronizza più o non può essere verificato, e Moony non può confermare che sia avvenuto prima che si scollegasse. La prossima volta che rimuovi un dispositivo, smetterà di sincronizzarsi se non lo confermi."
+      "lateVouch": "L'ha aggiunto {{by}}, che non fa più parte della tua sincronizzazione. Lo riconosci? Se non lo confermi, smetterà di sincronizzarsi la prossima volta che rimuovi un dispositivo.",
+      "lateVouchNoName": "L'ha aggiunto un dispositivo che non fa più parte della tua sincronizzazione. Lo riconosci? Se non lo confermi, smetterà di sincronizzarsi la prossima volta che rimuovi un dispositivo."
     },
     "via": {
       "created": "Primo dispositivo",
@@ -586,8 +585,6 @@
       "issuerRemoved": "aggiunto da un dispositivo che hai rimosso",
       "lateVouch": "aggiunto da un dispositivo che non si sincronizza più"
     },
-    "keep": "È mio",
-    "added": "Hai aggiunto questi dispositivi da {{name}} (o da loro). Rimuovi anche quelli che non riconosci.",
     "addedRow": "Aggiunto il {{date}} da {{name}}",
     "addedRowNoIssuer": "Aggiunto il {{date}}",
     "recentNote": "I dispositivi aggiunti negli ultimi 30 giorni sono selezionati in anticipo. Se ne conosci uno e vuoi tenerlo, deselezionalo.",
@@ -596,7 +593,8 @@
       "creatorRemoved": "Il tuo kit di ripristino è stato salvato su {{name}}, quindi smetterà di funzionare. Subito dopo ne creerai uno nuovo.",
       "cloud": "Il tuo kit di ripristino è in una cartella sincronizzata con il cloud, quindi smetterà di funzionare. Subito dopo ne creerai uno nuovo.",
       "missing": "La sincronizzazione non ha ora un kit di ripristino valido, quindi subito dopo ne creerai uno nuovo.",
-      "notUpdated": "Questa rimozione non aggiorna il kit di ripristino."
+      "notUpdated": "Questa rimozione non aggiorna il kit di ripristino.",
+      "replaced": "Subito dopo salverai un nuovo kit di ripristino. Quello precedente smetterà di funzionare."
     },
     "confirm": "Rimuovi dispositivo",
     "progress": "Rimozione di {{name}}…",
@@ -610,7 +608,16 @@
     "loadError": "Impossibile preparare la rimozione. Riprova.",
     "retry": "Riprova",
     "bodyMany": "{{name}} non riceveranno più dati nuovi e non potranno modificare nulla. Ciò che contengono resta lì, protetto dalla loro password di Moony.",
-    "unreachable": "Il server di sincronizzazione non è raggiungibile, quindi non è cambiato nulla. Riprova quando sarai connesso a internet."
+    "unreachable": "Il server di sincronizzazione non è raggiungibile, quindi non è cambiato nulla. Riprova quando sarai connesso a internet.",
+    "alsoAsk": "Da {{name}} sono stati aggiunti altri dispositivi. Rimuovere anche quelli?",
+    "dropsLine_one": "Smetterà di sincronizzarsi anche {{names}}.",
+    "dropsLine_many": "Smetteranno di sincronizzarsi anche {{names}}.",
+    "dropsLine_other": "Smetteranno di sincronizzarsi anche {{names}}.",
+    "dropsKeep": "Se uno di questi è tuo, confermalo prima nell'elenco dei dispositivi con «È mio».",
+    "details": "Dettagli",
+    "confirmMany_one": "Rimuovi {{count}} dispositivo",
+    "confirmMany_many": "Rimuovi {{count}} dispositivi",
+    "confirmMany_other": "Rimuovi {{count}} dispositivi"
   },
   "newKit": {
     "title": "Il tuo nuovo kit di ripristino",

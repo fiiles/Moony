@@ -365,13 +365,12 @@
     "check": {
       "badge": "Sprawdź",
       "keep": "To moje",
-      "keepNote": "Potwierdź je, zanim następnym razem usuniesz urządzenie; potem musiałoby połączyć się ponownie.",
       "keepFailed": "Nie udało się potwierdzić urządzenia. Lista została wczytana ponownie.",
       "unverified": "Nie udało się zweryfikować tego urządzenia. Przy następnym usunięciu urządzenia przestanie się synchronizować. Jeśli jest Twoje, połącz je ponownie: wyłącz na nim synchronizację i wybierz Połącz.",
       "copy": "To urządzenie połączyło się ponownie, ale jego wcześniejsza kopia nadal zapisuje zmiany. Jeśli jej nie rozpoznajesz, usuń ją.",
       "issuerRemoved": "Dodało je urządzenie, które usunąłeś, i nie dostaje już nowych danych. Jeśli jest Twoje, połącz je ponownie.",
-      "lateVouch": "Dodało je urządzenie {{by}}, które już się nie synchronizuje lub nie da się go zweryfikować, a Moony nie może potwierdzić, że stało się to przed jego odłączeniem. Przy następnym usunięciu urządzenia przestanie się synchronizować, jeśli go nie potwierdzisz.",
-      "lateVouchNoName": "Urządzenie, które je dodało, już się nie synchronizuje lub nie da się go zweryfikować, a Moony nie może potwierdzić, że stało się to przed jego odłączeniem. Przy następnym usunięciu urządzenia przestanie się synchronizować, jeśli go nie potwierdzisz."
+      "lateVouch": "Dodało je urządzenie {{by}}, którego nie ma już w twojej synchronizacji. Rozpoznajesz je? Jeśli go nie potwierdzisz, przestanie się synchronizować przy następnym usunięciu urządzenia.",
+      "lateVouchNoName": "Dodało je urządzenie, którego nie ma już w twojej synchronizacji. Rozpoznajesz je? Jeśli go nie potwierdzisz, przestanie się synchronizować przy następnym usunięciu urządzenia."
     },
     "via": {
       "created": "Pierwsze urządzenie",
@@ -603,8 +602,6 @@
       "issuerRemoved": "dodane przez usunięte urządzenie",
       "lateVouch": "dodane przez urządzenie, które już się nie synchronizuje"
     },
-    "keep": "To moje",
-    "added": "Te urządzenia dodałeś z urządzenia {{name}} (lub z nich). Usuń też te, których nie rozpoznajesz.",
     "addedRow": "Dodano {{date}} z urządzenia {{name}}",
     "addedRowNoIssuer": "Dodano {{date}}",
     "recentNote": "Urządzenia dodane w ciągu ostatnich 30 dni są zaznaczone z góry. Jeśli któreś znasz i chcesz je zachować, odznacz je.",
@@ -613,7 +610,8 @@
       "creatorRemoved": "Zestaw odzyskiwania zapisano na urządzeniu {{name}}, więc przestanie obowiązywać. Zaraz potem utworzysz nowy.",
       "cloud": "Zestaw odzyskiwania jest w folderze synchronizowanym z chmurą, więc przestanie obowiązywać. Zaraz potem utworzysz nowy.",
       "missing": "Synchronizacja nie ma teraz ważnego zestawu odzyskiwania, więc zaraz potem utworzysz nowy.",
-      "notUpdated": "To usunięcie nie aktualizuje zestawu odzyskiwania."
+      "notUpdated": "To usunięcie nie aktualizuje zestawu odzyskiwania.",
+      "replaced": "Zaraz potem zapiszesz nowy zestaw odzyskiwania. Poprzedni przestanie obowiązywać."
     },
     "confirm": "Usuń urządzenie",
     "progress": "Usuwanie {{name}}…",
@@ -627,7 +625,18 @@
     "loadError": "Nie udało się przygotować usunięcia. Spróbuj ponownie.",
     "retry": "Spróbuj ponownie",
     "bodyMany": "{{name}} przestaną dostawać nowe dane i nie będą mogły niczego zmieniać. To, co już na nich jest, tam zostanie, chronione hasłem do Moony.",
-    "unreachable": "Serwer synchronizacji jest niedostępny, więc nic się nie zmieniło. Spróbuj ponownie, gdy będziesz mieć połączenie z internetem."
+    "unreachable": "Serwer synchronizacji jest niedostępny, więc nic się nie zmieniło. Spróbuj ponownie, gdy będziesz mieć połączenie z internetem.",
+    "alsoAsk": "Z urządzenia {{name}} dodano inne urządzenia. Usunąć je też?",
+    "dropsLine_one": "Przestanie się też synchronizować urządzenie {{names}}.",
+    "dropsLine_few": "Przestaną się też synchronizować urządzenia {{names}}.",
+    "dropsLine_many": "Przestaną się też synchronizować urządzenia {{names}}.",
+    "dropsLine_other": "Przestaną się też synchronizować urządzenia {{names}}.",
+    "dropsKeep": "Jeśli któreś jest twoje, potwierdź je najpierw na liście urządzeń przyciskiem „To moje”.",
+    "details": "Szczegóły",
+    "confirmMany_one": "Usuń {{count}} urządzenie",
+    "confirmMany_few": "Usuń {{count}} urządzenia",
+    "confirmMany_many": "Usuń {{count}} urządzeń",
+    "confirmMany_other": "Usuń {{count}} urządzenia"
   },
   "newKit": {
     "title": "Twój nowy zestaw odzyskiwania",

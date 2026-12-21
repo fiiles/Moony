@@ -583,7 +583,8 @@ fn clear(conn: &Connection) -> Result<()> {
     }
     conn.execute_batch(
         "DELETE FROM sync_clock; DELETE FROM sync_outbox; DELETE FROM sync_heads; \
-         DELETE FROM sync_typed; DELETE FROM sync_blobs; DELETE FROM sync_seen_ops;",
+         DELETE FROM sync_typed; DELETE FROM sync_blobs; DELETE FROM sync_seen_ops; \
+         UPDATE sync_state SET looked_through = NULL;",
     )?;
     Ok(())
 }

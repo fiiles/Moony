@@ -12,7 +12,9 @@
 //!    own head that is committed and not signed is finished (`head::verify_own`: the range is
 //!    read and the head signed).
 //! 2. The vault's info, when the round reads it, and the pickup of a key change it announces
-//!    (`pickup::pick_up`); then the look-ahead for every provisional head, which settles the ones
+//!    (`pickup::pick_up`); then the first look at the stretch of every key change not looked at yet
+//!    (`head::look`, only in a round with an unverified head), then the look-ahead for every
+//!    provisional head, which settles the ones
 //!    whose signed record it finds (`head::verify_heads`).
 //! 3. The pull (`pull::pull_all`). A `410` restores the vault's snapshot by merge when it fits the
 //!    key of its position (`snapshots::snapshot_admissible`, rule 10) and pulls again.
@@ -771,6 +773,9 @@ async fn round_steps<R: Relay, D: ConnAccess>(
             }
         }
         if check_heads {
+            // The first look at the stretch of any key change not looked at yet, before its head
+            // is verified and before the pull. Only a round with an unverified head gets here.
+            head::look(relay, db, &creds).await?;
             match head::verify_heads(relay, db, &creds, now).await {
                 Ok(HeadCheck::Refuted) => {
                     report.problem = Some(SyncProblem::KeyChangeUnverified);

@@ -114,13 +114,25 @@ pub(crate) fn money_text(value: f64) -> String {
     format!("{:.2}", (value * 100.0).round() / 100.0)
 }
 
-/// Every milestone as of `today` (UTC day), without the occurrences marked done or still
-/// snoozed and without the muted kinds, in display order.
+/// Every milestone as of the first second of `today` (UTC day): `list_milestones_at` there.
 pub fn list_milestones(
     conn: &Connection,
     today: i64,
     sync: Option<&SyncStatus>,
 ) -> Result<Vec<Milestone>> {
+    list_milestones_at(conn, today, sync)
+}
+
+/// Every milestone as of the instant `now` (unix seconds), without the occurrences marked done or
+/// still snoozed and without the muted kinds, in display order. The dated reminders read the UTC
+/// day of `now`; the sync reminder reads the instant (`upkeep::sync_stalled`: an internal error's
+/// first day, the end of Moony cloud access).
+pub fn list_milestones_at(
+    conn: &Connection,
+    now: i64,
+    sync: Option<&SyncStatus>,
+) -> Result<Vec<Milestone>> {
+    let today = crate::services::loan_amortization::day_floor(now);
     let builders: [(&str, Builder<'_>); 7] = [
         ("insurance", &insurance::build),
         ("loans", &loans::build),
@@ -138,7 +150,7 @@ pub fn list_milestones(
             Err(e) => log::warn!("[MILESTONES] {name} skipped: {e}"),
         }
     }
-    all.extend(sync.and_then(|s| upkeep::sync_stalled(today, s)));
+    all.extend(sync.and_then(|s| upkeep::sync_stalled(now, s)));
     let muted = muted_kinds(conn)?;
     all.retain(|m| !muted.contains(&m.kind));
     let mut states = load_states(conn)?;
@@ -686,6 +698,42 @@ mod tests {
         assert_eq!(count(None), 0);
         set_muted_kinds(&conn, &["sync_stalled".to_string()]).unwrap();
         assert_eq!(count(Some(&stalled)), 0);
+    }
+
+    #[test]
+    fn the_sync_reminder_reads_the_instant_not_only_the_day() {
+        use crate::models::sync::{SyncPhase, SyncProblem, SyncStatus};
+        // An internal error is waited out for a day counted in seconds: the list as of an
+        // afternoon asks once the day is over, where the day's first second would not yet.
+        let conn = setup_without_profile();
+        let today = day(2026, 11, 14);
+        let now = today + 15 * 3_600;
+        let internal = |since: i64| SyncStatus {
+            phase: SyncPhase::Error,
+            problem: Some(SyncProblem::Internal),
+            last_success_at: Some(today - 2 * DAY),
+            problem_since: Some(since),
+            ..Default::default()
+        };
+        let count = |at: i64, sync: &SyncStatus| {
+            list_milestones_at(&conn, at, Some(sync))
+                .unwrap()
+                .iter()
+                .filter(|m| m.kind == "sync_stalled")
+                .count()
+        };
+        let since = today - DAY + 12 * 3_600;
+        assert_eq!(count(now, &internal(since)), 1);
+        assert_eq!(count(today, &internal(since)), 0);
+        assert_eq!(
+            list_milestones(&conn, today, Some(&internal(since)))
+                .unwrap()
+                .iter()
+                .filter(|m| m.kind == "sync_stalled")
+                .count(),
+            0
+        );
+        assert_eq!(count(now, &internal(now - 3_600)), 0);
     }
 
     #[test]

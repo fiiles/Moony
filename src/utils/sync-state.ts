@@ -46,8 +46,27 @@ export type SyncStateKind =
 /** A round that runs longer than this (seconds) reads "taking longer than usual", with a retry. */
 export const SYNC_SLOW_AFTER_SECS = 60;
 
-/** An internal error younger than this (seconds) is waited out; an older one is offered the repair. */
+/**
+ * An internal error younger than this (seconds) is waited out; an older one is offered the repair
+ * (Rust: `INTERNAL_WAITS_SECS`, where the reminder in upkeep waits the same day).
+ */
 export const INTERNAL_WAITS_SECS = 86_400;
+
+/**
+ * Problems that read as waiting: Moony waits and the person does nothing (Rust: `WAITING_PROBLEMS`,
+ * which keeps the reminder in upkeep quiet over them). The one exception is a key change another
+ * device has not finished (`keyRotated`, `keyChangeWaiting`) once the waiting panel shows
+ * (`SyncStatus.waitingForRemover`): that asks, here and there. `sync-state.test.ts` holds this
+ * list to what `syncState` returns.
+ */
+export const WAITING_PROBLEMS: readonly SyncProblem[] = [
+  'secureStorage',
+  'gap',
+  'clockAhead',
+  'missingParent',
+  'keyRotated',
+  'keyChangeWaiting',
+];
 
 export type SyncTone = 'fresh' | 'neutral' | 'stale';
 

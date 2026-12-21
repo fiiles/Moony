@@ -9,6 +9,8 @@ import type {
 } from '@shared/schema';
 import {
   INTERNAL_WAITS_SECS,
+  TRANSIENT_PROBLEMS,
+  WAITING_PROBLEMS,
   serverOutOfReach,
   statusPopoverLines,
   syncAge,
@@ -530,6 +532,72 @@ describe('syncState: the six states', () => {
         expect(view?.rowKey, of).toMatch(/^phone\.row\./);
       }
     }
+  });
+
+  // The reminder in upkeep (Rust `upkeep::sync_stalled`) asks by these lists, pinned to the Rust
+  // source in `sync-state-backend-pin.test.ts`: this is what holds the lists to the screen
+  it('reads red exactly the problems that are not on a list of those that wait', () => {
+    const all: Record<SyncProblem, true> = {
+      captureBroken: true,
+      vaultGone: true,
+      lapsed: true,
+      quotaExceeded: true,
+      snapshotTooLarge: true,
+      newerSchema: true,
+      gap: true,
+      clockAhead: true,
+      undecryptable: true,
+      invalidChain: true,
+      missingParent: true,
+      quarantined: true,
+      offline: true,
+      relayError: true,
+      rateLimited: true,
+      unauthorized: true,
+      keyRotated: true,
+      keyNotGiven: true,
+      keyChangeUnverified: true,
+      keyChangeWaiting: true,
+      secureStorage: true,
+      serverWentBack: true,
+      internal: true,
+    };
+    const waits = (of: SyncProblem) =>
+      TRANSIENT_PROBLEMS.includes(of) || WAITING_PROBLEMS.includes(of) || of === 'internal';
+    for (const of of Object.keys(all) as SyncProblem[]) {
+      for (const ownServer of [true, false]) {
+        for (const phase of ['paused', 'error', 'waiting', 'syncing', 'idle'] as const) {
+          const view = syncState(withStatus(problem(of, { ownServer }), { phase }), now);
+          expect(view?.tone === 'stale', `${of} ${phase}`).toBe(!waits(of));
+        }
+      }
+    }
+    // The exceptions among those that wait: the waiting panel, and an internal error after a day
+    for (const of of ['keyRotated', 'keyChangeWaiting'] as const) {
+      expect(syncState(problem(of, { waitingForRemover: awaited }), now)?.tone, of).toBe('stale');
+    }
+    const internal = (age: number) =>
+      syncState(problem('internal', { problemSince: now - age }), now)?.tone;
+    expect(internal(INTERNAL_WAITS_SECS - 1)).toBe('neutral');
+    expect(internal(INTERNAL_WAITS_SECS)).toBe('stale');
+  });
+
+  it('asks for nothing in a stopped phase without a problem', () => {
+    for (const phase of ['paused', 'error', 'waiting'] as const) {
+      expect(syncState(status(phase, null, now - 2 * D), now)?.tone, phase).toBe('neutral');
+    }
+  });
+
+  it('reads red once Moony cloud access ended, with or without a problem that waits', () => {
+    const ended = { ownServer: false, paidUntil: now - 60 };
+    expect(syncState(withStatus(status('idle', null, now - 600), ended), now)?.tone).toBe('stale');
+    expect(syncState(problem('gap', ended), now)?.tone).toBe('stale');
+    // The server out of reach is said first, and waits its week
+    expect(syncState(problem('offline', ended), now)?.tone).toBe('neutral');
+    expect(
+      syncState(withStatus(status('idle', null, now - 600), { ...ended, ownServer: true }), now)
+        ?.tone
+    ).toBe('fresh');
   });
 
   it('keeps a problem named while a round runs, so the label does not flicker', () => {

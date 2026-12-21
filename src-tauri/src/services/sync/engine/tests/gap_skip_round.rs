@@ -9,8 +9,10 @@ use super::runtime::write_and_seal;
 use super::*;
 use crate::models::sync::SyncProblem;
 use crate::services::sync::chain::gaps::held_gaps;
+use crate::services::sync::changeset::SqlValue;
 use crate::services::sync::engine::snapshots::{dump_sealed, SnapshotPolicy};
 use crate::services::sync::engine::{run_round, run_round_into, RoundMode, RoundReport};
+use crate::services::sync::hlc::Clock;
 use crate::services::sync::registry::keys::schema_number;
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::RelayError;
@@ -249,8 +251,8 @@ async fn a_skipped_miss_is_healed_by_a_clean_snapshot_without_anyone_asked() {
     assert_eq!(state::local_skip(&a).expect("local skip"), None);
 }
 
-/// A change built on a skipped one is due at once (`gap_skip_miss.rs`), but only a round that may
-/// skip gives it up: with a held chain beside it, it waits.
+/// A change built on a skipped one is due at its second sighting (`gap_skip_miss.rs`), but only a
+/// round that may skip gives it up: with a held chain beside it, it waits.
 #[tokio::test]
 async fn a_change_built_on_a_skipped_one_waits_under_a_held_chain() {
     let vault = vault().await;
@@ -282,11 +284,68 @@ async fn a_change_built_on_a_skipped_one_waits_under_a_held_chain() {
     let c2 = forge(&vault.creds, &changeset(C, 2, Some([9; 32]), vec![]));
     push(&vault.relay, &vault.creds, &[b3, c1, c2]).await;
 
-    let held = round_at(&vault, &vault.a, RoundMode::Normal, AT + DAY).await;
+    round_at(&vault, &vault.a, RoundMode::Normal, AT + DAY).await;
+    let held = round_at(&vault, &vault.a, RoundMode::Normal, AT + DAY + 60).await;
 
     assert_eq!(held.problem, Some(SyncProblem::Quarantined));
     assert!(held.skipped.is_empty(), "{held:?}");
     let gaps = held_gaps(&vault.a.lock()).expect("held gaps");
     assert_eq!(gaps.len(), 1);
     assert!(gaps[0].due(AT + DAY), "due, and waiting for the chain");
+}
+
+/// Re-read of 2026-12-21, F1: soon after a skip made on this device, C's change stands on the
+/// relay before the change of B's that creates its parent, and A has nothing to send. The round
+/// that first meets C's change holds it and does not give it up; the next round applies it.
+#[tokio::test]
+async fn a_change_whose_parent_comes_later_in_the_pull_is_not_given_up() {
+    let vault = vault().await;
+    b1_withheld(&vault).await;
+    assert_eq!(four_days_of_rounds(&vault).await[3].skipped, vec![B]);
+    round_at(&vault, &vault.a, RoundMode::Normal, AT).await;
+    let payment = row(
+        "bank_transactions",
+        "t1",
+        Clock {
+            hlc: 1_000 << 16,
+            device: C,
+        },
+        &[
+            ("bank_account_id", text("acc-late")),
+            ("tx_type", text("debit")),
+            ("amount", text("-10.00")),
+            ("currency", text("CZK")),
+            ("booking_date", SqlValue::Integer(1_767_225_600)),
+        ],
+    );
+    let c1 = forge(&vault.creds, &changeset(C, 1, None, vec![payment]));
+    let b3 = {
+        let b = vault.b.lock();
+        exec(
+            &b,
+            "INSERT INTO bank_accounts (id, name, currency, balance) \
+             VALUES ('acc-late', 'Late', 'CZK', '0')",
+        );
+        seal_from(&b, &vault.creds)
+    };
+    push(&vault.relay, &vault.creds, &[c1, b3]).await;
+    let has_payment = |device: &TestConn| {
+        count(
+            &device.lock(),
+            "SELECT COUNT(*) FROM bank_transactions WHERE id = 't1'",
+        ) == 1
+    };
+
+    let first = round_at(&vault, &vault.a, RoundMode::Normal, AT + DAY).await;
+
+    assert_eq!(first.problem, Some(SyncProblem::Gap));
+    assert!(first.skipped.is_empty(), "{first:?}");
+    assert_eq!(held_authors(&vault.a), vec![C]);
+    let next = round_at(&vault, &vault.a, RoundMode::Normal, AT + DAY + 60).await;
+    assert_eq!(next.problem, None, "{next:?}");
+    assert!(
+        has_payment(&vault.a),
+        "the change applied once its parent was there"
+    );
+    assert!(held_authors(&vault.a).is_empty());
 }

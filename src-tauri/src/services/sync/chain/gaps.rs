@@ -19,8 +19,10 @@
 //! their header, so no device heals from them and a restorer inherits it; a snapshot from a device
 //! that has the change heals it (`chain::snapshot_heals_missed`), again without anyone asked. A
 //! change newly held for a parent within `PARENT_INHERITS_SECS` of a skip made on this device (its
-//! parent may be a row the skipped one created) is due at once (ruling I2); a miss only inherited
-//! from a snapshot never does that (final review A, minor 2).
+//! parent may be a row the skipped one created) is due as soon as a second pull finds it standing
+//! (ruling I2; never by the pull that first held it, whose later envelopes may bring the parent:
+//! re-read of 2026-12-21, F1); a miss only inherited from a snapshot never does that (final review
+//! A, minor 2).
 //!
 //! One record per author, in the Local `app_config` key `sync.held_gap.<device hex>` (JSON; never
 //! synced, never captured; no migration): the lowest held sequence of that author, kept with the
@@ -263,14 +265,12 @@ fn held_gap(conn: &Connection, device: DeviceId) -> Result<Option<HeldGap>> {
 /// one to the days it was seen. A lower envelope held for another reason (the missing one arrived
 /// and now waits for a parent, or is dated too far ahead) is a new hold: its record starts as a
 /// new one does and does not take over the age of the one it replaces (audit of 2026-12-21, A2).
-/// A new `Parent` record noted within
-/// `PARENT_INHERITS_SECS` after a skip made on this device (`state::local_skip`) takes the skipped
-/// gap's first time when that is earlier and starts with all its days (ruling I2): its parent may
-/// be a row the skipped change created, which is not coming, so it is due at once. A miss only
-/// inherited from a snapshot, a hold noted later, or one noted by a clock that stands before the
-/// skip, starts at `now` with one day (final review A, minor 2). A `Missing` or `Ahead` record
-/// starts at `now`. An `Ahead` record is written with `note_held_ahead`, which keeps the date it
-/// carries.
+/// Every new record starts at `now` with one day. A `Parent` record that a later pull finds
+/// standing (the same envelope, still without its parent) and that was first noted within
+/// `PARENT_INHERITS_SECS` after a skip made on this device then takes the skipped gap's first time
+/// and all its days (`inherit`, ruling I2): its parent may be a row the skipped change created,
+/// which is not coming, so it is due. An `Ahead` record is written with `note_held_ahead`, which
+/// keeps the date it carries.
 pub fn note_held_gap(
     conn: &Connection,
     meta: &EnvelopeMeta,
@@ -315,23 +315,15 @@ fn note(
                 gap.position = meta.position;
                 gap.dated_ms = dated_ms;
             }
-            if counted || lower {
+            // The held envelope itself, met again by a later pull and still without its parent.
+            let again = meta.seq == gap.held_seq && kind == GapKind::Parent;
+            let inherited = again && inherit(conn, &mut gap)?;
+            if counted || lower || inherited {
                 write(conn, &gap)?;
             }
             return Ok(());
         }
     }
-    // Only a skip made on this device, and only for a hold noted within 14 days of it (final
-    // review A, minor 2): an inherited miss, or a hold long after, waits its own time.
-    let inherited = match state::local_skip(conn)? {
-        Some((skipped, at))
-            if kind == GapKind::Parent
-                && (0..=PARENT_INHERITS_SECS).contains(&now.saturating_sub(at)) =>
-        {
-            Some(skipped.min(now))
-        }
-        _ => None,
-    };
     write(
         conn,
         &HeldGap {
@@ -341,16 +333,32 @@ fn note(
             held_prev: meta.prev,
             held_hash: meta.hash,
             position: meta.position,
-            since: inherited.unwrap_or(now),
+            since: now,
             dated_ms,
-            days_seen: if inherited.is_some() {
-                GAP_SKIP_AFTER_DAYS
-            } else {
-                1
-            },
+            days_seen: 1,
             seen_day: Some(today),
         },
     )
+}
+
+/// The parent rule (ruling I2), for a `Parent` hold a later pull found standing: when the hold was
+/// first noted within `PARENT_INHERITS_SECS` after a skip made on this device, it takes the
+/// skipped gap's first time and all its days, so it is due. Only a skip made on this device (an
+/// inherited miss never does this, final review A, minor 2), and not for a hold noted before the
+/// skip or by a clock that stood before it. Never by the pull that first noted the hold (re-read
+/// of 2026-12-21, F1): the parent may stand later in that pull, and a round with nothing to send
+/// does not pull a second time. Says whether the record changed; a hold that has inherited does
+/// not again (its time is then before the skip).
+fn inherit(conn: &Connection, gap: &mut HeldGap) -> Result<bool> {
+    let Some((skipped, at)) = state::local_skip(conn)? else {
+        return Ok(false);
+    };
+    if !(0..=PARENT_INHERITS_SECS).contains(&gap.since.saturating_sub(at)) {
+        return Ok(false);
+    }
+    gap.since = skipped.min(gap.since);
+    gap.days_seen = gap.days_seen.max(GAP_SKIP_AFTER_DAYS);
+    Ok(true)
 }
 
 /// Every held gap, the oldest first. Records that do not parse are left out.

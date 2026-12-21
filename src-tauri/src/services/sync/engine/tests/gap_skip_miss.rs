@@ -1,7 +1,8 @@
 //! Task 17 fix round 1. I1: a skipped change's miss never holds a snapshot upload back; it travels
 //! in the header, so no device heals from that snapshot and a restorer inherits it, and a clean
 //! device's snapshot heals every device. I2: while a skip's miss stands, a change newly held for
-//! a parent is due at once. I3: the view says how many changes a skip gives up.
+//! a parent is due once a second pull finds it standing. I3: the view says how many changes a skip
+//! gives up.
 
 use super::gap_skip::{b1_withheld, missed, pull_at, seen_on_three_days, skipped_at, DAY};
 use super::runtime::write_and_seal;
@@ -256,11 +257,11 @@ async fn an_inherited_miss_leaves_a_parent_hold_its_own_wait() {
     assert!(gaps::skip_due(&b, later).expect("skip due").is_empty());
 }
 
-/// Final review A, minor 2 (ruling): a Parent hold is due at once only when it is noted within
-/// 14 days of a skip made on this device; a later one waits its own time, and so does one noted by
-/// a clock that went back before the skip.
+/// Final review A, minor 2 (ruling): a Parent hold a second pull finds standing is due only when
+/// it was noted within 14 days of a skip made on this device; a later one waits its own time, and
+/// so does one noted by a clock that went back before the skip.
 #[tokio::test]
-async fn a_parent_hold_soon_after_a_skip_is_due_at_once() {
+async fn a_parent_hold_soon_after_a_skip_is_due_at_its_second_sighting() {
     let vault = vault().await;
     skipped_on_a(&vault).await;
     let a = vault.a.lock();
@@ -268,9 +269,11 @@ async fn a_parent_hold_soon_after_a_skip_is_due_at_once() {
     let after = within + 1;
     let e = DeviceId([5; 16]);
 
-    gaps::note_held_gap(&a, &parent_meta(C), GapKind::Parent, within).expect("hold C");
-    gaps::note_held_gap(&a, &parent_meta(D), GapKind::Parent, after).expect("hold D");
-    gaps::note_held_gap(&a, &parent_meta(e), GapKind::Parent, AT - 1).expect("hold E");
+    for _pull in 0..2 {
+        gaps::note_held_gap(&a, &parent_meta(C), GapKind::Parent, within).expect("hold C");
+        gaps::note_held_gap(&a, &parent_meta(D), GapKind::Parent, after).expect("hold D");
+        gaps::note_held_gap(&a, &parent_meta(e), GapKind::Parent, AT - 1).expect("hold E");
+    }
 
     let c = hold_of(&a, C);
     assert_eq!(
@@ -288,6 +291,56 @@ async fn a_parent_hold_soon_after_a_skip_is_due_at_once() {
     );
     assert_eq!(gaps::skip_due(&a, within).expect("skip due"), vec![C]);
     assert_eq!(held_gaps(&a).expect("held gaps").len(), 2, "D and E wait");
+}
+
+/// Re-read of 2026-12-21, F1: the pull that first holds a change for a parent never makes it due,
+/// also within 14 days of a skip made on this device. Its parent may stand later in the same pull;
+/// only a later pull that still finds it held (everything the relay had was handled) does.
+#[tokio::test]
+async fn the_pull_that_first_holds_a_change_for_a_parent_does_not_make_it_due() {
+    let vault = vault().await;
+    skipped_on_a(&vault).await;
+    let a = vault.a.lock();
+    let first = AT + 60;
+
+    gaps::note_held_gap(&a, &parent_meta(C), GapKind::Parent, first).expect("hold C");
+
+    let hold = hold_of(&a, C);
+    assert_eq!((hold.since, hold.days_seen), (first, 1));
+    assert!(!hold.due(first));
+    assert!(gaps::skip_due(&a, first).expect("skip due").is_empty());
+    // The next pull meets it again: now it is due.
+    gaps::note_held_gap(&a, &parent_meta(C), GapKind::Parent, first + 60).expect("hold C again");
+    let hold = hold_of(&a, C);
+    assert_eq!((hold.since, hold.days_seen), (NOW, GAP_SKIP_AFTER_DAYS));
+    assert_eq!(gaps::skip_due(&a, first + 60).expect("skip due"), vec![C]);
+}
+
+/// Re-read of 2026-12-21, F1: the same for a hold that takes the place of another (audit A2). C's
+/// envelope 4 waited for a missing one when its envelope 3 arrives and waits for a parent, soon
+/// after a skip made on this device: the new hold is not due in that pull, and a later envelope
+/// of C's met behind it is no second sighting.
+#[tokio::test]
+async fn a_parent_hold_that_replaces_another_is_not_due_in_that_pull() {
+    let vault = vault().await;
+    skipped_on_a(&vault).await;
+    let a = vault.a.lock();
+    let first = AT + 60;
+    let meta = |seq: u64, position: u64| EnvelopeMeta {
+        seq,
+        prev: Some([seq as u8; 32]),
+        position,
+        ..parent_meta(C)
+    };
+    gaps::note_held_gap(&a, &meta(4, 9), GapKind::Missing, first).expect("missing");
+
+    gaps::note_held_gap(&a, &meta(3, 12), GapKind::Parent, first).expect("parent");
+    gaps::note_held_gap(&a, &meta(5, 13), GapKind::Missing, first).expect("behind it");
+
+    let hold = hold_of(&a, C);
+    assert_eq!((hold.kind, hold.held_seq), (GapKind::Parent, 3));
+    assert_eq!((hold.since, hold.days_seen), (first, 1));
+    assert!(gaps::skip_due(&a, first).expect("skip due").is_empty());
 }
 
 /// Only a change held for a parent inherits: a missing change noted right after a skip waits its
@@ -329,9 +382,10 @@ async fn turning_sync_off_or_a_clean_replace_forgets_a_skipped_miss() {
 }
 
 /// Ruling I2: after a skip, B's later change under the account the skipped one created waits for
-/// a parent that is not coming; it is due at once. C's unrelated gap waits its own time.
+/// a parent that is not coming; it is due once a second pull finds it standing (re-read of
+/// 2026-12-21, F1). C's unrelated gap waits its own time.
 #[tokio::test]
-async fn a_change_built_on_a_skipped_one_is_due_at_once() {
+async fn a_change_built_on_a_skipped_one_is_due_at_its_second_sighting() {
     let vault = vault().await;
     let b1 = {
         let b = vault.b.lock();
@@ -366,6 +420,15 @@ async fn a_change_built_on_a_skipped_one_is_due_at_once() {
     pull_all(&vault.relay, &vault.a, &vault.creds, later)
         .await
         .expect("pull");
+    let first = hold_of(&vault.a.lock(), B);
+    assert_eq!((first.kind, first.since), (GapKind::Parent, later));
+    assert!(
+        skipped_at(&vault.a, later).is_empty(),
+        "not by its first pull"
+    );
+    pull_all(&vault.relay, &vault.a, &vault.creds, later)
+        .await
+        .expect("second pull");
 
     let gaps = held_gaps(&vault.a.lock()).expect("held gaps");
     let of = |device| gaps.iter().find(|g| g.device == device).expect("gap");
@@ -378,7 +441,7 @@ async fn a_change_built_on_a_skipped_one_is_due_at_once() {
         (HeldGapKind::Parent, 1)
     );
 
-    assert_eq!(skipped_at(&vault.a, later), vec![B], "B at once, C waits");
+    assert_eq!(skipped_at(&vault.a, later), vec![B], "B now, C waits");
     let left = held_gaps(&vault.a.lock()).expect("held gaps");
     assert_eq!(left.len(), 1);
     assert_eq!((left[0].device, left[0].days_seen), (C, 1));

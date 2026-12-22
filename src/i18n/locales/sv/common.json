@@ -361,6 +361,7 @@
     "syncConnectionCodeNewer": "Den här anslutningskoden kommer från en nyare synkroniseringsserver. Uppdatera Moony och försök igen.",
     "syncVaultHasNoSnapshot": "Den synkroniserade datan har ännu ingen kopia att börja från. Låt en enhet som redan synkroniserar slutföra en synkronisering och försök sedan igen.",
     "syncRepairDrainIncomplete": "Alla ändringar från den här enheten kunde inte skickas till synkroniseringsservern, så reparationen stoppades och inget ersattes. En säkerhetskopia sparades. Försök igen när synkroniseringen fungerar.",
+    "syncRepairServerWentBack": "Synkroniseringsservern har äldre data än den här enheten redan har sett, så reparationen stoppades och inget ersattes. Data på den här enheten är i ordning. För att synkronisera igen, stäng av synkroniseringen på alla enheter och slå på den igen från enheten med mest fullständiga data.",
     "syncReplaceImpactChanged": "Något ändrades på den här enheten medan du bestämde dig. Kontrollera siffrorna igen och bekräfta.",
     "syncChangesPaused": "Ändringar kan inte sparas på den här enheten förrän synkroniseringen har reparerats under Inställningar → Synkronisering, eller, i en version av Moony utan synkronisering, stängts av under Inställningar → Data och säkerhetskopior (på telefon: Inställningar → Synkronisering).",
     "syncCaptureStillBroken": "Ändringsspårningen kan fortfarande inte starta på den här enheten. Stäng av synkronisering för att fortsätta arbeta: dina data stannar här, och du kan ställa in synkronisering igen senare.",

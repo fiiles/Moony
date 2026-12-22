@@ -44,7 +44,9 @@ use super::error::{SyncError, SyncResult};
 use super::hlc::DeviceId;
 use super::identity::KitKeys;
 use super::identity::{self, trust, Issuer};
-use super::impact::{self, ReplaceConsent, ReplaceImpact, ReplaceKind, DRAIN_INCOMPLETE};
+use super::impact::{
+    self, ReplaceConsent, ReplaceImpact, ReplaceKind, DRAIN_INCOMPLETE, SERVER_WENT_BACK,
+};
 use super::in_savepoint;
 use super::keys::{self, Credentials, VaultKeys};
 use super::pairing::PairingIdentity;
@@ -232,8 +234,7 @@ struct Replaced {
     /// counts (controller ruling); a join into a profile that held nothing leaves it plain. A
     /// re-sync too when, inside its hold, an envelope still waited for its echo (sent or not, the
     /// vault was not seen to hold it: the counts leave out what the push handed over, the mark
-    /// does not), or the sync server was seen to go back (`state::vault_went_back_at`: restored
-    /// from an older backup, it may have lost envelopes already echoed here).
+    /// does not).
     always_kept: bool,
 }
 
@@ -265,7 +266,8 @@ struct HoldInput {
 }
 
 /// One connection hold, in this order, so nothing can be written between the backup and the
-/// replace (audit M8): a join checks again that it may join (`may_join`); the consent check
+/// replace (audit M8): a join checks again that it may join (`may_join`), a repair and a re-sync
+/// that the sync server was not seen to go back (`refuse_went_back`); the consent check
 /// (`impact::check_consent_after_push`: a refusal writes no backup); a re-sync reads what stays
 /// only in the backup (`pending_items`, and the `sync_unsent` rows its push did not hand to the
 /// relay); the verified backup is written (a repair's was made before its drain); the backup is
@@ -280,15 +282,15 @@ fn replace_hold(conn: &mut Connection, input: &HoldInput) -> Hold {
             may_join(conn, &input.creds)?;
         } else {
             refuse_unsigned_head(conn)?;
+            refuse_went_back(conn)?;
         }
         impact::check_consent_after_push(conn, input.kind, &input.consent, &input.acknowledged)?;
         let (unsent_items, unsent_batches, resync_keeps) = if input.kind == ReplaceKind::Resync {
             let impact = impact::replace_impact(conn)?;
-            let went_back = state::vault_went_back_at(conn)?.is_some();
             (
                 impact.pending_items,
                 impact::unsent_batches_besides(conn, &input.acknowledged)?,
-                impact.pending_batches > 0 || went_back,
+                impact.pending_batches > 0,
             )
         } else {
             (0, 0, false)
@@ -1199,6 +1201,9 @@ pub async fn repair_device<R: Relay, D: ConnAccess>(
 /// for one that incoming changes stopped.
 ///
 /// A read-only session (`refuse_read_only`) is `validation.syncCaptureStillBroken` before step 0.
+/// A sync server already seen to go back is `validation.syncRepairServerWentBack` there too
+/// (`refuse_went_back`), before the backup; one the drain's own pull finds ends the drain with it,
+/// nothing replaced and the backup left `-unused`.
 ///
 /// 0. Holding off every round, the engine start's copy check (`runtime::rejoin_if_copy`): a
 ///    restored or copied profile whose engine start did not re-join (its check failed) re-joins
@@ -1241,6 +1246,7 @@ pub(crate) async fn repair_capture<R: Relay, D: ConnAccess>(
 ) -> SyncResult<ReplaceOutcome> {
     refuse_read_only(db)?;
     db.with_conn(refuse_unsigned_head)?;
+    db.with_conn(refuse_went_back)?;
     rejoin_if_copy_between_rounds(db, data_dir, native, now).await?;
     let (creds, name) = stored_identity(db)?;
     let mut backup = backed_up(db, data_dir, now).await?;
@@ -1345,9 +1351,11 @@ async fn repair_after_backup<R: Relay, D: ConnAccess>(
 /// replaces (`replace_hold`). Unsent changes survive only in the backup, which then stays `-kept`;
 /// the outcome says how many. An envelope the push handed to the relay is not counted although
 /// its echo is never pulled here (audit M4's echo needs a pull the replace does not wait for),
-/// but the backup stays `-kept` whenever any envelope still waited for its echo in the hold, and
-/// whenever the sync server was seen to go back (`state::vault_went_back_at`, sticky until a
-/// replace): it may be the only copy of what such a server lost.
+/// but the backup stays `-kept` whenever any envelope still waited for its echo in the hold.
+///
+/// Nothing is replaced while the sync server was seen to go back (`refuse_went_back`,
+/// `validation.syncRepairServerWentBack`): this device may hold the only copy of what such a
+/// server lost.
 pub(crate) async fn resync_by_replace<R: Relay, D: ConnAccess>(
     relay: &R,
     db: &D,
@@ -1360,6 +1368,7 @@ pub(crate) async fn resync_by_replace<R: Relay, D: ConnAccess>(
     let (creds, name) = stored_identity(db)?;
     let _no_round = engine::exclusive(db).await;
     db.with_conn(refuse_unsigned_head)?;
+    db.with_conn(refuse_went_back)?;
     rejoin_if_copy_under_lock(db, data_dir, native, now)?;
     let acknowledged = match push::push_all(relay, db, &creds).await {
         Ok(report) => {
@@ -1464,6 +1473,19 @@ fn refuse_unsigned_head(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// A repair and a re-sync put the sync server's data over this device's. While the server is known
+/// to hold older data than this device has seen (`state::vault_went_back_at`: restored from an
+/// older backup, or not honest), that would take the device back to them, so nothing is replaced
+/// (audit of 2026-12-22, F1): `validation.syncRepairServerWentBack`. The way on is the status's
+/// own: sync turned off and set up again from the device with the most complete data.
+fn refuse_went_back(conn: &Connection) -> Result<()> {
+    if state::vault_went_back_at(conn)?.is_some() {
+        log::warn!("[SYNC] Nothing is replaced while the sync server holds older data");
+        return Err(AppError::Validation(SERVER_WENT_BACK.into()));
+    }
+    Ok(())
+}
+
 /// The stored credentials of an enabled profile and this device's current name.
 fn stored_identity<D: ConnAccess>(db: &D) -> SyncResult<(Credentials, String)> {
     Ok(db.with_conn(|conn| {
@@ -1491,6 +1513,7 @@ async fn backed_up<D: ConnAccess>(db: &D, data_dir: &Path, now: i64) -> SyncResu
 /// budget
 /// (`rounds`, shared by every drain of the repair, up to `MAX_DRAIN_ROUNDS`) or two rounds in a
 /// row without progress (nothing less pending, the pull cursor where it was) end it (`false`).
+/// A round that leaves the sync server marked as gone back ends it with `refuse_went_back`.
 async fn drained<R: Relay, D: ConnAccess>(
     relay: &R,
     db: &D,
@@ -1502,6 +1525,8 @@ async fn drained<R: Relay, D: ConnAccess>(
     while *rounds < MAX_DRAIN_ROUNDS {
         *rounds += 1;
         let clean = drain_round(relay, db, now).await;
+        // This round's pull may be what met a sync server that went back: no replace follows.
+        db.with_conn(refuse_went_back)?;
         let (left, cursor) = pending(db)?;
         if clean && left == 0 {
             return Ok(true);
@@ -1537,11 +1562,7 @@ async fn drain_round<R: Relay, D: ConnAccess>(relay: &R, db: &D, now: i64) -> bo
                 None => pull.is_some_and(PullReport::done),
                 Some(SyncProblem::Gap) => pull.is_some_and(|p| p.end() == PullEnd::Waiting),
                 Some(SyncProblem::ClockAhead) => pull.is_some_and(|p| p.end() == PullEnd::Ahead),
-                // A sync server that went back stays the problem of every round until the replace
-                // this drain leads to: the pull itself decides.
-                Some(SyncProblem::ServerWentBack) => pull.is_some_and(|p| {
-                    matches!(p.end(), PullEnd::Done | PullEnd::Waiting | PullEnd::Ahead)
-                }),
+                // A sync server that went back is one of these: `drained` ends the repair on it.
                 Some(_) => false,
             }
         }

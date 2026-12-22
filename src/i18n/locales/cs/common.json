@@ -361,6 +361,7 @@
     "syncConnectionCodeNewer": "Tento připojovací kód pochází z novějšího synchronizačního serveru. Aktualizujte Moony a zkuste to znovu.",
     "syncVaultHasNoSnapshot": "Synchronizovaná data zatím nemají kopii, ze které by šlo začít. Nechte zařízení, které už synchronizuje, dokončit synchronizaci a zkuste to znovu.",
     "syncRepairDrainIncomplete": "Ne všechny změny z tohoto zařízení se podařilo odeslat na synchronizační server, proto se oprava zastavila a nic nebylo nahrazeno. Záloha je uložená. Zkuste to znovu, až bude synchronizace fungovat.",
+    "syncRepairServerWentBack": "Synchronizační server má starší data, než která tu už byla, proto se oprava zastavila a nic nebylo nahrazeno. Data na tomto zařízení jsou v pořádku. Aby synchronizace zase fungovala, vypněte ji na všech zařízeních a zapněte ji znovu ze zařízení, které má nejúplnější data.",
     "syncReplaceImpactChanged": "Během rozhodování se na tomto zařízení něco změnilo. Zkontrolujte čísla znovu a potvrďte.",
     "syncChangesPaused": "Na tomto zařízení nelze ukládat změny, dokud v Nastavení → Synchronizace neopravíte synchronizaci, nebo ji ve verzi Moony bez synchronizace nevypnete v Nastavení → Data a zálohy (v telefonu: Nastavení → Synchronizace).",
     "syncCaptureStillBroken": "Sledování změn se na tomto zařízení stále nedaří spustit. Abyste mohli dál pracovat, vypněte synchronizaci: data zůstanou zde a synchronizaci můžete později nastavit znovu.",

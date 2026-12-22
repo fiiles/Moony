@@ -309,8 +309,9 @@ pub fn clock_ahead_until(conn: &Connection, now_ms: u64) -> Result<Option<i64>> 
 /// `ServerWentBack` stands for no problem, a waiting gap or change, a relay error, an invalid
 /// chain (the head below this device's place is one) and a key change this device did not get or
 /// cannot verify (phase 5 §7.5: a server that went back may have lost the key change), in every
-/// round until a replace or turning sync off. Problems that say what to do about something else
-/// (a pause, a lapse, a stop) keep their place.
+/// round until sync is turned off. Problems that say what to do about something else (a pause, a
+/// lapse, a stop) keep their place; where that is a repair, the repair replaces nothing while the
+/// mark stands (`join::refuse_went_back`) and says so.
 pub fn went_back(conn: &Connection, problem: Option<SyncProblem>) -> Result<Option<SyncProblem>> {
     let outranked = matches!(
         problem,

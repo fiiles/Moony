@@ -905,7 +905,7 @@ enum Restore {
 /// Nothing waits to go out, no below-barrier miss is pending, and the sync server has not gone
 /// back (`state::vault_went_back_at`, final review A I1): a server restored from an older backup
 /// may have renumbered another device's change below this device's cursor, so a snapshot at the
-/// cursor could claim a change this device never saw. Until a replace clears the mark, no
+/// cursor could claim a change this device never saw. While the mark stands, no
 /// snapshot leaves this device, the forced one included (its round keeps asking for the vault's
 /// info). Nor does one leave while any key-change head is not verified yet
 /// (`head::any_unverified`, spec 2026-11-20-sync-audit-2-fixes-design §2.3 step 5). Nor does one

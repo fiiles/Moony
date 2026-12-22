@@ -345,8 +345,8 @@ fn act(
 /// syncing, this device's own envelopes are still acknowledged), so the next pull meets the held
 /// envelope again. A stop ends the pull with the cursor before the stopping envelope, and so does
 /// a page outside the contract (`Invalid`); one whose head is below where the pull stands is a
-/// sync server that went back (restored from an older backup), noted until a replace or turning
-/// sync off (`state::note_vault_went_back`). A `NewerSchema` stop alone goes on to the same bounds
+/// sync server that went back (restored from an older backup), noted until sync is turned off
+/// (`state::note_vault_went_back`). A `NewerSchema` stop alone goes on to the same bounds
 /// in scan mode (`acknowledge_if_own`) while anything of this device waits in `sync_unsent`
 /// (checked at the stop and after each page, so with nothing waiting it stops at once): this
 /// device's own envelopes are acknowledged, nothing is applied, no other author's head and not

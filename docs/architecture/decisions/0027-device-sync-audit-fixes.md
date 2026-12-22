@@ -89,6 +89,8 @@ carries `kept` and `orphaned`.
   or the cursor moved; two rounds without progress end it) and checks "nothing pending" in the hold.
   With nothing local pending, a waiting gap, a far-future hold (`clockAhead`, `ahead`) or a sync
   server that went back counts as drained; any other problem does not.
+  *(Amended by [ADR 0043](0043-device-sync-what-a-person-meets.md), the audit of 2026-12-22: a
+  server that went back ends the repair, nothing replaced.)*
 - Repair, re-sync, delete synced data, skipping a change and turning sync off with sync on need the
   device password (L10); the first four refuse an empty one (`validation.syncPasswordNeeded`)
   before the key check.
@@ -163,7 +165,9 @@ A device notices a server that went back when a pull page's head is below where 
 It writes the sticky Local key `sync.vault_went_back_at` and shows the problem `serverWentBack`
 (phase error, no action button), which outranks `gap`, `clockAhead`, `invalidChain` and `relayError`.
 Pulling and pushing go on, but "Last synced" stops. The mark clears only with a completed replace or
-turning sync off; while it is set every re-sync and repair keeps its backup and no snapshot is
+turning sync off; while it is set every re-sync and repair keeps its backup *(amended by
+[ADR 0043](0043-device-sync-what-a-person-meets.md), the audit of 2026-12-22: while it is set a
+repair and a re-sync replace nothing)* and no snapshot is
 uploaded (a snapshot built on the old head would seed joiners with it). A device left in this
 state therefore never lets the sync server prune: the vault grows toward its quota, and a later
 joiner restores the snapshot from before the restore and pulls the whole tail. Nothing is repaired

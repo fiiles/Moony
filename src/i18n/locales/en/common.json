@@ -361,6 +361,7 @@
     "syncConnectionCodeNewer": "This connection code comes from a newer sync server. Update Moony and try again.",
     "syncVaultHasNoSnapshot": "The synced data has no copy to start from yet. Let a device that already syncs finish a sync, then try again.",
     "syncRepairDrainIncomplete": "Not all of this device's changes could be sent to the sync server, so the repair stopped and nothing was replaced. A backup was saved. Try again when sync works.",
+    "syncRepairServerWentBack": "The sync server holds older data than this device has already seen, so the repair stopped and nothing was replaced. The data on this device are fine. To sync again, turn sync off on every device and turn it on again from the device with the most complete data.",
     "syncReplaceImpactChanged": "Something changed on this device while you were deciding. Check the numbers again and confirm.",
     "syncChangesPaused": "Changes can't be saved on this device until sync is repaired in Settings → Sync, or, in a version of Moony without sync, turned off in Settings → Data and backups (on a phone: Settings → Sync).",
     "syncCaptureStillBroken": "Change tracking still can't start on this device. Turn sync off to keep working: your data stays here, and you can set sync up again later.",

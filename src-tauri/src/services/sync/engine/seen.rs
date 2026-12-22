@@ -35,8 +35,9 @@
 //! device ID, and a member can make a device re-join by claiming its ID, so wiping them there
 //! would let a handled position be refilled. A server found to have gone back
 //! (`state::note_vault_went_back`): that verdict rests on a number the server sends
-//! unauthenticated, and one lie would wipe them. A device in that state is told to re-sync, and
-//! the replace clears the notes; the state keeps its own message.
+//! unauthenticated, and one lie would wipe them. A device in that state replaces nothing by a
+//! repair or a re-sync (`join::refuse_went_back`); turning sync off clears the notes with the
+//! mark. The state keeps its own message.
 
 use rusqlite::{params, Connection, OptionalExtension};
 

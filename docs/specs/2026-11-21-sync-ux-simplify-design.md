@@ -879,3 +879,10 @@ cloud keeps the access wording for a deleted copy. No price, plan or payment tex
 - Plan 4's Task 4 (the reminder `sync_stalled` follows the states) waited for the owner's yes,
   which came on 2026-12-21. It is built, and follows the sync screen further than the task said
   (ADR 0043, departure 13 and "The reminder in Údržba").
+- §2.4 gives a blocked account on an own server (`lapsed`) and a server with no room
+  (`quotaExceeded`) no button. Seen in the running app on 2026-12-22: after the account was
+  unblocked on the server the screen stayed red with nothing to press until the next periodic
+  round, five minutes later. Both now offer "Zkusit znovu" in the panel, the button a server out
+  of reach for a week already had: whoever runs the server mends it, and a new round is how this
+  device finds out. `snapshotTooLarge`, `serverWentBack` and a repair that did not help keep no
+  button: a new round does not end them. No new text.

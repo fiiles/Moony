@@ -421,7 +421,8 @@ describe('syncState: the six states', () => {
       'paused',
       'stale',
       ['alert.lapsed.selfHosted'],
-      'none',
+      // Whoever runs the server unblocks the account: a new round finds out
+      'tryAgain',
     ],
     [
       'the server copy is gone',
@@ -441,7 +442,8 @@ describe('syncState: the six states', () => {
       'server',
       'stale',
       ['problem.server.full', 'problem.server.askRoom'],
-      'none',
+      // Room made on the server ends it: a new round finds out
+      'tryAgain',
     ],
     [
       'no room, Moony cloud',
@@ -451,7 +453,7 @@ describe('syncState: the six states', () => {
       'server',
       'stale',
       ['problem.server.full'],
-      'none',
+      'tryAgain',
     ],
     [
       'too large',

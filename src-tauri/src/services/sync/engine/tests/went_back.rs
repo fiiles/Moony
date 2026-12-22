@@ -420,6 +420,91 @@ async fn a_confirmed_repair_meets_a_server_restored_since_the_question() {
     assert_eq!(went_back_at(&vault.b), Some(NOW));
 }
 
+/// The reading comes before the push: what this device sends raises the head, here from one
+/// below its place to its place.
+#[tokio::test]
+async fn a_confirmed_repair_reads_the_head_before_it_sends() {
+    let vault = vault().await;
+    snapshot_of_a(&vault, "a1").await;
+    round(&vault, &vault.b).await;
+    let a2 = write_and_seal(&vault, &vault.a, "a2");
+    push(&vault.relay, &vault.creds, &[a2]).await;
+    round(&vault, &vault.b).await;
+    institution(&vault.b.lock(), "b1");
+    break_capture(&vault.b);
+    vault
+        .relay
+        .set_failing(Route::Push, Some(RelayError::Network("offline".into())));
+    let dir = tempfile::tempdir().expect("dir");
+    let asked = repair_device(&vault.relay, &vault.b, None, dir.path(), &NoBinding, NOW)
+        .await
+        .expect("asked");
+    let crate::services::sync::join::RepairStep::Unsent(impact) = asked else {
+        panic!("replaced: {asked:?}");
+    };
+    vault.relay.set_failing(Route::Push, None);
+    let head = cursor(&vault.b.lock());
+    vault
+        .relay
+        .roll_back_head(&vault.creds.vault_id.to_b64(), head - 1);
+    let on_server = vault.relay.ops().len();
+
+    let refused = repair_device(
+        &vault.relay,
+        &vault.b,
+        Some(impact.consent()),
+        dir.path(),
+        &NoBinding,
+        NOW,
+    )
+    .await
+    .expect_err("read before the push could raise the head");
+
+    assert_eq!(validation_key(&refused), Some(SERVER_WENT_BACK));
+    assert_eq!(vault.relay.ops().len(), on_server, "nothing was sent");
+    assert_eq!(device_of(&vault.b.lock()), B, "not replaced");
+}
+
+/// The second reading, with every round held off: the server is restored during the drain, whose
+/// pulls get no answer that shows it (a page outside the contract, its head still high).
+#[tokio::test]
+async fn a_repair_reads_the_head_again_after_its_drain() {
+    let vault = vault().await;
+    snapshot_of_a(&vault, "a1").await;
+    round(&vault, &vault.b).await;
+    let a2 = write_and_seal(&vault, &vault.a, "a2");
+    push(&vault.relay, &vault.creds, &[a2]).await;
+    round(&vault, &vault.b).await;
+    break_capture(&vault.b);
+    let head = cursor(&vault.b.lock());
+    let (inner, id) = (vault.relay.clone(), vault.creds.vault_id.to_b64());
+    let restored_during_the_drain = Mangled {
+        inner: vault.relay.clone(),
+        mangle: move |_, mut page: PullPage| {
+            inner.roll_back_head(&id, head - 1);
+            page.head = head;
+            page.ops.clear();
+            page.more = true;
+            page
+        },
+    };
+    let dir = tempfile::tempdir().expect("dir");
+
+    let refused = repair_capture(
+        &restored_during_the_drain,
+        &vault.b,
+        dir.path(),
+        &NoBinding,
+        NOW,
+    )
+    .await
+    .expect_err("the server holds older data: nothing replaces");
+
+    assert_eq!(validation_key(&refused), Some(SERVER_WENT_BACK));
+    assert!(has_institution(&vault.b.lock(), "a2"));
+    assert_eq!(device_of(&vault.b.lock()), B, "not replaced");
+}
+
 /// A head that cannot be read is no head: the repair stops with the relay's error.
 #[tokio::test]
 async fn a_repair_replaces_nothing_when_the_head_cannot_be_read() {

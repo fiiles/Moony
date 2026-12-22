@@ -1508,9 +1508,12 @@ async fn refuse_server_behind<R: Relay, D: ConnAccess>(
     creds: &Credentials,
     now: i64,
 ) -> SyncResult<()> {
+    // The place first, as the pull reads it: a position handled while the server answers must
+    // not be held against a head read before it.
+    let place = db.with_conn(engine::seen::place)?;
     let info = relay.vault_info(&creds.auth()).await?;
     Ok(db.with_conn(|conn| {
-        if engine::seen::place(conn)?.is_some_and(|place| info.head < place) {
+        if place.is_some_and(|place| info.head < place) {
             log::warn!("[SYNC] The sync server's head is below this device's place");
             state::note_vault_went_back(conn, now)?;
         }

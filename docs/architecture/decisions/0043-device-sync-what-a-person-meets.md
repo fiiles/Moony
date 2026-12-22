@@ -455,12 +455,12 @@ found one medium finding, three low ones and six notes.
     for which the repair is offered, is exactly that state. A page whose head is below the place
     now ends the pull as one below the cursor always did.
 
-  The message says that nothing on this device was changed, and gives the way on, which is the
+  The message says that nothing was replaced, and gives the way on, which is the
   one ADR 0027 already describes: sync off on every device, on again on the device with the most
   complete data, and the others connected to it. It adds that turning sync off lets changes be
   saved again, for a device whose change tracking broke.
 
-  What this leaves, none of it new:
+  What this leaves. Only the fourth point is new with this fix:
 
   - **A server that is not honest can still have a repair put older data over newer.** It serves
     one envelope this device cannot read, which brings the repair's offer about, answers the
@@ -472,19 +472,25 @@ found one medium finding, three low ones and six notes.
     are not. Skipped, held and below-barrier authors need exceptions. Low for a server the person
     runs; owed before Moony cloud opens, the first server whose operator is not the person.
   - **A restored server that other devices have since filled past this device's place** shows no
-    low head. This device then meets a gap, or an envelope that breaks a chain, and a repair for
-    the latter replaces. The same comparison answers it.
+    low head. This device then meets a gap, or an envelope that breaks a chain, and a repair
+    replaces: the one offered for the broken chain, or one for broken change tracking in either
+    case. The same comparison answers it.
   - **Connecting again and the Recovery Kit say nothing of the server's age.** A join shows this
     device's own numbers and keeps its backup; it starts from a device that is not syncing, so no
     mark stands in front of it.
-  - **The mark ends only with sync turned off.** One page with a low head is enough to set it, and
+  - **The mark ends only with sync turned off** (a completed repair used to clear it). One page
+    with a low head is enough to set it, and
     that number is not authenticated; a healthy server after a change of address, or a newer copy
     restored by the operator, does not clear it. While it stands the repair refuses and no
     snapshot leaves the device. A server can deny service anyway, and this is the side to err on.
   - Where the repair is offered over the mark, it is still offered, and refuses each time with the
     message above.
-  - No test fails if the re-check inside the hold is removed: it guards a mark set between the
-    drain and the hold, which the tests cannot stage.
+  - **A server restored between the repair's last reading of the head and its fetch of the
+    snapshot** is not noticed: one request in the repair, the push as well in the confirmed
+    replace. The backup made first holds what was replaced.
+  - No test fails if the re-check inside the hold is removed (it guards a mark set between the
+    drain and the hold; no test stages that), and none looks at the guard and the capture mark
+    after a refusal.
 - **F2 (low), a member device can hide its own row** by writing `platform = "recoveryKit"` into it
   (the filter is older than this change; `platform` is not write-once), and the news of a device
   that is not listed is dropped with the next showing of the list. It needs a modified client that

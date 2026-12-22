@@ -6,17 +6,28 @@ All notable changes to Moony are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Built, switched off
+
+In the code and off in release builds. An entry stays here, under *Unreleased*, when a version is
+cut, and moves into a version's section with the release that switches it on.
+
+- **Moony cloud connection codes.** Moony cloud is not open yet and hands out no codes, so nobody meets this. Unlike the rest of this list it is not behind a flag: every build accepts a connection code from Moony cloud in the sync setup on the computer and the phone, and the sync screen shows what it knows about your access: the plan and its size, until when it runs or that it has no end, and, once it ended, the day the server deletes its copy. A notice tells you when access ends soon or has ended, and one notification when sync stops because of it and one when it runs again. Turning sync off keeps your Moony cloud account number on that device so you can continue with it later; "Delete data in Moony cloud", on the computer and the phone, deletes the account and its data on the server for every device and leaves your data on the devices.
+- **Moony cloud plans and payments.** On the computer, the sync screen lets you choose a Moony cloud plan and pay on the payment page in your browser; the app moves on by itself once the payment arrives. You can manage the subscription and change the plan from the subscription page, and every state is shown: a free trial and when it ends, the next renewal, a failed payment and until when it is retried, a cancelled subscription and until when it runs, and an ended one with "Renew". The storage card offers a larger plan when your data come near the limit. Deleting your data in Moony cloud says that the subscription is cancelled with it and that the paid period is not refunded. The phone shows the same states as facts and never offers a purchase. This is behind the Moony cloud flag, which is off in release builds.
+
+## [1.7.0] - 2026-12-22
+
+**If you use sync, update Moony on all your devices.** This version fixes a repair that could replace a device's data with an older copy (see *Fixed*). The iPhone app gets this version once Apple has reviewed it.
+
 ### Added
 
 - **Storage overview.** Settings → Data and backups shows how much space your data take on this device: the database, the photos and documents of your properties, insurance documents and the backups Moony made itself. "What takes up space" lists the largest items and opens the place where each can be deleted. With sync on it also shows how much of the sync server's limit is used (a sync server 1.1 or newer), with a quiet notice from 80 %. When the server is full, only new documents and photos wait on the device where they were added while everything else keeps syncing, and you get one notification when they start waiting and one when they have been sent. The phone shows the same in its settings.
-- **Moony cloud connection codes.** A connection code from Moony cloud now works in the sync setup on the computer and the phone, and the sync screen shows what it knows about your access: the plan and its size, until when it runs or that it has no end, and, once it ended, the day the server deletes its copy. A notice tells you when access ends soon or has ended, and one notification when sync stops because of it and one when it runs again. Turning sync off keeps your Moony cloud account number on that device so you can continue with it later; "Delete data in Moony cloud", on the computer and the phone, deletes the account and its data on the server for every device and leaves your data on the devices.
 - **Phone: add payments to a spending plan from every account at once.** An open plan has "Add payments" by its payments and in its menu. The sheet lists the payments of all accounts by day; you can search by counterparty or category and narrow the list to payments without a plan, to one account or to a period, and what you chose stays chosen when a filter changes. Incoming payments are offered too and lower what the plan has spent. The button shows the total in the plan's currency, and Undo takes the step back.
 
 ### Changed
 
 - **Sync: one of six states in place of two dozen problem texts.** The sync screen, the top bar and the phone now say where sync stands in one line and one sentence: in order, waiting, update Moony, connect this device again, repair, or a problem with the server. A state that needs you offers the action that answers it, and the exact technical text is one tap away under "Details". Red now means there is something for you to do. While Moony only waits (the server out of reach for less than a week, a change another device has not sent yet, another device finishing a change of the device list) the state reads calmly, says that it carries on by itself and no longer turns the data status red on every page.
 - **Sync: the reminder under "Data upkeep" asks only when there is something for you to do.** The reminder to check sync used to appear at once for anything but an unreachable server, also where the sync screen says Moony is only waiting: a change another device has not sent yet, another device finishing a change of the device list, a short internal error. It now follows the sync screen: quiet while Moony waits, shown when you need to update Moony, connect this device again, repair it or deal with the server, and it no longer disappears for a moment each time Moony tries again.
-- **Sync: a change that never arrived no longer asks you anything.** When a change from another device was missing, Moony used to wait 14 days and then ask you, behind your password, whether to skip it, a question nobody could answer from the screen. It now goes on without the change by itself once it has waited three days and seen it missing on three different days, and says so in one quiet line. If one of your devices still has the change, Moony fills it in later without your help. Nothing is skipped while something more serious stands.
+- **Sync: a change that never arrived no longer asks you anything.** When a change from another device was missing, Moony used to wait 14 days and then ask you, behind your password, whether to skip it, a question nobody could answer from the screen. It now goes on without the change by itself once it has waited three days and seen it missing on three different days, and says so in one quiet line. If one of your devices still has the change, Moony fills it in later without your help; if none has, the change was already lost before Moony went on. Nothing is skipped while something more serious stands.
 - **Sync: one repair.** "Repair this device" and "Sync this device again" are one action. It first sends everything this device has. Only when some changes cannot be sent does it ask, with their number, whether to repair anyway; those changes then stay in the backup it makes first. After a repair that did not help, Moony says the fault is in the synced data on the server and no longer offers the same repair again.
 - **Sync: a shorter removal dialog.** Removing a device asks one question, names every device that will be removed or will drop out with it, and the button says how many devices it removes. The explanation of how removal works is under "Details".
 - **Sync: the device list is the record.** A device that was added, a device that was removed and a new Recovery Kit are marked on their rows in the device list for a week after you first saw them, in place of separate notices to dismiss. Notices remain where you have to act.
@@ -27,20 +38,12 @@ All notable changes to Moony are documented in this file. The format follows
 
 ### Fixed
 
-- **Android: no Google services in the app.** The QR scanner of the sync setup used Google's ML Kit, which reported device details and usage to Google and needed Google Play services. Codes are now read by the open-source ZXing inside the app; nothing is reported to anyone. The Android app has not been in a store; delete and reinstall a test build to remove what ML Kit left behind.
-- **Android: phones with an older system WebView.** The tab bar no longer lies under the system navigation and the keyboard no longer covers the fields of a form. Where the WebView is too old to run Moony, the app says what to update and opens it in Google Play instead of showing an empty screen.
+- **Sync: a repair could replace a device's data with an older copy.** This could happen after the sync server had been restored from an older backup, in version 1.6.0 and earlier with "Repair this device" or "Sync this device again". Moony now stops, replaces nothing and says how to go on: turn sync off on every device, set it up again on the device with the most complete data, and connect the others. Connecting replaces a device's data with the synced data, after a backup of what it had. If records went missing after an earlier repair, they are in the backup made just before it, under Settings → Data and backups → "Backups made before sync replaced data".
+- **Android (not in a store yet).** Preparations for the Android app. The QR scanner of the sync setup no longer uses Google's ML Kit, which reported device details and usage to Google and needed Google Play services: codes are now read by the open-source ZXing inside the app, and nothing is reported to anyone. On phones with an older system WebView the tab bar no longer lies under the system navigation and the keyboard no longer covers the fields of a form; where the WebView is too old to run Moony, the app says what to update instead of showing an empty screen. Devices without a camera can install the app, and the system's date picker has Moony's colours. If you run a test build, delete and reinstall it to remove what ML Kit left behind.
 - **Phone: a form field near the bottom** scrolls fully above the form's buttons when the keyboard opens.
 - **Phone: first run.** Its text no longer runs through the clock while you scroll.
-- **Android: devices without a camera** can install the app, and the system's date picker has Moony's colours.
 - **Phone: a long payment list stays smooth.** A list of payments scrolled a year back no longer slows down, and the thin light lines between its rows in dark mode are gone.
 - **Phone: a spending plan category that brought money back** shows the amount as a gain instead of a negative spend with 0 %.
-
-### Built, switched off
-
-In the code and off in release builds. An entry stays here, under *Unreleased*, when a version is
-cut, and moves into a version's section with the release that switches it on.
-
-- **Moony cloud plans and payments.** On the computer, the sync screen lets you choose a Moony cloud plan and pay on the payment page in your browser; the app moves on by itself once the payment arrives. You can manage the subscription and change the plan from the subscription page, and every state is shown: a free trial and when it ends, the next renewal, a failed payment and until when it is retried, a cancelled subscription and until when it runs, and an ended one with "Renew". The storage card offers a larger plan when your data come near the limit. Deleting your data in Moony cloud says that the subscription is cancelled with it and that the paid period is not refunded. The phone shows the same states as facts and never offers a purchase. This is behind the Moony cloud flag, which is off in release builds.
 
 ## [1.6.0] - 2026-12-11
 
@@ -1030,7 +1033,8 @@ local tool). Everything below is new to the public.
 - The updater only offers versions higher than the installed one, so a machine running an
   older 1.x build from the previous private repository must install 0.9.0 by hand.
 
-[Unreleased]: https://github.com/fiiles/Moony/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/fiiles/Moony/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/fiiles/Moony/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/fiiles/Moony/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/fiiles/Moony/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/fiiles/Moony/compare/v1.4.1...v1.5.0

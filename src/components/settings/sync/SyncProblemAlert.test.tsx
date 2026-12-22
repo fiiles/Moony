@@ -180,11 +180,13 @@ describe('SyncProblemAlert, the states that need the person', () => {
     expect(html).toContain('pairing.tryAgain|');
   });
 
-  it('says a blocked account on an own server is for whoever runs it, with no button', () => {
+  it('says a blocked account on an own server is for whoever runs it, and offers to try again', () => {
     const html = render(problem('lapsed'));
     expect(html).toContain('alert.lapsed.titleOwnServer|');
     expect(html).toContain('alert.lapsed.selfHosted|');
-    expect(buttons(html)).toHaveLength(0);
+    // Once the account is unblocked on the server, the person need not wait for the next round
+    expect(actions(html)).toHaveLength(1);
+    expect(html).toContain('pairing.tryAgain|');
   });
 
   it('offers to turn sync off or try again when the server copy is gone', () => {
@@ -198,12 +200,16 @@ describe('SyncProblemAlert, the states that need the person', () => {
     expect(actions(cloud)).toHaveLength(2);
   });
 
-  it('names what the server lacks, with no button', () => {
-    expect(render(problem('quotaExceeded'))).toContain(
-      'problem.server.full| problem.server.askRoom|'
-    );
+  it('offers to try again once the server has no room, for when room was made', () => {
+    const html = render(problem('quotaExceeded'));
+    expect(html).toContain('problem.server.full| problem.server.askRoom|');
+    expect(actions(html)).toHaveLength(1);
+    expect(html).toContain('pairing.tryAgain|');
+  });
+
+  it('names what a new round cannot mend, with no button', () => {
     expect(render(problem('serverWentBack'))).toContain('problem.server.wentBack|');
-    for (const of of ['quotaExceeded', 'snapshotTooLarge', 'serverWentBack'] as const) {
+    for (const of of ['snapshotTooLarge', 'serverWentBack'] as const) {
       expect(actions(render(problem(of))), of).toHaveLength(0);
     }
   });

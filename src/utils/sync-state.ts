@@ -143,7 +143,9 @@ const KINDS: Record<SyncStateKind, KindRules> = {
   unreachableLong: { state: 'server', tone: 'stale', action: 'tryAgain' },
   server: { state: 'server', tone: 'stale', action: 'none' },
   accessEnded: { state: 'server', tone: 'stale', action: 'none' },
-  paused: { state: 'server', tone: 'stale', action: 'none' },
+  // Blocked on the person's own server: whoever runs it unblocks the account, and a new round is
+  // how this device finds out without waiting for the next one
+  paused: { state: 'server', tone: 'stale', action: 'tryAgain' },
 };
 
 function view(
@@ -417,6 +419,8 @@ function problemView(
       return view('server', status, {
         open: [{ key: 'problem.server.full' }, ...(own ? [{ key: 'problem.server.askRoom' }] : [])],
         details: [cause(problem)],
+        // Room made on the server ends it: a new round finds out
+        action: 'tryAgain',
       });
     case 'snapshotTooLarge':
       return view('server', status, { open: [cause(problem)] });

@@ -243,6 +243,15 @@ describe('SyncStatusBlock, a state that needs the person', () => {
     expect(roundButton(html)).toHaveLength(0);
   });
 
+  it('offers to try again in the panel for a blocked account and for a server with no room', () => {
+    for (const of of ['lapsed', 'quotaExceeded'] as const) {
+      const html = render(problem(of));
+      expect(actionsOf(html), of).toHaveLength(1);
+      expect(html, of).toContain('pairing.tryAgain|');
+      expect(roundButton(html), of).toHaveLength(0);
+    }
+  });
+
   it('offers to turn sync off or try again when the server copy is gone', () => {
     const html = render(problem('vaultGone'));
     expect(html).toContain('alert.vaultGone.text|');

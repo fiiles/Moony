@@ -1,14 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import type { SyncAttachments, SyncPhase, SyncProblem, SyncStatus } from '@shared/schema';
+import deviceSyncEn from '@/i18n/locales/en/deviceSync.json';
+import type {
+  HeldGapView,
+  SyncAttachments,
+  SyncPhase,
+  SyncProblem,
+  SyncStatus,
+} from '@shared/schema';
 import {
-  isRecentlyOutOfReach,
+  INTERNAL_WAITS_SECS,
+  TRANSIENT_PROBLEMS,
+  WAITING_PROBLEMS,
   serverOutOfReach,
   statusPopoverLines,
   syncAge,
-  syncProblemState,
   syncState,
 } from './sync-state';
-import type { SyncAgeKey, SyncStateKind, SyncTone } from './sync-state';
+import type {
+  PersonState,
+  SyncAction,
+  SyncAgeKey,
+  SyncStateKind,
+  SyncStateView,
+  SyncTone,
+} from './sync-state';
 
 const D = 86_400;
 const now = 20_000 * D + 43_200;
@@ -63,53 +78,802 @@ function status(
     afterKitJoin: null,
     syncingSince: null,
     firstUpload: false,
+    missedChanges: null,
+    problemSince: null,
+    repairDidNotHelp: false,
   };
 }
 
-describe('syncState', () => {
-  it('maps the spec rows', () => {
-    const rows: [SyncStatus | undefined, SyncStateKind | null, SyncTone | null][] = [
-      [undefined, null, null],
-      [status('off'), null, null],
-      [status('settingUp'), null, null],
-      [status('idle', null, now - 240), 'synced', 'fresh'],
-      [status('syncing'), 'syncing', 'neutral'],
-      // A retry round keeps the out-of-reach state: no flicker back to "syncing" between rounds
-      [status('syncing', 'offline', now - 30 * D), 'unreachableLong', 'stale'],
-      [status('syncing', 'offline', now - D), 'unreachable', 'stale'],
-      [status('syncing', 'relayError', now - D), 'unreachable', 'stale'],
-      [status('syncing', null, now - 30 * D), 'syncing', 'neutral'],
-      [status('idle', null, now - 30 * D), 'synced', 'fresh'],
-      [status('waiting', null, now - 30 * D), 'waiting', 'stale'],
-      // Out of reach is a problem from the first failed round (owner, 2026-11-17)
-      [status('paused', 'offline', now - 6 * D), 'unreachable', 'stale'],
-      [status('idle', 'offline', now - 60), 'unreachable', 'stale'],
-      [status('paused', 'offline', now - 7 * D), 'unreachableLong', 'stale'],
-      [status('error', 'relayError', now - D), 'unreachable', 'stale'],
-      [status('paused', 'rateLimited', now - D), 'unreachable', 'stale'],
-      [status('waiting', 'gap', now), 'waiting', 'stale'],
-      [status('waiting', 'clockAhead', now), 'waiting', 'stale'],
-      [{ ...status('paused', 'lapsed', now), ownServer: true }, 'paused', 'stale'],
-      [status('paused', null, now), 'paused', 'stale'],
-      [status('error', 'internal', now), 'error', 'stale'],
-      [status('error', 'captureBroken', now), 'error', 'stale'],
-    ];
-    for (const [input, kind, tone] of rows) {
-      const view = syncState(input, now);
-      expect(view?.kind ?? null, JSON.stringify(input)).toBe(kind);
-      expect(view?.tone ?? null).toBe(tone);
+const withStatus = (base: SyncStatus, over: Partial<SyncStatus>): SyncStatus => ({
+  ...base,
+  ...over,
+});
+
+/** A status with `problem`, in the phase the backend gives it, last synced two days ago. */
+function problem(of: SyncProblem, over: Partial<SyncStatus> = {}): SyncStatus {
+  return withStatus(status('error', of, now - 2 * D), over);
+}
+
+function gap(over: Partial<HeldGapView> = {}): HeldGapView {
+  return {
+    deviceId: '02'.repeat(16),
+    deviceName: 'iPhone',
+    kind: 'missing',
+    missingChanges: 2,
+    since: now - 2 * D,
+    skipsAt: now + D,
+    datedAt: null,
+    ...over,
+  };
+}
+
+const keys = (view: SyncStateView | null, of: 'open' | 'details') =>
+  (view?.[of] ?? []).map((text) => text.key);
+
+const awaited = { by: 'MacBook', since: now - 2 * D, removable: null, lastResort: false };
+
+describe('syncState: the six states', () => {
+  type Row = [
+    what: string,
+    status: SyncStatus,
+    held: HeldGapView[] | undefined,
+    state: PersonState,
+    kind: SyncStateKind,
+    tone: SyncTone,
+    open: string[],
+    action: SyncAction,
+  ];
+  const rows: Row[] = [
+    // 1: in order
+    ['idle', status('idle', null, now - 240), undefined, 'ok', 'synced', 'fresh', [], 'syncNow'],
+    ['a round running', status('syncing'), undefined, 'ok', 'syncing', 'neutral', [], 'syncNow'],
+    [
+      'key rotated, no panel',
+      status('error', 'keyRotated', now),
+      undefined,
+      'ok',
+      'syncing',
+      'neutral',
+      [],
+      'syncNow',
+    ],
+    [
+      'the first copy going up',
+      withStatus(status('idle', null, now), { firstUpload: true }),
+      undefined,
+      'ok',
+      'firstUpload',
+      'neutral',
+      ['setup.done.body'],
+      'syncNow',
+    ],
+    // 2: waiting. Neutral: the person does nothing
+    [
+      'a removal finishing',
+      withStatus(status('syncing'), { removalPending: true }),
+      undefined,
+      'waiting',
+      'removing',
+      'neutral',
+      [],
+      'none',
+    ],
+    [
+      'a slow round',
+      withStatus(status('syncing'), { syncingSince: now - 61 }),
+      undefined,
+      'waiting',
+      'syncingLong',
+      'neutral',
+      [],
+      'tryAgain',
+    ],
+    [
+      'server out of reach 2 d',
+      problem('offline'),
+      undefined,
+      'waiting',
+      'unreachable',
+      'neutral',
+      ['status.unreachableNote'],
+      'tryAgain',
+    ],
+    [
+      'relay error 2 d',
+      problem('relayError'),
+      undefined,
+      'waiting',
+      'unreachable',
+      'neutral',
+      ['status.unreachableNote'],
+      'tryAgain',
+    ],
+    [
+      'secure storage',
+      problem('secureStorage'),
+      undefined,
+      'waiting',
+      'waitingHere',
+      'neutral',
+      ['status.problem.secureStorage'],
+      'tryAgain',
+    ],
+    [
+      'own change finishing',
+      problem('keyChangeWaiting', { ownChangeFinishing: true }),
+      undefined,
+      'waiting',
+      'removing',
+      'neutral',
+      ['status.wait.ownChange'],
+      'none',
+    ],
+    [
+      'another device, under a day',
+      problem('keyChangeWaiting'),
+      undefined,
+      'waiting',
+      'waitingDevice',
+      'neutral',
+      ['status.wait.otherDevice'],
+      'none',
+    ],
+    [
+      'a held change',
+      withStatus(status('waiting', 'gap', now), {}),
+      [gap()],
+      'waiting',
+      'waitingDevice',
+      'neutral',
+      ['status.wait.heldChanges'],
+      'none',
+    ],
+    [
+      'a change held for its date',
+      status('waiting', 'clockAhead', now),
+      [gap({ kind: 'ahead', missingChanges: 1, datedAt: now + 4000 * D })],
+      'waiting',
+      'waitingDevice',
+      'neutral',
+      ['status.wait.heldDate'],
+      'none',
+    ],
+    [
+      'a held change, its list still loading',
+      status('waiting', 'gap', now),
+      undefined,
+      'waiting',
+      'waitingDevice',
+      'neutral',
+      ['status.problem.gap'],
+      'none',
+    ],
+    [
+      'internal, 2 h old',
+      problem('internal', { problemSince: now - 7200 }),
+      undefined,
+      'waiting',
+      'waitingHere',
+      'neutral',
+      ['status.problem.internal', 'status.wait.keepsTrying'],
+      'tryAgain',
+    ],
+    [
+      'internal, its age unknown',
+      problem('internal'),
+      undefined,
+      'waiting',
+      'waitingHere',
+      'neutral',
+      ['status.problem.internal', 'status.wait.keepsTrying'],
+      'tryAgain',
+    ],
+    // 2, late: the one form of waiting that asks for the person
+    [
+      'another device, a day or more',
+      problem('keyChangeWaiting', { waitingForRemover: awaited }),
+      undefined,
+      'waiting',
+      'waitingDevice',
+      'stale',
+      ['problem.waiting.body', 'problem.waiting.bodyRemove'],
+      'none',
+    ],
+    [
+      'key rotated, a day or more',
+      problem('keyRotated', { waitingForRemover: awaited }),
+      undefined,
+      'waiting',
+      'waitingDevice',
+      'stale',
+      ['problem.waiting.body', 'problem.waiting.bodyRemove'],
+      'none',
+    ],
+    // 3: update
+    [
+      'a newer app elsewhere',
+      problem('newerSchema'),
+      undefined,
+      'update',
+      'update',
+      'stale',
+      ['status.problem.newerSchema'],
+      'update',
+    ],
+    // 4: connect again
+    [
+      'key not given',
+      problem('keyNotGiven', { rejoinBy: 'iPad' }),
+      undefined,
+      'connectAgain',
+      'connectAgain',
+      'stale',
+      ['problem.rejoin.body'],
+      'connectAgain',
+    ],
+    [
+      'a key change it cannot verify',
+      problem('keyChangeUnverified'),
+      undefined,
+      'connectAgain',
+      'connectAgain',
+      'stale',
+      ['problem.rejoin.body'],
+      'connectAgain',
+    ],
+    [
+      'unauthorized',
+      problem('unauthorized'),
+      undefined,
+      'connectAgain',
+      'connectAgain',
+      'stale',
+      ['problem.rejoin.body'],
+      'connectAgain',
+    ],
+    // 5: repair
+    [
+      'change tracking broken',
+      problem('captureBroken'),
+      undefined,
+      'repair',
+      'repair',
+      'stale',
+      ['problem.repair.here'],
+      'repair',
+    ],
+    [
+      'internal, 25 h old',
+      problem('internal', { problemSince: now - 25 * 3600 }),
+      undefined,
+      'repair',
+      'repair',
+      'stale',
+      ['problem.repair.stopped'],
+      'repair',
+    ],
+    [
+      'changes that could not be opened',
+      problem('undecryptable'),
+      undefined,
+      'repair',
+      'repair',
+      'stale',
+      ['problem.repair.incoming'],
+      'repair',
+    ],
+    [
+      'changes that could not be verified',
+      problem('invalidChain'),
+      undefined,
+      'repair',
+      'repair',
+      'stale',
+      ['problem.repair.incoming'],
+      'repair',
+    ],
+    [
+      'a held device chain',
+      problem('quarantined'),
+      undefined,
+      'repair',
+      'repair',
+      'stale',
+      ['problem.repair.incoming'],
+      'repair',
+    ],
+    // 6: the server or the account
+    [
+      'a held device chain, the repair did not help',
+      problem('quarantined', { repairDidNotHelp: true }),
+      undefined,
+      'server',
+      'server',
+      'stale',
+      ['problem.repairFailed'],
+      'none',
+    ],
+    [
+      'out of reach 9 d, own server',
+      withStatus(status('paused', 'offline', now - 9 * D), { ownServer: true }),
+      undefined,
+      'server',
+      'unreachableLong',
+      'stale',
+      ['status.problem.offline', 'problem.server.askOperator'],
+      'tryAgain',
+    ],
+    [
+      'out of reach 9 d, Moony cloud',
+      status('paused', 'relayError', now - 9 * D),
+      undefined,
+      'server',
+      'unreachableLong',
+      'stale',
+      ['status.problem.offline'],
+      'tryAgain',
+    ],
+    [
+      'blocked on an own server',
+      problem('lapsed', { ownServer: true }),
+      undefined,
+      'server',
+      'paused',
+      'stale',
+      ['alert.lapsed.selfHosted'],
+      'none',
+    ],
+    [
+      'the server copy is gone',
+      problem('vaultGone', { ownServer: true }),
+      undefined,
+      'server',
+      'server',
+      'stale',
+      ['alert.vaultGone.text'],
+      'turnOffOrRetry',
+    ],
+    [
+      'no room, own server',
+      problem('quotaExceeded', { ownServer: true }),
+      undefined,
+      'server',
+      'server',
+      'stale',
+      ['problem.server.full', 'problem.server.askRoom'],
+      'none',
+    ],
+    [
+      'no room, Moony cloud',
+      problem('quotaExceeded'),
+      undefined,
+      'server',
+      'server',
+      'stale',
+      ['problem.server.full'],
+      'none',
+    ],
+    [
+      'too large',
+      problem('snapshotTooLarge'),
+      undefined,
+      'server',
+      'server',
+      'stale',
+      ['status.problem.snapshotTooLarge'],
+      'none',
+    ],
+    [
+      'the server went back',
+      problem('serverWentBack'),
+      undefined,
+      'server',
+      'server',
+      'stale',
+      ['problem.server.wentBack'],
+      'none',
+    ],
+  ];
+
+  it.each(rows)('%s', (_what, input, held, state, kind, tone, open, action) => {
+    const view = syncState(input, now, held);
+    expect(view).toMatchObject({ state, kind, tone, action });
+    expect(keys(view, 'open')).toEqual(open);
+  });
+
+  it('is red exactly when the person has something to do', () => {
+    for (const [what, input, held, state, , tone, , action] of rows) {
+      const latePanel = input.waitingForRemover !== null;
+      const asksForThePerson = (state !== 'ok' && state !== 'waiting') || latePanel;
+      expect(tone === 'stale', what).toBe(asksForThePerson);
+      // A calm or waiting state offers a sync round at most
+      if (!asksForThePerson) expect(['syncNow', 'tryAgain', 'none'], what).toContain(action);
+      expect(syncState(input, now, held)?.remove ?? null, what).toBeNull();
     }
   });
 
-  it('switches to stale on the seventh UTC day', () => {
-    const lateOnDay = 20_000 * D - 60; // 23:59 of the day before `now`'s day
-    expect(syncState(status('paused', 'offline', lateOnDay - 5 * D), 20_000 * D + 60)?.kind).toBe(
-      'unreachable'
+  it('returns null while sync is off or being set up', () => {
+    expect(syncState(undefined, now)).toBeNull();
+    expect(syncState(status('off'), now)).toBeNull();
+    expect(syncState(status('settingUp'), now)).toBeNull();
+  });
+
+  it('gives every SyncProblem a state, a label and a row label', () => {
+    const all: Record<SyncProblem, true> = {
+      captureBroken: true,
+      vaultGone: true,
+      lapsed: true,
+      quotaExceeded: true,
+      snapshotTooLarge: true,
+      newerSchema: true,
+      gap: true,
+      clockAhead: true,
+      undecryptable: true,
+      invalidChain: true,
+      missingParent: true,
+      quarantined: true,
+      offline: true,
+      relayError: true,
+      rateLimited: true,
+      unauthorized: true,
+      keyRotated: true,
+      keyNotGiven: true,
+      keyChangeUnverified: true,
+      keyChangeWaiting: true,
+      secureStorage: true,
+      serverWentBack: true,
+      internal: true,
+    };
+    for (const of of Object.keys(all) as SyncProblem[]) {
+      for (const ownServer of [true, false]) {
+        const view = syncState(problem(of, { ownServer }), now);
+        expect(view?.state, of).toBeDefined();
+        expect(view?.labelKey, of).toMatch(/^indicator\./);
+        expect(view?.rowKey, of).toMatch(/^phone\.row\./);
+      }
+    }
+  });
+
+  // The reminder in upkeep (Rust `upkeep::sync_stalled`) asks by these lists, pinned to the Rust
+  // source in `sync-state-backend-pin.test.ts`: this is what holds the lists to the screen
+  it('reads red exactly the problems that are not on a list of those that wait', () => {
+    const all: Record<SyncProblem, true> = {
+      captureBroken: true,
+      vaultGone: true,
+      lapsed: true,
+      quotaExceeded: true,
+      snapshotTooLarge: true,
+      newerSchema: true,
+      gap: true,
+      clockAhead: true,
+      undecryptable: true,
+      invalidChain: true,
+      missingParent: true,
+      quarantined: true,
+      offline: true,
+      relayError: true,
+      rateLimited: true,
+      unauthorized: true,
+      keyRotated: true,
+      keyNotGiven: true,
+      keyChangeUnverified: true,
+      keyChangeWaiting: true,
+      secureStorage: true,
+      serverWentBack: true,
+      internal: true,
+    };
+    const waits = (of: SyncProblem) =>
+      TRANSIENT_PROBLEMS.includes(of) || WAITING_PROBLEMS.includes(of) || of === 'internal';
+    for (const of of Object.keys(all) as SyncProblem[]) {
+      for (const ownServer of [true, false]) {
+        for (const phase of ['paused', 'error', 'waiting', 'syncing', 'idle'] as const) {
+          const view = syncState(withStatus(problem(of, { ownServer }), { phase }), now);
+          expect(view?.tone === 'stale', `${of} ${phase}`).toBe(!waits(of));
+        }
+      }
+    }
+    // The exceptions among those that wait: the waiting panel, and an internal error after a day
+    for (const of of ['keyRotated', 'keyChangeWaiting'] as const) {
+      expect(syncState(problem(of, { waitingForRemover: awaited }), now)?.tone, of).toBe('stale');
+    }
+    const internal = (age: number) =>
+      syncState(problem('internal', { problemSince: now - age }), now)?.tone;
+    expect(internal(INTERNAL_WAITS_SECS - 1)).toBe('neutral');
+    expect(internal(INTERNAL_WAITS_SECS)).toBe('stale');
+  });
+
+  it('asks for nothing in a stopped phase without a problem', () => {
+    for (const phase of ['paused', 'error', 'waiting'] as const) {
+      expect(syncState(status(phase, null, now - 2 * D), now)?.tone, phase).toBe('neutral');
+    }
+  });
+
+  it('reads red once Moony cloud access ended, with or without a problem that waits', () => {
+    const ended = { ownServer: false, paidUntil: now - 60 };
+    expect(syncState(withStatus(status('idle', null, now - 600), ended), now)?.tone).toBe('stale');
+    expect(syncState(problem('gap', ended), now)?.tone).toBe('stale');
+    // The server out of reach is said first, and waits its week
+    expect(syncState(problem('offline', ended), now)?.tone).toBe('neutral');
+    expect(
+      syncState(withStatus(status('idle', null, now - 600), { ...ended, ownServer: true }), now)
+        ?.tone
+    ).toBe('fresh');
+  });
+
+  it('keeps a problem named while a round runs, so the label does not flicker', () => {
+    for (const of of ['offline', 'quarantined', 'gap', 'keyNotGiven', 'newerSchema'] as const) {
+      const idle = syncState(problem(of), now);
+      const running = syncState(withStatus(problem(of), { phase: 'syncing' }), now);
+      expect(running?.kind, of).toBe(idle?.kind);
+    }
+  });
+
+  it('waits an internal error out for a day, then offers the repair', () => {
+    const at = (age: number) =>
+      syncState(problem('internal', { problemSince: now - age }), now)?.state;
+    expect(at(INTERNAL_WAITS_SECS - 1)).toBe('waiting');
+    expect(at(INTERNAL_WAITS_SECS)).toBe('repair');
+  });
+});
+
+describe('syncState: its texts', () => {
+  const ALL: SyncProblem[] = [
+    'captureBroken',
+    'vaultGone',
+    'lapsed',
+    'quotaExceeded',
+    'snapshotTooLarge',
+    'newerSchema',
+    'gap',
+    'clockAhead',
+    'undecryptable',
+    'invalidChain',
+    'missingParent',
+    'quarantined',
+    'offline',
+    'relayError',
+    'rateLimited',
+    'unauthorized',
+    'keyRotated',
+    'keyNotGiven',
+    'keyChangeUnverified',
+    'keyChangeWaiting',
+    'secureStorage',
+    'serverWentBack',
+    'internal',
+  ];
+
+  /** Whether `key` is a string of the English locale, in any plural form. */
+  function exists(key: string): boolean {
+    const parts = key.split('.');
+    const last = parts.pop() as string;
+    let node: unknown = deviceSyncEn;
+    for (const part of parts) {
+      if (typeof node !== 'object' || node === null) return false;
+      node = (node as Record<string, unknown>)[part];
+    }
+    if (typeof node !== 'object' || node === null) return false;
+    const group = node as Record<string, unknown>;
+    return typeof group[last] === 'string' || typeof group[`${last}_other`] === 'string';
+  }
+
+  it('shows only texts the locale has, in every state a status can give', () => {
+    const variants: Partial<SyncStatus>[] = [
+      {},
+      { ownServer: true },
+      { ownChangeFinishing: true },
+      { repairDidNotHelp: true },
+      { rejoinBy: 'iPad' },
+      { problemSince: now - 2 * D },
+      { lastSuccessAt: now - 9 * D },
+      { lastSuccessAt: now - 9 * D, ownServer: true },
+      { waitingForRemover: awaited },
+      { waitingForRemover: { ...awaited, removable: 'ab12' } },
+      { waitingForRemover: { ...awaited, by: null, lastResort: true } },
+      { waitingForRemover: { ...awaited, lastResort: true } },
+      { missedChanges: { skippedAt: null } },
+      { firstUpload: true },
+      { removalPending: true },
+      { syncingSince: now - 600, phase: 'syncing' },
+      { paidUntil: now - D },
+    ];
+    const helds: (HeldGapView[] | undefined)[] = [
+      undefined,
+      [gap()],
+      [gap({ kind: 'parent' })],
+      [gap({ kind: 'ahead', datedAt: now + 4000 * D })],
+      [gap({ kind: 'ahead', datedAt: null })],
+    ];
+    const seen = new Set<string>();
+    for (const of of [null, ...ALL]) {
+      for (const over of variants) {
+        for (const held of helds) {
+          const base = of === null ? status('idle', null, now - 240) : problem(of);
+          const view = syncState({ ...base, ...over }, now, held);
+          if (!view) continue;
+          for (const key of [
+            view.labelKey,
+            view.rowKey,
+            ...(view.title ? [view.title.key] : []),
+            ...keys(view, 'open'),
+            ...keys(view, 'details'),
+          ]) {
+            seen.add(key);
+          }
+        }
+      }
+    }
+    const missing = [...seen].filter((key) => !exists(key)).sort();
+    expect(missing).toEqual([]);
+    // The walk really reached the states
+    expect(seen.size).toBeGreaterThan(60);
+  });
+});
+
+describe('syncState: behind "Podrobnosti"', () => {
+  it("puts today's exact text there", () => {
+    expect(keys(syncState(problem('captureBroken'), now), 'details')).toEqual([
+      'status.problem.captureBroken',
+    ]);
+    expect(keys(syncState(problem('quarantined'), now), 'details')).toEqual([
+      'status.problem.quarantined',
+    ]);
+    expect(keys(syncState(problem('serverWentBack'), now), 'details')).toEqual([
+      'status.problem.serverWentBack',
+    ]);
+    expect(keys(syncState(problem('relayError'), now), 'details')).toEqual([
+      'status.problem.relayError',
+    ]);
+    expect(keys(syncState(problem('keyChangeWaiting'), now), 'details')).toEqual([
+      'status.problem.keyChangeWaiting',
+    ]);
+    expect(
+      keys(syncState(problem('keyChangeWaiting', { ownChangeFinishing: true }), now), 'details')
+    ).toEqual(['status.problem.keyChangeWaitingOwn']);
+    // What is said in the open is not said again
+    expect(keys(syncState(problem('secureStorage'), now), 'details')).toEqual([]);
+    expect(keys(syncState(problem('newerSchema'), now), 'details')).toEqual([]);
+  });
+
+  it('says why a device must connect again, and which device changed the key', () => {
+    const named = syncState(problem('keyNotGiven', { rejoinBy: 'iPad' }), now);
+    expect(named?.title).toEqual({ key: 'problem.rejoin.title' });
+    expect(named?.details).toEqual([
+      { key: 'problem.rejoin.why' },
+      { key: 'problem.rejoin.by', values: { by: 'iPad' } },
+    ]);
+    expect(keys(syncState(problem('keyChangeUnverified'), now), 'details')).toEqual([
+      'problem.rejoin.why',
+    ]);
+    // The server refused this device: nobody "made the change"
+    expect(keys(syncState(problem('unauthorized', { rejoinBy: 'iPad' }), now), 'details')).toEqual([
+      'problem.rejoin.why',
+      'status.problem.unauthorized',
+    ]);
+  });
+
+  it("gives a held change its hold's text and the day a round goes on without it", () => {
+    const missing = syncState(status('waiting', 'gap', now), now, [gap()]);
+    expect(missing?.open).toEqual([
+      { key: 'status.wait.heldChanges', values: { device: 'iPhone' } },
+    ]);
+    expect(missing?.details).toEqual([
+      { key: 'alert.gap.missing', values: { count: 2, device: 'iPhone', days: 2 } },
+      { key: 'details.heldUntil', values: { date: now + D }, dates: ['date'] },
+    ]);
+    const parent = syncState(status('waiting', 'gap', now), now, [gap({ kind: 'parent' })]);
+    expect(parent?.details[0]).toEqual({
+      key: 'alert.gap.waiting',
+      values: { device: 'iPhone', days: 2 },
+    });
+    const dated = gap({ kind: 'ahead', datedAt: now + 4000 * D });
+    expect(syncState(status('waiting', 'clockAhead', now), now, [dated])?.details[0]).toEqual({
+      key: 'alert.clockAhead.text',
+      values: { device: 'iPhone', date: now + 4000 * D },
+      dates: ['date'],
+    });
+    const far = gap({ kind: 'ahead', datedAt: null, deviceName: null });
+    expect(syncState(status('waiting', 'clockAhead', now), now, [far])?.details[0]).toEqual({
+      key: 'alert.clockAhead.textFar',
+      values: { device: '02020202' },
+    });
+    // The oldest hold of the problem's kind speaks
+    const older = gap({ deviceName: 'iPad', since: now - 5 * D, skipsAt: now - 2 * D });
+    expect(syncState(status('waiting', 'gap', now), now, [gap(), older, dated])?.open).toEqual([
+      { key: 'status.wait.heldChanges', values: { device: 'iPad' } },
+    ]);
+  });
+
+  it('names the last resort only after a repair that did not help', () => {
+    for (const of of ['undecryptable', 'invalidChain', 'quarantined'] as const) {
+      expect(keys(syncState(problem(of, { repairDidNotHelp: true }), now), 'details')).toEqual([
+        `status.problem.${of}`,
+        'details.lastResort',
+      ]);
+      expect(keys(syncState(problem(of), now), 'details')).not.toContain('details.lastResort');
+    }
+  });
+
+  it('keeps a miss this device went on without there once it is no longer news', () => {
+    const fresh = withStatus(status('idle', null, now), {
+      missedChanges: { skippedAt: now - 2 * D },
+    });
+    expect(keys(syncState(fresh, now), 'details')).toEqual([]);
+    for (const skippedAt of [now - 31 * D, null]) {
+      const old = withStatus(status('idle', null, now), { missedChanges: { skippedAt } });
+      expect(syncState(old, now)).toMatchObject({ state: 'ok', kind: 'synced' });
+      expect(keys(syncState(old, now), 'details')).toEqual(['status.note.missed']);
+    }
+  });
+});
+
+describe('syncState: the waiting panel', () => {
+  it('names the device, and offers its removal only where it can be removed from here', () => {
+    const view = syncState(problem('keyChangeWaiting', { waitingForRemover: awaited }), now);
+    expect(view).toMatchObject({
+      title: { key: 'problem.waiting.title', values: { name: 'MacBook' } },
+      action: 'none',
+      remove: null,
+    });
+    const removable = syncState(
+      problem('keyChangeWaiting', { waitingForRemover: { ...awaited, removable: 'ab12' } }),
+      now
     );
+    expect(removable).toMatchObject({
+      tone: 'stale',
+      action: 'removeDevice',
+      remove: { id: 'ab12', name: 'MacBook' },
+    });
+    expect(keys(removable, 'open')).toEqual(['problem.waiting.body', 'problem.waiting.bodyRemove']);
+  });
+
+  it('says the last resort in the open when nothing else ends the wait', () => {
+    const stuck = syncState(
+      problem('keyChangeWaiting', { waitingForRemover: { ...awaited, lastResort: true } }),
+      now
+    );
+    expect(keys(stuck, 'open')).toEqual(['problem.waiting.body', 'problem.waiting.lastResort']);
+    expect(stuck?.action).toBe('none');
+  });
+
+  it('has its own words, and no button, for a device without a name', () => {
+    const nameless = syncState(
+      problem('keyRotated', {
+        waitingForRemover: { by: null, since: now - 3 * D, removable: 'ab12', lastResort: true },
+      }),
+      now
+    );
+    expect(nameless).toMatchObject({
+      kind: 'waitingDevice',
+      tone: 'stale',
+      title: { key: 'problem.waiting.titleNoName' },
+      action: 'none',
+      remove: null,
+    });
+    expect(keys(nameless, 'open')).toEqual([
+      'problem.waiting.bodyNoName',
+      'problem.waiting.lastResort',
+    ]);
+  });
+
+  it('gives way to a rejoin and is not shown beside any other problem', () => {
+    const over = { waitingForRemover: awaited };
+    expect(syncState(problem('keyNotGiven', over), now)?.kind).toBe('connectAgain');
+    expect(syncState(withStatus(status('waiting', 'gap', now), over), now)?.tone).toBe('neutral');
+  });
+});
+
+describe('syncState: the server out of reach', () => {
+  it('turns red on the seventh UTC day', () => {
+    const lateOnDay = 20_000 * D - 60; // 23:59 of the day before `now`'s day
+    expect(
+      syncState(status('paused', 'offline', lateOnDay - 5 * D), 20_000 * D + 60)
+    ).toMatchObject({ kind: 'unreachable', tone: 'neutral' });
     expect(
       syncState(status('paused', 'offline', lateOnDay - 6 * D), 20_000 * D + 60)
     ).toMatchObject({
       kind: 'unreachableLong',
+      tone: 'stale',
       days: 7,
       labelKey: 'indicator.unreachableLong',
       ageFrom: null,
@@ -135,12 +899,49 @@ describe('syncState', () => {
     });
   });
 
+  it('wins over a removal, the first upload and a slow round', () => {
+    const offline = status('syncing', 'offline', now - D);
+    for (const over of [
+      { removalPending: true },
+      { firstUpload: true },
+      { syncingSince: now - 600 },
+    ]) {
+      expect(syncState(withStatus(offline, over), now)?.kind, JSON.stringify(over)).toBe(
+        'unreachable'
+      );
+    }
+  });
+
+  it('keeps the exact answer of the server behind "Podrobnosti" after a week too', () => {
+    const view = syncState(status('paused', 'rateLimited', now - 9 * D), now);
+    expect(keys(view, 'open')).toEqual(['status.problem.offline']);
+    expect(keys(view, 'details')).toEqual(['status.problem.rateLimited']);
+    expect(keys(syncState(status('paused', 'offline', now - 9 * D), now), 'details')).toEqual([]);
+  });
+});
+
+describe('syncState: labels', () => {
   it('keys the labels and the age by kind', () => {
     expect(syncState(status('idle', null, now - 240), now)).toMatchObject({
       labelKey: 'indicator.synced',
       rowKey: 'phone.row.synced',
       ageFrom: now - 240,
     });
+    expect(syncState(problem('quarantined'), now)).toMatchObject({
+      labelKey: 'indicator.repair',
+      rowKey: 'phone.row.repair',
+      title: { key: 'problem.repair.title' },
+    });
+  });
+
+  it('reads a running removal, the first upload and a slow round', () => {
+    const syncing = status('syncing');
+    expect(syncState(withStatus(syncing, { removalPending: true }), now)?.kind).toBe('removing');
+    expect(
+      syncState(withStatus(syncing, { firstUpload: true, syncingSince: now - 600 }), now)?.kind
+    ).toBe('firstUpload');
+    expect(syncState(withStatus(syncing, { syncingSince: now - 60 }), now)?.kind).toBe('syncing');
+    expect(syncState(withStatus(syncing, { syncingSince: null }), now)?.kind).toBe('syncing');
   });
 });
 
@@ -168,9 +969,9 @@ describe('uploads keep a device unsynchronised', () => {
       [status('idle', 'offline', now - D, null, waiting), 'unreachable'],
       [status('idle', 'offline', now - 8 * D, null, waiting), 'unreachableLong'],
       [status('syncing', null, now - 8 * D, null, waiting), 'syncing'],
-      [status('waiting', 'gap', now, null, waiting), 'waiting'],
+      [status('waiting', 'gap', now, null, waiting), 'waitingDevice'],
       [{ ...status('paused', 'lapsed', now, null, waiting), ownServer: true }, 'paused'],
-      [status('error', 'internal', now, null, waiting), 'error'],
+      [status('error', 'internal', now, null, waiting), 'waitingHere'],
     ];
     for (const [input, kind] of rows) {
       expect(syncState(input, now)?.kind, JSON.stringify(input)).toBe(kind);
@@ -214,31 +1015,6 @@ describe('syncAge', () => {
   });
 });
 
-describe('isRecentlyOutOfReach', () => {
-  const two = now - 2 * D;
-  it('holds for a transient problem under 7 days, whatever the phase', () => {
-    expect(isRecentlyOutOfReach(status('syncing', 'offline', two), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('idle', 'offline', two), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('paused', 'offline', two), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('syncing', 'relayError', two), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('idle', 'rateLimited', two), now)).toBe(true);
-  });
-  it('does not hold after 7 days, even while a round runs', () => {
-    expect(isRecentlyOutOfReach(status('syncing', 'offline', now - 8 * D), now)).toBe(false);
-  });
-  it('does not hold for other problems or none', () => {
-    expect(isRecentlyOutOfReach(status('paused', 'lapsed', two), now)).toBe(false);
-    expect(isRecentlyOutOfReach(status('waiting', 'gap', now - 30 * D), now)).toBe(false);
-    expect(isRecentlyOutOfReach(status('idle', null, two), now)).toBe(false);
-  });
-  it('counts from enabledAt without a success, and never a negative day count', () => {
-    expect(isRecentlyOutOfReach(status('idle', 'offline', null, now - 9 * D), now)).toBe(false);
-    expect(isRecentlyOutOfReach(status('idle', 'offline', null, null), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('idle', 'offline', now + 5 * D), now)).toBe(true);
-    expect(isRecentlyOutOfReach(status('idle', 'lapsed', now + 5 * D), now)).toBe(false);
-  });
-});
-
 describe('serverOutOfReach', () => {
   it('holds for a transient problem in any phase sync is on, however long', () => {
     for (const phase of ['idle', 'syncing', 'waiting', 'paused', 'error'] as SyncPhase[]) {
@@ -262,128 +1038,6 @@ describe('serverOutOfReach', () => {
     }
     expect(serverOutOfReach(status('off', 'offline', now))).toBe(false);
     expect(serverOutOfReach(status('settingUp', 'offline', now))).toBe(false);
-  });
-});
-
-describe('the key-change states', () => {
-  const withStatus = (base: SyncStatus, over: Partial<SyncStatus>): SyncStatus => ({
-    ...base,
-    ...over,
-  });
-
-  it('reads a running removal, the first upload and a slow round', () => {
-    const syncing = status('syncing');
-    expect(syncState(withStatus(syncing, { removalPending: true }), now)?.kind).toBe('removing');
-    expect(
-      syncState(withStatus(syncing, { firstUpload: true, syncingSince: now - 600 }), now)?.kind
-    ).toBe('firstUpload');
-    expect(syncState(withStatus(syncing, { syncingSince: now - 61 }), now)).toMatchObject({
-      kind: 'syncingLong',
-      tone: 'neutral',
-      labelKey: 'indicator.syncingLong',
-      rowKey: 'phone.row.syncingLong',
-    });
-    expect(syncState(withStatus(syncing, { syncingSince: now - 60 }), now)?.kind).toBe('syncing');
-    expect(syncState(withStatus(syncing, { syncingSince: null }), now)?.kind).toBe('syncing');
-  });
-
-  it('lets the server out of reach win over a removal, the first upload and a slow round', () => {
-    const offline = status('syncing', 'offline', now - D);
-    for (const over of [
-      { removalPending: true },
-      { firstUpload: true },
-      { syncingSince: now - 600 },
-    ]) {
-      expect(syncState(withStatus(offline, over), now)?.kind, JSON.stringify(over)).toBe(
-        'unreachable'
-      );
-    }
-    expect(
-      syncState(withStatus(status('idle', 'offline', now - D), { firstUpload: true }), now)?.kind
-    ).toBe('unreachable');
-  });
-
-  it('says the first copy is going up while idle too', () => {
-    expect(syncState(withStatus(status('idle', null, now), { firstUpload: true }), now)?.kind).toBe(
-      'firstUpload'
-    );
-  });
-
-  it('reads keyRotated as ordinary syncing until a confirmation is awaited for a day', () => {
-    expect(syncState(status('error', 'keyRotated', now), now)?.kind).toBe('syncing');
-    const waiting = withStatus(status('error', 'keyRotated', now), {
-      waitingForRemover: { by: 'Mac', since: now - 2 * D, removable: null, lastResort: false },
-    });
-    expect(syncState(waiting, now)?.kind).toBe('error');
-  });
-
-  it('makes the three rejoin problems one state, with the device that changed the key', () => {
-    for (const problem of ['keyNotGiven', 'keyChangeUnverified'] as const) {
-      expect(
-        syncProblemState(withStatus(status('error', problem), { rejoinBy: 'Tablet' }))
-      ).toEqual({
-        kind: 'rejoin',
-        by: 'Tablet',
-        since: null,
-      });
-    }
-    expect(
-      syncProblemState(withStatus(status('error', 'unauthorized'), { rejoinBy: 'Tablet' }))
-    ).toEqual({
-      kind: 'rejoin',
-      by: null,
-      since: null,
-    });
-  });
-
-  it('shows the waiting state beside keyChangeWaiting and keyRotated, and a rejoin wins', () => {
-    const awaited = { by: 'Mac', since: now - 2 * D, removable: null, lastResort: false };
-    for (const problem of ['keyChangeWaiting', 'keyRotated'] as const) {
-      expect(
-        syncProblemState(withStatus(status('waiting', problem), { waitingForRemover: awaited }))
-      ).toEqual({
-        kind: 'waitingForRemover',
-        by: 'Mac',
-        since: now - 2 * D,
-        removable: null,
-        lastResort: false,
-      });
-    }
-    expect(syncProblemState(status('waiting', 'keyChangeWaiting'))).toBeNull();
-    expect(
-      syncProblemState(withStatus(status('error', 'keyNotGiven'), { waitingForRemover: awaited }))
-        ?.kind
-    ).toBe('rejoin');
-    expect(
-      syncProblemState(withStatus(status('waiting', 'gap'), { waitingForRemover: awaited }))
-    ).toBeNull();
-    expect(syncProblemState(undefined)).toBeNull();
-  });
-
-  it('shows the waiting state without a name, and keyRotated is no longer read as syncing, when the waited-for device has no name', () => {
-    const awaited = { by: null, since: now - 3 * D, removable: null, lastResort: true };
-    const nameless = withStatus(status('waiting', 'keyChangeWaiting'), {
-      waitingForRemover: awaited,
-    });
-    expect(syncProblemState(nameless)).toEqual({
-      kind: 'waitingForRemover',
-      by: null,
-      since: now - 3 * D,
-      removable: null,
-      lastResort: true,
-    });
-    const rotated = withStatus(status('error', 'keyRotated', now), { waitingForRemover: awaited });
-    expect(syncState(rotated, now)?.kind).toBe('error');
-    expect(syncProblemState(rotated)?.kind).toBe('waitingForRemover');
-  });
-
-  it('carries the removable device and the last resort into the waiting state', () => {
-    const awaited = { by: 'Mac', since: now - 2 * D, removable: 'ab12', lastResort: false };
-    expect(
-      syncProblemState(
-        withStatus(status('waiting', 'keyChangeWaiting'), { waitingForRemover: awaited })
-      )
-    ).toMatchObject({ removable: 'ab12', lastResort: false });
   });
 });
 
@@ -417,6 +1071,40 @@ describe('statusPopoverLines', () => {
     expect(lines[3]).toMatchObject({ key: 'popover.line.kitUsed', dates: ['at'] });
   });
 
+  it('adds a line for changes after a removal and for a removal that did not finish', () => {
+    const lines = statusPopoverLines({
+      ...base,
+      keyChangeOverrun: { at: now },
+      removalNotDone: { by: 'Mac', devices: ['Phone'], alreadyRemoved: false, kitReplaced: false },
+    });
+    expect(lines).toEqual([
+      { kind: 'overrun', key: 'popover.line.overrun', values: {}, dates: [] },
+      { kind: 'removalNotDone', key: 'popover.line.removalNotDone', values: {}, dates: [] },
+    ]);
+  });
+
+  it('orders the lines: afterKitJoin, overrun, removalNotDone, removalNotice, newDevices, kitUsed', () => {
+    const lines = statusPopoverLines({
+      ...base,
+      removedNotice: { by: 'Mac', at: now, unsent: 0, left: false },
+      afterKitJoin: { devices: [{ id: 'a', name: 'Mac' }], newestChangeAt: now },
+      keyChangeOverrun: { at: null },
+      removalNotDone: { by: null, devices: ['Phone'], alreadyRemoved: false, kitReplaced: false },
+      removalNotice: { by: 'Mac', at: now, removed: ['Phone'], kitReplaced: false },
+      newDevices: [{ id: 'a', name: 'Pad', by: 'Mac', at: now, viaKit: false, lateVouch: false }],
+      kitUsed: now - 100,
+    });
+    expect(lines.map((l) => l.kind)).toEqual([
+      'removed',
+      'afterKitJoin',
+      'overrun',
+      'removalNotDone',
+      'removalNotice',
+      'newDevices',
+      'kitUsed',
+    ]);
+  });
+
   it('says a new kit when the key change removed nobody', () => {
     const [line] = statusPopoverLines({
       ...base,
@@ -438,10 +1126,14 @@ describe('syncState of Moony cloud', () => {
   it('names an ended access, and keeps "paused" for an own server that blocked the person', () => {
     const hosted = status('paused', 'lapsed', now - D);
     expect(syncState(hosted, now)).toMatchObject({
+      state: 'server',
       kind: 'accessEnded',
       tone: 'stale',
       labelKey: 'indicator.accessEnded',
       rowKey: 'phone.row.accessEnded',
+      // Its notice (`HostedAccessNotice`) stands in place of the panel
+      open: [],
+      action: 'none',
     });
     expect(syncState({ ...hosted, ownServer: true }, now)?.kind).toBe('paused');
   });

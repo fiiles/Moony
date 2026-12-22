@@ -4,10 +4,11 @@ import { toast } from 'sonner';
 import type { SyncDevice } from '@shared/schema';
 import { useDeviceSyncStatus, useSyncDeviceGroups } from '@/hooks/use-device-sync';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
+import { useReportListShown } from '@/hooks/use-report-list-shown';
 import { useServerGate } from '@/hooks/use-server-gate';
 import { translateApiError } from '@/lib/translate-api-error';
 import { removalAvailable } from '@/utils/sync-removal';
-import { formerDeviceIds } from '@/utils/sync-devices';
+import { formerDeviceIds, formerHasNews } from '@/utils/sync-devices';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { AddDeviceDialog } from '@/components/settings/sync/AddDeviceDialog';
 import { DeviceRow } from '@/components/settings/sync/DeviceRow';
@@ -25,7 +26,12 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-/** Settings → Sync, sync on: the devices of the sync account, renaming this one, adding or removing another. */
+/**
+ * Settings → Sync, sync on: the devices of the sync account, renaming this one, adding or removing
+ * another. The list is the record of who was added and removed (design of 2026-11-21 §5): a row
+ * that is news is marked, "Dřívější zařízení" opens by itself while it holds news, and what is on
+ * screen is reported once per change (`listShown`), which is what ends the marks a week later.
+ */
 export function SyncDevicesCard() {
   const { t } = useTranslation('deviceSync');
   const { data: groups } = useSyncDeviceGroups();
@@ -77,6 +83,12 @@ export function SyncDevicesCard() {
     />
   );
   const former = groups?.former ?? [];
+  // Open while it holds news, until the person folds or unfolds it themself
+  const [formerChosen, setFormerChosen] = useState<boolean | null>(null);
+  const formerOpen = formerChosen ?? formerHasNews(former);
+
+  // The kit's row is on the same screen (the status card), once the status is read
+  useReportListShown(groups, formerOpen, status?.recoveryKit, status !== undefined);
 
   return (
     <>
@@ -100,7 +112,7 @@ export function SyncDevicesCard() {
           </p>
         )}
         {former.length > 0 && (
-          <Collapsible className="mt-3">
+          <Collapsible className="mt-3" open={formerOpen} onOpenChange={setFormerChosen}>
             <CollapsibleTrigger className="cursor-pointer border-0 bg-transparent p-0 text-micro font-500 text-ink-3 underline">
               {t('devices.formerGroup', { count: former.length })}
             </CollapsibleTrigger>

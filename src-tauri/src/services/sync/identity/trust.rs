@@ -51,6 +51,7 @@ use crate::error::{AppError, Result};
 use crate::services::sync::hlc::{unpack, DeviceId};
 use crate::services::sync::in_savepoint;
 use crate::services::sync::keys::VaultId;
+use crate::services::sync::news::{self, NewsKind};
 use crate::services::sync::state;
 
 /// The most devices a new key is sealed to (spec §5.4).
@@ -990,7 +991,8 @@ pub fn refresh(conn: &Connection, now: i64) -> Result<RefreshReport> {
 
 /// Appends a notice for each newly pinned paired or Kit-joined device other than this one and
 /// not added by this one (the person added it here and needs no notice of it), keeping the newest
-/// `MAX_NEW_DEVICES`.
+/// `MAX_NEW_DEVICES`. The same devices are recorded as news of the device list (`news`): the row
+/// is marked "Nové" from now until the list was shown and seven days more.
 fn note_new_devices(conn: &Connection, pinned: &[DeviceId], now: i64) -> Result<()> {
     let own = this_device(conn)?;
     let mut fresh = Vec::new();
@@ -1004,6 +1006,7 @@ fn note_new_devices(conn: &Connection, pinned: &[DeviceId], now: i64) -> Result<
         {
             continue;
         }
+        news::note(conn, NewsKind::Added, Some(*device), now)?;
         fresh.push(NewDevice {
             device: device.to_hex(),
             by: entry.issuer.to_hex(),

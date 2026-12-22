@@ -47,9 +47,29 @@ export function dropReasonKey(reason: SyncCheckReason): string {
   return `remove.dropReason.${reason === 'copy' ? 'unverified' : reason}`;
 }
 
-/** "Je moje" inline in the list of devices that drop out: only a late vouch can be kept. */
-export function canKeepDropping(reason: SyncCheckReason): boolean {
-  return reason === 'lateVouch';
+/** The names of the devices that stop syncing with the removal, in the plan's order: each is named in the open. */
+export function droppingNames(plan: Pick<RemovalPlan, 'droppingOut'>): string[] {
+  return plan.droppingOut.map(({ device }) => device.name);
+}
+
+/**
+ * Whether the person can keep one of the devices that drop out by confirming it in the device
+ * list first ("Je moje"): only a device added by one that has since left (`lateVouch`).
+ */
+export function anyDroppingCanBeKept(plan: Pick<RemovalPlan, 'droppingOut'>): boolean {
+  return plan.droppingOut.some(({ reason }) => reason === 'lateVouch');
+}
+
+/**
+ * Whether the dialog says in the open that a new recovery kit follows: the plan replaces it for a
+ * reason the person did not choose. Not when they asked for a new one (`asked`), not when it stays.
+ */
+export function kitReplacedInTheOpen(plan: Pick<RemovalPlan, 'replacesKit'>): boolean {
+  return (
+    plan.replacesKit === 'creatorRemoved' ||
+    plan.replacesKit === 'cloud' ||
+    plan.replacesKit === 'missing'
+  );
 }
 
 /** Ticks or unticks `id`, keeping the order the ticks were made in. */
@@ -68,6 +88,18 @@ export function pruneAlsoRemove(
   if (!plan) return [...alsoRemove];
   const offered = new Set(plan.addedByRemoving.map((device) => device.id));
   return alsoRemove.filter((id) => offered.has(id));
+}
+
+/**
+ * How many devices the confirmation removes: the ones asked for and the ticks the plan still
+ * offers (what `removalRequest` sends). While the plan loads, only the ones asked for.
+ */
+export function removalCount(
+  plan: RemovalPlan | undefined,
+  deviceIds: readonly string[],
+  alsoRemove: readonly string[]
+): number {
+  return deviceIds.length + (plan ? pruneAlsoRemove(alsoRemove, plan).length : 0);
 }
 
 /**

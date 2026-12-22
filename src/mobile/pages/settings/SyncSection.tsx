@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
-  HeldGapView,
+  ReplaceConsentView,
   ReplaceImpactView,
   ReplaceOutcomeView,
   SyncDevice,
@@ -32,15 +32,16 @@ import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { ApiError } from '@/lib/api-error';
 import { translateApiError } from '@/lib/translate-api-error';
 import { consentOf } from '@/utils/replace-impact';
-import { skipGapTexts } from '@/utils/device-sync-problem';
 import { removalAvailable } from '@/utils/sync-removal';
+import { useReportListShown } from '@/hooks/use-report-list-shown';
 import { useServerGate } from '@/hooks/use-server-gate';
+import { formerHasNews } from '@/utils/sync-devices';
 import { useFormat } from '@/lib/use-format';
 import {
   IMPACT_CHANGED_KEY,
   replaceOutcomeToast,
 } from '@/components/settings/sync/replace-outcome';
-import { backupFileName, secondsToDate } from '@/utils/sync-status';
+import { backupFileName } from '@/utils/sync-status';
 import { Button } from '@/components/ui/button';
 import { EntityRows } from '@/mobile/components/EntityRow';
 import { SectionHead } from '@/mobile/components/SectionHead';
@@ -52,7 +53,10 @@ import { JoinChoiceSheet, type PhoneJoinMethod } from '@/mobile/components/sync/
 import { KitSection } from '@/mobile/components/sync/KitSection';
 import { RemovedBlock } from '@/mobile/components/sync/RemovedNotice';
 import { useRowIntent } from '@/mobile/hooks/use-row-intent';
-import { ReplaceConfirmSheet } from '@/mobile/components/sync/ReplaceConfirmSheet';
+import {
+  RepairUnsentSheet,
+  ReplaceConfirmSheet,
+} from '@/mobile/components/sync/ReplaceConfirmSheet';
 import { RecoveryJoinSheet } from '@/mobile/components/sync/RecoveryJoinSheet';
 import { ChangeServerSheet } from '@/mobile/components/sync/ChangeServerSheet';
 import { DeviceSheet, FormerDevicesSheet } from '@/mobile/components/sync/DeviceSheet';
@@ -69,10 +73,7 @@ import type { ScanMode } from '@/mobile/lib/sync-scan';
 import { routes } from '@/mobile/shell/routes';
 import { sentences } from '@/mobile/lib/list-text';
 
-/** The key the backend sends when a repair could not send every change and replaced nothing. */
-const DRAIN_INCOMPLETE_KEY = 'validation.syncRepairDrainIncomplete';
-
-type Open = 'kitJoin' | 'server' | 'repair' | 'resync' | 'turnOff' | 'delete' | 'rejoin' | null;
+type Open = 'kitJoin' | 'server' | 'repair' | 'turnOff' | 'delete' | 'rejoin' | null;
 
 /** A scan under way: joining (sync off) or adding a device (sync on); `paste`: the code is typed or pasted. */
 type Flow = { mode: ScanMode; paste: boolean } | null;
@@ -96,21 +97,10 @@ export default function SyncSection() {
     status !== undefined && !status.ownServer && syncIsOn(feature.enabled, status)
   );
   const { data: groups } = useSyncDeviceGroups();
-  const {
-    repairDevice,
-    resyncDevice,
-    turnOff,
-    deleteSyncedData,
-    deleteHostedAccount,
-    skipMissingChange,
-    keepDevice,
-  } = useDeviceSyncMutations();
+  const { repairDevice, turnOff, deleteSyncedData, deleteHostedAccount, keepDevice } =
+    useDeviceSyncMutations();
   const { t: tc } = useTranslation('common');
-  const { date, locale } = useFormat();
-  const renderDate = (seconds: number) => {
-    const when = secondsToDate(seconds);
-    return when ? date(when, { dateStyle: 'long' }) : '';
-  };
+  const { locale } = useFormat();
   const [open, setOpen] = useState<Open>(null);
   // Adding a device and deleting the synced data need the server: their rows wait, saying why
   const server = useServerGate();
@@ -128,31 +118,38 @@ export default function SyncSection() {
   /** The device whose sheet is open (by ID: the sheet reads the live list), and the folded group's sheet. */
   const [viewing, setViewing] = useState<string | null>(null);
   const [formerOpen, setFormerOpen] = useState(false);
+  // The device rows and the kit are on this page while sync is on; the former devices only while
+  // their sheet is open
+  useReportListShown(
+    groups,
+    formerOpen,
+    status?.recoveryKit,
+    status !== undefined && syncIsOn(feature.enabled, status)
+  );
   /** The devices whose removal sheet is open. */
   const [removing, setRemoving] = useState<{ ids: string[]; names: string[] } | null>(null);
-  /** A repair that could not send every change: re-syncing is offered next to it. */
-  const [offerResync, setOfferResync] = useState(false);
+  /**
+   * A repair that could not send every change: its numbers, and the password its sheet took, for
+   * the one question that follows. Both leave with the question's sheet.
+   */
+  const [unsent, setUnsent] = useState<{ impact: ReplaceImpactView; password: string } | null>(
+    null
+  );
   /** A replace that kept its backup: the sheet that says where it is (and offers a copy in Files). */
   const [saved, setSaved] = useState<ReplaceSaved | null>(null);
   /** The confirmation of cancelling a setup that was started is open. */
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  /** The held change whose skip confirmation is open. */
-  const [skipping, setSkipping] = useState<HeldGapView | null>(null);
 
-  // A password typed for repair, re-sync, turning off or delete is a mutation variable: it leaves
-  // with the page
+  // A password typed for repair, turning off or delete is a mutation variable: it leaves with the
+  // page
   const resetRepair = repairDevice.reset;
-  const resetResync = resyncDevice.reset;
   const resetTurnOff = turnOff.reset;
   const resetDelete = deleteSyncedData.reset;
   const resetHostedDelete = deleteHostedAccount.reset;
-  const resetSkip = skipMissingChange.reset;
   useEffect(() => resetRepair, [resetRepair]);
-  useEffect(() => resetResync, [resetResync]);
   useEffect(() => resetTurnOff, [resetTurnOff]);
   useEffect(() => resetDelete, [resetDelete]);
   useEffect(() => resetHostedDelete, [resetHostedDelete]);
-  useEffect(() => resetSkip, [resetSkip]);
 
   if (!feature.loading && !leftoverLoading && !feature.enabled && !leftover) {
     return <Redirect to={routes.settings} replace />;
@@ -161,15 +158,14 @@ export default function SyncSection() {
   const close = (next: boolean) => {
     if (next) return;
     setOpen(null);
-    // The password of a repair, a re-sync, turning off or a delete leaves with its sheet
+    // The password of a repair, turning off or a delete leaves with its sheet
     resetRepair();
-    resetResync();
     resetTurnOff();
     resetDelete();
     resetHostedDelete();
   };
   /**
-   * After a join, repair or re-sync: a kept backup gets the sheet (where it is, a copy in Files on
+   * After a join or a repair: a kept backup gets the sheet (where it is, a copy in Files on
    * iOS); a backup that is not kept only a toast.
    */
   const replaced = (headline: string, outcome: ReplaceOutcomeView) => {
@@ -179,47 +175,34 @@ export default function SyncSection() {
   const fail = (error: unknown) =>
     toast.error(tc('status.error'), { description: translateApiError(error as Error, tc) });
 
-  // As the re-sync below: the sheet goes first, and with it the typed password
-  const repair = async (password: string) => {
+  // The one repair. Its sheet goes first; the busy cover is over the shell while it runs, and a
+  // failure (a wrong password too) is a toast. Without `consent` it sends what waits and replaces,
+  // or comes back with what it could not send: the question's sheet follows, holding the password
+  // for its answer. With `consent` (the answer) it replaces under exactly those numbers. The
+  // mutation's own copy of the password goes once it has settled.
+  const repair = async (password: string, consent: ReplaceConsentView | null) => {
     setOpen(null);
+    setUnsent(null);
     try {
-      const outcome = await repairDevice.mutateAsync(password);
-      replaced(t('repair.success', { file: backupFileName(outcome.backupPath) }), outcome);
+      const step = await repairDevice.mutateAsync({ password, consent });
+      if (step.outcome) {
+        replaced(
+          t('repair.success', { file: backupFileName(step.outcome.backupPath) }),
+          step.outcome
+        );
+      } else if (step.unsent) {
+        setUnsent({ impact: step.unsent, password });
+      }
     } catch (error) {
       fail(error);
-      if (error instanceof ApiError && error.key === DRAIN_INCOMPLETE_KEY) setOfferResync(true);
+      // What the question showed no longer holds: the repair's sheet opens again, reads the new
+      // numbers and asks from the start
+      if (consent && error instanceof ApiError && error.key === IMPACT_CHANGED_KEY) {
+        setOpen('repair');
+      }
     } finally {
       resetRepair();
     }
-  };
-
-  // As the repair: the sheet goes first, and with it the typed password; the busy cover is over
-  // the shell while the data is replaced, and a failure (a wrong password too) is a toast. The
-  // mutation's own copy of the password goes once it has settled.
-  const resync = async (password: string, impact: ReplaceImpactView) => {
-    setOpen(null);
-    try {
-      const outcome = await resyncDevice.mutateAsync({
-        password,
-        // The consent of the numbers the sheet showed
-        consent: consentOf('resync', impact),
-      });
-      replaced(t('resync.success', { file: backupFileName(outcome.backupPath) }), outcome);
-    } catch (error) {
-      fail(error);
-      // What the sheet showed no longer holds: it opens again and reads the new numbers
-      if (error instanceof ApiError && error.key === IMPACT_CHANGED_KEY) setOpen('resync');
-    } finally {
-      resetResync();
-    }
-  };
-
-  // A wrong password (or a change not 14 days old yet) shows under the field and keeps the sheet
-  const skipNow = async (password: string) => {
-    if (!skipping) return;
-    const skipped = await skipMissingChange.mutateAsync({ password, deviceId: skipping.deviceId });
-    const texts = skipGapTexts(skipping, t, renderDate);
-    toast(skipped ? texts.skipped : texts.unchanged);
   };
 
   // A wrong password shows under the field and keeps the sheet
@@ -355,13 +338,10 @@ export default function SyncSection() {
         <>
           <SyncStatusBlock
             status={status}
-            offerResync={offerResync}
             onRepair={() => setOpen('repair')}
-            onResync={() => setOpen('resync')}
             onTurnOff={() => setOpen('turnOff')}
             onRejoin={() => setOpen('rejoin')}
             onRemove={(id, name) => setRemoving({ ids: [id], names: [name] })}
-            onSkipMissing={setSkipping}
           />
 
           <SectionHead title={t('devices.title')} />
@@ -369,6 +349,7 @@ export default function SyncSection() {
           <SyncDeviceRows
             devices={[...(groups?.active ?? []), ...(groups?.check ?? [])]}
             formerCount={groups?.former.length ?? 0}
+            formerNews={formerHasNews(groups?.former ?? [])}
             onRename={setRenaming}
             onOpen={(device) => setViewing(device.id)}
             onOpenFormer={() => setFormerOpen(true)}
@@ -527,28 +508,22 @@ export default function SyncSection() {
       <ReplaceConfirmSheet
         open={open === 'repair'}
         onOpenChange={close}
-        flow="repair"
         title={t('repair.title')}
         description={t('repair.description')}
         confirmLabel={t('repair.confirm')}
         onConfirm={(password) => {
           // Closes the sheet itself before the repair starts (`repair`)
-          void repair(password);
+          void repair(password, null);
           return Promise.resolve();
         }}
       />
-      <ReplaceConfirmSheet
-        open={open === 'resync'}
-        onOpenChange={close}
-        flow="resync"
-        title={t('resync.title')}
-        description={t('resync.description')}
-        confirmLabel={t('resync.confirm')}
-        onConfirm={(password, impact) => {
-          // Closes the sheet itself before the replace starts (`resync`)
-          void resync(password, impact);
-          return Promise.resolve();
+      <RepairUnsentSheet
+        unsent={unsent?.impact ?? null}
+        onConfirm={(shown) => {
+          // The consent to exactly the numbers the sheet showed
+          if (unsent) void repair(unsent.password, consentOf('repair', shown));
         }}
+        onClose={() => setUnsent(null)}
       />
       <SyncPasswordSheet
         open={open === 'turnOff'}
@@ -580,22 +555,6 @@ export default function SyncSection() {
           setOpen(null);
           setChoosing(true);
         }}
-      />
-      <SyncPasswordSheet
-        open={skipping !== null}
-        onOpenChange={(next) => {
-          if (next) return;
-          setSkipping(null);
-          // The typed password leaves with its sheet
-          resetSkip();
-        }}
-        title={
-          skipping ? skipGapTexts(skipping, t, renderDate).title : t('skipGap.title', { count: 1 })
-        }
-        description={skipping ? skipGapTexts(skipping, t, renderDate).description : ''}
-        confirmLabel={t('skipGap.confirm')}
-        destructive
-        onSubmit={skipNow}
       />
       <SyncPasswordSheet
         needsServer

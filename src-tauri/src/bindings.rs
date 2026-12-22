@@ -76,6 +76,7 @@ pub fn collect_types() -> TypeCollection {
     types.register::<crate::models::ReplaceImpactView>();
     types.register::<crate::models::ReplaceConsentView>();
     types.register::<crate::models::ReplaceOutcomeView>();
+    types.register::<crate::models::RepairStepView>();
     types.register::<crate::models::SyncBackupEntry>();
 
     // Storage overview (docs/specs/2026-12-10-storage-overview-design.md)
@@ -103,6 +104,7 @@ pub fn collect_types() -> TypeCollection {
     // Device sync: held changes and skipping them (audit M3)
     types.register::<crate::models::HeldGapKind>();
     types.register::<crate::models::HeldGapView>();
+    types.register::<crate::models::SyncMissedChanges>();
 
     // Investment models
     types.register::<crate::models::StockInvestment>();

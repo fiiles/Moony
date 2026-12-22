@@ -44,10 +44,11 @@ use super::error::{SyncError, SyncResult};
 use super::hlc::DeviceId;
 use super::identity::KitKeys;
 use super::identity::{self, trust, Issuer};
-use super::impact::{self, ReplaceConsent, ReplaceKind, DRAIN_INCOMPLETE};
+use super::impact::{self, ReplaceConsent, ReplaceImpact, ReplaceKind, DRAIN_INCOMPLETE};
 use super::in_savepoint;
 use super::keys::{self, Credentials, VaultKeys};
 use super::pairing::PairingIdentity;
+use super::problem_marks;
 use super::recovery::KitInput;
 use super::rekey::{bundle, envelope, head, pickup, rotate};
 use super::relay::http::{normalize_base_url, validate_base_url};
@@ -1132,7 +1133,70 @@ fn paired_identity(
     .map_err(|error| refused("its join ticket", error))
 }
 
-/// Repairs a profile whose change capture broke (ruling P3).
+/// What one call of the repair came to (`repair_device`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RepairStep {
+    /// The data were replaced.
+    Done(ReplaceOutcome),
+    /// Nothing was replaced: these changes of this device did not reach the sync server and would
+    /// stay only in the backup. The person is asked once, with these numbers.
+    Unsent(ReplaceImpact),
+}
+
+/// "Repair this device": the one repair (design of 2026-11-21 §2.6, ADR 0043). It replaces
+/// nothing while a change of this device would be left only in the backup without the person's
+/// yes to exactly those numbers.
+///
+/// Without `consent` (`repair_capture`): the backup, change tracking installed again, what waits
+/// is sent, and the data are replaced (`Done`). When not everything could be sent, nothing is
+/// replaced, the backup is marked unused and the numbers come back (`Unsent`).
+///
+/// With `consent`, the answer to those numbers (`resync_by_replace`): the data are replaced and
+/// what could not be sent stays in the backup, which is kept; a change made since the numbers
+/// were shown stops it with `validation.syncReplaceImpactChanged`.
+///
+/// Once the data are replaced the device remembers the repair and the problem its last round
+/// ended with (`problem_marks::note_repaired`), so a repair that did not help is not offered a
+/// second time.
+pub async fn repair_device<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+    consent: Option<ReplaceConsent>,
+    data_dir: &Path,
+    native: &dyn BindingNative,
+    now: i64,
+) -> SyncResult<RepairStep> {
+    // Read before anything changes; the replace keeps this device's own marks.
+    let before = db.with_conn(problem_marks::last_problem)?;
+    let repaired = |outcome: ReplaceOutcome| {
+        if let Err(error) = db.with_conn(|conn| problem_marks::note_repaired(conn, before, now)) {
+            // The data are replaced either way; without the mark a repair is offered again.
+            log::warn!("[SYNC] Could not record the repair");
+            log::debug!("[SYNC] Could not record the repair: {error}");
+        }
+        RepairStep::Done(outcome)
+    };
+    if let Some(consent) = consent {
+        let outcome = resync_by_replace(relay, db, consent, data_dir, native, now).await?;
+        return Ok(repaired(outcome));
+    }
+    match repair_capture(relay, db, data_dir, native, now).await {
+        Ok(outcome) => Ok(repaired(outcome)),
+        Err(SyncError::Local(AppError::Validation(key))) if key == DRAIN_INCOMPLETE => {
+            let impact = db.with_conn(impact::replace_impact)?;
+            if impact.pending_items == 0 && impact.pending_batches == 0 {
+                // What waited went out between the drain's end and this read: there is nothing
+                // to ask about, and the next try replaces.
+                return Err(AppError::Validation(impact::IMPACT_CHANGED.into()).into());
+            }
+            Ok(RepairStep::Unsent(impact))
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// The first step of `repair_device`, for a profile whose change capture broke (ruling P3) and
+/// for one that incoming changes stopped.
 ///
 /// A read-only session (`refuse_read_only`) is `validation.syncCaptureStillBroken` before step 0.
 ///
@@ -1154,7 +1218,11 @@ fn paired_identity(
 ///    no error or problem, a pull that reached the relay's end, and `sync_outbox` and
 ///    `sync_unsent` empty. At most `MAX_DRAIN_ROUNDS` in all, and two rounds in a row that neither
 ///    shrink what is pending nor move the pull cursor on (a device several pages behind catches up
-///    a page or more per round) end it: `validation.syncRepairDrainIncomplete`, nothing replaced.
+///    a page or more per round) end it. With a change of this device still pending that is
+///    `validation.syncRepairDrainIncomplete`, nothing replaced (`repair_device` turns it into its
+///    question). With nothing pending the repair goes on: everything of this device is on the
+///    sync server, and what keeps the drain from ending clean is what the repair is for (an
+///    incoming change this device cannot use, a round that fails).
 /// 4. Holding off every round, the snapshot is fetched and opened, then one connection hold: a
 ///    change written since the drain (`impact::check_consent`, `ReplaceKind::Repair`) sends the
 ///    repair back to step 3 within the same budget; else the backup is marked and
@@ -1164,7 +1232,7 @@ fn paired_identity(
 /// A repair that ends without a replace leaves its backup `-unused`; after a replace it stays
 /// `-kept` (it may hold what a capture-broken session wrote before the guard existed). It is never
 /// deleted here.
-pub async fn repair_capture<R: Relay, D: ConnAccess>(
+pub(crate) async fn repair_capture<R: Relay, D: ConnAccess>(
     relay: &R,
     db: &D,
     data_dir: &Path,
@@ -1224,10 +1292,15 @@ async fn repair_after_backup<R: Relay, D: ConnAccess>(
     let mut rounds = 0;
     loop {
         if !drained(relay, db, &mut rounds, now).await? {
-            log::warn!(
-                "[SYNC] The repair stopped: this device's changes did not all reach the relay"
+            if pending(db)?.0 > 0 {
+                log::warn!(
+                    "[SYNC] The repair stopped: this device's changes did not all reach the relay"
+                );
+                return Err(AppError::Validation(DRAIN_INCOMPLETE.into()).into());
+            }
+            log::info!(
+                "[SYNC] The repair's drain did not end clean, with nothing of this device pending: it replaces"
             );
-            return Err(AppError::Validation(DRAIN_INCOMPLETE.into()).into());
         }
         let _no_round = engine::exclusive(db).await;
         let (plain, sealed) = fetched_snapshot(relay, creds).await?;
@@ -1275,7 +1348,7 @@ async fn repair_after_backup<R: Relay, D: ConnAccess>(
 /// but the backup stays `-kept` whenever any envelope still waited for its echo in the hold, and
 /// whenever the sync server was seen to go back (`state::vault_went_back_at`, sticky until a
 /// replace): it may be the only copy of what such a server lost.
-pub async fn resync_by_replace<R: Relay, D: ConnAccess>(
+pub(crate) async fn resync_by_replace<R: Relay, D: ConnAccess>(
     relay: &R,
     db: &D,
     consent: ReplaceConsent,

@@ -367,13 +367,19 @@ off also deletes the last):
 - `sync.held_gap.<device hex>`: one per author whose change this device holds because an earlier
   change or a parent has not arrived, or because it is dated more than 10 years ahead (kind
   `ahead`); JSON with the kind, the lowest held envelope (sequence, previous hash, hash, relay
-  position) and when it was first held. The person may skip it 14 days after that. Forgotten when
-  it heals or when a pull reaches the end with nothing held (`chain/gaps.rs`).
+  position), when it was first held (`since`), on how many distinct days a pull found it standing
+  (`days`) and the last day counted (`day`; both absent in a record written by version 1.6.0 or
+  older, which reads as seen on one day). A sync round skips it by itself once it has stood 3 days and
+  was seen on 3 distinct days (ADR 0043); nobody is asked. Forgotten when it heals or when a pull
+  reaches the end with nothing held (`chain/gaps.rs`).
 - `sync.skipped_miss`: the newest relay position of a skipped change whose rows this device lacks;
   written into the header of every snapshot this device uploads, so no device heals from it.
 - `sync.skipped_miss_since` and `sync.skipped_miss_at`: written only by a skip made on this device:
   when the oldest skipped change was first held (earliest kept) and when the newest skip was made
-  (latest kept). A change held for a parent within 14 days of that skip is skippable from `since`.
+  (latest kept). A change newly held for a parent within 14 days after that skip is due as soon as
+  a second pull finds it still held.
+  The status reads the second as `missedChanges.skippedAt`: the quiet "some changes didn't make
+  it here" line is in the open for 30 days after it.
   A miss inherited from a snapshot header or a restore carries the position only, never these two.
   All three skip keys are cleared by a clean snapshot that heals the miss, a replace from a clean
   one and turning sync off.
@@ -386,6 +392,24 @@ off also deletes the last):
 - `sync.storage_full_since`: set when documents and photos started waiting for room on the sync server
   and the device told its person (`storage_notice.rs`, ADR 0039); deleted when nothing waits to
   upload any more (the "cleared" notice) and by turning sync off. Local, never synced.
+- `sync.list_news`: what is news in the device list (design of 2026-11-21 §5, `news.rs`): a JSON
+  array of entries with a kind (`added`: a device this device verified and did not add itself;
+  `removed`: a device another device removed; `kit`: a recovery kit another device made), the
+  device's hex ID (none for the kit), when this device learned of it and when its row was first on
+  screen (`shownAt`). Written by `trust::refresh` and `rekey::pickup`; stamped by
+  `sync_list_shown`, which Settings → Sync calls with the rows it shows (a removal is stamped only
+  when its row was shown among the former devices). An entry marks its row
+  until it was shown and for 7 days after; at most 64 are kept (past that, shown entries go first
+  and an unseen removal or kit last). Deleted by turning sync off and by
+  a join's replace (`state::REVIEW_KEYS`).
+- `sync.problem_since`: `{"problem","since"}`, the problem the last sync round ended with and when
+  a round first ended with it (`problem_marks.rs`, ADR 0043). Kept while the same problem stands,
+  restarted for another, deleted by a round without one. The status reads it as `problemSince`.
+- `sync.repaired_for`: `{"problem","at","again"}`, the problem a repair was made for (only
+  `undecryptable`, `invalidChain`, `quarantined`), when the repair finished, and whether a later
+  round met the same problem again (`repairDidNotHelp` in the status). Deleted by a round that ends
+  in order or with a held change. Both are Local, survive a repair's replace, and are deleted by
+  turning sync off and by a join's replace (`state::REVIEW_KEYS`).
 
 The main connection runs `PRAGMA foreign_keys = ON` and `PRAGMA main.secure_delete = ON`
 (`db::configure`, when a database is created and each time one is opened), so deleted cells are

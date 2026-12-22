@@ -4,9 +4,7 @@
   "indicator": {
     "synced": "Synced",
     "syncing": "Syncing…",
-    "waiting": "Waiting for a change from another device",
     "paused": "Sync paused",
-    "error": "Sync error",
     "unreachable": "Server out of reach",
     "unreachableLong_one": "Not synced for {{count}} day",
     "unreachableLong_other": "Not synced for {{count}} days",
@@ -14,7 +12,13 @@
     "firstUpload": "Uploading the first copy",
     "removing": "Finishing removing a device…",
     "noRoom": "Attachments wait for room",
-    "accessEnded": "Access ended"
+    "accessEnded": "Access ended",
+    "waitingDevice": "Waiting for another device",
+    "waitingHere": "Sync is waiting",
+    "update": "Update Moony",
+    "connectAgain": "Connect this device again",
+    "repair": "Sync needs repairing",
+    "server": "Server problem"
   },
   "age": {
     "justNow": "just now",
@@ -38,7 +42,9 @@
       "removalNotice": "{{by}} removed {{names}}.",
       "newKit": "{{by}} made a new recovery kit.",
       "newDevices": "New devices: {{names}}.",
-      "kitUsed": "The recovery kit was used on {{at}}."
+      "kitUsed": "The recovery kit was used on {{at}}.",
+      "overrun": "More changes arrived after a device was removed.",
+      "removalNotDone": "Removing a device didn't finish."
     }
   },
   "status": {
@@ -47,36 +53,40 @@
     "problem": {
       "captureBroken": "Sync broke on this device. Your data are fine. It can be repaired.",
       "vaultGone": "The synced data was deleted from the sync server.",
-      "lapsed": "The subscription has ended, so syncing is paused.",
       "quotaExceeded": "The synced data is over the storage limit.",
       "snapshotTooLarge": "The data is too large to sync.",
       "newerSchema": "Another device uses a newer version of Moony. Update this app to continue.",
       "gap": "A change from another device hasn't arrived yet. This device keeps syncing and sending its own changes.",
-      "clockAhead": "A change from another device is dated more than ten years ahead, so it is held. It stays held even after that device's clock is corrected; you can skip it after 14 days.",
       "undecryptable": "Changes from another device could not be decrypted.",
       "invalidChain": "Changes from another device couldn't be verified, so Moony didn't use them. The data on this device are fine.",
-      "missingParent": "Changes from another device are missing earlier steps and are held.",
       "quarantined": "Changes from some devices are held for safety.",
       "offline": "No connection to the sync server. Syncing resumes when it is back.",
       "relayError": "The sync server is not answering as expected. Moony keeps trying.",
       "rateLimited": "The sync server asked Moony to slow down. Moony will try again soon.",
       "unauthorized": "The sync server did not accept this device. Setting up sync again may be needed.",
-      "keyRotated": "Syncing…",
       "secureStorage": "Moony could not reach this device's secure storage, so syncing is paused. It will try again; unlocking the device or restarting Moony usually helps.",
       "serverWentBack": "The sync server went back to an older state, so changes may be missing on your other devices. Your data on this device is intact. Moony cannot repair this on its own yet: to bring your devices back together, turn sync off, set it up again on the device with the most complete data, and join the others.",
       "internal": "Syncing stopped because of an internal error.",
-      "keyNotGiven": "This device needs to connect again.",
-      "keyChangeUnverified": "This device needs to connect again.",
       "keyChangeWaiting": "Waiting for the device that made the change to connect.",
       "keyChangeWaitingOwn": "The removal is finishing. The sync server has not yet sent every change from before the removal. Moony keeps trying; the data on this device are fine."
     },
     "lastSynced": "Last synced {{date}}",
     "neverSynced": "Not synced yet",
     "pending": "Waiting to be sent: {{number}}",
-    "clockAhead": "This device's clock was ahead at some point (or that of a device it synced with), so its changes are dated {{date}} until then. They still sync; if the same item is edited on another device, this device's version wins until that date.",
+    "clockAhead": "The clock of this device, or of another of yours, ran ahead, so changes from here are dated {{date}}. Until that day they win over edits of the same item made elsewhere. Check the date and time on your devices.",
     "subscription": "Subscription",
     "paidUntil": "Paid until {{date}}",
-    "syncNow": "Sync now"
+    "syncNow": "Sync now",
+    "wait": {
+      "heldChanges": "Some changes from {{device}} haven't arrived here yet. Everything else syncs, and Moony keeps trying.",
+      "heldDate": "A change from {{device}} carries a wrong date, so it hasn't been used here yet. Check the date and time on {{device}}.",
+      "ownChange": "Moony finishes this by itself. The data on this device are fine.",
+      "otherDevice": "Another of your devices is finishing a change of the device list. You don't need to do anything yet.",
+      "keepsTrying": "Moony keeps trying."
+    },
+    "note": {
+      "missed": "Some changes from another device didn't make it here. Moony fills them in by itself once one of your devices uploads them."
+    }
   },
   "server": {
     "label": "Sync server",
@@ -219,20 +229,14 @@
       "turnOff": "Turn off sync",
       "retry": "Try again"
     },
-    "newerSchema": "Update Moony on this device to keep syncing",
     "gap": {
       "missing_one": "A change from “{{device}}” has been missing for {{days}} days.",
       "missing_other": "{{count}} changes from “{{device}}” have been missing for {{days}} days.",
-      "waiting": "A change from “{{device}}” has waited {{days}} days for an earlier change it depends on, which never arrived.",
-      "skip_one": "Skip the missing change",
-      "skip_other": "Skip the missing changes",
-      "skipFrom": "If it still hasn't arrived by {{date}}, you can skip it then."
+      "waiting": "A change from “{{device}}” has waited {{days}} days for an earlier change it depends on, which never arrived."
     },
     "clockAhead": {
       "text": "A change from “{{device}}” is dated {{date}}, more than ten years ahead, so it is held. It stays held even after that device's clock is corrected.",
-      "textFar": "A change from “{{device}}” is dated far in the future, more than ten years ahead, so it is held. It stays held even after that device's clock is corrected.",
-      "skipFrom": "You can skip it from {{date}}.",
-      "skip": "Skip this change"
+      "textFar": "A change from “{{device}}” is dated far in the future, more than ten years ahead, so it is held. It stays held even after that device's clock is corrected."
     }
   },
   "renew": {
@@ -242,32 +246,15 @@
   "repair": {
     "button": "Repair this device",
     "title": "Repair this device?",
-    "description": "Moony saves a backup of this device's data, sends the changes still waiting, and then replaces this device's data with the synced data. If the changes cannot all be sent, nothing is replaced.",
+    "description": "Moony saves a backup of this device's data, sends the changes still waiting, and then replaces this device's data with the synced data.",
     "confirm": "Repair",
-    "success": "Device repaired. Backup saved as {{file}}."
-  },
-  "resync": {
-    "button": "Re-sync this device",
-    "title": "Re-sync this device?",
-    "description": "This device's data is replaced with the synced data. A backup is saved first.",
-    "confirm": "Re-sync",
-    "success": "Device re-synced. Backup saved as {{file}}."
-  },
-  "skipGap": {
-    "title_one": "Skip the missing change?",
-    "title_other": "Skip the missing changes?",
-    "description_one": "The change from “{{device}}” that never arrived will be skipped. It comes back on this device only if a device that has it uploads a newer copy of the synced data; if no device has it, it is lost. Changes that depend on it may need to be skipped too.",
-    "description_other": "The {{count}} changes from “{{device}}” that never arrived will be skipped. They come back on this device only if a device that has them uploads a newer copy of the synced data; if no device has them, they are lost. Changes that depend on them may need to be skipped too.",
-    "descriptionParent": "The change from “{{device}}” that cannot be applied will be skipped. What it held comes back on this device only if a device that applied it uploads a newer copy of the synced data; if none did, it is lost. Changes that depend on it may need to be skipped too.",
-    "confirm": "Skip",
-    "success_one": "The missing change was skipped. Syncing continues.",
-    "success_other": "The missing changes were skipped. Syncing continues.",
-    "arrived": "The missing change arrived in the meantime; nothing was skipped.",
-    "titleAhead": "Skip the change dated in the future?",
-    "descriptionAhead": "The change from “{{device}}” dated {{date}} will be skipped, and that device's later changes will sync. It comes back on this device only if a device that applied it uploads a newer copy of the synced data; if none did, it is lost.",
-    "descriptionAheadFar": "The change from “{{device}}” dated far in the future will be skipped, and that device's later changes will sync. It comes back on this device only if a device that applied it uploads a newer copy of the synced data; if none did, it is lost.",
-    "successAhead": "The change was skipped. Syncing continues.",
-    "appliedAhead": "The change was applied in the meantime; nothing was skipped."
+    "success": "Device repaired. Backup saved as {{file}}.",
+    "unsent": {
+      "title": "Some changes couldn't be sent",
+      "body_one": "{{count}} change from this device couldn't be sent to the sync server. If you continue, it stays only in the backup.",
+      "body_other": "{{count}} changes from this device couldn't be sent to the sync server. If you continue, they stay only in the backup.",
+      "confirm": "Repair anyway"
+    }
   },
   "turnOff": {
     "button": "Turn off sync here",
@@ -345,13 +332,12 @@
     "check": {
       "badge": "Check this",
       "keep": "It's mine",
-      "keepNote": "Confirm it before the next time you remove a device; after that it would have to connect again.",
       "keepFailed": "Couldn't confirm the device. The list was reloaded.",
       "unverified": "This device couldn't be verified. The next time you remove a device, it will stop syncing. If it's yours, connect it again: turn sync off on it and choose Connect.",
       "copy": "This device connected again, but its earlier copy still writes changes. If you don't recognise it, remove it.",
       "issuerRemoved": "It was added by a device you removed and no longer gets new data. If it's yours, connect it again.",
-      "lateVouch": "{{by}} added it, but {{by}} no longer syncs or can't be verified, and Moony can't confirm this happened before it left. The next time you remove a device, it will stop syncing unless you keep it.",
-      "lateVouchNoName": "The device that added it no longer syncs or can't be verified, and Moony can't confirm this happened before it left. The next time you remove a device, it will stop syncing unless you keep it."
+      "lateVouch": "{{by}} added it, and {{by}} is no longer in your sync. Do you recognise it? Unless you confirm it, it stops syncing the next time you remove a device.",
+      "lateVouchNoName": "It was added by a device that is no longer in your sync. Do you recognise it? Unless you confirm it, it stops syncing the next time you remove a device."
     },
     "via": {
       "created": "First device",
@@ -377,7 +363,8 @@
       "activity": "Last active",
       "version": "Version",
       "joined": "Joined"
-    }
+    },
+    "new": "New"
   },
   "pairing": {
     "addTitle": "Add a device",
@@ -453,16 +440,20 @@
       "off": "Off",
       "synced": "Up to date",
       "syncing": "Syncing…",
-      "waiting": "Waiting for a change from another device",
       "unreachable": "Server out of reach",
       "unreachableLong_one": "Not synced for {{count}} day",
       "unreachableLong_other": "Not synced for {{count}} days",
       "paused": "Paused",
-      "error": "Stopped",
       "syncingLong": "Taking longer than usual",
       "firstUpload": "Uploading the first copy",
       "removing": "Removing a device…",
-      "accessEnded": "Access ended"
+      "accessEnded": "Access ended",
+      "waitingDevice": "Waiting for another device",
+      "waitingHere": "Waiting",
+      "update": "Update Moony",
+      "connectAgain": "Connect again",
+      "repair": "Needs repairing",
+      "server": "Server problem"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -506,7 +497,6 @@
       "photos": "Photos: {{count}}"
     },
     "attachments": "Afterwards, the documents and photos are those of the synced data; this device's documents and photos that the synced data does not have stay only in the backup.",
-    "unsent": "Moony sends the waiting changes first; anything it cannot send stays only in the backup.",
     "backupWhere": "The backup is listed under Settings → Data and backups, under “Backups made before sync replaced data”.",
     "loading": "Counting what is at stake…",
     "outcome": {
@@ -569,8 +559,6 @@
       "issuerRemoved": "added by a device you removed",
       "lateVouch": "added by a device that no longer syncs"
     },
-    "keep": "It's mine",
-    "added": "You added these from {{name}} (or from them). Remove any you don't recognise too.",
     "addedRow": "Added on {{date}} from {{name}}",
     "addedRowNoIssuer": "Added on {{date}}",
     "recentNote": "Devices added in the last 30 days are ticked in advance. If you know one of them and want to keep it, untick it.",
@@ -579,7 +567,8 @@
       "creatorRemoved": "Your recovery kit was saved on {{name}}, so it will stop working. You'll make a new one right after.",
       "cloud": "Your recovery kit is in a folder that syncs to the cloud, so it will stop working. You'll make a new one right after.",
       "missing": "Sync has no valid recovery kit right now, so you'll make a new one right after.",
-      "notUpdated": "This removal doesn't update the recovery kit."
+      "notUpdated": "This removal doesn't update the recovery kit.",
+      "replaced": "Right after, you'll save a new recovery kit. The earlier one stops working."
     },
     "confirm": "Remove device",
     "progress": "Removing {{name}}…",
@@ -593,7 +582,14 @@
     "loadError": "The removal couldn't be prepared. Try again.",
     "retry": "Try again",
     "bodyMany": "{{name}} will stop getting new data and won't be able to change anything. What's already on them stays there, protected by their Moony password.",
-    "unreachable": "The sync server can't be reached, so nothing has changed. Try again once you're connected to the internet."
+    "unreachable": "The sync server can't be reached, so nothing has changed. Try again once you're connected to the internet.",
+    "alsoAsk": "Other devices were added from {{name}}. Remove them too?",
+    "dropsLine_one": "{{names}} will also stop syncing.",
+    "dropsLine_other": "{{names}} will also stop syncing.",
+    "dropsKeep": "If one of them is yours, confirm it in the device list first, with “It's mine”.",
+    "details": "Details",
+    "confirmMany_one": "Remove {{count}} device",
+    "confirmMany_other": "Remove {{count}} devices"
   },
   "newKit": {
     "title": "Your new recovery kit",
@@ -624,7 +620,9 @@
     "make": "Make a kit",
     "used": "Your recovery kit was used on {{date}}, but no device joined with it. If it wasn't you, someone else has it: make a new one.",
     "usedKnown": "I know about it",
-    "notShown": "The new recovery kit couldn't be shown. Make it again."
+    "notShown": "The new recovery kit couldn't be shown. Make it again.",
+    "newBadge": "New",
+    "replacedNote": "The earlier kit no longer works."
   },
   "check": {
     "title": "Check your recovery kit",
@@ -651,22 +649,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "{{by}} removed {{names}} ({{date}}).",
-      "newKit": "{{by}} made a new recovery kit ({{date}}); the old one no longer works.",
-      "kitToo": "It also made a new recovery kit; the old one no longer works."
-    },
     "notDone": {
       "changed": "Removing {{devices}} didn't finish: {{by}} changed the device list in the meantime. Check it and try again.",
-      "alreadyRemoved": "{{by}} removed {{devices}} in the meantime.",
       "refused": "The sync server refused the removal. Try again.",
       "kit": "The new recovery kit didn't start working; make it again."
     },
-    "overrun": "The sync server sent this device changes it shouldn't have after a device was removed on {{date}}, and Moony applied them. If you removed that device because it was stolen, check the changes of the last few days.",
-    "overrunNoDate": "The sync server sent this device changes it shouldn't have after a device was removed, and Moony applied them. If you removed that device because it was stolen, check the changes of the last few days.",
+    "overrun": "After a device was removed on {{date}}, changes that should no longer have arrived still reached this device, and Moony applied them. If you removed that device because it was stolen, go through the changes of the last few days.",
+    "overrunNoDate": "After a device was removed, changes that should no longer have arrived still reached this device, and Moony applied them. If you removed that device because it was stolen, go through the changes of the last few days.",
     "newDevice": {
-      "added": "{{name}} was added from {{by}} on {{date}}.",
-      "lateVouch": "{{name}} was added. {{by}} added it and no longer syncs. If you don't recognise {{name}}, remove it.",
       "kitTitle": "A device joined with your recovery kit",
       "kit": "{{name}} joined on {{date}}. If it wasn't you, someone else has your kit.",
       "mine": "That was me",
@@ -676,9 +666,10 @@
   "problem": {
     "rejoin": {
       "title": "This device needs to connect again",
-      "body": "It was offline for a long time, or who can access the data changed meanwhile. The data on this device are fine; they just don't sync.",
+      "body": "It can't reconnect by itself. The data on it are fine; they just don't sync.",
       "by": "{{by}}, which this device doesn't know, made the change.",
-      "button": "Connect again"
+      "button": "Connect again",
+      "why": "It was offline for a long time, or who can access the data changed meanwhile."
     },
     "waiting": {
       "title": "Sync is waiting for {{name}}",
@@ -688,11 +679,24 @@
       "titleNoName": "Sync is waiting for another device",
       "bodyNoName": "One of your devices did not finish a change of the device list. Open Moony on your other devices.",
       "lastResort": "If that does not help, turn sync off on every device and turn it on again from the device with the most complete data."
+    },
+    "repair": {
+      "title": "Sync on this device needs repairing",
+      "here": "Sync broke on this device. Your data are fine, but until you repair it, changes can't be saved here.",
+      "stopped": "Sync stopped on this device and did not recover by itself. The data on this device are fine.",
+      "incoming": "Changes from another device couldn't be read safely here. The data on this device are fine."
+    },
+    "repairFailed": "The repair didn't help. The fault is not on this device but in the synced data on the server. The data here are fine.",
+    "server": {
+      "askOperator": "If it lasts, ask whoever runs the server.",
+      "full": "The sync server has run out of room. Changes from this device are waiting to be sent.",
+      "askRoom": "Ask whoever runs the server for more room.",
+      "wentBack": "The sync server holds older data than this device has already seen. Recent changes may be missing on your other devices. The data on this device are fine."
     }
   },
   "rejoin": {
     "title": "Connect this device again?",
-    "description": "Sync will be turned off on this device and your data stays here. Then you connect again, and this device's data is replaced by the synced data after a backup. Changes that didn't leave this device stay in the backup."
+    "description": "Sync will be turned off on this device and your data stays here. Then you connect it again: you need another of your devices with sync, or your Recovery Kit. This device's data is replaced by the synced data after a backup. Changes that didn't leave this device stay in the backup."
   },
   "removed": {
     "title": "This device was removed from sync",
@@ -815,5 +819,10 @@
     "checkAgain": "Check again",
     "arrived": "Your subscription is active. Sync is running.",
     "portalOpened": "The subscription settings opened in your browser."
+  },
+  "details": {
+    "heldUntil": "If they haven't arrived by {{date}}, Moony carries on without them and fills them in later from a copy of the data.",
+    "toggle": "Details",
+    "lastResort": "If that does not help, turn sync off on every device and turn it on again from the device with the most complete data."
   }
 }

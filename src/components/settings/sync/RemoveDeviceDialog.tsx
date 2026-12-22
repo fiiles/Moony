@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import type { RecoveryKit, RemovalPlanDevice } from '@shared/schema';
+import type { RecoveryKit } from '@shared/schema';
 import { useRemovalPlan } from '@/hooks/use-device-sync';
 import { useDefaultAlsoRemove } from '@/hooks/use-default-also-remove';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
 import { ApiError } from '@/lib/api-error';
 import { translateApiError } from '@/lib/translate-api-error';
 import {
-  canKeepDropping,
-  dropReasonKey,
-  kitLineKey,
   outcomeView,
   planNeedsReload,
+  removalCount,
   removalErrorKey,
   removalRequest,
   removalTitleNames,
@@ -20,13 +18,12 @@ import {
   type OutcomeView,
   withoutKit,
 } from '@/utils/sync-removal';
-import { AddedLine } from '@/components/settings/sync/AddedLine';
 import { NewKitStep } from '@/components/settings/sync/NewKitStep';
+import { RemovalPlanBody } from '@/components/settings/sync/RemovalPlanBody';
 import { ServerNeededNote } from '@/components/settings/sync/ServerNeededNote';
 import { submitOnEnter } from '@/components/settings/sync/submit-on-enter';
 import { useServerGate } from '@/hooks/use-server-gate';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -44,10 +41,11 @@ type Step =
   | { kind: 'kit'; kit: RecoveryKit | null; view: OutcomeView; name: string };
 
 /**
- * "Odebrat zařízení": one screen (what happens, who stays, who drops out, the devices the removed
- * one added, the recovery-kit line, the Moony password), then "Odebírám {name}…", then a toast, or
- * the Kit step when the removal made a new recovery kit. Every removal changes the vault key.
- * Mounted only while open; `onClose` runs once it is done.
+ * "Odebrat zařízení": one question (what removal means, who keeps syncing, and by name every
+ * device that would go with it or stop syncing: `RemovalPlanBody`), the Moony password, then
+ * "Odebírám {name}…", then a toast, or the Kit step when the removal made a new recovery kit.
+ * The confirm button counts the devices when it removes more than one. Every removal changes the
+ * vault key. Mounted only while open; `onClose` runs once it is done.
  */
 export function RemoveDeviceDialog({
   deviceIds,
@@ -67,7 +65,7 @@ export function RemoveDeviceDialog({
 }) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
-  const { removeDevices, removeDevicesWithPassword, keepDevice } = useDeviceSyncMutations();
+  const { removeDevices, removeDevicesWithPassword } = useDeviceSyncMutations();
   const [alsoRemove, setAlsoRemove] = useState<string[]>([]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +80,8 @@ export function RemoveDeviceDialog({
   useDefaultAlsoRemove(plan, setAlsoRemove);
   const name = removalTitleNames(plan, deviceIds) ?? deviceNames?.join(', ') ?? '';
   const several = deviceIds.length > 1;
+  // Every device the confirmation removes is on screen with its tick; the button counts them
+  const count = removalCount(plan, deviceIds, alsoRemove);
   const reload = planQuery.refetch;
 
   // The new kit's seed and the password live in the mutation (and a ref) only while the dialog is
@@ -137,16 +137,6 @@ export function RemoveDeviceDialog({
       // The plan the person confirmed no longer holds: show the new one and ask again
       if (failure instanceof ApiError && planNeedsReload(failure.key)) void reload();
     }
-  };
-
-  const keep = async (device: RemovalPlanDevice) => {
-    try {
-      await keepDevice.mutateAsync(device.id);
-    } catch {
-      // The row is no longer there to keep (or is no longer trusted): say so, the list reloads
-      toast.error(t('devices.check.keepFailed'));
-    }
-    void reload();
   };
 
   const working = step.kind === 'working';
@@ -206,85 +196,12 @@ export function RemoveDeviceDialog({
             )}
 
             {plan && (
-              <div className="grid gap-3.5 text-body text-ink-2">
-                <section className="grid gap-1">
-                  <p className="m-0 font-600 text-ink">{t('remove.stays')}</p>
-                  <ul className="m-0 grid list-none gap-0.5 p-0">
-                    {plan.staying.map((device) => (
-                      <li key={device.id} className="min-w-0 break-words">
-                        {device.thisDevice
-                          ? t('remove.thisDevice', { name: device.name })
-                          : device.name}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-
-                {plan.droppingOut.length > 0 && (
-                  <section className="grid gap-1.5">
-                    <p className="m-0 font-600 text-ink">{t('remove.drops')}</p>
-                    <ul className="m-0 grid list-none gap-1.5 p-0">
-                      {plan.droppingOut.map(({ device, reason }) => (
-                        <li
-                          key={device.id}
-                          className="flex flex-wrap items-center justify-between gap-2"
-                        >
-                          <span className="min-w-0 break-words">
-                            {device.name} · {t(dropReasonKey(reason))}
-                          </span>
-                          {canKeepDropping(reason) && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => void keep(device)}
-                              loading={keepDevice.isPending && keepDevice.variables === device.id}
-                            >
-                              {t('remove.keep')}
-                            </Button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-
-                {plan.addedByRemoving.length > 0 && (
-                  <section className="grid gap-1.5">
-                    <p className="m-0">{t('remove.added', { name })}</p>
-                    {plan.tickedByDefault.length > 0 && (
-                      <p className="m-0 text-micro font-500 text-ink-3">{t('remove.recentNote')}</p>
-                    )}
-                    <ul className="m-0 grid list-none gap-1.5 p-0">
-                      {plan.addedByRemoving.map((device) => (
-                        <li key={device.id} className="flex items-start gap-2">
-                          <Checkbox
-                            id={`remove-also-${device.id}`}
-                            className="mt-0.5"
-                            checked={alsoRemove.includes(device.id)}
-                            onCheckedChange={() => setAlsoRemove((ids) => toggleId(ids, device.id))}
-                          />
-                          <Label
-                            htmlFor={`remove-also-${device.id}`}
-                            className="min-w-0 break-words font-500"
-                          >
-                            <span className="block">{device.name}</span>
-                            <AddedLine
-                              device={device}
-                              className="block text-micro font-500 text-ink-3"
-                            />
-                          </Label>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-
-                <p className="m-0 text-micro font-500 text-ink-3">{t('remove.inHand', { name })}</p>
-                {kitLineKey(plan) && (
-                  <p className="m-0 font-600 text-ink">{t(kitLineKey(plan) ?? '', { name })}</p>
-                )}
-              </div>
+              <RemovalPlanBody
+                plan={plan}
+                name={name}
+                alsoRemove={alsoRemove}
+                onToggle={(id) => setAlsoRemove((ids) => toggleId(ids, id))}
+              />
             )}
 
             <div className="grid gap-1.5">
@@ -319,7 +236,7 @@ export function RemoveDeviceDialog({
                 disabled={!plan || password === '' || planQuery.isFetching}
                 {...server.props}
               >
-                {t('remove.confirm')}
+                {count > 1 ? t('remove.confirmMany', { count }) : t('remove.confirm')}
               </Button>
             </DialogFooter>
           </form>

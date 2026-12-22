@@ -4,9 +4,7 @@
   "indicator": {
     "synced": "Zsynchronizowano",
     "syncing": "Synchronizuję…",
-    "waiting": "Oczekiwanie na zmianę z innego urządzenia",
     "paused": "Synchronizacja wstrzymana",
-    "error": "Błąd synchronizacji",
     "unreachable": "Serwer poza zasięgiem",
     "unreachableLong_one": "Brak synchronizacji od {{count}} dnia",
     "unreachableLong_few": "Brak synchronizacji od {{count}} dni",
@@ -16,7 +14,13 @@
     "firstUpload": "Wysyłanie pierwszej kopii",
     "removing": "Kończenie usuwania urządzenia…",
     "noRoom": "Załączniki czekają na miejsce",
-    "accessEnded": "Dostęp zakończony"
+    "accessEnded": "Dostęp zakończony",
+    "waitingDevice": "Oczekiwanie na inne urządzenie",
+    "waitingHere": "Synchronizacja czeka",
+    "update": "Zaktualizuj Moony",
+    "connectAgain": "Połącz to urządzenie ponownie",
+    "repair": "Synchronizację trzeba naprawić",
+    "server": "Problem z serwerem"
   },
   "age": {
     "justNow": "przed chwilą",
@@ -46,7 +50,9 @@
       "removalNotice": "Urządzenie {{by}} usunęło: {{names}}.",
       "newKit": "Urządzenie {{by}} utworzyło nowy zestaw odzyskiwania.",
       "newDevices": "Nowe urządzenia: {{names}}.",
-      "kitUsed": "Zestaw odzyskiwania został użyty {{at}}."
+      "kitUsed": "Zestaw odzyskiwania został użyty {{at}}.",
+      "overrun": "Po usunięciu urządzenia dotarły kolejne zmiany.",
+      "removalNotDone": "Usuwanie urządzenia się nie zakończyło."
     }
   },
   "status": {
@@ -55,36 +61,40 @@
     "problem": {
       "captureBroken": "Synchronizacja przestała działać na tym urządzeniu. Twoje dane są w porządku. Można ją naprawić.",
       "vaultGone": "Zsynchronizowane dane zostały usunięte z serwera synchronizacji.",
-      "lapsed": "Subskrypcja wygasła, więc synchronizacja jest wstrzymana.",
       "quotaExceeded": "Zsynchronizowane dane przekraczają limit miejsca.",
       "snapshotTooLarge": "Dane są za duże do synchronizacji.",
       "newerSchema": "Inne urządzenie używa nowszej wersji Moony. Zaktualizuj tę aplikację, aby kontynuować.",
       "gap": "Zmiana z innego urządzenia jeszcze nie dotarła. To urządzenie nadal synchronizuje dane i wysyła własne zmiany.",
-      "clockAhead": "Zmiana z innego urządzenia ma datę późniejszą o ponad dziesięć lat, więc jest wstrzymana. Pozostanie wstrzymana nawet po poprawieniu zegara tego urządzenia; po 14 dniach możesz ją pominąć.",
       "undecryptable": "Nie udało się odszyfrować zmian z innego urządzenia.",
       "invalidChain": "Nie udało się zweryfikować zmian z innego urządzenia, więc Moony ich nie użyła. Dane na tym urządzeniu są w porządku.",
-      "missingParent": "Zmianom z innego urządzenia brakuje wcześniejszych kroków i są wstrzymane.",
       "quarantined": "Zmiany z niektórych urządzeń są wstrzymane ze względów bezpieczeństwa.",
       "offline": "Brak połączenia z serwerem synchronizacji. Synchronizacja wznowi się, gdy wróci.",
       "relayError": "Serwer synchronizacji nie odpowiada tak, jak powinien. Moony próbuje dalej.",
       "rateLimited": "Serwer synchronizacji poprosił Moony o zwolnienie tempa. Moony wkrótce spróbuje ponownie.",
       "unauthorized": "Serwer synchronizacji nie przyjął tego urządzenia. Może być potrzebna ponowna konfiguracja synchronizacji.",
-      "keyRotated": "Synchronizuję…",
       "secureStorage": "Moony nie mogła uzyskać dostępu do bezpiecznego magazynu tego urządzenia, więc synchronizacja jest wstrzymana. Spróbuje ponownie; zwykle pomaga odblokowanie urządzenia lub ponowne uruchomienie Moony.",
       "serverWentBack": "Serwer synchronizacji wrócił do starszego stanu, więc na innych urządzeniach może brakować zmian. Dane na tym urządzeniu są nienaruszone. Moony nie potrafi jeszcze sama tego naprawić: aby ponownie połączyć urządzenia, wyłącz synchronizację, skonfiguruj ją od nowa na urządzeniu z najpełniejszymi danymi i dołącz pozostałe.",
       "internal": "Synchronizacja zatrzymała się z powodu błędu wewnętrznego.",
-      "keyNotGiven": "To urządzenie trzeba połączyć ponownie.",
-      "keyChangeUnverified": "To urządzenie trzeba połączyć ponownie.",
       "keyChangeWaiting": "Czekam, aż połączy się urządzenie, które wprowadziło zmianę.",
       "keyChangeWaitingOwn": "Usuwanie jest kończone. Serwer synchronizacji nie wysłał jeszcze wszystkich zmian sprzed usunięcia. Moony próbuje dalej; dane na tym urządzeniu są w porządku."
     },
     "lastSynced": "Ostatnia synchronizacja: {{date}}",
     "neverSynced": "Jeszcze nie zsynchronizowano",
     "pending": "Oczekuje na wysłanie: {{number}}",
-    "clockAhead": "Zegar tego urządzenia (albo urządzenia, z którym się synchronizowało) w pewnym momencie się spieszył, więc jego zmiany mają datę {{date}}, dopóki ten dzień nie nadejdzie. Nadal się synchronizują; jeśli ten sam element zostanie zmieniony na innym urządzeniu, do tej daty wygrywa wersja z tego urządzenia.",
+    "clockAhead": "Zegar tego urządzenia albo innego z twoich urządzeń się spieszył, więc zmiany stąd mają datę {{date}}. Do tego dnia mają pierwszeństwo przed edycjami tego samego elementu wykonanymi gdzie indziej. Sprawdź datę i godzinę na swoich urządzeniach.",
     "subscription": "Subskrypcja",
     "paidUntil": "Opłacone do {{date}}",
-    "syncNow": "Synchronizuj teraz"
+    "syncNow": "Synchronizuj teraz",
+    "wait": {
+      "heldChanges": "Część zmian z urządzenia {{device}} jeszcze tu nie dotarła. Wszystko inne się synchronizuje, a Moony próbuje dalej.",
+      "heldDate": "Zmiana z urządzenia {{device}} ma błędną datę, dlatego nie została tu jeszcze zastosowana. Sprawdź datę i godzinę na urządzeniu {{device}}.",
+      "ownChange": "Moony dokończy to sama. Dane na tym urządzeniu są w porządku.",
+      "otherDevice": "Inne z twoich urządzeń kończy zmianę listy urządzeń. Na razie nie musisz nic robić.",
+      "keepsTrying": "Moony próbuje dalej."
+    },
+    "note": {
+      "missed": "Część zmian z innego urządzenia tu nie dotarła. Moony uzupełni je sama, gdy tylko prześle je któreś z twoich urządzeń."
+    }
   },
   "server": {
     "label": "Serwer synchronizacji",
@@ -227,24 +237,16 @@
       "turnOff": "Wyłącz synchronizację",
       "retry": "Spróbuj ponownie"
     },
-    "newerSchema": "Zaktualizuj Moony na tym urządzeniu, aby synchronizacja mogła trwać",
     "gap": {
       "missing_one": "Od {{days}} dni brakuje zmiany z urządzenia „{{device}}”.",
       "missing_few": "Od {{days}} dni brakuje {{count}} zmian z urządzenia „{{device}}”.",
       "missing_many": "Od {{days}} dni brakuje {{count}} zmian z urządzenia „{{device}}”.",
       "missing_other": "Od {{days}} dni brakuje {{count}} zmiany z urządzenia „{{device}}”.",
-      "waiting": "Zmiana z urządzenia „{{device}}” od {{days}} dni czeka na wcześniejszą zmianę, od której zależy, a która nigdy nie dotarła.",
-      "skip_one": "Pomiń brakującą zmianę",
-      "skip_few": "Pomiń brakujące zmiany",
-      "skip_many": "Pomiń brakujące zmiany",
-      "skip_other": "Pomiń brakujące zmiany",
-      "skipFrom": "Jeśli nie dotrze do {{date}}, będzie można ją wtedy pominąć."
+      "waiting": "Zmiana z urządzenia „{{device}}” od {{days}} dni czeka na wcześniejszą zmianę, od której zależy, a która nigdy nie dotarła."
     },
     "clockAhead": {
       "text": "Zmiana z urządzenia „{{device}}” ma datę {{date}}, późniejszą o ponad dziesięć lat, więc jest wstrzymana. Pozostanie wstrzymana nawet po poprawieniu zegara tego urządzenia.",
-      "textFar": "Zmiana z urządzenia „{{device}}” ma datę daleko w przyszłości, późniejszą o ponad dziesięć lat, więc jest wstrzymana. Pozostanie wstrzymana nawet po poprawieniu zegara tego urządzenia.",
-      "skipFrom": "Od {{date}} będzie można ją pominąć.",
-      "skip": "Pomiń tę zmianę"
+      "textFar": "Zmiana z urządzenia „{{device}}” ma datę daleko w przyszłości, późniejszą o ponad dziesięć lat, więc jest wstrzymana. Pozostanie wstrzymana nawet po poprawieniu zegara tego urządzenia."
     }
   },
   "renew": {
@@ -254,38 +256,17 @@
   "repair": {
     "button": "Napraw to urządzenie",
     "title": "Naprawić to urządzenie?",
-    "description": "Moony zapisuje kopię zapasową danych tego urządzenia, wysyła zmiany, które nadal czekają, a następnie zastępuje dane tego urządzenia danymi zsynchronizowanymi. Jeśli nie da się wysłać wszystkich zmian, nic nie zostanie zastąpione.",
+    "description": "Moony zapisuje kopię zapasową danych tego urządzenia, wysyła zmiany, które nadal czekają, a następnie zastępuje dane tego urządzenia danymi zsynchronizowanymi.",
     "confirm": "Napraw",
-    "success": "Urządzenie naprawione. Kopia zapasowa zapisana jako {{file}}."
-  },
-  "resync": {
-    "button": "Zsynchronizuj to urządzenie ponownie",
-    "title": "Zsynchronizować to urządzenie ponownie?",
-    "description": "Dane tego urządzenia zostaną zastąpione danymi zsynchronizowanymi. Najpierw zapisywana jest kopia zapasowa.",
-    "confirm": "Zsynchronizuj ponownie",
-    "success": "Urządzenie zsynchronizowane ponownie. Kopia zapasowa zapisana jako {{file}}."
-  },
-  "skipGap": {
-    "title_one": "Pominąć brakującą zmianę?",
-    "title_few": "Pominąć brakujące zmiany?",
-    "title_many": "Pominąć brakujące zmiany?",
-    "title_other": "Pominąć brakujące zmiany?",
-    "description_one": "Zmiana z urządzenia „{{device}}”, która nigdy nie dotarła, zostanie pominięta. Wróci na to urządzenie tylko wtedy, gdy urządzenie, które ją ma, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne urządzenie jej nie ma, przepadnie. Zmiany, które od niej zależą, być może też trzeba będzie pominąć.",
-    "description_few": "{{count}} zmiany z urządzenia „{{device}}”, które nigdy nie dotarły, zostaną pominięte. Wrócą na to urządzenie tylko wtedy, gdy urządzenie, które je ma, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne urządzenie ich nie ma, przepadną. Zmiany, które od nich zależą, być może też trzeba będzie pominąć.",
-    "description_many": "{{count}} zmian z urządzenia „{{device}}”, które nigdy nie dotarły, zostanie pominiętych. Wrócą na to urządzenie tylko wtedy, gdy urządzenie, które je ma, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne urządzenie ich nie ma, przepadną. Zmiany, które od nich zależą, być może też trzeba będzie pominąć.",
-    "description_other": "{{count}} zmiany z urządzenia „{{device}}”, które nigdy nie dotarły, zostanie pominięte. Wrócą na to urządzenie tylko wtedy, gdy urządzenie, które je ma, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne urządzenie ich nie ma, przepadną. Zmiany, które od nich zależą, być może też trzeba będzie pominąć.",
-    "descriptionParent": "Zmiana z urządzenia „{{device}}”, której nie da się zastosować, zostanie pominięta. To, co zawierała, wróci na to urządzenie tylko wtedy, gdy urządzenie, które ją zastosowało, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne tego nie zrobiło, przepadnie. Zmiany, które od niej zależą, być może też trzeba będzie pominąć.",
-    "confirm": "Pomiń",
-    "success_one": "Brakująca zmiana została pominięta. Synchronizacja trwa dalej.",
-    "success_few": "Brakujące zmiany zostały pominięte. Synchronizacja trwa dalej.",
-    "success_many": "Brakujące zmiany zostały pominięte. Synchronizacja trwa dalej.",
-    "success_other": "Brakujące zmiany zostały pominięte. Synchronizacja trwa dalej.",
-    "arrived": "Brakująca zmiana w międzyczasie dotarła; nic nie pominięto.",
-    "titleAhead": "Pominąć zmianę z przyszłą datą?",
-    "descriptionAhead": "Zmiana z urządzenia „{{device}}” z datą {{date}} zostanie pominięta, a późniejsze zmiany z tego urządzenia zostaną zsynchronizowane. Wróci na to urządzenie tylko wtedy, gdy urządzenie, które ją zastosowało, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne tego nie zrobiło, przepadnie.",
-    "descriptionAheadFar": "Zmiana z urządzenia „{{device}}” z datą daleko w przyszłości zostanie pominięta, a późniejsze zmiany z tego urządzenia zostaną zsynchronizowane. Wróci na to urządzenie tylko wtedy, gdy urządzenie, które ją zastosowało, prześle nowszą kopię zsynchronizowanych danych; jeśli żadne tego nie zrobiło, przepadnie.",
-    "successAhead": "Zmiana została pominięta. Synchronizacja trwa dalej.",
-    "appliedAhead": "Zmiana została w międzyczasie zastosowana; nic nie pominięto."
+    "success": "Urządzenie naprawione. Kopia zapasowa zapisana jako {{file}}.",
+    "unsent": {
+      "title": "Niektórych zmian nie udało się wysłać",
+      "body_one": "{{count}} zmiany z tego urządzenia nie udało się wysłać na serwer synchronizacji. Jeśli będziesz kontynuować, zostanie tylko w kopii zapasowej.",
+      "body_few": "{{count}} zmian z tego urządzenia nie udało się wysłać na serwer synchronizacji. Jeśli będziesz kontynuować, zostaną tylko w kopii zapasowej.",
+      "body_many": "{{count}} zmian z tego urządzenia nie udało się wysłać na serwer synchronizacji. Jeśli będziesz kontynuować, zostaną tylko w kopii zapasowej.",
+      "body_other": "{{count}} zmiany z tego urządzenia nie udało się wysłać na serwer synchronizacji. Jeśli będziesz kontynuować, zostaną tylko w kopii zapasowej.",
+      "confirm": "Napraw mimo to"
+    }
   },
   "turnOff": {
     "button": "Wyłącz synchronizację tutaj",
@@ -365,13 +346,12 @@
     "check": {
       "badge": "Sprawdź",
       "keep": "To moje",
-      "keepNote": "Potwierdź je, zanim następnym razem usuniesz urządzenie; potem musiałoby połączyć się ponownie.",
       "keepFailed": "Nie udało się potwierdzić urządzenia. Lista została wczytana ponownie.",
       "unverified": "Nie udało się zweryfikować tego urządzenia. Przy następnym usunięciu urządzenia przestanie się synchronizować. Jeśli jest Twoje, połącz je ponownie: wyłącz na nim synchronizację i wybierz Połącz.",
       "copy": "To urządzenie połączyło się ponownie, ale jego wcześniejsza kopia nadal zapisuje zmiany. Jeśli jej nie rozpoznajesz, usuń ją.",
       "issuerRemoved": "Dodało je urządzenie, które usunąłeś, i nie dostaje już nowych danych. Jeśli jest Twoje, połącz je ponownie.",
-      "lateVouch": "Dodało je urządzenie {{by}}, które już się nie synchronizuje lub nie da się go zweryfikować, a Moony nie może potwierdzić, że stało się to przed jego odłączeniem. Przy następnym usunięciu urządzenia przestanie się synchronizować, jeśli go nie potwierdzisz.",
-      "lateVouchNoName": "Urządzenie, które je dodało, już się nie synchronizuje lub nie da się go zweryfikować, a Moony nie może potwierdzić, że stało się to przed jego odłączeniem. Przy następnym usunięciu urządzenia przestanie się synchronizować, jeśli go nie potwierdzisz."
+      "lateVouch": "Dodało je urządzenie {{by}}, którego nie ma już w twojej synchronizacji. Rozpoznajesz je? Jeśli go nie potwierdzisz, przestanie się synchronizować przy następnym usunięciu urządzenia.",
+      "lateVouchNoName": "Dodało je urządzenie, którego nie ma już w twojej synchronizacji. Rozpoznajesz je? Jeśli go nie potwierdzisz, przestanie się synchronizować przy następnym usunięciu urządzenia."
     },
     "via": {
       "created": "Pierwsze urządzenie",
@@ -399,7 +379,8 @@
       "activity": "Ostatnia aktywność",
       "version": "Wersja",
       "joined": "Połączenie"
-    }
+    },
+    "new": "Nowe"
   },
   "pairing": {
     "addTitle": "Dodaj urządzenie",
@@ -475,18 +456,22 @@
       "off": "Wyłączona",
       "synced": "Aktualna",
       "syncing": "Synchronizowanie…",
-      "waiting": "Oczekiwanie na zmianę z innego urządzenia",
       "unreachable": "Serwer poza zasięgiem",
       "unreachableLong_one": "Brak synchronizacji od {{count}} dnia",
       "unreachableLong_few": "Brak synchronizacji od {{count}} dni",
       "unreachableLong_many": "Brak synchronizacji od {{count}} dni",
       "unreachableLong_other": "Brak synchronizacji od {{count}} dnia",
       "paused": "Wstrzymana",
-      "error": "Zatrzymana",
       "syncingLong": "Trwa dłużej niż zwykle",
       "firstUpload": "Wysyłanie pierwszej kopii",
       "removing": "Usuwanie urządzenia…",
-      "accessEnded": "Dostęp zakończony"
+      "accessEnded": "Dostęp zakończony",
+      "waitingDevice": "Oczekiwanie na inne urządzenie",
+      "waitingHere": "Czeka",
+      "update": "Zaktualizuj Moony",
+      "connectAgain": "Połącz ponownie",
+      "repair": "Wymaga naprawy",
+      "server": "Problem z serwerem"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -530,7 +515,6 @@
       "photos": "Zdjęcia: {{count}}"
     },
     "attachments": "Potem dokumenty i zdjęcia są te z danych zsynchronizowanych; dokumenty i zdjęcia tego urządzenia, których nie mają dane zsynchronizowane, zostają tylko w kopii zapasowej.",
-    "unsent": "Moony najpierw wysyła oczekujące zmiany; czego nie uda się wysłać, zostaje tylko w kopii zapasowej.",
     "backupWhere": "Kopia zapasowa jest na liście w Ustawienia → Dane i kopie zapasowe, w sekcji „Kopie zapasowe wykonane, zanim synchronizacja zastąpiła dane”.",
     "loading": "Liczenie, co jest zagrożone…",
     "outcome": {
@@ -603,8 +587,6 @@
       "issuerRemoved": "dodane przez usunięte urządzenie",
       "lateVouch": "dodane przez urządzenie, które już się nie synchronizuje"
     },
-    "keep": "To moje",
-    "added": "Te urządzenia dodałeś z urządzenia {{name}} (lub z nich). Usuń też te, których nie rozpoznajesz.",
     "addedRow": "Dodano {{date}} z urządzenia {{name}}",
     "addedRowNoIssuer": "Dodano {{date}}",
     "recentNote": "Urządzenia dodane w ciągu ostatnich 30 dni są zaznaczone z góry. Jeśli któreś znasz i chcesz je zachować, odznacz je.",
@@ -613,7 +595,8 @@
       "creatorRemoved": "Zestaw odzyskiwania zapisano na urządzeniu {{name}}, więc przestanie obowiązywać. Zaraz potem utworzysz nowy.",
       "cloud": "Zestaw odzyskiwania jest w folderze synchronizowanym z chmurą, więc przestanie obowiązywać. Zaraz potem utworzysz nowy.",
       "missing": "Synchronizacja nie ma teraz ważnego zestawu odzyskiwania, więc zaraz potem utworzysz nowy.",
-      "notUpdated": "To usunięcie nie aktualizuje zestawu odzyskiwania."
+      "notUpdated": "To usunięcie nie aktualizuje zestawu odzyskiwania.",
+      "replaced": "Zaraz potem zapiszesz nowy zestaw odzyskiwania. Poprzedni przestanie obowiązywać."
     },
     "confirm": "Usuń urządzenie",
     "progress": "Usuwanie {{name}}…",
@@ -627,7 +610,18 @@
     "loadError": "Nie udało się przygotować usunięcia. Spróbuj ponownie.",
     "retry": "Spróbuj ponownie",
     "bodyMany": "{{name}} przestaną dostawać nowe dane i nie będą mogły niczego zmieniać. To, co już na nich jest, tam zostanie, chronione hasłem do Moony.",
-    "unreachable": "Serwer synchronizacji jest niedostępny, więc nic się nie zmieniło. Spróbuj ponownie, gdy będziesz mieć połączenie z internetem."
+    "unreachable": "Serwer synchronizacji jest niedostępny, więc nic się nie zmieniło. Spróbuj ponownie, gdy będziesz mieć połączenie z internetem.",
+    "alsoAsk": "Z urządzenia {{name}} dodano inne urządzenia. Usunąć je też?",
+    "dropsLine_one": "Przestanie się też synchronizować urządzenie {{names}}.",
+    "dropsLine_few": "Przestaną się też synchronizować urządzenia {{names}}.",
+    "dropsLine_many": "Przestaną się też synchronizować urządzenia {{names}}.",
+    "dropsLine_other": "Przestaną się też synchronizować urządzenia {{names}}.",
+    "dropsKeep": "Jeśli któreś jest twoje, potwierdź je najpierw na liście urządzeń przyciskiem „To moje”.",
+    "details": "Szczegóły",
+    "confirmMany_one": "Usuń {{count}} urządzenie",
+    "confirmMany_few": "Usuń {{count}} urządzenia",
+    "confirmMany_many": "Usuń {{count}} urządzeń",
+    "confirmMany_other": "Usuń {{count}} urządzenia"
   },
   "newKit": {
     "title": "Twój nowy zestaw odzyskiwania",
@@ -658,7 +652,9 @@
     "make": "Utwórz zestaw",
     "used": "Zestaw odzyskiwania został użyty {{date}}, ale żadne urządzenie nie połączyło się z jego pomocą. Jeśli to nie ty, ma go ktoś inny: utwórz nowy.",
     "usedKnown": "Wiem o tym",
-    "notShown": "Nie udało się pokazać nowego zestawu odzyskiwania. Utwórz go ponownie."
+    "notShown": "Nie udało się pokazać nowego zestawu odzyskiwania. Utwórz go ponownie.",
+    "newBadge": "Nowy",
+    "replacedNote": "Wcześniejszy zestaw już nie działa."
   },
   "check": {
     "title": "Sprawdź zestaw odzyskiwania",
@@ -685,22 +681,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "Urządzenie {{by}} usunęło {{names}} ({{date}}).",
-      "newKit": "Urządzenie {{by}} utworzyło nowy zestaw odzyskiwania ({{date}}); stary już nie działa.",
-      "kitToo": "Utworzyło też nowy zestaw odzyskiwania; stary już nie działa."
-    },
     "notDone": {
       "changed": "Usuwanie {{devices}} się nie zakończyło: urządzenie {{by}} zmieniło w międzyczasie listę urządzeń. Sprawdź ją i spróbuj ponownie.",
-      "alreadyRemoved": "Urządzenie {{by}} usunęło w międzyczasie {{devices}}.",
       "refused": "Serwer synchronizacji odrzucił usunięcie. Spróbuj ponownie.",
       "kit": "Nowy zestaw odzyskiwania nie zaczął obowiązywać; utwórz go ponownie."
     },
-    "overrun": "Serwer synchronizacji wysłał temu urządzeniu zmiany, których nie powinien był wysyłać po usunięciu urządzenia {{date}}, a Moony je zastosowała. Jeśli urządzenie usunięto z powodu kradzieży, sprawdź zmiany z ostatnich dni.",
-    "overrunNoDate": "Serwer synchronizacji wysłał temu urządzeniu zmiany, których nie powinien był wysyłać po usunięciu urządzenia, a Moony je zastosowała. Jeśli urządzenie usunięto z powodu kradzieży, sprawdź zmiany z ostatnich dni.",
+    "overrun": "Po usunięciu urządzenia {{date}} dotarły tu jeszcze zmiany, które nie powinny już dotrzeć, a Moony je zastosowała. Jeśli urządzenie usunięto z powodu kradzieży, przejrzyj zmiany z ostatnich dni.",
+    "overrunNoDate": "Po usunięciu urządzenia dotarły tu jeszcze zmiany, które nie powinny już dotrzeć, a Moony je zastosowała. Jeśli urządzenie usunięto z powodu kradzieży, przejrzyj zmiany z ostatnich dni.",
     "newDevice": {
-      "added": "Przybyło urządzenie {{name}}, dodane z urządzenia {{by}} ({{date}}).",
-      "lateVouch": "Przybyło urządzenie {{name}}. Dodało je urządzenie {{by}}, które już się nie synchronizuje. Jeśli nie rozpoznajesz {{name}}, usuń je.",
       "kitTitle": "Urządzenie połączyło się za pomocą Twojego zestawu odzyskiwania",
       "kit": "Urządzenie {{name}} połączyło się {{date}}. Jeśli to nie Ty, ktoś inny ma Twój zestaw.",
       "mine": "To ja",
@@ -710,9 +698,10 @@
   "problem": {
     "rejoin": {
       "title": "To urządzenie trzeba połączyć ponownie",
-      "body": "Było długo bez połączenia albo w międzyczasie zmieniło się, kto ma dostęp do danych. Dane na tym urządzeniu są w porządku, tylko się nie synchronizują.",
+      "body": "Samo już się nie połączy. Dane na nim są w porządku, tylko się nie synchronizują.",
       "by": "Zmianę wprowadziło urządzenie {{by}}, którego to urządzenie nie zna.",
-      "button": "Połącz ponownie"
+      "button": "Połącz ponownie",
+      "why": "Było długo bez połączenia albo w międzyczasie zmieniło się, kto ma dostęp do danych."
     },
     "waiting": {
       "title": "Synchronizacja czeka na urządzenie {{name}}",
@@ -722,11 +711,24 @@
       "titleNoName": "Synchronizacja czeka na inne urządzenie",
       "bodyNoName": "Jedno z twoich urządzeń nie dokończyło zmiany listy urządzeń. Otwórz Moony na pozostałych urządzeniach.",
       "lastResort": "Jeśli to nie pomoże, wyłącz synchronizację na wszystkich urządzeniach i włącz ją ponownie z urządzenia, które ma najpełniejsze dane."
+    },
+    "repair": {
+      "title": "Synchronizację na tym urządzeniu trzeba naprawić",
+      "here": "Synchronizacja przestała działać na tym urządzeniu. Twoje dane są w porządku, ale dopóki jej nie naprawisz, nie da się tu zapisywać zmian.",
+      "stopped": "Synchronizacja zatrzymała się na tym urządzeniu i sama nie ruszyła ponownie. Dane na tym urządzeniu są w porządku.",
+      "incoming": "Zmian z innego urządzenia nie udało się tu bezpiecznie odczytać. Dane na tym urządzeniu są w porządku."
+    },
+    "repairFailed": "Naprawa nie pomogła. Błąd nie leży po stronie tego urządzenia, tylko w zsynchronizowanych danych na serwerze. Dane tutaj są w porządku.",
+    "server": {
+      "askOperator": "Jeśli to potrwa dłużej, zwróć się do osoby, która prowadzi serwer.",
+      "full": "Na serwerze synchronizacji skończyło się miejsce. Zmiany z tego urządzenia czekają na wysłanie.",
+      "askRoom": "Poproś osobę, która prowadzi serwer, o więcej miejsca.",
+      "wentBack": "Serwer synchronizacji ma starsze dane niż te, które to urządzenie już widziało. Na innych twoich urządzeniach może brakować ostatnich zmian. Dane na tym urządzeniu są w porządku."
     }
   },
   "rejoin": {
     "title": "Połączyć to urządzenie ponownie?",
-    "description": "Synchronizacja zostanie wyłączona na tym urządzeniu, a Twoje dane tu zostaną. Potem połączysz się ponownie, a dane tego urządzenia zostaną po utworzeniu kopii zapasowej zastąpione zsynchronizowanymi. Zmiany, które nie opuściły tego urządzenia, zostaną w kopii zapasowej."
+    "description": "Synchronizacja zostanie wyłączona na tym urządzeniu, a Twoje dane tu zostaną. Potem połączysz je ponownie: potrzebujesz do tego innego swojego urządzenia z synchronizacją albo zestawu odzyskiwania. Dane tego urządzenia zostaną po utworzeniu kopii zapasowej zastąpione zsynchronizowanymi. Zmiany, które nie opuściły tego urządzenia, zostaną w kopii zapasowej."
   },
   "removed": {
     "title": "To urządzenie zostało usunięte z synchronizacji",
@@ -853,5 +855,10 @@
     "checkAgain": "Sprawdź ponownie",
     "arrived": "Subskrypcja jest aktywna. Synchronizacja działa.",
     "portalOpened": "Zarządzanie subskrypcją otworzyło się w przeglądarce."
+  },
+  "details": {
+    "heldUntil": "Jeśli nie dotrą do {{date}}, Moony będzie działać dalej bez nich i uzupełni je później z kopii danych.",
+    "toggle": "Szczegóły",
+    "lastResort": "Jeśli to nie pomoże, wyłącz synchronizację na wszystkich urządzeniach i włącz ją ponownie z urządzenia, które ma najpełniejsze dane."
   }
 }

@@ -395,7 +395,6 @@
     "syncPairingCancelled": "Den andra enheten avbröt parkopplingen. Börja om på båda enheterna.",
     "syncPairingNotStarted": "Ingen parkoppling pågår på den här enheten. Börja om på båda enheterna.",
     "syncPasswordNeeded": "Ange lösenordet för den här enheten för att fortsätta.",
-    "syncGapNotSkippableYet": "Den här ändringen kan hoppas över först när den har hållits kvar i 14 dagar.",
     "syncCopyFailed": "Koden kunde inte kopieras. Försök igen, eller spara kitet på ett annat sätt som visas på den här skärmen.",
     "syncRecoveryAccountInvalid": "Synkroniseringsservern känner inte till det här återställningskitet. Kontrollera koden och serveradressen.",
     "syncRecoveryVaultNotFound": "Servern känner inte till det här återställningskitet: antingen har ett nyare ersatt det, eller så hör det till en annan synkronisering eller server. Kontrollera koden och serverns adress.",

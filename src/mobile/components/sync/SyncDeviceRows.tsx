@@ -12,6 +12,8 @@ interface SyncDeviceRowsProps {
   devices: readonly SyncDevice[];
   /** The devices of the folded group ("Dřívější zařízení"): one row that opens them. */
   formerCount: number;
+  /** The folded group holds news (a device another device removed): its row is marked. */
+  formerNews?: boolean;
   /** Tapping this device's row opens its rename sheet. */
   onRename: (device: SyncDevice) => void;
   /** Tapping another device's row opens its device sheet. */
@@ -20,14 +22,17 @@ interface SyncDeviceRowsProps {
 }
 
 /**
- * The devices of the sync (README §13 entity rows): the name with its badges ("Zkontrolujte",
- * "Odebírá se…", "Neaktivní {n} dní"), and under it "This device" first, the platform and when the
+ * The devices of the sync (README §13 entity rows): the name with its badges ("Nové" on a row that
+ * is news, "Zkontrolujte", "Odebírá se…", "Neaktivní {n} dní"), and under it "This device" first, the platform and when the
  * device was last active. This device's row renames it; another device's row opens its device sheet
- * (details, "Je moje", "Odebrat zařízení"). Left or removed devices are one folded row. Labels wrap.
+ * (details, "Je moje", "Odebrat zařízení"). Left or removed devices are one folded row, marked
+ * "Nové" while it holds news (a sheet cannot open by itself: the mark is the phone's form of the
+ * desktop group that does). Labels wrap.
  */
 export function SyncDeviceRows({
   devices,
   formerCount,
+  formerNews = false,
   onRename,
   onOpen,
   onOpenFormer,
@@ -62,6 +67,7 @@ export function SyncDeviceRows({
             title={
               <>
                 {label ? t(label, { name: device.name }) : device.name}
+                {device.isNews && <RowBadge>{t('devices.new')}</RowBadge>}
                 {device.status === 'check' && (
                   <RowBadge tone="loss">{t('devices.check.badge')}</RowBadge>
                 )}
@@ -85,7 +91,12 @@ export function SyncDeviceRows({
               <History strokeWidth={1.75} />
             </RowChip>
           }
-          title={t('devices.formerGroup', { count: formerCount })}
+          title={
+            <>
+              {t('devices.formerGroup', { count: formerCount })}
+              {formerNews && <RowBadge>{t('devices.new')}</RowBadge>}
+            </>
+          }
           onClick={onOpenFormer}
           chevron
           wrap

@@ -187,6 +187,7 @@ import type {
   KitCheck,
   SyncNoticeKind,
   PairingView,
+  RepairStepView,
   ReplaceImpactView,
   ReplaceConsentView,
   ReplaceOutcomeView,
@@ -505,16 +506,14 @@ export const deviceSyncApi = {
   deleteSyncedData: (password: string) =>
     tauriInvoke<void>('sync_delete_synced_data', { password }),
 
-  /** Repairs a capture-broken device once the password is checked; its backup and what is only in it. */
-  repairDevice: (password: string) =>
-    tauriInvoke<ReplaceOutcomeView>('sync_repair_device', { password }),
-
   /**
-   * Re-syncs this device from the vault within `consent` (what the confirmation showed); what it
-   * could not send stays only in the backup, and the outcome says how much.
+   * "Repair this device", once the password is checked. Without `consent`: backup, what waits is
+   * sent, and the data are replaced (`outcome`), or, when not everything could be sent, nothing is
+   * replaced and the numbers come back (`unsent`). With `consent` (to the numbers the confirmation
+   * showed): replaced; what could not be sent stays only in the backup.
    */
-  resyncDevice: (password: string, consent: ReplaceConsentView) =>
-    tauriInvoke<ReplaceOutcomeView>('sync_resync_device', { password, consent }),
+  repairDevice: (password: string, consent: ReplaceConsentView | null) =>
+    tauriInvoke<RepairStepView>('sync_repair_device', { password, consent }),
 
   /**
    * Moves a device that syncs to another address of the same sync server (the address of a
@@ -576,14 +575,6 @@ export const deviceSyncApi = {
 
   /** Changes held because something they need never arrived, the oldest first. */
   heldGaps: () => tauriInvoke<HeldGapView[]>('sync_held_gaps'),
-
-  /**
-   * Skips the held change of `deviceId` once the device password is checked; refused
-   * (`validation.syncGapNotSkippableYet`) before its `skippableAt`. `false`: nothing was skipped
-   * (it arrived meanwhile).
-   */
-  skipMissingChange: (password: string, deviceId: string) =>
-    tauriInvoke<boolean>('sync_skip_missing_change', { password, deviceId }),
 
   /**
    * Phones only: copies a listed sync backup to Documents for the Files sheet; hand the returned
@@ -712,6 +703,16 @@ export const deviceSyncApi = {
    */
   hideFormerDevices: (deviceIds: string[]) =>
     tauriInvoke<void>('sync_hide_former_devices', { deviceIds }),
+
+  /**
+   * Settings → Sync is on screen with the device list loaded: `deviceIds` are the rows it shows as
+   * connected or under "Zkontrolujte", `formerIds` the rows it shows among the former devices,
+   * `kit` whether the recovery kit's row is among them. Their news counts as shown from now (the
+   * mark stays seven days more; a removal only on a former row) and the plain notices of the same
+   * events end. Local only.
+   */
+  listShown: (deviceIds: string[], formerIds: string[], kit: boolean) =>
+    tauriInvoke<void>('sync_list_shown', { deviceIds, formerIds, kit }),
 
   /**
    * "Mám je" (`removeThem` false) or after "Odebrat je" (true): lifts the push hold of a kit

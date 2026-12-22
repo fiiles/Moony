@@ -1,6 +1,7 @@
 //! What the UI is told about device sync beyond the engine's phase (revision §6.4, §6.5): the
 //! status fields that read the trust store, the key-change notices and the recovery kit, a
-//! removal plan and its outcome as wire types. Everything here is read-only except the dismissals;
+//! removal plan and its outcome as wire types. Everything here is read-only except the dismissals
+//! and `list_shown` (the device list was on screen);
 //! the decisions live in `identity::trust`, `rekey` and `setup`.
 
 use rusqlite::{Connection, OptionalExtension};
@@ -9,6 +10,7 @@ use super::engine::status::{self, Runtime};
 use super::hlc::DeviceId;
 use super::identity::trust::{self, ExclusionReason, TrustState};
 use super::identity::CertKind;
+use super::news::{self, NewsKind};
 use super::rekey::kit::{self, KitStorage};
 use super::rekey::rotate::{self, Plan, ReplacesKit};
 use super::rekey::{self, head};
@@ -17,8 +19,8 @@ use crate::error::Result;
 use crate::models::sync::{
     KitCheck, KitCheckResult, RemovalDroppingOut, RemovalPlan, RemovalPlanDevice,
     SyncAfterKitDevice, SyncAfterKitJoin, SyncCheckReason, SyncKeyChangeOverrun, SyncKitInfo,
-    SyncKitStorage, SyncNewDevice, SyncNoticeKind, SyncRemovalNotDone, SyncRemovalNotice,
-    SyncRemovedNotice, SyncWaitingForRemover,
+    SyncKitStorage, SyncMissedChanges, SyncNewDevice, SyncNoticeKind, SyncRemovalNotDone,
+    SyncRemovalNotice, SyncRemovedNotice, SyncWaitingForRemover,
 };
 use crate::models::ReplacesKit as ReplacesKitView;
 use crate::services::sync::setup;
@@ -48,6 +50,7 @@ pub struct Extras {
     pub after_kit_join: Option<SyncAfterKitJoin>,
     pub syncing_since: Option<i64>,
     pub first_upload: bool,
+    pub missed_changes: Option<SyncMissedChanges>,
 }
 
 /// Why sync is off on this device, when another device removed it and the person has not
@@ -156,12 +159,16 @@ pub fn extras(conn: &Connection, runtime: &Runtime, now: i64) -> Result<Extras> 
         removed: n.removed,
         kit_replaced: n.kit_replaced,
     });
-    let removal_not_done = rekey::removal_not_done(conn)?.map(|n| SyncRemovalNotDone {
-        by: n.by,
-        devices: n.devices,
-        already_removed: n.already_removed,
-        kit_replaced: n.kit_replaced,
-    });
+    // A removal another device finished meanwhile is read from the removed devices' rows
+    // (design of 2026-11-21 §5.3): no notice. One that was to make a new recovery kit still is.
+    let removal_not_done = rekey::removal_not_done(conn)?
+        .filter(|n| !n.already_removed || n.kit_replaced)
+        .map(|n| SyncRemovalNotDone {
+            by: n.by,
+            devices: n.devices,
+            already_removed: n.already_removed,
+            kit_replaced: n.kit_replaced,
+        });
     let key_change_overrun = match rekey::key_change_overrun(conn)? {
         Some(overrun) => Some(SyncKeyChangeOverrun {
             at: adopted_at(conn, overrun.epoch)?,
@@ -220,6 +227,7 @@ pub fn extras(conn: &Connection, runtime: &Runtime, now: i64) -> Result<Extras> 
             created_by: devices::device_row(conn, current.created_by)?.map(|(name, _)| name),
             storage: current.storage.map(kit_storage_view),
             last_read_at: runtime.kit_last_read,
+            is_news: news::is_news(&news::current(conn, now)?, NewsKind::Kit, None),
         }),
         None => None,
     };
@@ -261,6 +269,68 @@ pub fn extras(conn: &Connection, runtime: &Runtime, now: i64) -> Result<Extras> 
         },
         first_upload: state::snapshot_seq(conn)?.is_none()
             && state::marks(conn)?.is_some_and(|marks| marks.snapshot_uploaded_at.is_none()),
+        missed_changes: missed_changes(conn)?,
+    })
+}
+
+/// The miss a skipped change left, while it stands (`state::skipped_miss`): with when this device
+/// made its newest skip, or without a time when the miss only came with a snapshot
+/// (`state::local_skip`). Gone once a clean snapshot heals it.
+fn missed_changes(conn: &Connection) -> Result<Option<SyncMissedChanges>> {
+    if state::skipped_miss(conn)?.is_none() {
+        return Ok(None);
+    }
+    Ok(Some(SyncMissedChanges {
+        skipped_at: state::local_skip(conn)?.map(|(_, at)| at),
+    }))
+}
+
+/// Settings → Sync was on screen at `now` with the device rows `shown` (hex IDs of the rows shown
+/// as connected or under "Zkontrolujte"), the rows `former` (shown among the former devices) and,
+/// with `kit`, the recovery kit's row (design of 2026-11-21 §5.3): their news is stamped as shown
+/// (a removal only on a former row, `news::shown`), and the
+/// information-only notices the top bar's popover still reads end, since the list is where they
+/// are read now. Nothing here needs a password or the server, and no notice a person has to act
+/// on is touched: a device that joined with the recovery kit, the kit that was used, changes after
+/// a removal and a removal that did not happen keep their boxes and their stores.
+///
+/// * the news of `shown`, of `former` and of the kit is stamped; news of a device that is no
+///   longer a row goes;
+/// * the notice of another device's key change goes once no removal or kit news is unseen;
+/// * the new-device notices of `shown` go, except a device that joined with the recovery kit;
+/// * a removal of this device's that another device finished meanwhile goes.
+pub fn list_shown(
+    conn: &Connection,
+    shown: &[String],
+    former: &[String],
+    kit: bool,
+    now: i64,
+) -> Result<()> {
+    super::in_savepoint(conn, "sync_list_shown", || {
+        let listed: Vec<String> = devices::list_devices(conn, now)?
+            .into_iter()
+            .map(|d| d.id)
+            .collect();
+        news::keep_listed(conn, &listed)?;
+        news::shown(conn, now, shown, former, kit)?;
+        let unseen = news::current(conn, now)?
+            .iter()
+            .any(|n| n.shown_at.is_none() && n.kind != NewsKind::Added);
+        if !unseen {
+            state::set_config_text(conn, state::KEY_CHANGE_NOTICE_KEY, None)?;
+        }
+        let plain: Vec<String> = trust::new_devices(conn)?
+            .into_iter()
+            .filter(|n| !n.via_kit && (shown.contains(&n.device) || former.contains(&n.device)))
+            .map(|n| n.device)
+            .collect();
+        if !plain.is_empty() {
+            trust::dismiss_new_devices(conn, Some(&plain))?;
+        }
+        if rekey::removal_not_done(conn)?.is_some_and(|n| n.already_removed && !n.kit_replaced) {
+            state::set_config_text(conn, state::REMOVAL_NOT_DONE_KEY, None)?;
+        }
+        Ok(())
     })
 }
 
@@ -280,7 +350,6 @@ pub fn dismiss_notice(
         Ok(())
     };
     match kind {
-        SyncNoticeKind::Removal => delete(state::KEY_CHANGE_NOTICE_KEY),
         SyncNoticeKind::Removed => delete(state::REMOVED_NOTICE_KEY),
         SyncNoticeKind::RemovalNotDone => delete(state::REMOVAL_NOT_DONE_KEY),
         SyncNoticeKind::KeyChangeOverrun => delete(state::KEY_CHANGE_OVERRUN_KEY),
@@ -588,6 +657,58 @@ mod tests {
         conn.execute("UPDATE sync_state SET snapshot_uploaded_at = 5", [])
             .unwrap();
         assert!(!status(&conn, &Runtime::default()).first_upload);
+        assert_eq!(shown.missed_changes, None);
+    }
+
+    #[test]
+    fn a_skipped_miss_shows_in_the_status_with_when_it_was_skipped() {
+        let conn = enabled();
+        state::note_skipped_miss(&conn, 7).unwrap();
+        state::note_local_skip(&conn, NOW - 5 * 86_400, NOW - 86_400).unwrap();
+        state::note_local_skip(&conn, NOW - 4 * 86_400, NOW).unwrap();
+
+        let shown = status(&conn, &Runtime::default());
+
+        assert_eq!(
+            shown.missed_changes,
+            Some(SyncMissedChanges {
+                skipped_at: Some(NOW)
+            }),
+            "the newest skip made here"
+        );
+    }
+
+    #[test]
+    fn an_inherited_miss_shows_without_a_time() {
+        let conn = enabled();
+        state::note_skipped_miss(&conn, 7).unwrap();
+
+        let shown = status(&conn, &Runtime::default());
+
+        assert_eq!(
+            shown.missed_changes,
+            Some(SyncMissedChanges { skipped_at: None })
+        );
+    }
+
+    #[test]
+    fn a_healed_miss_is_gone_from_the_status() {
+        let conn = enabled();
+        state::note_skipped_miss(&conn, 7).unwrap();
+        state::note_local_skip(&conn, NOW - 5 * 86_400, NOW).unwrap();
+
+        state::clear_skipped_miss(&conn).unwrap();
+
+        assert_eq!(status(&conn, &Runtime::default()).missed_changes, None);
+    }
+
+    #[test]
+    fn a_profile_with_sync_off_shows_no_miss() {
+        let conn = enabled();
+        state::note_skipped_miss(&conn, 7).unwrap();
+        state::disable(&conn).unwrap();
+
+        assert_eq!(status(&conn, &Runtime::default()).missed_changes, None);
     }
 
     #[test]
@@ -651,16 +772,202 @@ mod tests {
         );
 
         for kind in [
-            SyncNoticeKind::Removal,
             SyncNoticeKind::RemovalNotDone,
             SyncNoticeKind::KeyChangeOverrun,
         ] {
             dismiss_notice(&conn, kind, None, &Runtime::default(), NOW).unwrap();
         }
         let shown = status(&conn, &Runtime::default());
-        assert_eq!(shown.removal_notice, None);
+        assert!(
+            shown.removal_notice.is_some(),
+            "nothing dismisses another device's removal by hand"
+        );
         assert_eq!(shown.removal_not_done, None);
         assert_eq!(shown.key_change_overrun, None);
+        // Showing the list ends it.
+        list_shown(&conn, &[], &[], false, NOW).unwrap();
+        assert_eq!(status(&conn, &Runtime::default()).removal_notice, None);
+    }
+
+    // ── The device list is the record (design of 2026-11-21 §5) ──────────────────────────────
+
+    fn new_device_notices(conn: &Connection, notices: serde_json::Value) {
+        conn.execute(
+            "INSERT INTO app_config (key, value) VALUES (?1, ?2)",
+            params![trust::NEW_DEVICES_KEY, notices.to_string()],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn showing_the_list_clears_the_plain_notices_and_keeps_the_kit_join_one() {
+        let conn = enabled();
+        let c = DeviceId([3; 16]);
+        new_device_notices(
+            &conn,
+            serde_json::json!([
+                {"device": B.to_hex(), "by": ME.to_hex(), "at": NOW - 10, "viaKit": false},
+                {"device": c.to_hex(), "by": ME.to_hex(), "at": NOW - 5, "viaKit": true}
+            ]),
+        );
+        write_key_change_notice(
+            &conn,
+            &KeyChangeNotice {
+                by: "iPhone".into(),
+                at: NOW - 60,
+                removed: vec!["iPad".into()],
+                kit_replaced: false,
+            },
+        )
+        .unwrap();
+        news::note(&conn, NewsKind::Added, Some(B), NOW - 10).unwrap();
+
+        list_shown(
+            &conn,
+            &[ME.to_hex(), B.to_hex(), c.to_hex()],
+            &[],
+            true,
+            NOW,
+        )
+        .unwrap();
+
+        assert_eq!(rekey::key_change_notice(&conn).unwrap(), None);
+        let left = trust::new_devices(&conn).unwrap();
+        assert_eq!(left.len(), 1, "the kit join keeps its box until answered");
+        assert!(left[0].via_kit);
+        let current = news::current(&conn, NOW).unwrap();
+        assert!(news::is_news(&current, NewsKind::Added, Some(&B.to_hex())));
+        assert!(!news::is_unseen(
+            &current,
+            NewsKind::Added,
+            Some(&B.to_hex())
+        ));
+    }
+
+    #[test]
+    fn news_that_was_not_on_screen_keeps_its_line() {
+        let conn = enabled();
+        let c = DeviceId([3; 16]);
+        insert_row(&conn, c, "iPad", None);
+        new_device_notices(
+            &conn,
+            serde_json::json!([
+                {"device": B.to_hex(), "by": ME.to_hex(), "at": NOW - 10, "viaKit": false}
+            ]),
+        );
+        write_key_change_notice(
+            &conn,
+            &KeyChangeNotice {
+                by: "iPhone".into(),
+                at: NOW - 60,
+                removed: vec!["iPad".into()],
+                kit_replaced: false,
+            },
+        )
+        .unwrap();
+        news::note(&conn, NewsKind::Removed, Some(c), NOW - 1).unwrap();
+
+        // The list was on screen before either arrived: this device only.
+        list_shown(&conn, &[ME.to_hex()], &[], false, NOW).unwrap();
+
+        assert!(rekey::key_change_notice(&conn).unwrap().is_some());
+        assert_eq!(trust::new_devices(&conn).unwrap().len(), 1);
+        assert!(news::is_unseen(
+            &news::current(&conn, NOW).unwrap(),
+            NewsKind::Removed,
+            Some(&c.to_hex())
+        ));
+        // The removed device's row was still shown as connected when its removal arrived (the
+        // list was loaded before it): the removal is not read yet (audit of 2026-12-21, B1).
+        list_shown(&conn, &[ME.to_hex(), c.to_hex()], &[], false, NOW).unwrap();
+        assert!(rekey::key_change_notice(&conn).unwrap().is_some());
+        assert!(news::is_unseen(
+            &news::current(&conn, NOW).unwrap(),
+            NewsKind::Removed,
+            Some(&c.to_hex())
+        ));
+        // With the row on screen among the former devices both end.
+        list_shown(&conn, &[ME.to_hex(), B.to_hex()], &[c.to_hex()], false, NOW).unwrap();
+        assert_eq!(rekey::key_change_notice(&conn).unwrap(), None);
+        assert!(trust::new_devices(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn news_of_a_device_that_is_no_longer_a_row_goes_when_the_list_is_shown() {
+        let conn = enabled();
+        news::note(&conn, NewsKind::Added, Some(DeviceId([9; 16])), NOW).unwrap();
+        list_shown(&conn, &[ME.to_hex(), B.to_hex()], &[], false, NOW).unwrap();
+        assert!(news::current(&conn, NOW).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_removal_someone_else_finished_is_not_a_notice() {
+        let conn = enabled();
+        let not_done = |already_removed, kit_replaced| RemovalNotDone {
+            by: Some("iPhone".into()),
+            devices: vec!["iPad".into()],
+            already_removed,
+            kit_replaced,
+        };
+        write_removal_not_done(&conn, &not_done(true, false)).unwrap();
+        assert_eq!(status(&conn, &Runtime::default()).removal_not_done, None);
+        list_shown(&conn, &[], &[], false, NOW).unwrap();
+        assert_eq!(rekey::removal_not_done(&conn).unwrap(), None);
+
+        // One that was to make a new recovery kit, or that did not happen, stays a notice, and
+        // showing the list does not end it.
+        for notice in [not_done(true, true), not_done(false, false)] {
+            write_removal_not_done(&conn, &notice).unwrap();
+            assert!(status(&conn, &Runtime::default())
+                .removal_not_done
+                .is_some());
+            list_shown(&conn, &[], &[], false, NOW).unwrap();
+            assert!(rekey::removal_not_done(&conn).unwrap().is_some());
+        }
+    }
+
+    #[test]
+    fn showing_the_list_leaves_the_notices_a_person_has_to_act_on() {
+        let conn = enabled();
+        conn.execute(
+            "INSERT INTO sync_epochs (epoch, rotation_head, adopted_at) VALUES (1, 10, ?1)",
+            [NOW - 3600],
+        )
+        .unwrap();
+        write_key_change_overrun(
+            &conn,
+            &KeyChangeOverrun {
+                epoch: 1,
+                head: 10,
+                through: 12,
+            },
+        )
+        .unwrap();
+        list_shown(&conn, &[ME.to_hex(), B.to_hex()], &[], true, NOW).unwrap();
+        assert!(status(&conn, &Runtime::default())
+            .key_change_overrun
+            .is_some());
+    }
+
+    #[test]
+    fn a_new_kit_by_another_device_marks_the_kit() {
+        let conn = enabled();
+        let keys = KitSecret::from_bytes(Zeroizing::new([0x0c; 32])).derive(&VAULT);
+        let kit = cert::issue_kit(&seed(ME), ME, &keys, NOW - DAY).unwrap();
+        trust::pin_created_kit(&conn, &kit, NOW).unwrap();
+        let is_news = |at: i64| {
+            status_at(&conn, &Runtime::default(), at)
+                .unwrap()
+                .recovery_kit
+                .expect("a kit")
+                .is_news
+        };
+        assert!(!is_news(NOW), "a kit made here is no news");
+        news::note(&conn, NewsKind::Kit, None, NOW).unwrap();
+        assert!(is_news(NOW));
+        list_shown(&conn, &[], &[], true, NOW + DAY).unwrap();
+        assert!(is_news(NOW + 8 * DAY));
+        assert!(!is_news(NOW + 8 * DAY + 1));
     }
 
     #[test]
@@ -945,6 +1252,7 @@ mod tests {
                 created_by: Some("MacBook".into()),
                 storage: None,
                 last_read_at: Some(NOW - 10 * DAY),
+                is_news: false,
             })
         );
 

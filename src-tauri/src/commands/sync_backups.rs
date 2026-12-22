@@ -18,11 +18,11 @@ use super::sync::{data_dir, require_feature, sync_change_running, CHANGE_IN_PROG
 use crate::db::Database;
 use crate::error::{AppError, Result};
 use crate::models::sync::{
-    ReplaceConsentView, ReplaceImpactView, ReplaceOutcomeView, SyncBackupEntry,
+    RepairStepView, ReplaceConsentView, ReplaceImpactView, ReplaceOutcomeView, SyncBackupEntry,
 };
 use crate::services::sync::backups::{self, BackupMark, SyncBackup};
 use crate::services::sync::impact::{self, ReplaceConsent, ReplaceImpact, IMPACT_CHANGED};
-use crate::services::sync::join::ReplaceOutcome;
+use crate::services::sync::join::{RepairStep, ReplaceOutcome};
 
 /// The name a staged copy of a sync backup is refused under, as the phone's backup export.
 #[cfg(any(mobile, test))]
@@ -37,6 +37,7 @@ pub(super) fn impact_view(impact: &ReplaceImpact) -> ReplaceImpactView {
     ReplaceImpactView {
         pending_items: impact.pending_items,
         pending_batches: impact.pending_batches,
+        pending_changes: impact.pending_changes,
         documents: impact.documents,
         photos: impact.photos,
         accounts: impact.accounts,
@@ -68,6 +69,20 @@ pub(super) fn outcome_view(outcome: &ReplaceOutcome) -> ReplaceOutcomeView {
         unsent_items_in_backup_only: outcome.unsent_items_in_backup_only,
         unsent_batches_in_backup_only: outcome.unsent_batches_in_backup_only,
         kept: outcome.kept,
+    }
+}
+
+/// One call of the repair, as the confirmation reads it: exactly one of the two is set.
+pub(super) fn repair_step_view(step: &RepairStep) -> RepairStepView {
+    match step {
+        RepairStep::Done(outcome) => RepairStepView {
+            outcome: Some(outcome_view(outcome)),
+            unsent: None,
+        },
+        RepairStep::Unsent(impact) => RepairStepView {
+            outcome: None,
+            unsent: Some(impact_view(impact)),
+        },
     }
 }
 
@@ -279,6 +294,7 @@ mod tests {
         let impact = ReplaceImpact {
             pending_items: 2,
             pending_batches: 1,
+            pending_changes: 9,
             documents: 4,
             photos: 5,
             accounts: 6,

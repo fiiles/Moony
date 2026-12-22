@@ -3,26 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { RefreshCw, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAccessText } from '@/hooks/use-access-text';
 import { useAttachmentsStatusText } from '@/hooks/use-attachments-status-text';
 import { useDeviceSyncMutations } from '@/hooks/use-device-sync-mutations';
+import { useSyncText } from '@/hooks/use-sync-state';
 import { translateApiError } from '@/lib/translate-api-error';
-import { problemTextKey, waitingTexts } from '@/utils/device-sync-problem';
 import { hostOf } from '@/utils/sync-setup';
 import { useFormat } from '@/lib/use-format';
-import {
-  serverOutOfReach,
-  statusPopoverLines,
-  syncAge,
-  syncProblemState,
-  type SyncStateView,
-} from '@/utils/sync-state';
+import { statusPopoverLines, syncAge, type SyncStateView } from '@/utils/sync-state';
 import type { SyncStatus } from '@shared/schema';
 
 /**
- * The Synchronizace section of the top-bar "Stav dat" popover: where sync stands, what is waiting,
- * the server, and its own action under it (Synchronizovat, Zkusit znovu while the server is out of
- * reach, or Otevřít nastavení once it needs the person). A problem reads red and bold. Rendered
- * only while sync is on.
+ * The Synchronizace section of the top-bar "Stav dat" popover: where sync stands in one line and
+ * one sentence, what is waiting, the server, and its own action under it (Synchronizovat, Zkusit
+ * znovu where a new round may end the wait, or Otevřít nastavení once sync needs the person). Only
+ * a state that needs the person reads red and bold. Rendered only while sync is on.
  */
 export function SyncStatusSection({
   status,
@@ -39,19 +34,32 @@ export function SyncStatusSection({
   const { t: tc } = useTranslation('common');
   const { syncNow } = useDeviceSyncMutations();
   const attachments = useAttachmentsStatusText(status.attachments);
+  const accessText = useAccessText();
+  const text = useSyncText();
   const { date } = useFormat();
 
   const label = t(indicator.labelKey, { count: indicator.days });
   const age = indicator.ageFrom === null ? null : syncAge(indicator.ageFrom, now);
   const stale = indicator.tone === 'stale';
-  // The server out of reach is a problem the engine retries by itself: the person can only try
-  // again, so the button stays instead of "Otevřít nastavení"
-  const outOfReach = serverOutOfReach(status);
-  const needsPerson = stale && !outOfReach;
+  // A wait a new round may end keeps its button; whatever else is red is answered in Settings
+  const tryAgain = indicator.action === 'tryAgain';
+  const needsPerson = stale && !tryAgain;
   // A round that takes too long reads "taking longer than usual": the button then tries again
-  const slow = indicator.kind === 'syncingLong';
-  const running = !slow && (syncNow.isPending || status.phase === 'syncing');
-  const problemState = syncProblemState(status);
+  const running =
+    indicator.kind !== 'syncingLong' && (syncNow.isPending || status.phase === 'syncing');
+  // One sentence under the label: what the state says in the open (the waiting panel's title;
+  // Moony cloud's own wording for a server copy it deleted and for an access that ended)
+  const [first] = indicator.open;
+  const sentence =
+    status.problem === 'vaultGone' && !status.ownServer
+      ? accessText.notice({ kind: 'deleted' }).title
+      : status.problem === 'lapsed' && indicator.kind === 'accessEnded'
+        ? t('access.ended.bodyNoDate')
+        : indicator.title && indicator.kind === 'waitingDevice'
+          ? text(indicator.title)
+          : first
+            ? text(first)
+            : null;
   const lines = statusPopoverLines(status);
 
   const handleSyncNow = async () => {
@@ -72,20 +80,10 @@ export function SyncStatusSection({
       >
         {age ? `${label} · ${t(`age.${age.key}`, { count: age.count })}` : label}
       </p>
-      {stale && status.problem && (
-        <p className="mt-1 text-caption text-ink-3">
-          {problemState?.kind === 'waitingForRemover'
-            ? t(
-                waitingTexts(problemState).titleKey,
-                problemState.by === null ? undefined : { name: problemState.by }
-              )
-            : problemState?.kind === 'rejoin'
-              ? t('problem.rejoin.title')
-              : t(problemTextKey(status.problem, status))}
+      {sentence && (
+        <p className="mt-1 text-caption text-ink-3" data-testid="popover-sync-sentence">
+          {sentence}
         </p>
-      )}
-      {indicator.kind === 'firstUpload' && (
-        <p className="mt-1 text-caption text-ink-3">{t('setup.done.body')}</p>
       )}
       {lines.map((line) => (
         <p
@@ -143,7 +141,7 @@ export function SyncStatusSection({
               <RefreshCw />
               {running
                 ? t('indicator.syncing')
-                : slow || outOfReach
+                : tryAgain
                   ? t('pairing.tryAgain')
                   : t('status.syncNow')}
             </Button>

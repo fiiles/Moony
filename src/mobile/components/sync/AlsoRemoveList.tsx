@@ -11,11 +11,14 @@ export function AlsoRemoveList({
   devices,
   ticked,
   onToggle,
+  issuer = true,
 }: {
   idPrefix: string;
   devices: readonly RemovalPlanDevice[];
   ticked: readonly string[];
   onToggle: (id: string) => void;
+  /** `false`: each row shows the date it was added alone (who added it is a detail). */
+  issuer?: boolean;
 }) {
   return (
     <ul className="m-0 list-none p-0">
@@ -32,7 +35,7 @@ export function AlsoRemoveList({
             />
             <span className="min-w-0 break-words">
               <span className="block">{device.name}</span>
-              <AddedLine device={device} className="block text-m-sub text-ink-3" />
+              <AddedLine device={device} issuer={issuer} className="block text-m-sub text-ink-3" />
             </span>
           </label>
         </li>

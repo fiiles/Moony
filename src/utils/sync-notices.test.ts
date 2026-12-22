@@ -3,50 +3,35 @@ import type { SyncDevice } from '@shared/schema';
 import {
   afterKitJoinDevices,
   afterKitJoinNames,
-  newDeviceKind,
-  removalNoticeText,
+  kitJoins,
   removalNotDoneText,
   removedNoticeKeys,
 } from './sync-notices';
 
-describe('removalNoticeText', () => {
-  it('names the removed devices, with the kit sentence when a kit was made too', () => {
-    expect(removalNoticeText({ removed: ['iPhone'], kitReplaced: false })).toEqual({
-      key: 'notice.removal.removed',
-      kitToo: false,
-    });
-    expect(removalNoticeText({ removed: ['iPhone'], kitReplaced: true })).toEqual({
-      key: 'notice.removal.removed',
-      kitToo: true,
-    });
-  });
-
-  it('is the new-kit sentence when nobody was removed', () => {
-    expect(removalNoticeText({ removed: [], kitReplaced: true })).toEqual({
-      key: 'notice.removal.newKit',
-      kitToo: false,
-    });
-  });
-});
-
 describe('removalNotDoneText', () => {
-  it('tells the four causes apart', () => {
-    const base = { by: 'Mac', alreadyRemoved: false, kitReplaced: false };
+  it('tells the three causes apart', () => {
+    const base = { by: 'Mac', kitReplaced: false };
     expect(removalNotDoneText(base)).toBe('notice.notDone.changed');
-    expect(removalNotDoneText({ ...base, alreadyRemoved: true })).toBe(
-      'notice.notDone.alreadyRemoved'
-    );
     expect(removalNotDoneText({ ...base, by: null })).toBe('notice.notDone.refused');
     expect(removalNotDoneText({ ...base, kitReplaced: true })).toBe('notice.notDone.kit');
     expect(removalNotDoneText({ ...base, by: null, kitReplaced: true })).toBe('notice.notDone.kit');
   });
 });
 
-describe('newDeviceKind', () => {
-  it('puts a Kit join first, then a late vouch', () => {
-    expect(newDeviceKind({ viaKit: true, lateVouch: true })).toBe('kit');
-    expect(newDeviceKind({ viaKit: false, lateVouch: true })).toBe('lateVouch');
-    expect(newDeviceKind({ viaKit: false, lateVouch: false })).toBe('added');
+describe('kitJoins', () => {
+  it('keeps the devices that joined with the recovery kit: only they are boxes', () => {
+    const device = (id: string, viaKit: boolean, lateVouch = false) => ({
+      id,
+      name: id,
+      by: '',
+      at: 1,
+      viaKit,
+      lateVouch,
+    });
+    expect(
+      kitJoins([device('a', false), device('b', true), device('c', false, true)]).map((d) => d.id)
+    ).toEqual(['b']);
+    expect(kitJoins([])).toEqual([]);
   });
 });
 

@@ -15,6 +15,7 @@ use crate::services::sync::identity::cert::{self, CertFields};
 use crate::services::sync::identity::trust;
 use crate::services::sync::identity::KitSecret;
 use crate::services::sync::identity::{self, CertKind};
+use crate::services::sync::news::{self, NewsKind};
 use crate::services::sync::rekey::bundle::{self, BundleInput, OldKey, Reason, Recipient};
 use crate::services::sync::rekey::envelope;
 use crate::services::sync::rekey::head;
@@ -127,6 +128,10 @@ async fn the_others_pick_the_key_up_and_the_removed_device_turns_off() {
                 kit_replaced: false,
             })
         );
+        // The device list is the record of it: C's former row is news on B, unseen.
+        let news = news::current(&b, NOW).expect("news");
+        assert!(news::is_unseen(&news, NewsKind::Removed, Some(&C.to_hex())));
+        assert!(!news::is_news(&news, NewsKind::Kit, None));
         let entry = trust::entry(&b, C).expect("entry").expect("pinned");
         assert_eq!(entry.state, trust::TrustState::Removed);
         assert_eq!(entry.cut_off_epoch, Some(1));
@@ -684,6 +689,16 @@ async fn a_pickup_pins_the_bundles_kit_and_the_next_change_seals_to_it() {
         let notice = notice(&b).expect("notice");
         assert!(notice.kit_replaced, "{notice:?}");
         assert!(notice.removed.is_empty());
+        // The kit's row is news on B; no device is.
+        let news = news::current(&b, NOW).expect("news");
+        assert!(news::is_unseen(&news, NewsKind::Kit, None));
+        assert!(!news.iter().any(|n| n.kind == NewsKind::Removed));
+    }
+    {
+        // The device that made the kit picks nothing up: no news of its own change.
+        let a = three.vault.a.lock();
+        let news = news::current(&a, NOW).expect("news");
+        assert!(!news::is_news(&news, NewsKind::Kit, None));
     }
 
     // A's signed head reaches B (a device with an unverified head starts no change of its own),
@@ -901,4 +916,33 @@ async fn a_device_paired_right_after_a_removal_finds_the_record_first() {
     assert_eq!(notes, a_notes, "the notes A signed");
     assert!(has_institution(&conn, "c-before"));
     assert_eq!(state::epoch_signer(&conn, 1).expect("signer"), Some(A));
+}
+
+// ── The device list's news (design of 2026-11-21 §5) ────────────────────────────────────────
+
+/// The remover learns nothing new from its own removal; two removals another device made before
+/// the person looked are two entries, not one overwritten slot.
+#[tokio::test]
+async fn two_removals_before_looking_are_two_entries_and_none_on_the_remover() {
+    let three = three().await;
+    remove(&three, A, &[C]).await.expect("removed C");
+    {
+        let a = three.vault.a.lock();
+        let news = news::current(&a, NOW).expect("news");
+        assert!(!news.iter().any(|n| n.kind == NewsKind::Removed));
+    }
+    let report = round_of(&three.vault, &three.vault.a).await;
+    assert_eq!(report.problem, None, "{report:?}");
+    let report = round_of(&three.vault, &three.vault.b).await;
+    assert_eq!(report.problem, None, "{report:?}");
+    let b = three.vault.b.lock();
+    let news = news::current(&b, NOW).expect("news");
+    assert!(news::is_unseen(&news, NewsKind::Removed, Some(&C.to_hex())));
+    // A second piece of news of another kind and device stands beside it.
+    news::note(&b, NewsKind::Removed, Some(DeviceId([9; 16])), NOW).expect("note");
+    let news = news::current(&b, NOW).expect("news");
+    assert_eq!(
+        news.iter().filter(|n| n.kind == NewsKind::Removed).count(),
+        2
+    );
 }

@@ -844,8 +844,8 @@ pub const HIDDEN_DEVICES_KEY: &str = "sync.hidden_devices";
 
 /// The Local keys every turn-off and every join's replace clear besides those listed before
 /// them (review of Tasks 17–21; the hidden former devices since 2026-11-17; the two times of the
-/// automatic takeover since 2026-12-21).
-pub const REVIEW_KEYS: [&str; 9] = [
+/// automatic takeover, the device list's news and the two marks of a problem since 2026-12-21).
+pub const REVIEW_KEYS: [&str; 12] = [
     LAST_TAKEOVER_KEY,
     TAKEOVER_TRIED_KEY,
     KEY_CHANGE_UNVERIFIED_KEY,
@@ -855,6 +855,9 @@ pub const REVIEW_KEYS: [&str; 9] = [
     TRUST_REFRESH_OWED_KEY,
     PASS_WAITS_KEY,
     HIDDEN_DEVICES_KEY,
+    super::news::NEWS_KEY,
+    super::problem_marks::PROBLEM_SINCE_KEY,
+    super::problem_marks::REPAIRED_FOR_KEY,
 ];
 
 /// The Local `app_config` key of the daily pass's wait for a key pickup (`pass_waits`):
@@ -1006,7 +1009,7 @@ fn clear_vault_went_back(conn: &Connection) -> Result<()> {
 }
 
 /// The Local `app_config` keys (never synced, never captured) of the miss a skipped change left
-/// (`chain::gaps::skip_missing_change`, or inherited from a snapshot whose dumper had one): the
+/// (`chain::gaps::skip_due`, or inherited from a snapshot whose dumper had one): the
 /// newest relay position whose rows this device lacks; and, for skips made on this device only,
 /// when the oldest skipped gap was first held and when the newest skip was made (a change held
 /// soon after for a parent the skipped one created inherits the first, Task 17 I2, bounded by
@@ -1030,7 +1033,7 @@ pub fn note_skipped_miss(conn: &Connection, position: u64) -> Result<()> {
     Ok(())
 }
 
-/// This device skipped a gap first held at `since`, at `at` (`chain::gaps::skip_missing_change`).
+/// This device skipped a gap first held at `since`, at `at` (`chain::gaps::skip_due`).
 /// The earliest `since` and the latest `at` are kept; an inherited miss never writes either.
 pub fn note_local_skip(conn: &Connection, since: i64, at: i64) -> Result<()> {
     conn.execute(

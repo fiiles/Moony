@@ -8,14 +8,23 @@ import { useFormat } from '@/lib/use-format';
  * Nothing without `addedAt`: the certificate's `joinedAt` is written by the device itself, so it
  * is never shown as the date it was added.
  */
-export function AddedLine({ device, className }: { device: RemovalPlanDevice; className: string }) {
+export function AddedLine({
+  device,
+  className,
+  issuer = true,
+}: {
+  device: RemovalPlanDevice;
+  className: string;
+  /** `false`: the date alone, also when the adding device is known (who added whom is a detail). */
+  issuer?: boolean;
+}) {
   const { t } = useTranslation('deviceSync');
   const { date } = useFormat();
   if (device.addedAt === null) return null;
   const when = date(new Date(device.addedAt * 1000), { dateStyle: 'medium' });
   return (
     <span className={className}>
-      {device.addedBy === null
+      {device.addedBy === null || !issuer
         ? t('remove.addedRowNoIssuer', { date: when })
         : t('remove.addedRow', { date: when, name: device.addedBy })}
     </span>

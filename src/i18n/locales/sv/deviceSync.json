@@ -4,9 +4,7 @@
   "indicator": {
     "synced": "Synkroniserad",
     "syncing": "Synkroniserar…",
-    "waiting": "Väntar på en ändring från en annan enhet",
     "paused": "Synkroniseringen är pausad",
-    "error": "Synkroniseringsfel",
     "unreachable": "Servern är utom räckvidd",
     "unreachableLong_one": "Inte synkroniserad på {{count}} dag",
     "unreachableLong_other": "Inte synkroniserad på {{count}} dagar",
@@ -14,7 +12,13 @@
     "firstUpload": "Laddar upp första kopian",
     "removing": "Slutför borttagning av en enhet…",
     "noRoom": "Bilagor väntar på utrymme",
-    "accessEnded": "Åtkomsten upphörde"
+    "accessEnded": "Åtkomsten upphörde",
+    "waitingDevice": "Väntar på en annan enhet",
+    "waitingHere": "Synkroniseringen väntar",
+    "update": "Uppdatera Moony",
+    "connectAgain": "Anslut den här enheten igen",
+    "repair": "Synkroniseringen behöver repareras",
+    "server": "Problem med servern"
   },
   "age": {
     "justNow": "just nu",
@@ -38,7 +42,9 @@
       "removalNotice": "{{by}} tog bort {{names}}.",
       "newKit": "{{by}} skapade ett nytt återställningskit.",
       "newDevices": "Nya enheter: {{names}}.",
-      "kitUsed": "Återställningskitet användes {{at}}."
+      "kitUsed": "Återställningskitet användes {{at}}.",
+      "overrun": "Fler ändringar kom efter att en enhet togs bort.",
+      "removalNotDone": "Borttagningen av en enhet slutfördes inte."
     }
   },
   "status": {
@@ -47,36 +53,40 @@
     "problem": {
       "captureBroken": "Synkroniseringen har slutat fungera på den här enheten. Dina data är i ordning. Den kan repareras.",
       "vaultGone": "De synkroniserade uppgifterna raderades från synkroniseringsservern.",
-      "lapsed": "Prenumerationen har upphört, så synkroniseringen är pausad.",
       "quotaExceeded": "De synkroniserade uppgifterna överskrider lagringsgränsen.",
       "snapshotTooLarge": "Uppgifterna är för stora för att synkroniseras.",
       "newerSchema": "En annan enhet använder en nyare version av Moony. Uppdatera den här appen för att fortsätta.",
       "gap": "En ändring från en annan enhet har inte kommit fram än. Den här enheten fortsätter att synkronisera och skicka sina egna ändringar.",
-      "clockAhead": "En ändring från en annan enhet är daterad mer än tio år framåt i tiden, så den hålls kvar. Den hålls kvar även sedan klockan på den enheten har rättats; efter 14 dagar kan du hoppa över den.",
       "undecryptable": "Ändringar från en annan enhet kunde inte dekrypteras.",
       "invalidChain": "Ändringar från en annan enhet kunde inte verifieras, så Moony använde dem inte. Data på den här enheten är i ordning.",
-      "missingParent": "Ändringar från en annan enhet saknar tidigare steg och hålls kvar.",
       "quarantined": "Ändringar från vissa enheter hålls kvar av säkerhetsskäl.",
       "offline": "Ingen anslutning till synkroniseringsservern. Synkroniseringen fortsätter när den är tillbaka.",
       "relayError": "Synkroniseringsservern svarar inte som förväntat. Moony fortsätter försöka.",
       "rateLimited": "Synkroniseringsservern bad Moony sakta ner. Moony försöker snart igen.",
       "unauthorized": "Synkroniseringsservern godtog inte den här enheten. Du kan behöva ställa in synkroniseringen igen.",
-      "keyRotated": "Synkroniserar…",
       "secureStorage": "Moony kom inte åt den säkra lagringen på den här enheten, så synkroniseringen är pausad. Moony försöker igen; det brukar hjälpa att låsa upp enheten eller starta om Moony.",
       "serverWentBack": "Synkroniseringsservern har gått tillbaka till ett äldre tillstånd, så ändringar kan saknas på dina andra enheter. Dina data på den här enheten är intakta. Moony kan inte rätta till detta på egen hand ännu: för att föra ihop enheterna igen, stäng av synkronisering, ställ in den på nytt på enheten med de mest fullständiga uppgifterna och anslut de andra.",
       "internal": "Synkroniseringen stoppades på grund av ett internt fel.",
-      "keyNotGiven": "Den här enheten behöver anslutas igen.",
-      "keyChangeUnverified": "Den här enheten behöver anslutas igen.",
       "keyChangeWaiting": "Väntar på att enheten som gjorde ändringen ansluter.",
       "keyChangeWaitingOwn": "Borttagningen håller på att slutföras. Synkroniseringsservern har ännu inte skickat alla ändringar från före borttagningen. Moony fortsätter försöka; data på den här enheten är i ordning."
     },
     "lastSynced": "Senast synkroniserad {{date}}",
     "neverSynced": "Ännu inte synkroniserad",
     "pending": "Väntar på att skickas: {{number}}",
-    "clockAhead": "Klockan på den här enheten (eller på en enhet den synkroniserade med) gick före vid något tillfälle, så dess ändringar är daterade {{date}} fram till dess. De synkroniseras fortfarande; om samma post redigeras på en annan enhet vinner den här enhetens version fram till det datumet.",
+    "clockAhead": "Klockan på den här enheten, eller på en annan av dina enheter, gick före, så ändringar härifrån är daterade {{date}}. Fram till den dagen vinner de över redigeringar av samma post som görs någon annanstans. Kontrollera datum och tid på dina enheter.",
     "subscription": "Prenumeration",
     "paidUntil": "Betald till {{date}}",
-    "syncNow": "Synkronisera nu"
+    "syncNow": "Synkronisera nu",
+    "wait": {
+      "heldChanges": "Vissa ändringar från {{device}} har inte kommit hit än. Allt annat synkroniseras, och Moony fortsätter att försöka.",
+      "heldDate": "En ändring från {{device}} har fel datum och har därför inte använts här än. Kontrollera datum och tid på {{device}}.",
+      "ownChange": "Moony slutför det här själv. Data på den här enheten är i ordning.",
+      "otherDevice": "En annan av dina enheter håller på att slutföra en ändring av enhetslistan. Du behöver inte göra något än.",
+      "keepsTrying": "Moony fortsätter att försöka."
+    },
+    "note": {
+      "missed": "Vissa ändringar från en annan enhet kom inte hit. Moony fyller i dem själv så snart en av dina enheter laddar upp dem."
+    }
   },
   "server": {
     "label": "Synkroniseringsserver",
@@ -219,20 +229,14 @@
       "turnOff": "Stäng av synkronisering",
       "retry": "Försök igen"
     },
-    "newerSchema": "Uppdatera Moony på den här enheten för att fortsätta synkronisera",
     "gap": {
       "missing_one": "En ändring från ”{{device}}” har saknats i {{days}} dagar.",
       "missing_other": "{{count}} ändringar från ”{{device}}” har saknats i {{days}} dagar.",
-      "waiting": "En ändring från ”{{device}}” har i {{days}} dagar väntat på en tidigare ändring som den bygger på och som aldrig kom fram.",
-      "skip_one": "Hoppa över den saknade ändringen",
-      "skip_other": "Hoppa över de saknade ändringarna",
-      "skipFrom": "Om den inte har kommit fram senast {{date}} kan du hoppa över den då."
+      "waiting": "En ändring från ”{{device}}” har i {{days}} dagar väntat på en tidigare ändring som den bygger på och som aldrig kom fram."
     },
     "clockAhead": {
       "text": "En ändring från ”{{device}}” är daterad {{date}}, mer än tio år framåt i tiden, så den hålls kvar. Den hålls kvar även sedan klockan på den enheten har rättats.",
-      "textFar": "En ändring från ”{{device}}” är daterad långt fram i tiden, mer än tio år, så den hålls kvar. Den hålls kvar även sedan klockan på den enheten har rättats.",
-      "skipFrom": "Du kan hoppa över den från och med {{date}}.",
-      "skip": "Hoppa över den här ändringen"
+      "textFar": "En ändring från ”{{device}}” är daterad långt fram i tiden, mer än tio år, så den hålls kvar. Den hålls kvar även sedan klockan på den enheten har rättats."
     }
   },
   "renew": {
@@ -242,32 +246,15 @@
   "repair": {
     "button": "Reparera den här enheten",
     "title": "Reparera den här enheten?",
-    "description": "Moony sparar en säkerhetskopia av enhetens data, skickar ändringarna som fortfarande väntar och ersätter sedan enhetens data med de synkroniserade uppgifterna. Om inte alla ändringar kan skickas ersätts ingenting.",
+    "description": "Moony sparar en säkerhetskopia av enhetens data, skickar ändringarna som fortfarande väntar och ersätter sedan enhetens data med de synkroniserade uppgifterna.",
     "confirm": "Reparera",
-    "success": "Enheten är reparerad. Säkerhetskopia sparad som {{file}}."
-  },
-  "resync": {
-    "button": "Synkronisera den här enheten igen",
-    "title": "Synkronisera den här enheten igen?",
-    "description": "Enhetens data ersätts med de synkroniserade uppgifterna. En säkerhetskopia sparas först.",
-    "confirm": "Synkronisera igen",
-    "success": "Enheten är synkroniserad igen. Säkerhetskopia sparad som {{file}}."
-  },
-  "skipGap": {
-    "title_one": "Hoppa över den saknade ändringen?",
-    "title_other": "Hoppa över de saknade ändringarna?",
-    "description_one": "Ändringen från ”{{device}}” som aldrig kom fram hoppas över. Den kommer bara tillbaka till den här enheten om en enhet som har den laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen enhet har den är den förlorad. Ändringar som bygger på den kan också behöva hoppas över.",
-    "description_other": "De {{count}} ändringarna från ”{{device}}” som aldrig kom fram hoppas över. De kommer bara tillbaka till den här enheten om en enhet som har dem laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen enhet har dem är de förlorade. Ändringar som bygger på dem kan också behöva hoppas över.",
-    "descriptionParent": "Ändringen från ”{{device}}” som inte kan tillämpas hoppas över. Det den innehöll kommer bara tillbaka till den här enheten om en enhet som tillämpade den laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen gjorde det är det förlorat. Ändringar som bygger på den kan också behöva hoppas över.",
-    "confirm": "Hoppa över",
-    "success_one": "Den saknade ändringen hoppades över. Synkroniseringen fortsätter.",
-    "success_other": "De saknade ändringarna hoppades över. Synkroniseringen fortsätter.",
-    "arrived": "Den saknade ändringen kom fram under tiden; ingenting hoppades över.",
-    "titleAhead": "Hoppa över ändringen med framtida datum?",
-    "descriptionAhead": "Ändringen från ”{{device}}” daterad {{date}} hoppas över, och senare ändringar från den enheten synkroniseras. Den kommer bara tillbaka till den här enheten om en enhet som tillämpade den laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen gjorde det är den förlorad.",
-    "descriptionAheadFar": "Ändringen från ”{{device}}” daterad långt fram i tiden hoppas över, och senare ändringar från den enheten synkroniseras. Den kommer bara tillbaka till den här enheten om en enhet som tillämpade den laddar upp en nyare kopia av de synkroniserade uppgifterna; om ingen gjorde det är den förlorad.",
-    "successAhead": "Ändringen hoppades över. Synkroniseringen fortsätter.",
-    "appliedAhead": "Ändringen tillämpades under tiden; inget hoppades över."
+    "success": "Enheten är reparerad. Säkerhetskopia sparad som {{file}}.",
+    "unsent": {
+      "title": "Vissa ändringar kunde inte skickas",
+      "body_one": "{{count}} ändring från den här enheten kunde inte skickas till synkroniseringsservern. Om du fortsätter finns den bara kvar i säkerhetskopian.",
+      "body_other": "{{count}} ändringar från den här enheten kunde inte skickas till synkroniseringsservern. Om du fortsätter finns de bara kvar i säkerhetskopian.",
+      "confirm": "Reparera ändå"
+    }
   },
   "turnOff": {
     "button": "Stäng av synkroniseringen här",
@@ -345,13 +332,12 @@
     "check": {
       "badge": "Kontrollera",
       "keep": "Den är min",
-      "keepNote": "Bekräfta den innan du nästa gång tar bort en enhet; efter det skulle den behöva ansluta igen.",
       "keepFailed": "Det gick inte att bekräfta enheten. Listan lästes in igen.",
       "unverified": "Den här enheten kunde inte verifieras. Nästa gång du tar bort en enhet slutar den synkronisera. Om den är din, anslut den igen: stäng av synkroniseringen på den och välj Anslut.",
       "copy": "Den här enheten anslöt igen, men den tidigare kopian skriver fortfarande ändringar. Om du inte känner igen den, ta bort den.",
       "issuerRemoved": "Den lades till av en enhet som du tog bort och får inte längre nya data. Om den är din, anslut den igen.",
-      "lateVouch": "{{by}} lade till den, men {{by}} synkroniserar inte längre eller kan inte verifieras, och Moony kan inte bekräfta att det skedde innan den kopplade från sig. Nästa gång du tar bort en enhet slutar den synkronisera om du inte bekräftar den.",
-      "lateVouchNoName": "Enheten som lade till den synkroniserar inte längre eller kan inte verifieras, och Moony kan inte bekräfta att det skedde innan den kopplade från sig. Nästa gång du tar bort en enhet slutar den synkronisera om du inte bekräftar den."
+      "lateVouch": "{{by}} lade till den, och {{by}} finns inte längre i din synkronisering. Känner du igen den? Om du inte bekräftar den slutar den synkronisera nästa gång du tar bort en enhet.",
+      "lateVouchNoName": "Den lades till av en enhet som inte längre finns i din synkronisering. Känner du igen den? Om du inte bekräftar den slutar den synkronisera nästa gång du tar bort en enhet."
     },
     "via": {
       "created": "Första enheten",
@@ -377,7 +363,8 @@
       "activity": "Senast aktiv",
       "version": "Version",
       "joined": "Anslutning"
-    }
+    },
+    "new": "Ny"
   },
   "pairing": {
     "addTitle": "Lägg till en enhet",
@@ -453,16 +440,20 @@
       "off": "Av",
       "synced": "Uppdaterad",
       "syncing": "Synkroniserar…",
-      "waiting": "Väntar på en ändring från en annan enhet",
       "unreachable": "Servern är utom räckvidd",
       "unreachableLong_one": "Inte synkroniserad på {{count}} dag",
       "unreachableLong_other": "Inte synkroniserad på {{count}} dagar",
       "paused": "Pausad",
-      "error": "Stoppad",
       "syncingLong": "Tar längre tid än vanligt",
       "firstUpload": "Laddar upp första kopian",
       "removing": "Tar bort en enhet…",
-      "accessEnded": "Åtkomsten upphörde"
+      "accessEnded": "Åtkomsten upphörde",
+      "waitingDevice": "Väntar på en annan enhet",
+      "waitingHere": "Väntar",
+      "update": "Uppdatera Moony",
+      "connectAgain": "Anslut igen",
+      "repair": "Behöver repareras",
+      "server": "Problem med servern"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -506,7 +497,6 @@
       "photos": "Foton: {{count}}"
     },
     "attachments": "Efteråt är dokumenten och fotona de som de synkroniserade uppgifterna har; dokument och foton på den här enheten som de synkroniserade uppgifterna inte har finns bara kvar i säkerhetskopian.",
-    "unsent": "Moony skickar de väntande ändringarna först; det som inte kan skickas finns bara kvar i säkerhetskopian.",
     "backupWhere": "Säkerhetskopian finns under Inställningar → Data och säkerhetskopior, under ”Säkerhetskopior gjorda innan synkroniseringen ersatte data”.",
     "loading": "Räknar vad som står på spel …",
     "outcome": {
@@ -569,8 +559,6 @@
       "issuerRemoved": "lades till av en enhet du tog bort",
       "lateVouch": "lades till av en enhet som inte längre synkroniserar"
     },
-    "keep": "Den är min",
-    "added": "Du lade till de här enheterna från {{name}} (eller från dem). Ta också bort de du inte känner igen.",
     "addedRow": "Tillagd {{date}} från {{name}}",
     "addedRowNoIssuer": "Tillagd {{date}}",
     "recentNote": "Enheter som lagts till de senaste 30 dagarna är förkryssade. Om du känner igen någon av dem och vill behålla den, ta bort krysset.",
@@ -579,7 +567,8 @@
       "creatorRemoved": "Ditt återställningskit sparades på {{name}}, så det slutar gälla. Direkt efteråt skapar du ett nytt.",
       "cloud": "Ditt återställningskit ligger i en mapp som synkroniseras med molnet, så det slutar gälla. Direkt efteråt skapar du ett nytt.",
       "missing": "Synkroniseringen har inget giltigt återställningskit just nu, så du skapar ett nytt direkt efteråt.",
-      "notUpdated": "Den här borttagningen uppdaterar inte återställningskitet."
+      "notUpdated": "Den här borttagningen uppdaterar inte återställningskitet.",
+      "replaced": "Direkt efteråt sparar du ett nytt återställningskit. Det tidigare slutar gälla."
     },
     "confirm": "Ta bort enhet",
     "progress": "Tar bort {{name}}…",
@@ -593,7 +582,14 @@
     "loadError": "Borttagningen kunde inte förberedas. Försök igen.",
     "retry": "Försök igen",
     "bodyMany": "{{name}} får inga nya data och kan inte ändra något. Det som redan finns på dem blir kvar, skyddat av deras Moony-lösenord.",
-    "unreachable": "Synkroniseringsservern går inte att nå, så inget har ändrats. Försök igen när du är ansluten till internet."
+    "unreachable": "Synkroniseringsservern går inte att nå, så inget har ändrats. Försök igen när du är ansluten till internet.",
+    "alsoAsk": "Från {{name}} lades fler enheter till. Ta bort dem också?",
+    "dropsLine_one": "{{names}} slutar också synkronisera.",
+    "dropsLine_other": "{{names}} slutar också synkronisera.",
+    "dropsKeep": "Om någon av dem är din, bekräfta den först i enhetslistan med ”Den är min”.",
+    "details": "Detaljer",
+    "confirmMany_one": "Ta bort {{count}} enhet",
+    "confirmMany_other": "Ta bort {{count}} enheter"
   },
   "newKit": {
     "title": "Ditt nya återställningskit",
@@ -624,7 +620,9 @@
     "make": "Skapa ett kit",
     "used": "Ditt återställningskit användes {{date}}, men ingen enhet anslöt med det. Om det inte var du har någon annan det: skapa ett nytt.",
     "usedKnown": "Jag vet om det",
-    "notShown": "Det nya återställningskitet kunde inte visas. Skapa det igen."
+    "notShown": "Det nya återställningskitet kunde inte visas. Skapa det igen.",
+    "newBadge": "Nytt",
+    "replacedNote": "Det tidigare kitet gäller inte längre."
   },
   "check": {
     "title": "Kontrollera ditt återställningskit",
@@ -651,22 +649,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "{{by}} tog bort {{names}} ({{date}}).",
-      "newKit": "{{by}} skapade ett nytt återställningskit ({{date}}); det gamla gäller inte längre.",
-      "kitToo": "Den skapade också ett nytt återställningskit; det gamla gäller inte längre."
-    },
     "notDone": {
       "changed": "Borttagningen av {{devices}} slutfördes inte: {{by}} ändrade enhetslistan under tiden. Kontrollera den och försök igen.",
-      "alreadyRemoved": "{{by}} tog bort {{devices}} under tiden.",
       "refused": "Synkroniseringsservern avvisade borttagningen. Försök igen.",
       "kit": "Det nya återställningskitet trädde inte i kraft; skapa det igen."
     },
-    "overrun": "Synkroniseringsservern skickade ändringar till den här enheten som den inte borde ha skickat efter att en enhet togs bort den {{date}}, och Moony tillämpade dem. Om du tog bort enheten för att den blev stulen, kontrollera ändringarna från de senaste dagarna.",
-    "overrunNoDate": "Synkroniseringsservern skickade ändringar till den här enheten som den inte borde ha skickat efter att en enhet togs bort, och Moony tillämpade dem. Om du tog bort enheten för att den blev stulen, kontrollera ändringarna från de senaste dagarna.",
+    "overrun": "Efter att en enhet togs bort den {{date}} kom det fortfarande ändringar hit som inte längre borde ha kommit, och Moony tillämpade dem. Om du tog bort enheten för att den blev stulen, gå igenom ändringarna från de senaste dagarna.",
+    "overrunNoDate": "Efter att en enhet togs bort kom det fortfarande ändringar hit som inte längre borde ha kommit, och Moony tillämpade dem. Om du tog bort enheten för att den blev stulen, gå igenom ändringarna från de senaste dagarna.",
     "newDevice": {
-      "added": "{{name}} lades till från {{by}} den {{date}}.",
-      "lateVouch": "{{name}} lades till. {{by}} lade till den och synkroniserar inte längre. Om du inte känner igen {{name}}, ta bort den.",
       "kitTitle": "En enhet anslöt med ditt återställningskit",
       "kit": "{{name}} anslöt den {{date}}. Om det inte var du har någon annan ditt kit.",
       "mine": "Det var jag",
@@ -676,9 +666,10 @@
   "problem": {
     "rejoin": {
       "title": "Den här enheten behöver anslutas igen",
-      "body": "Den var offline under lång tid, eller så ändrades det under tiden vem som har åtkomst till data. Data på den här enheten är i ordning, de synkroniseras bara inte.",
+      "body": "Den ansluter inte igen av sig själv. Data på den är i ordning, de synkroniseras bara inte.",
       "by": "Ändringen gjordes av {{by}}, som den här enheten inte känner till.",
-      "button": "Anslut igen"
+      "button": "Anslut igen",
+      "why": "Den var offline under lång tid, eller så ändrades det under tiden vem som har åtkomst till data."
     },
     "waiting": {
       "title": "Synkroniseringen väntar på {{name}}",
@@ -688,11 +679,24 @@
       "titleNoName": "Synkroniseringen väntar på en annan enhet",
       "bodyNoName": "En av dina enheter slutförde inte en ändring av enhetslistan. Öppna Moony på dina andra enheter.",
       "lastResort": "Om det inte hjälper, stäng av synkroniseringen på alla enheter och slå på den igen från enheten med mest fullständiga data."
+    },
+    "repair": {
+      "title": "Synkroniseringen på den här enheten behöver repareras",
+      "here": "Synkroniseringen har slutat fungera på den här enheten. Dina data är i ordning, men tills du reparerar den går det inte att spara ändringar här.",
+      "stopped": "Synkroniseringen stannade på den här enheten och kom inte igång av sig själv. Data på den här enheten är i ordning.",
+      "incoming": "Ändringar från en annan enhet kunde inte läsas säkert här. Data på den här enheten är i ordning."
+    },
+    "repairFailed": "Reparationen hjälpte inte. Felet ligger inte på den här enheten utan i de synkroniserade uppgifterna på servern. Data här är i ordning.",
+    "server": {
+      "askOperator": "Om det håller i sig, kontakta den som driver servern.",
+      "full": "Synkroniseringsservern har slut på utrymme. Ändringar från den här enheten väntar på att skickas.",
+      "askRoom": "Be den som driver servern om mer utrymme.",
+      "wentBack": "Synkroniseringsservern har äldre data än den här enheten redan har sett. Nya ändringar kan saknas på dina andra enheter. Data på den här enheten är i ordning."
     }
   },
   "rejoin": {
     "title": "Anslut den här enheten igen?",
-    "description": "Synkroniseringen stängs av på den här enheten och dina data blir kvar. Sedan ansluter du igen, och den här enhetens data ersätts av de synkroniserade efter en säkerhetskopia. Ändringar som inte lämnade den här enheten blir kvar i säkerhetskopian."
+    "description": "Synkroniseringen stängs av på den här enheten och dina data blir kvar. Sedan ansluter du den igen: du behöver en annan av dina enheter med synkronisering, eller ditt återställningskit. Den här enhetens data ersätts av de synkroniserade efter en säkerhetskopia. Ändringar som inte lämnade den här enheten blir kvar i säkerhetskopian."
   },
   "removed": {
     "title": "Den här enheten togs bort från synkroniseringen",
@@ -815,5 +819,10 @@
     "checkAgain": "Kontrollera igen",
     "arrived": "Prenumerationen är aktiv. Synkroniseringen körs.",
     "portalOpened": "Prenumerationsinställningarna öppnades i webbläsaren."
+  },
+  "details": {
+    "heldUntil": "Om de inte har kommit senast {{date}} fortsätter Moony utan dem och fyller i dem senare från en kopia av data.",
+    "toggle": "Detaljer",
+    "lastResort": "Om det inte hjälper, stäng av synkroniseringen på alla enheter och slå på den igen från enheten med mest fullständiga data."
   }
 }

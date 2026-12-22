@@ -16,7 +16,7 @@ import { FX_HISTORY_KEY, FX_SNAPSHOT_KEY } from '@/hooks/use-fx';
 import { cn } from '@/lib/utils';
 import { dataStatus } from '@/utils/data-status';
 import { shownProblem } from '@/utils/sync-attachments';
-import { syncState } from '@/utils/sync-state';
+import { useSyncStateView } from '@/hooks/use-sync-state';
 import type { ShellStatus, ShellStatusTone } from '@/components/shell/shell-context';
 
 /** Age after which a held currency's newest stored rate counts as stale (mirrors the backend). */
@@ -74,7 +74,9 @@ export function DataStatus({ override }: { override?: ShellStatus }) {
   const syncFeature = useDeviceSyncFeature() && !isDemo;
   const { data: deviceSync } = useDeviceSyncStatus();
   const now = Math.floor(Date.now() / 1000);
-  const syncView = syncFeature ? syncState(deviceSync, now) : null;
+  // With the held changes, so the popover's sentence can name the device Moony waits for
+  const view = useSyncStateView(deviceSync, now);
+  const syncView = syncFeature ? view : null;
 
   const { data: priceStatus, refetch } = useQuery({
     queryKey: ['price-status'],

@@ -395,7 +395,6 @@
     "syncPairingCancelled": "Den andre enheten avbrøt paringen. Start på nytt på begge enhetene.",
     "syncPairingNotStarted": "Ingen paring pågår på denne enheten. Start på nytt på begge enhetene.",
     "syncPasswordNeeded": "Skriv inn passordet for denne enheten for å fortsette.",
-    "syncGapNotSkippableYet": "Denne endringen kan først hoppes over når den har vært holdt tilbake i 14 dager.",
     "syncCopyFailed": "Koden kunne ikke kopieres. Prøv igjen, eller ta vare på settet på en annen måte som vises på denne skjermen.",
     "syncRecoveryAccountInvalid": "Synkroniseringsserveren kjenner ikke dette gjenopprettingssettet. Sjekk koden og serveradressen.",
     "syncRecoveryVaultNotFound": "Serveren kjenner ikke dette gjenopprettingssettet: Enten har et nyere erstattet det, eller så hører det til en annen synkronisering eller server. Sjekk koden og serveradressen.",

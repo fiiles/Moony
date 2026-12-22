@@ -1079,12 +1079,13 @@ export type HeldGapKind =
 
 /**
  * A change from another device that this device holds because something it needs has not arrived
- * (audit M3) or because it is dated more than ten years ahead (audit M6): Settings offers to skip
- * it once `skippableAt` has passed.
+ * (audit M3) or because it is dated more than ten years ahead (audit M6). Nobody is asked about
+ * it: a sync round skips it once it is due (`chain::gaps::HeldGap::due`, ADR 0043), and a clean
+ * snapshot fills it in later.
  */
 export type HeldGapView = { 
 /**
- * The author's device ID, 32 lowercase hex characters (`sync_skip_missing_change` takes it).
+ * The author's device ID, 32 lowercase hex characters.
  */
 deviceId: string; 
 /**
@@ -1101,9 +1102,10 @@ missingChanges: number;
  */
 since: number; 
 /**
- * From when it may be skipped (unix seconds): `since` plus 14 days.
+ * The earliest moment a round skips it (unix seconds): `since` plus three days. It is skipped
+ * later when a pull has not found it standing on three distinct days by then.
  */
-skippableAt: number; 
+skipsAt: number; 
 /**
  * The date an `ahead` change carries (unix seconds, its newest clock); `None` for the other
  * kinds and for a date past year 9999.
@@ -2417,6 +2419,21 @@ addedAt: number | null;
 addedBy: string | null }
 
 /**
+ * What one call of "Repair this device" came to (`sync_repair_device`): exactly one of the two
+ * is set.
+ */
+export type RepairStepView = { 
+/**
+ * The data were replaced: the backup and what stayed only in it.
+ */
+outcome: ReplaceOutcomeView | null; 
+/**
+ * Nothing was replaced: these changes did not reach the sync server and would stay only in
+ * the backup. The confirmation shows the numbers and sends the consent to them.
+ */
+unsent: ReplaceImpactView | null }
+
+/**
  * What the person agreed to in a replace's confirmation: the watermark of the impact it showed,
  * and the documents and photos it showed.
  */
@@ -2444,6 +2461,11 @@ pendingItems: number;
  */
 pendingBatches: number; 
 /**
+ * The changed items behind both, in one number: those not sealed yet plus those inside the
+ * unconfirmed batches. For the repair's question; never part of the consent.
+ */
+pendingChanges: number; 
+/**
  * Documents of properties and insurance policies.
  */
 documents: number; 
@@ -2466,7 +2488,7 @@ transactions: number;
 changesThrough: string }
 
 /**
- * What a join, repair or re-sync did: its backup and what stayed only in it.
+ * What a join or a repair did: its backup and what stayed only in it.
  */
 export type ReplaceOutcomeView = { 
 /**
@@ -4184,6 +4206,17 @@ id: string; name: string;
  */
 platform: string; appVersion: string; joinedAt: number; 
 /**
+ * When this device first verified the device (unix seconds, this device's clock): the date
+ * "Přidáno …" shows, which the added device cannot choose. `None` without a pinned
+ * certificate.
+ */
+addedAt: number | null; 
+/**
+ * The row is news (design of 2026-11-21 §5): a device this device did not add itself, or a
+ * device another device removed, until the list was shown with it and seven days more.
+ */
+isNews: boolean; 
+/**
  * The last successful sync of this device, or the newest change another device wrote
  * (unix seconds); `None` before either.
  */
@@ -4302,7 +4335,12 @@ export type SyncKeyChangeOverrun = { at: number | null }
  * device (`None`: not on this device's list any more), where it was stored (`None`: the person
  * did nothing with it: "neuložená"), and when the sync server says it was last read.
  */
-export type SyncKitInfo = { createdAt: number; createdBy: string | null; storage: SyncKitStorage | null; lastReadAt: number | null }
+export type SyncKitInfo = { createdAt: number; createdBy: string | null; storage: SyncKitStorage | null; lastReadAt: number | null; 
+/**
+ * Another device made this kit and the list was not shown with it yet, or was shown less
+ * than seven days ago.
+ */
+isNews: boolean }
 
 /**
  * Where the person keeps the recovery kit, as far as Moony saw (the strongest value wins).
@@ -4317,6 +4355,16 @@ export type SyncKitStorage = "paper" | "copied" | "file" | "cloud"
 export type SyncLimitScope = "person" | "profileAttachments"
 
 /**
+ * The miss a skipped change left (`SyncStatus::missed_changes`).
+ */
+export type SyncMissedChanges = { 
+/**
+ * When this device made its newest skip (unix seconds, `state::local_skip`); `None` for a
+ * miss that came with the snapshot this device was set up from.
+ */
+skippedAt: number | null }
+
+/**
  * A device that appeared on the list outside a join (`newDevices`): `by` added it (`viaKit`: it
  * joined with the recovery kit and `by` is empty), `at` is when this device noticed (unix
  * seconds), `lateVouch` that it is left out of the next key change until kept.
@@ -4327,10 +4375,6 @@ export type SyncNewDevice = { id: string; name: string; by: string; at: number; 
  * Which notice `sync_dismiss_notice` dismisses.
  */
 export type SyncNoticeKind = 
-/**
- * `removalNotice`.
- */
-"removal" | 
 /**
  * `removedNotice`.
  */
@@ -4415,8 +4459,8 @@ export type SyncProblem =
 "gap" | 
 /**
  * A change from another device is dated more than ten years past this device's time: it is
- * held (skippable after 14 days, `HeldGapKind::Ahead`), and this device keeps syncing
- * meanwhile (audit M6).
+ * held (`HeldGapKind::Ahead`; a round skips it by itself once it is due, ADR 0043), and this
+ * device keeps syncing meanwhile (audit M6).
  */
 "clockAhead" | "undecryptable" | "invalidChain" | "missingParent" | 
 /**
@@ -4649,7 +4693,24 @@ syncingSince: number | null;
 /**
  * The first snapshot of the data has not been uploaded (or restored) yet.
  */
-firstUpload: boolean }
+firstUpload: boolean; 
+/**
+ * This device went on without changes of another device that never arrived, and no clean
+ * snapshot has filled them in yet (`state::skipped_miss`). `None` when nothing is missing
+ * and while sync is off.
+ */
+missedChanges: SyncMissedChanges | null; 
+/**
+ * Since when the sync rounds have ended with `problem` (unix seconds); `None` without a
+ * problem, or when the rounds recorded another one (a pause the rounds do not report).
+ */
+problemSince: number | null; 
+/**
+ * This device was repaired for exactly `problem` (changes of another device that could not
+ * be used here) and the problem ended a round again: the fault is not on this device, and
+ * the repair is not offered a second time.
+ */
+repairDidNotHelp: boolean }
 
 /**
  * One system notification to show now (`sync_storage_notice`): the edge, and how many documents

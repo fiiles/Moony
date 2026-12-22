@@ -17,8 +17,9 @@ use crate::services::sync::devices;
 use crate::services::sync::engine::RoundMode;
 use crate::services::sync::envelope::open_op;
 use crate::services::sync::error::SyncError;
+use crate::services::sync::impact::IMPACT_CHANGED;
 use crate::services::sync::join::join_by_replace;
-use crate::services::sync::join::{repair_capture, resync_by_replace};
+use crate::services::sync::join::{repair_capture, repair_device, resync_by_replace, RepairStep};
 use crate::services::sync::relay::fake::Route;
 use crate::services::sync::relay::RelayError;
 use crate::services::sync::test_support::{assert_converged, noise};
@@ -677,6 +678,8 @@ async fn repair_lifts_the_guard_only_after_capture_installs() {
     let vault = vault().await;
     snapshot_of_a(&vault, "a1").await;
     round(&vault, &vault.b, RoundMode::Normal).await;
+    // Something of this device waits, so a drain that cannot run replaces nothing.
+    institution(&vault.b.lock(), "b1");
     break_capture(&vault.b);
     exec(
         &vault.b.lock(),
@@ -789,4 +792,214 @@ async fn a_read_only_profile_is_told_to_turn_sync_off_before_any_backup() {
         "no backup"
     );
     assert!(guard::is_read_only(&vault.b.lock()));
+}
+
+// ---- The one repair (design of 2026-11-21 §2.6) ----
+
+/// A capture-broken `B` with one batch sealed and one item queued, and a sync server that takes
+/// no push.
+async fn b_that_cannot_send() -> Vault {
+    let vault = vault().await;
+    snapshot_of_a(&vault, "a1").await;
+    round(&vault, &vault.b, RoundMode::Normal).await;
+    {
+        let b = vault.b.lock();
+        institution(&b, "b-sealed");
+        seal_from(&b, &vault.creds);
+        institution(&b, "b-queued");
+    }
+    break_capture(&vault.b);
+    fail_every_round(&vault, Route::Push, || {
+        RelayError::Network("offline".into())
+    });
+    vault
+}
+
+async fn repair_step(
+    vault: &Vault,
+    consent: Option<crate::services::sync::impact::ReplaceConsent>,
+    dir: &std::path::Path,
+) -> std::result::Result<RepairStep, SyncError> {
+    repair_device(&vault.relay, &vault.b, consent, dir, &NoBinding, NOW).await
+}
+
+fn done(step: RepairStep) -> crate::services::sync::join::ReplaceOutcome {
+    match step {
+        RepairStep::Done(outcome) => outcome,
+        RepairStep::Unsent(impact) => panic!("asked about {impact:?}"),
+    }
+}
+
+fn unsent_of(step: RepairStep) -> crate::services::sync::impact::ReplaceImpact {
+    match step {
+        RepairStep::Unsent(impact) => impact,
+        RepairStep::Done(outcome) => panic!("replaced: {outcome:?}"),
+    }
+}
+
+#[tokio::test]
+async fn a_repair_that_sends_everything_replaces_without_a_second_question() {
+    let vault = vault().await;
+    snapshot_of_a(&vault, "a1").await;
+    round(&vault, &vault.b, RoundMode::Normal).await;
+    institution(&vault.b.lock(), "b1");
+    break_capture(&vault.b);
+    let dir = tempfile::tempdir().expect("dir");
+
+    let outcome = done(repair_step(&vault, None, dir.path()).await.expect("repair"));
+
+    assert_eq!(
+        (
+            outcome.unsent_items_in_backup_only,
+            outcome.unsent_batches_in_backup_only
+        ),
+        (0, 0)
+    );
+    assert!(outcome.kept);
+    assert!(relay_has_institution(&vault, "b1"));
+    assert_ne!(device_of(&vault.b.lock()), B);
+    assert_eq!(
+        repair_backups(dir.path()),
+        vec![format!("sync-repair-{NOW}-kept.zip")]
+    );
+}
+
+#[tokio::test]
+async fn a_repair_that_cannot_send_everything_replaces_nothing_and_returns_the_numbers() {
+    let vault = b_that_cannot_send().await;
+    let before = repair_state(&vault.b.lock());
+    let dir = tempfile::tempdir().expect("dir");
+
+    let impact = unsent_of(repair_step(&vault, None, dir.path()).await.expect("asked"));
+
+    assert_eq!(
+        (impact.pending_items, impact.pending_batches),
+        (1, 1),
+        "one item queued and one batch sealed, neither taken"
+    );
+    assert_eq!(
+        impact.pending_changes, 2,
+        "the queued item and the one inside the sealed batch"
+    );
+    assert_eq!(repair_state(&vault.b.lock()), before, "nothing replaced");
+    assert!(has_institution(&vault.b.lock(), "b-queued"));
+    assert_eq!(
+        repair_backups(dir.path()),
+        vec![format!("sync-repair-{NOW}-unused.zip")],
+        "the backup of a repair that replaced nothing"
+    );
+}
+
+/// The repair is offered for incoming changes this device cannot use. Its drain never ends clean
+/// then, but everything of this device is on the sync server: it replaces without a question.
+#[tokio::test]
+async fn a_repair_with_nothing_waiting_replaces_even_where_the_drain_cannot_end_clean() {
+    let vault = vault().await;
+    super::quarantine_exit::b_holds_a_chain_a_never_saw_fork(&vault).await;
+    let dir = tempfile::tempdir().expect("dir");
+
+    let outcome = done(repair_step(&vault, None, dir.path()).await.expect("repair"));
+
+    assert_eq!(
+        (
+            outcome.unsent_items_in_backup_only,
+            outcome.unsent_batches_in_backup_only
+        ),
+        (0, 0)
+    );
+    assert!(outcome.kept, "a repair's backup is kept");
+    assert_ne!(device_of(&vault.b.lock()), B);
+    let after = round(&vault, &vault.b, RoundMode::Normal).await;
+    assert_eq!(after.problem, None, "{after:?}");
+    assert_eq!(
+        repair_backups(dir.path()),
+        vec![format!("sync-repair-{NOW}-kept.zip")],
+        "one backup"
+    );
+}
+
+#[tokio::test]
+async fn a_repair_confirmed_with_the_numbers_replaces_and_keeps_the_backup() {
+    let vault = b_that_cannot_send().await;
+    let dir = tempfile::tempdir().expect("dir");
+    let impact = unsent_of(repair_step(&vault, None, dir.path()).await.expect("asked"));
+
+    let outcome = done(
+        repair_step(&vault, Some(impact.consent()), dir.path())
+            .await
+            .expect("repair under the consent"),
+    );
+
+    assert_eq!(
+        (
+            outcome.unsent_items_in_backup_only,
+            outcome.unsent_batches_in_backup_only
+        ),
+        (impact.pending_items, impact.pending_batches),
+        "exactly what the person was shown"
+    );
+    assert!(outcome.kept);
+    assert_ne!(device_of(&vault.b.lock()), B);
+    let copy = backed_up_database(&outcome.backup, dir.path());
+    assert!(has_institution(&copy, "b-sealed") && has_institution(&copy, "b-queued"));
+    let b = vault.b.lock();
+    assert!(!has_institution(&b, "b-sealed") && !has_institution(&b, "b-queued"));
+}
+
+#[tokio::test]
+async fn a_repair_confirmed_with_stale_numbers_is_refused() {
+    let vault = b_that_cannot_send().await;
+    let dir = tempfile::tempdir().expect("dir");
+    let impact = unsent_of(repair_step(&vault, None, dir.path()).await.expect("asked"));
+    // The person edits something between the question and the answer.
+    institution(&vault.b.lock(), "b-later");
+
+    let error = repair_step(&vault, Some(impact.consent()), dir.path())
+        .await
+        .expect_err("the numbers changed");
+
+    assert_eq!(validation_key(&error), Some(IMPACT_CHANGED), "{error:?}");
+    let b = vault.b.lock();
+    assert_eq!(device_of(&b), B, "nothing replaced");
+    assert!(has_institution(&b, "b-later") && has_institution(&b, "b-queued"));
+}
+
+#[tokio::test]
+async fn a_repair_reinstalls_change_tracking_on_both_paths() {
+    // Everything sent: replaced at once.
+    let vault = vault().await;
+    snapshot_of_a(&vault, "a1").await;
+    round(&vault, &vault.b, RoundMode::Normal).await;
+    break_capture(&vault.b);
+    let dir = tempfile::tempdir().expect("dir");
+    done(repair_step(&vault, None, dir.path()).await.expect("repair"));
+    {
+        let b = vault.b.lock();
+        assert!(capture::is_installed(&b).expect("installed"));
+        assert!(!guard::is_imposed(&b));
+        assert_eq!(capture_broken_at(&b), None);
+        institution(&b, "b-after");
+        assert_eq!(outbox_rows(&b, "b-after"), 1, "captured");
+    }
+
+    // Not everything sent: already after the question, and after the answer.
+    let vault = b_that_cannot_send().await;
+    let dir = tempfile::tempdir().expect("dir");
+    let impact = unsent_of(repair_step(&vault, None, dir.path()).await.expect("asked"));
+    {
+        let b = vault.b.lock();
+        assert!(capture::is_installed(&b).expect("installed"));
+        assert!(!guard::is_imposed(&b), "what is written now is captured");
+    }
+    done(
+        repair_step(&vault, Some(impact.consent()), dir.path())
+            .await
+            .expect("repair under the consent"),
+    );
+    let b = vault.b.lock();
+    assert!(capture::is_installed(&b).expect("installed"));
+    assert!(!guard::is_imposed(&b));
+    assert_eq!(capture_broken_at(&b), None);
+    institution(&b, "b-after");
+    assert_eq!(outbox_rows(&b, "b-after"), 1, "captured");
 }

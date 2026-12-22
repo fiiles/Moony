@@ -7,6 +7,7 @@ const kit = (storage: SyncKitInfo['storage']): SyncKitInfo => ({
   createdBy: 'Mac',
   storage,
   lastReadAt: null,
+  isNews: false,
 });
 
 describe('kitRowState', () => {

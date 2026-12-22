@@ -10,8 +10,11 @@ import {
   formerDeviceIds,
   formerLineKey,
   groupDevices,
+  addedDate,
+  formerHasNews,
   inactiveDays,
   joinedViaKey,
+  listOnScreen,
   newlyJoinedDevice,
   otherDeviceNames,
 } from './sync-devices';
@@ -33,6 +36,8 @@ describe('otherDeviceNames', () => {
     platform: 'macos',
     appVersion: '1.0.0',
     joinedAt: 0,
+    addedAt: null,
+    isNews: false,
     lastActiveAt: null,
     thisDevice,
     held: false,
@@ -67,6 +72,8 @@ function row(id: string, over: Partial<SyncDevice> = {}): SyncDevice {
     platform: 'macos',
     appVersion: '1.0.0',
     joinedAt: 0,
+    addedAt: null,
+    isNews: false,
     lastActiveAt: null,
     thisDevice: false,
     held: false,
@@ -217,6 +224,8 @@ describe('newlyJoinedDevice', () => {
     platform: 'macos',
     appVersion: '1.0.0',
     joinedAt: 0,
+    addedAt: null,
+    isNews: false,
     lastActiveAt: null,
     thisDevice: false,
     held: false,
@@ -243,5 +252,63 @@ describe('newlyJoinedDevice', () => {
     expect(newlyJoinedDevice(before, undefined)).toBeNull();
     expect(newlyJoinedDevice(before, [row('a'), row('me', { thisDevice: true })])).toBeNull();
     expect(newlyJoinedDevice(before, [row('a'), row('x', { status: 'former' })])).toBeNull();
+  });
+});
+
+describe('the list as the record', () => {
+  it('shows the date this device first verified a device, and the joined date without one', () => {
+    expect(addedDate(row('a', { joinedVia: 'paired', joinedAt: 10, addedAt: 50 }))).toBe(50);
+    expect(addedDate(row('a', { joinedVia: 'paired', joinedAt: 10, addedAt: null }))).toBe(10);
+    expect(addedDate(row('a', { joinedVia: 'recoveryKit', joinedAt: 10, addedAt: 50 }))).toBe(50);
+  });
+
+  it('keeps the date sync was turned on for the first device', () => {
+    // Its certificate was verified when this device joined: that is not when it was created
+    expect(addedDate(row('a', { joinedVia: 'created', joinedAt: 10, addedAt: 50 }))).toBe(10);
+  });
+
+  it('says the former group has news when one of its rows does', () => {
+    const former = (id: string, isNews: boolean) =>
+      row(id, { status: 'former', formerReason: 'removed', isNews });
+    expect(formerHasNews([former('a', false), former('b', true)])).toBe(true);
+    expect(formerHasNews([former('a', false)])).toBe(false);
+    expect(formerHasNews([])).toBe(false);
+  });
+
+  it('names the rows on screen, and changes when a row or a mark does', () => {
+    const groups = groupDevices([
+      row('a', { thisDevice: true }),
+      row('b', { isNews: true }),
+      row('c', { status: 'former', formerReason: 'removed' }),
+    ]);
+    const closed = listOnScreen(groups, false, null);
+    expect(closed).not.toBeNull();
+    expect(JSON.parse(closed!)).toMatchObject({
+      deviceIds: [row('a').id, row('b').id],
+      formerIds: [],
+      kit: false,
+    });
+    // The former rows count only while their group is open, and are reported apart: a removal
+    // is read on a former row only
+    const open = listOnScreen(groups, true, null);
+    expect(JSON.parse(open!)).toMatchObject({
+      deviceIds: [row('a').id, row('b').id],
+      formerIds: [row('c').id],
+    });
+    // The kit's row, and its mark
+    const kit = { createdAt: 1, createdBy: 'Mac', storage: null, lastReadAt: null, isNews: false };
+    expect(JSON.parse(listOnScreen(groups, false, kit)!).kit).toBe(true);
+    expect(listOnScreen(groups, false, { ...kit, isNews: true })).not.toBe(
+      listOnScreen(groups, false, kit)
+    );
+    // A mark that appears on a row already listed is a new screen to report
+    const marked = groupDevices([row('a', { thisDevice: true }), row('b', { isNews: false })]);
+    const unmarked = groupDevices([row('a', { thisDevice: true }), row('b', { isNews: true })]);
+    expect(listOnScreen(marked, false, null)).not.toBe(listOnScreen(unmarked, false, null));
+  });
+
+  it('reports nothing before the list is loaded or while it is empty', () => {
+    expect(listOnScreen(undefined, false, null)).toBeNull();
+    expect(listOnScreen(groupDevices([]), true, null)).toBeNull();
   });
 });

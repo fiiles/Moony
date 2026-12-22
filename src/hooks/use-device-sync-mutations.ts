@@ -155,16 +155,11 @@ export function useDeviceSyncMutations() {
   });
   const repairDevice = useMutation({
     mutationKey: REPLACE_DEVICE_MUTATION_KEY,
-    mutationFn: (password: string) => deviceSyncApi.repairDevice(password),
+    mutationFn: ({ password, consent }: { password: string; consent: ReplaceConsentView | null }) =>
+      deviceSyncApi.repairDevice(password, consent),
     gcTime: 0,
-    onSuccess: refreshLocalData,
-  });
-  const resyncDevice = useMutation({
-    mutationKey: REPLACE_DEVICE_MUTATION_KEY,
-    mutationFn: ({ password, consent }: { password: string; consent: ReplaceConsentView }) =>
-      deviceSyncApi.resyncDevice(password, consent),
-    gcTime: 0,
-    onSuccess: refreshLocalData,
+    // A repair that only came back with its question replaced nothing
+    onSuccess: (step) => (step.outcome ? refreshLocalData() : undefined),
   });
   // The password is a mutation variable: the dialog or sheet that asks for it calls `reset()` when
   // it leaves.
@@ -192,17 +187,6 @@ export function useDeviceSyncMutations() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['device-sync-backups'] });
       void queryClient.invalidateQueries({ queryKey: ['storage-overview'] });
-    },
-  });
-  // Skipping a held change moves where this device is in the synced history; the round it asks
-  // for brings the changes after it, and their refresh comes with `sync-data-changed`.
-  const skipMissingChange = useMutation({
-    mutationFn: ({ password, deviceId }: { password: string; deviceId: string }) =>
-      deviceSyncApi.skipMissingChange(password, deviceId),
-    gcTime: 0,
-    onSuccess: async () => {
-      await refreshSyncState();
-      await queryClient.invalidateQueries({ queryKey: ['device-sync-held-gaps'] });
     },
   });
   const renameDevice = useMutation({
@@ -248,6 +232,17 @@ export function useDeviceSyncMutations() {
     mutationFn: deviceSyncApi.hideFormerDevices,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['device-sync-devices'] }),
   });
+  // The device list was on screen: the status drops the plain notices the list now holds. The
+  // list itself is not re-read (its marks stay as they are for seven days more).
+  const listShown = useMutation<
+    void,
+    Error,
+    { deviceIds: string[]; formerIds: string[]; kit: boolean }
+  >({
+    mutationFn: ({ deviceIds, formerIds, kit }) =>
+      deviceSyncApi.listShown(deviceIds, formerIds, kit),
+    onSuccess: refreshSyncState,
+  });
   const printRecoveryKit = useMutation({ mutationFn: deviceSyncApi.printRecoveryKit });
   // The typed code is a variable: gcTime 0 keeps it out of the cache.
   const checkRecoveryKit = useMutation<KitCheck, Error, string>({
@@ -281,6 +276,7 @@ export function useDeviceSyncMutations() {
     removeDevicesWithPassword,
     keepDevice,
     hideFormerDevices,
+    listShown,
     printRecoveryKit,
     checkRecoveryKit,
     dismissNotice,
@@ -302,11 +298,9 @@ export function useDeviceSyncMutations() {
     turnOff,
     deleteSyncedData,
     repairDevice,
-    resyncDevice,
     changeServerAddress,
     joinWithRecoveryKit,
     deleteBackup,
-    skipMissingChange,
     renameDevice,
   };
 }

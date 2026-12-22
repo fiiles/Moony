@@ -55,8 +55,8 @@ pub enum SyncProblem {
     #[serde(rename = "gap")]
     Gap,
     /// A change from another device is dated more than ten years past this device's time: it is
-    /// held (skippable after 14 days, `HeldGapKind::Ahead`), and this device keeps syncing
-    /// meanwhile (audit M6).
+    /// held (`HeldGapKind::Ahead`; a round skips it by itself once it is due, ADR 0043), and this
+    /// device keeps syncing meanwhile (audit M6).
     #[serde(rename = "clockAhead")]
     ClockAhead,
     #[serde(rename = "undecryptable")]
@@ -284,6 +284,29 @@ pub struct SyncStatus {
     /// The first snapshot of the data has not been uploaded (or restored) yet.
     #[serde(rename = "firstUpload")]
     pub first_upload: bool,
+    /// This device went on without changes of another device that never arrived, and no clean
+    /// snapshot has filled them in yet (`state::skipped_miss`). `None` when nothing is missing
+    /// and while sync is off.
+    #[serde(rename = "missedChanges")]
+    pub missed_changes: Option<SyncMissedChanges>,
+    /// Since when the sync rounds have ended with `problem` (unix seconds); `None` without a
+    /// problem, or when the rounds recorded another one (a pause the rounds do not report).
+    #[serde(rename = "problemSince")]
+    pub problem_since: Option<i64>,
+    /// This device was repaired for exactly `problem` (changes of another device that could not
+    /// be used here) and the problem ended a round again: the fault is not on this device, and
+    /// the repair is not offered a second time.
+    #[serde(rename = "repairDidNotHelp")]
+    pub repair_did_not_help: bool,
+}
+
+/// The miss a skipped change left (`SyncStatus::missed_changes`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SyncMissedChanges {
+    /// When this device made its newest skip (unix seconds, `state::local_skip`); `None` for a
+    /// miss that came with the snapshot this device was set up from.
+    #[serde(rename = "skippedAt")]
+    pub skipped_at: Option<i64>,
 }
 
 /// Another device's key change (`removalNotice`): who made it, when (its signed time), the
@@ -400,6 +423,10 @@ pub struct SyncKitInfo {
     pub storage: Option<SyncKitStorage>,
     #[serde(rename = "lastReadAt")]
     pub last_read_at: Option<i64>,
+    /// Another device made this kit and the list was not shown with it yet, or was shown less
+    /// than seven days ago.
+    #[serde(rename = "isNews")]
+    pub is_news: bool,
 }
 
 /// One device the Kit joiner's hold names: its ID (32 lowercase hex characters, as in
@@ -425,9 +452,6 @@ pub struct SyncAfterKitJoin {
 /// Which notice `sync_dismiss_notice` dismisses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub enum SyncNoticeKind {
-    /// `removalNotice`.
-    #[serde(rename = "removal")]
-    Removal,
     /// `removedNotice`.
     #[serde(rename = "removed")]
     Removed,
@@ -549,6 +573,15 @@ pub struct SyncDevice {
     pub app_version: String,
     #[serde(rename = "joinedAt")]
     pub joined_at: i64,
+    /// When this device first verified the device (unix seconds, this device's clock): the date
+    /// "Přidáno …" shows, which the added device cannot choose. `None` without a pinned
+    /// certificate.
+    #[serde(rename = "addedAt")]
+    pub added_at: Option<i64>,
+    /// The row is news (design of 2026-11-21 §5): a device this device did not add itself, or a
+    /// device another device removed, until the list was shown with it and seven days more.
+    #[serde(rename = "isNews")]
+    pub is_news: bool,
     /// The last successful sync of this device, or the newest change another device wrote
     /// (unix seconds); `None` before either.
     #[serde(rename = "lastActiveAt")]
@@ -881,6 +914,10 @@ pub struct ReplaceImpactView {
     /// Sealed batches the sync server has not confirmed (`sync_unsent` rows).
     #[serde(rename = "pendingBatches")]
     pub pending_batches: u32,
+    /// The changed items behind both, in one number: those not sealed yet plus those inside the
+    /// unconfirmed batches. For the repair's question; never part of the consent.
+    #[serde(rename = "pendingChanges")]
+    pub pending_changes: u32,
     /// Documents of properties and insurance policies.
     #[serde(rename = "documents")]
     pub documents: u32,
@@ -911,7 +948,20 @@ pub struct ReplaceConsentView {
     pub attachments: u32,
 }
 
-/// What a join, repair or re-sync did: its backup and what stayed only in it.
+/// What one call of "Repair this device" came to (`sync_repair_device`): exactly one of the two
+/// is set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct RepairStepView {
+    /// The data were replaced: the backup and what stayed only in it.
+    #[serde(rename = "outcome")]
+    pub outcome: Option<ReplaceOutcomeView>,
+    /// Nothing was replaced: these changes did not reach the sync server and would stay only in
+    /// the backup. The confirmation shows the numbers and sends the consent to them.
+    #[serde(rename = "unsent")]
+    pub unsent: Option<ReplaceImpactView>,
+}
+
+/// What a join or a repair did: its backup and what stayed only in it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ReplaceOutcomeView {
     /// The backup made before the replace (listed in Restore).
@@ -965,11 +1015,12 @@ pub enum HeldGapKind {
 }
 
 /// A change from another device that this device holds because something it needs has not arrived
-/// (audit M3) or because it is dated more than ten years ahead (audit M6): Settings offers to skip
-/// it once `skippableAt` has passed.
+/// (audit M3) or because it is dated more than ten years ahead (audit M6). Nobody is asked about
+/// it: a sync round skips it once it is due (`chain::gaps::HeldGap::due`, ADR 0043), and a clean
+/// snapshot fills it in later.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct HeldGapView {
-    /// The author's device ID, 32 lowercase hex characters (`sync_skip_missing_change` takes it).
+    /// The author's device ID, 32 lowercase hex characters.
     #[serde(rename = "deviceId")]
     pub device_id: String,
     /// The author's name from the device list; `None` for a device that has no row there.
@@ -984,9 +1035,10 @@ pub struct HeldGapView {
     /// When this device first held it (unix seconds).
     #[serde(rename = "since")]
     pub since: i64,
-    /// From when it may be skipped (unix seconds): `since` plus 14 days.
-    #[serde(rename = "skippableAt")]
-    pub skippable_at: i64,
+    /// The earliest moment a round skips it (unix seconds): `since` plus three days. It is skipped
+    /// later when a pull has not found it standing on three distinct days by then.
+    #[serde(rename = "skipsAt")]
+    pub skips_at: i64,
     /// The date an `ahead` change carries (unix seconds, its newest clock); `None` for the other
     /// kinds and for a date past year 9999.
     #[serde(rename = "datedAt")]

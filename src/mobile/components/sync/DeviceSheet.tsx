@@ -7,8 +7,8 @@ import { useServerGate } from '@/hooks/use-server-gate';
 import { Button } from '@/components/ui/button';
 import type { SyncDevice } from '@shared/schema';
 import { useFormat } from '@/lib/use-format';
-import { sentences } from '@/utils/sentences';
 import {
+  addedDate,
   canKeepDevice,
   canRemoveDevice,
   checkReasonKey,
@@ -57,7 +57,7 @@ export function DeviceSheet({
   onRemove,
 }: DeviceSheetProps) {
   const { t } = useTranslation('deviceSync');
-  const { date, dateTime, locale } = useFormat();
+  const { date, dateTime } = useFormat();
   const shown = device;
   const label = shown ? deviceLabelKey(shown) : null;
   const reasonKey = shown ? checkReasonKey(shown) : null;
@@ -78,10 +78,7 @@ export function DeviceSheet({
         <div>
           {reasonKey && (
             <p className="mx-0.5 mb-3.5 mt-0 text-m-lead text-ink-2">
-              {sentences(locale, [
-                t(reasonKey, { by: shown.addedBy ?? '' }),
-                canKeepDevice(shown) ? t('devices.check.keepNote') : null,
-              ])}
+              {t(reasonKey, { by: shown.addedBy ?? '' })}
             </p>
           )}
           <div className={CARD}>
@@ -108,7 +105,7 @@ export function DeviceSheet({
             {viaKey && (
               <KeyValueRow
                 label={t('devices.sheet.joined')}
-                value={t(viaKey, { date: day(shown.joinedAt), name: shown.addedBy ?? '' })}
+                value={t(viaKey, { date: day(addedDate(shown)), name: shown.addedBy ?? '' })}
                 stack
               />
             )}

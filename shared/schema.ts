@@ -176,6 +176,27 @@ export interface SyncStatus {
   syncingSince: number | null;
   /** The first snapshot of the data has not been uploaded or restored yet. */
   firstUpload: boolean;
+  /** Changes of another device this device went on without; `null` when nothing is missing or sync is off. */
+  missedChanges: SyncMissedChanges | null;
+  /**
+   * Since when the sync rounds have ended with `problem` (unix seconds); `null` without a
+   * problem, or when the rounds recorded another one.
+   */
+  problemSince: number | null;
+  /**
+   * This device was repaired for exactly `problem` and the problem came back: the fault is not on
+   * this device, and the repair is not offered a second time.
+   */
+  repairDidNotHelp: boolean;
+}
+
+/**
+ * This device went on without changes that never arrived, and a clean copy of the data has not
+ * filled them in yet. `skippedAt`: when this device last did so (unix seconds); `null` when the
+ * miss came with the copy this device was set up from.
+ */
+export interface SyncMissedChanges {
+  skippedAt: number | null;
 }
 
 /** Another device's key change: who made it, when, the names it removed, and whether it made a new recovery kit. */
@@ -245,6 +266,8 @@ export interface SyncKitInfo {
   storage: SyncKitStorage | null;
   /** The minute the sync server says it was last read (unix seconds). */
   lastReadAt: number | null;
+  /** Another device made this kit and the device list was not shown with it yet, or was shown less than seven days ago. */
+  isNews: boolean;
 }
 
 /** One device the Kit joiner's hold names (`id` as in `SyncDevice.id`). */
@@ -261,7 +284,7 @@ export interface SyncAfterKitJoin {
 
 /** Which notice `sync_dismiss_notice` dismisses. */
 export type SyncNoticeKind =
-  'removal' | 'removed' | 'removalNotDone' | 'keyChangeOverrun' | 'newDevices' | 'kitUsed';
+  'removed' | 'removalNotDone' | 'keyChangeOverrun' | 'newDevices' | 'kitUsed';
 
 /**
  * Why documents and photos do not move while ordinary sync goes on (ADR 0030): `noRoom` (the
@@ -359,6 +382,10 @@ export interface SyncDevice {
   platform: string;
   appVersion: string;
   joinedAt: number;
+  /** Unix seconds: when this device first verified the device (the date "Přidáno …" shows); `null` without a pinned certificate. */
+  addedAt: number | null;
+  /** The row is news: a device this device did not add itself, or one another device removed, until the list was shown with it and seven days more. */
+  isNews: boolean;
   /** Unix seconds: this device's last successful sync, or the newest change another device wrote. */
   lastActiveAt: number | null;
   thisDevice: boolean;
@@ -504,12 +531,14 @@ export interface PairingView {
   attemptsLeft: number | null;
 }
 
-/** What a replace (a join, a repair, a re-sync) puts at stake on this device, for its confirmation. */
+/** What a replace (a join, a repair) puts at stake on this device, for its confirmation. */
 export interface ReplaceImpactView {
   /** Changed items not sealed yet. */
   pendingItems: number;
   /** Sealed batches the sync server has not confirmed. */
   pendingBatches: number;
+  /** The changed items behind both, in one number (those inside the batches included). */
+  pendingChanges: number;
   /** Documents of properties and insurance policies. */
   documents: number;
   /** Photos of properties. */
@@ -530,7 +559,18 @@ export interface ReplaceConsentView {
   attachments: number;
 }
 
-/** What a join, repair or re-sync did: its backup and what stayed only in it. */
+/** What one call of "Repair this device" came to: exactly one of the two is set. */
+export interface RepairStepView {
+  /** The data were replaced: the backup and what stayed only in it. */
+  outcome: ReplaceOutcomeView | null;
+  /**
+   * Nothing was replaced: these changes did not reach the sync server and would stay only in the
+   * backup. The confirmation shows the numbers and calls again with the consent to them.
+   */
+  unsent: ReplaceImpactView | null;
+}
+
+/** What a join or a repair did: its backup and what stayed only in it. */
 export interface ReplaceOutcomeView {
   /** The backup made before the replace (listed in Restore). */
   backupPath: string;
@@ -649,11 +689,12 @@ export type HeldGapKind = 'missing' | 'parent' | 'ahead';
 
 /**
  * A change from another device that this device holds because something it needs has not arrived
- * (audit M3) or because it is dated more than ten years ahead (audit M6): Settings offers to skip
- * it once `skippableAt` has passed.
+ * (audit M3) or because it is dated more than ten years ahead (audit M6). Nobody is asked: a sync
+ * round skips it once it has waited long enough (`skipsAt`), and a clean copy of the data fills
+ * it in later.
  */
 export interface HeldGapView {
-  /** The author's device ID, 32 lowercase hex characters (`skipMissingChange` takes it). */
+  /** The author's device ID, 32 lowercase hex characters. */
   deviceId: string;
   /** The author's name from the device list; `null` for a device that has no row there. */
   deviceName: string | null;
@@ -665,8 +706,11 @@ export interface HeldGapView {
   missingChanges: number;
   /** When this device first held it (unix seconds). */
   since: number;
-  /** From when it may be skipped (unix seconds): `since` plus 14 days. */
-  skippableAt: number;
+  /**
+   * The earliest moment a round skips it (unix seconds): `since` plus 3 days. It is skipped later
+   * when this device was not opened on three different days by then.
+   */
+  skipsAt: number;
   /** The date an `ahead` change carries (unix seconds); `null` otherwise or past year 9999. */
   datedAt: number | null;
 }

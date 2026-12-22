@@ -25,7 +25,8 @@ pub async fn get_milestones(app: AppHandle, db: State<'_, Database>) -> Result<V
                 None
             }
         });
-    db.with_conn(|conn| milestones::list_milestones(conn, today_utc_day(), sync.as_ref()))
+    let now = chrono::Utc::now().timestamp();
+    db.with_conn(|conn| milestones::list_milestones_at(conn, now, sync.as_ref()))
 }
 
 /// Mark one occurrence `done` or `snoozed` (a week; a month for upkeep).

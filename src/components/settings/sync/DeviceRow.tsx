@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { SyncDevice } from '@shared/schema';
 import { useFormat } from '@/lib/use-format';
-import { sentences } from '@/utils/sentences';
 import {
+  addedDate,
   canHideDevice,
   canKeepDevice,
   canRemoveDevice,
@@ -35,8 +35,9 @@ interface DeviceRowProps {
  * One device of the list (design system: a settings row): the name with its badges, under it the
  * platform, last activity and app version, then how it joined; the actions sit at the right edge
  * ("Přejmenovat" for this device, "Je moje" and "Odebrat…" where they apply, "Odstranit ze
- * seznamu" on a former row). A "Zkontrolujte" row says why in the open. Labels wrap, never
- * truncate: the actions drop under the text when the row is narrow.
+ * seznamu" on a former row). A "Zkontrolujte" row says why in the open; a row that is news (a
+ * device added from another device) carries "Nové". Labels wrap, never truncate: the actions drop
+ * under the text when the row is narrow.
  */
 export function DeviceRow({
   device,
@@ -50,7 +51,7 @@ export function DeviceRow({
   hiding,
 }: DeviceRowProps) {
   const { t } = useTranslation('deviceSync');
-  const { date, dateTime, locale } = useFormat();
+  const { date, dateTime } = useFormat();
 
   const day = (seconds: number) => date(new Date(seconds * 1000), { dateStyle: 'medium' });
   const label = deviceLabelKey(device);
@@ -78,7 +79,7 @@ export function DeviceRow({
           t('devices.version', { version: device.appVersion }),
         ];
   const joined = [
-    viaKey ? t(viaKey, { date: day(device.joinedAt), name: device.addedBy ?? '' }) : null,
+    viaKey ? t(viaKey, { date: day(addedDate(device)), name: device.addedBy ?? '' }) : null,
     inactive !== null ? t('devices.inactiveHint') : null,
   ].filter((part): part is string => part !== null);
 
@@ -92,6 +93,10 @@ export function DeviceRow({
           <span className="inline-flex flex-wrap items-center gap-2">
             {label ? t(label, { name: device.name }) : device.name}
             {device.thisDevice && <Badge variant="dark">{t('devices.thisDevice')}</Badge>}
+            {/* News of a removal needs no mark: its group opens and its line says who and when */}
+            {device.isNews && device.status !== 'former' && (
+              <Badge variant="default">{t('devices.new')}</Badge>
+            )}
             {device.status === 'check' && <Badge variant="loss">{t('devices.check.badge')}</Badge>}
             {device.removalPending && <Badge variant="default">{t('devices.removing')}</Badge>}
             {device.held && <Badge variant="loss">{t('devices.held')}</Badge>}
@@ -110,10 +115,7 @@ export function DeviceRow({
         )}
         {reasonKey && (
           <p className="m-0 mt-1.5 text-caption text-ink-2">
-            {sentences(locale, [
-              t(reasonKey, { by: device.addedBy ?? '' }),
-              canKeepDevice(device) ? t('devices.check.keepNote') : null,
-            ])}
+            {t(reasonKey, { by: device.addedBy ?? '' })}
           </p>
         )}
       </div>

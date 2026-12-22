@@ -1,4 +1,4 @@
-import type { SyncDevice } from '@shared/schema';
+import type { SyncDevice, SyncKitInfo } from '@shared/schema';
 
 const KNOWN_PLATFORMS = new Set(['macos', 'windows', 'linux', 'ios', 'android']);
 
@@ -21,8 +21,9 @@ export interface DeviceGroups {
   /** "Zkontrolujte": they get no key at the next key change unless kept. */
   check: SyncDevice[];
   /**
-   * "Dřívější zařízení": left or removed; the backend lists them for 30 days only, and not at all
-   * once the person took them off this device's list ("Odstranit ze seznamu").
+   * "Dřívější zařízení": left or removed; the backend lists them for 30 days (longer while a row
+   * is news), and not at all once the person took them off this device's list ("Odstranit ze
+   * seznamu").
    */
   former: SyncDevice[];
 }
@@ -84,8 +85,51 @@ export function checkReasonKey(device: SyncDevice): string | null {
 }
 
 /**
+ * The date the "how it joined" line shows (unix seconds): when this device first verified the
+ * device, a date the added device cannot choose, and the one the removal dialog shows. Without a
+ * verified certificate, the date the device wrote itself. The first device keeps the date sync
+ * was turned on: its certificate was verified whenever this device joined.
+ */
+export function addedDate(device: SyncDevice): number {
+  if (device.joinedVia === 'created') return device.joinedAt;
+  return device.addedAt ?? device.joinedAt;
+}
+
+/** Whether "Dřívější zařízení" holds news: a device another device removed, not yet a week seen. */
+export function formerHasNews(former: readonly SyncDevice[]): boolean {
+  return former.some((device) => device.isNews);
+}
+
+/**
+ * What of the device list is on screen, as one string: the IDs of its rows (the former ones apart,
+ * and only while their group is open), whether the recovery kit's row is there, and the marks.
+ * `null` before the list is loaded or while it is empty (sync off). The string changes whenever a
+ * row or a mark does, so reporting it once per value tells the backend each time something new is
+ * in front of the person (`deviceSyncApi.listShown` takes `deviceIds`, `formerIds` and `kit` from
+ * it). The former rows are reported apart because a removal is read on a former row only: a row
+ * still shown as connected when its removal arrives has not told it.
+ */
+export function listOnScreen(
+  groups: DeviceGroups | undefined,
+  formerOpen: boolean,
+  kit: SyncKitInfo | null | undefined
+): string | null {
+  if (!groups) return null;
+  const connected = [...groups.active, ...groups.check];
+  const former = formerOpen ? groups.former : [];
+  const rows = [...connected, ...former];
+  if (rows.length === 0) return null;
+  return JSON.stringify({
+    deviceIds: connected.map((device) => device.id),
+    formerIds: former.map((device) => device.id),
+    kit: kit != null,
+    marks: [...rows.filter((device) => device.isNews).map((d) => d.id), kit?.isNews ? 'kit' : ''],
+  });
+}
+
+/**
  * The `deviceSync` key of the details line saying how the device came to the list (values:
- * `{{date}}` from `joinedAt`, `{{name}}` from `addedBy`); `null` when this device does not know.
+ * `{{date}}` from `addedDate`, `{{name}}` from `addedBy`); `null` when this device does not know.
  */
 export function joinedViaKey(device: SyncDevice): string | null {
   switch (device.joinedVia) {

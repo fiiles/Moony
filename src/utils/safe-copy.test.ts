@@ -47,6 +47,9 @@ const base: SyncStatus = {
   afterKitJoin: null,
   syncingSince: null,
   firstUpload: false,
+  missedChanges: null,
+  problemSince: null,
+  repairDidNotHelp: false,
 };
 
 const statusIn = (phase: SyncPhase): SyncStatus => ({ ...base, phase });
@@ -57,6 +60,8 @@ const device = (id: string): SyncDevice => ({
   platform: 'macos',
   appVersion: '1.0.0',
   joinedAt: now - 1_000,
+  addedAt: null,
+  isNews: false,
   lastActiveAt: null,
   thisDevice: false,
   held: false,

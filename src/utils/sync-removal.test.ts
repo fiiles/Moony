@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { RecoveryKit, RemovalPlan, RemovalPlanDevice, SyncStatus } from '@shared/schema';
 import {
-  canKeepDropping,
+  anyDroppingCanBeKept,
   defaultAlsoRemove,
   dropReasonKey,
+  droppingNames,
   kitLineKey,
+  kitReplacedInTheOpen,
   outcomeView,
   planMakesKit,
   pruneAlsoRemove,
   removalAvailable,
+  removalCount,
   removalErrorKey,
   removalRequest,
   removalTitleName,
@@ -72,13 +75,9 @@ describe('kitLineKey', () => {
 });
 
 describe('dropping out', () => {
-  it('keys the reasons and offers "Je moje" for a late vouch only', () => {
+  it('keys the reasons', () => {
     expect(dropReasonKey('issuerRemoved')).toBe('remove.dropReason.issuerRemoved');
     expect(dropReasonKey('copy')).toBe('remove.dropReason.unverified');
-    expect(canKeepDropping('lateVouch')).toBe(true);
-    expect(canKeepDropping('unverified')).toBe(false);
-    expect(canKeepDropping('issuerRemoved')).toBe(false);
-    expect(canKeepDropping('copy')).toBe(false);
   });
 });
 
@@ -190,5 +189,51 @@ describe('defaultAlsoRemove', () => {
 
   it('is empty when nothing is recent', () => {
     expect(defaultAlsoRemove(plan())).toEqual([]);
+  });
+});
+
+describe('what the removal dialog shows in the open', () => {
+  const dropping = (name: string, reason: RemovalPlan['droppingOut'][number]['reason']) => ({
+    device: dev(name.toLowerCase(), name),
+    reason,
+  });
+
+  it('counts the devices asked for and the ticks the plan still offers', () => {
+    const offered = plan({ addedByRemoving: [dev('b')] });
+    expect(removalCount(offered, ['a'], ['b', 'gone'])).toBe(2);
+  });
+
+  it('counts only the devices asked for while the plan is loading', () => {
+    expect(removalCount(undefined, ['a', 'c'], ['b'])).toBe(2);
+  });
+
+  it("names every device that drops out, in the plan's order", () => {
+    const names = droppingNames(
+      plan({ droppingOut: [dropping('Old iPad', 'lateVouch'), dropping('Pixel', 'unverified')] })
+    );
+    expect(names).toEqual(['Old iPad', 'Pixel']);
+    expect(droppingNames(plan())).toEqual([]);
+  });
+
+  it('says a drop-out can be kept only for a late vouch', () => {
+    expect(
+      anyDroppingCanBeKept(
+        plan({ droppingOut: [dropping('A', 'unverified'), dropping('B', 'issuerRemoved')] })
+      )
+    ).toBe(false);
+    expect(
+      anyDroppingCanBeKept(
+        plan({ droppingOut: [dropping('A', 'unverified'), dropping('B', 'lateVouch')] })
+      )
+    ).toBe(true);
+    expect(anyDroppingCanBeKept(plan({ droppingOut: [dropping('A', 'copy')] }))).toBe(false);
+  });
+
+  it('puts the kit line in the open for creatorRemoved, cloud and missing only', () => {
+    expect(kitReplacedInTheOpen(plan({ replacesKit: 'creatorRemoved' }))).toBe(true);
+    expect(kitReplacedInTheOpen(plan({ replacesKit: 'cloud' }))).toBe(true);
+    expect(kitReplacedInTheOpen(plan({ replacesKit: 'missing' }))).toBe(true);
+    expect(kitReplacedInTheOpen(plan({ replacesKit: 'asked' }))).toBe(false);
+    expect(kitReplacedInTheOpen(plan({ replacesKit: 'no' }))).toBe(false);
   });
 });

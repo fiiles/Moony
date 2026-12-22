@@ -1,6 +1,6 @@
 import type { ReplaceConsentView, ReplaceImpactView, ReplaceOutcomeView } from '@shared/schema';
 
-export type ReplaceFlow = 'join' | 'repair' | 'resync';
+export type ReplaceFlow = 'join' | 'repair';
 export interface ImpactLine {
   key: string;
   count: number;
@@ -26,22 +26,25 @@ export function impactLines(flow: ReplaceFlow, impact: ReplaceImpactView): Impac
         { key: 'transactions', count: impact.transactions },
         ...attachments,
       ]);
-    case 'resync':
+    case 'repair':
       return present([
+        { key: 'accounts', count: impact.accounts },
+        { key: 'transactions', count: impact.transactions },
         { key: 'items', count: impact.pendingItems },
         { key: 'batches', count: impact.pendingBatches },
         ...attachments,
       ]);
-    case 'repair':
-      return present(attachments);
   }
 }
 
-/** The consent a confirmation sends: the watermark it showed and its attachment count. */
+/**
+ * The consent a confirmation sends: the watermark it showed and, for a join, its attachment count
+ * (a repair carries this device's documents and photos over, so it agrees to none).
+ */
 export function consentOf(flow: ReplaceFlow, impact: ReplaceImpactView): ReplaceConsentView {
   return {
     changesThrough: impact.changesThrough,
-    attachments: flow === 'resync' ? 0 : impact.documents + impact.photos,
+    attachments: flow === 'repair' ? 0 : impact.documents + impact.photos,
   };
 }
 

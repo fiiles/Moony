@@ -241,6 +241,22 @@ pub async fn sync_hide_former_devices(
     Ok(())
 }
 
+/// Settings → Sync is on screen with the device list loaded: `device_ids` are the rows it shows
+/// as connected or under "Zkontrolujte", `former_ids` the rows it shows among the former devices,
+/// `kit` whether the recovery kit's row is among them. Their news is stamped as shown (the mark
+/// stays seven days more) and the information-only notices of the same events end
+/// (`view::list_shown`). No password and no server: nothing about trust changes.
+#[tauri::command]
+pub async fn sync_list_shown(
+    db: State<'_, Database>,
+    device_ids: Vec<String>,
+    former_ids: Vec<String>,
+    kit: bool,
+) -> Result<()> {
+    require_feature()?;
+    db.with_conn(|conn| view::list_shown(conn, &device_ids, &former_ids, kit, now()))
+}
+
 /// "Mám je" / "Odebrat je" at "Data jsou zpět": lifts the push hold of a device that joined with
 /// the recovery kit, and the next round sends what waited. With `remove_them` the UI has removed
 /// the listed devices first (`sync_remove_devices`) and calls this after it; while that removal

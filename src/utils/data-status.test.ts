@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dataStatus, type DataStatusInput } from './data-status';
-import type { SyncStateView } from './sync-state';
+import type { SyncStatus } from '@shared/schema';
+import { syncState, type SyncStateView } from './sync-state';
 
 const sync = (kind: SyncStateView['kind'], tone: SyncStateView['tone']): SyncStateView => ({
   kind,
@@ -9,6 +10,12 @@ const sync = (kind: SyncStateView['kind'], tone: SyncStateView['tone']): SyncSta
   rowKey: `phone.row.${kind}`,
   days: 0,
   ageFrom: null,
+  state: tone === 'stale' ? 'repair' : tone === 'fresh' ? 'ok' : 'waiting',
+  title: null,
+  open: [],
+  details: [],
+  action: 'none',
+  remove: null,
 });
 
 const calm: DataStatusInput = {
@@ -39,7 +46,7 @@ describe('dataStatus', () => {
       dataStatus({ ...calm, sync: synced, attachmentsWaitForRoom: true, page: { text: 'X' } })
     ).toEqual({ tone: 'stale', label: { kind: 'attachmentsWaitForRoom' } });
     // A stale sync state already names a problem: the room is not counted twice
-    const broken = sync('unreachable', 'stale');
+    const broken = sync('repair', 'stale');
     expect(dataStatus({ ...calm, sync: broken, attachmentsWaitForRoom: true }).label).toEqual({
       kind: 'sync',
       sync: broken,
@@ -63,23 +70,99 @@ describe('dataStatus', () => {
     });
   });
 
-  it('names a server out of reach as a problem from the first failed round, on every page', () => {
-    const outOfReach = sync('unreachable', 'stale');
-    expect(dataStatus({ ...calm, sync: outOfReach })).toEqual({
-      tone: 'stale',
-      label: { kind: 'sync', sync: outOfReach },
-    });
-    expect(
-      dataStatus({ ...calm, sync: outOfReach, page: { text: 'Příští platba 1. 12.' } })
-    ).toEqual({ tone: 'stale', label: { kind: 'sync', sync: outOfReach } });
-    expect(dataStatus({ ...calm, pricesStale: true, sync: outOfReach }).label).toEqual({
-      kind: 'problems',
-      count: 2,
-    });
+  // The views `syncState` really gives, so the top bar follows the six states
+  const DAY = 86_400;
+  const now = 20_000 * DAY + 3600;
+  const viewOf = (over: Partial<SyncStatus>): SyncStateView => {
+    const view = syncState(
+      {
+        phase: 'error',
+        problem: null,
+        lastSuccessAt: now - 2 * DAY,
+        syncEnabledAt: null,
+        ownServer: true,
+        ownChangeFinishing: false,
+        removalPending: false,
+        firstUpload: false,
+        syncingSince: null,
+        waitingForRemover: null,
+        rejoinBy: null,
+        paidUntil: null,
+        missedChanges: null,
+        problemSince: null,
+        repairDidNotHelp: false,
+        attachments: { waitingUpload: 0, problem: null },
+        ...over,
+      } as SyncStatus,
+      now
+    );
+    if (!view) throw new Error('sync is on in these cases');
+    return view;
+  };
+
+  it('is not red while sync only waits: Moony carries on by itself', () => {
+    const waiting: Partial<SyncStatus>[] = [
+      { problem: 'offline' },
+      { problem: 'relayError' },
+      { phase: 'waiting', problem: 'gap' },
+      { phase: 'waiting', problem: 'clockAhead' },
+      { phase: 'waiting', problem: 'keyChangeWaiting' },
+      { problem: 'secureStorage' },
+      { problem: 'internal', problemSince: now - 3600 },
+    ];
+    for (const over of waiting) {
+      const view = viewOf(over);
+      expect(dataStatus({ ...calm, sync: view }), String(over.problem)).toEqual({
+        tone: 'neutral',
+        label: { kind: 'sync', sync: view },
+      });
+      // …and is no problem to count beside another
+      expect(dataStatus({ ...calm, pricesStale: true, sync: view }).label).toEqual({
+        kind: 'pricesStale',
+      });
+      // A page's own status stands before it
+      expect(dataStatus({ ...calm, sync: view, page: { text: 'Příští platba 1. 12.' } })).toEqual({
+        tone: 'neutral',
+        label: { kind: 'page', text: 'Příští platba 1. 12.' },
+      });
+    }
+  });
+
+  it('is red once sync needs the person, on every page', () => {
+    const needs: Partial<SyncStatus>[] = [
+      { problem: 'newerSchema' },
+      { problem: 'keyNotGiven' },
+      { problem: 'captureBroken' },
+      { problem: 'quarantined' },
+      { problem: 'quarantined', repairDidNotHelp: true },
+      { problem: 'internal', problemSince: now - 2 * DAY },
+      { problem: 'offline', lastSuccessAt: now - 9 * DAY },
+      { problem: 'quotaExceeded' },
+      { problem: 'lapsed' },
+      {
+        phase: 'waiting',
+        problem: 'keyChangeWaiting',
+        waitingForRemover: { by: 'Mac', since: now - 2 * DAY, removable: null, lastResort: false },
+      },
+    ];
+    for (const over of needs) {
+      const view = viewOf(over);
+      expect(dataStatus({ ...calm, sync: view }), String(over.problem)).toEqual({
+        tone: 'stale',
+        label: { kind: 'sync', sync: view },
+      });
+      expect(dataStatus({ ...calm, sync: view, page: { text: 'Příští platba 1. 12.' } }).tone).toBe(
+        'stale'
+      );
+      expect(dataStatus({ ...calm, pricesStale: true, sync: view }).label).toEqual({
+        kind: 'problems',
+        count: 2,
+      });
+    }
   });
 
   it('counts two problems', () => {
-    expect(dataStatus({ ...calm, pricesStale: true, sync: sync('error', 'stale') })).toEqual({
+    expect(dataStatus({ ...calm, pricesStale: true, sync: sync('repair', 'stale') })).toEqual({
       tone: 'stale',
       label: { kind: 'problems', count: 2 },
     });

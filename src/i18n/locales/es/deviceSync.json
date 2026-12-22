@@ -4,9 +4,7 @@
   "indicator": {
     "synced": "Sincronizado",
     "syncing": "Sincronizando…",
-    "waiting": "Esperando un cambio de otro dispositivo",
     "paused": "Sincronización en pausa",
-    "error": "Error de sincronización",
     "unreachable": "Servidor fuera de alcance",
     "unreachableLong_one": "Sin sincronizar desde hace {{count}} día",
     "unreachableLong_many": "Sin sincronizar desde hace {{count}} días",
@@ -15,7 +13,13 @@
     "firstUpload": "Subiendo la primera copia",
     "removing": "Terminando de quitar un dispositivo…",
     "noRoom": "Adjuntos a la espera de espacio",
-    "accessEnded": "Acceso terminado"
+    "accessEnded": "Acceso terminado",
+    "waitingDevice": "Esperando a otro dispositivo",
+    "waitingHere": "La sincronización está esperando",
+    "update": "Actualiza Moony",
+    "connectAgain": "Vuelve a conectar este dispositivo",
+    "repair": "Hay que reparar la sincronización",
+    "server": "Problema con el servidor"
   },
   "age": {
     "justNow": "ahora mismo",
@@ -42,7 +46,9 @@
       "removalNotice": "{{by}} quitó {{names}}.",
       "newKit": "{{by}} creó un nuevo kit de recuperación.",
       "newDevices": "Dispositivos nuevos: {{names}}.",
-      "kitUsed": "El kit de recuperación se usó el {{at}}."
+      "kitUsed": "El kit de recuperación se usó el {{at}}.",
+      "overrun": "Llegaron más cambios después de quitar un dispositivo.",
+      "removalNotDone": "No se terminó de quitar un dispositivo."
     }
   },
   "status": {
@@ -51,36 +57,40 @@
     "problem": {
       "captureBroken": "La sincronización ha fallado en este dispositivo. Tus datos están bien. Se puede reparar.",
       "vaultGone": "Los datos sincronizados se eliminaron del servidor de sincronización.",
-      "lapsed": "La suscripción ha terminado, así que la sincronización está en pausa.",
       "quotaExceeded": "Los datos sincronizados superan el límite de almacenamiento.",
       "snapshotTooLarge": "Los datos son demasiado grandes para sincronizarse.",
       "newerSchema": "Otro dispositivo usa una versión más reciente de Moony. Actualiza esta app para continuar.",
       "gap": "Todavía no ha llegado un cambio de otro dispositivo. Este dispositivo sigue sincronizando y enviando sus propios cambios.",
-      "clockAhead": "Un cambio de otro dispositivo tiene una fecha más de diez años en el futuro, así que se retiene. Seguirá retenido aunque se corrija el reloj de ese dispositivo; podrás omitirlo pasados 14 días.",
       "undecryptable": "No se pudieron descifrar los cambios de otro dispositivo.",
       "invalidChain": "No se pudieron verificar los cambios de otro dispositivo, así que Moony no los usó. Los datos de este dispositivo están bien.",
-      "missingParent": "A los cambios de otro dispositivo les faltan pasos anteriores y se retienen.",
       "quarantined": "Los cambios de algunos dispositivos se retienen por seguridad.",
       "offline": "Sin conexión con el servidor de sincronización. La sincronización se reanudará cuando vuelva.",
       "relayError": "El servidor de sincronización no responde como se esperaba. Moony sigue intentándolo.",
       "rateLimited": "El servidor de sincronización pidió a Moony que fuera más despacio. Moony lo intentará de nuevo pronto.",
       "unauthorized": "El servidor de sincronización no aceptó este dispositivo. Puede que debas configurar la sincronización de nuevo.",
-      "keyRotated": "Sincronizando…",
       "secureStorage": "Moony no ha podido acceder al almacenamiento seguro de este dispositivo, así que la sincronización está en pausa. Lo intentará de nuevo; desbloquear el dispositivo o reiniciar Moony suele ayudar.",
       "serverWentBack": "El servidor de sincronización ha vuelto a un estado anterior, así que puede que falten cambios en tus otros dispositivos. Tus datos en este dispositivo están intactos. Moony todavía no puede arreglarlo por sí mismo: para volver a juntar tus dispositivos, desactiva la sincronización, vuelve a configurarla en el dispositivo con los datos más completos y une los demás.",
       "internal": "La sincronización se detuvo por un error interno.",
-      "keyNotGiven": "Hay que volver a conectar este dispositivo.",
-      "keyChangeUnverified": "Hay que volver a conectar este dispositivo.",
       "keyChangeWaiting": "Esperando a que se conecte el dispositivo que hizo el cambio.",
       "keyChangeWaitingOwn": "La eliminación se está completando. El servidor de sincronización aún no ha enviado todos los cambios de antes de la eliminación. Moony sigue intentándolo; los datos de este dispositivo están bien."
     },
     "lastSynced": "Última sincronización: {{date}}",
     "neverSynced": "Aún sin sincronizar",
     "pending": "Pendientes de enviar: {{number}}",
-    "clockAhead": "El reloj de este dispositivo (o el de un dispositivo con el que se sincronizó) estuvo adelantado en algún momento, así que sus cambios llevan la fecha {{date}} hasta entonces. Se siguen sincronizando; si se edita el mismo elemento en otro dispositivo, gana la versión de este dispositivo hasta esa fecha.",
+    "clockAhead": "El reloj de este dispositivo, o el de otro de los tuyos, estuvo adelantado, así que los cambios hechos aquí llevan la fecha {{date}}. Hasta ese día prevalecen sobre las ediciones del mismo elemento hechas en otro sitio. Comprueba la fecha y la hora en tus dispositivos.",
     "subscription": "Suscripción",
     "paidUntil": "Pagado hasta {{date}}",
-    "syncNow": "Sincronizar ahora"
+    "syncNow": "Sincronizar ahora",
+    "wait": {
+      "heldChanges": "Algunos cambios de {{device}} todavía no han llegado aquí. Todo lo demás se sincroniza y Moony sigue intentándolo.",
+      "heldDate": "Un cambio de {{device}} lleva una fecha incorrecta, así que todavía no se ha aplicado aquí. Comprueba la fecha y la hora en {{device}}.",
+      "ownChange": "Moony lo termina por sí sola. Los datos de este dispositivo están bien.",
+      "otherDevice": "Otro de tus dispositivos está terminando un cambio de la lista de dispositivos. Por ahora no tienes que hacer nada.",
+      "keepsTrying": "Moony sigue intentándolo."
+    },
+    "note": {
+      "missed": "Algunos cambios de otro dispositivo no llegaron aquí. Moony los completará por sí sola en cuanto uno de tus dispositivos los suba."
+    }
   },
   "server": {
     "label": "Servidor de sincronización",
@@ -223,22 +233,15 @@
       "turnOff": "Desactivar la sincronización",
       "retry": "Intentar de nuevo"
     },
-    "newerSchema": "Actualiza Moony en este dispositivo para seguir sincronizando",
     "gap": {
       "missing_one": "Falta un cambio de «{{device}}» desde hace {{days}} días.",
       "missing_many": "Faltan {{count}} cambios de «{{device}}» desde hace {{days}} días.",
       "missing_other": "Faltan {{count}} cambios de «{{device}}» desde hace {{days}} días.",
-      "waiting": "Un cambio de «{{device}}» lleva {{days}} días esperando un cambio anterior del que depende y que nunca llegó.",
-      "skip_one": "Omitir el cambio que falta",
-      "skip_many": "Omitir los cambios que faltan",
-      "skip_other": "Omitir los cambios que faltan",
-      "skipFrom": "Si sigue sin llegar el {{date}}, podrás omitirlo entonces."
+      "waiting": "Un cambio de «{{device}}» lleva {{days}} días esperando un cambio anterior del que depende y que nunca llegó."
     },
     "clockAhead": {
       "text": "Un cambio de «{{device}}» tiene fecha del {{date}}, más de diez años en el futuro, así que se retiene. Seguirá retenido aunque se corrija el reloj de ese dispositivo.",
-      "textFar": "Un cambio de «{{device}}» tiene una fecha muy lejana en el futuro, más de diez años, así que se retiene. Seguirá retenido aunque se corrija el reloj de ese dispositivo.",
-      "skipFrom": "Podrás omitirlo a partir del {{date}}.",
-      "skip": "Omitir este cambio"
+      "textFar": "Un cambio de «{{device}}» tiene una fecha muy lejana en el futuro, más de diez años, así que se retiene. Seguirá retenido aunque se corrija el reloj de ese dispositivo."
     }
   },
   "renew": {
@@ -248,35 +251,16 @@
   "repair": {
     "button": "Reparar este dispositivo",
     "title": "¿Reparar este dispositivo?",
-    "description": "Moony guarda una copia de seguridad de los datos de este dispositivo, envía los cambios que siguen pendientes y después sustituye los datos de este dispositivo por los sincronizados. Si no se pueden enviar todos los cambios, no se sustituye nada.",
+    "description": "Moony guarda una copia de seguridad de los datos de este dispositivo, envía los cambios que siguen pendientes y después sustituye los datos de este dispositivo por los sincronizados.",
     "confirm": "Reparar",
-    "success": "Dispositivo reparado. Copia de seguridad guardada como {{file}}."
-  },
-  "resync": {
-    "button": "Volver a sincronizar este dispositivo",
-    "title": "¿Volver a sincronizar este dispositivo?",
-    "description": "Los datos de este dispositivo se sustituyen por los sincronizados. Antes se guarda una copia de seguridad.",
-    "confirm": "Volver a sincronizar",
-    "success": "Dispositivo sincronizado de nuevo. Copia de seguridad guardada como {{file}}."
-  },
-  "skipGap": {
-    "title_one": "¿Omitir el cambio que falta?",
-    "title_many": "¿Omitir los cambios que faltan?",
-    "title_other": "¿Omitir los cambios que faltan?",
-    "description_one": "Se omitirá el cambio de «{{device}}» que nunca llegó. Solo volverá a este dispositivo si un dispositivo que lo tenga sube una copia más reciente de los datos sincronizados; si ningún dispositivo lo tiene, se pierde. Puede que también tengas que omitir los cambios que dependen de él.",
-    "description_many": "Se omitirán los {{count}} cambios de «{{device}}» que nunca llegaron. Solo volverán a este dispositivo si un dispositivo que los tenga sube una copia más reciente de los datos sincronizados; si ningún dispositivo los tiene, se pierden. Puede que también tengas que omitir los cambios que dependen de ellos.",
-    "description_other": "Se omitirán los {{count}} cambios de «{{device}}» que nunca llegaron. Solo volverán a este dispositivo si un dispositivo que los tenga sube una copia más reciente de los datos sincronizados; si ningún dispositivo los tiene, se pierden. Puede que también tengas que omitir los cambios que dependen de ellos.",
-    "descriptionParent": "Se omitirá el cambio de «{{device}}» que no se puede aplicar. Lo que contenía solo volverá a este dispositivo si un dispositivo que lo aplicó sube una copia más reciente de los datos sincronizados; si ninguno lo hizo, se pierde. Puede que también tengas que omitir los cambios que dependen de él.",
-    "confirm": "Omitir",
-    "success_one": "Se omitió el cambio que faltaba. La sincronización continúa.",
-    "success_many": "Se omitieron los cambios que faltaban. La sincronización continúa.",
-    "success_other": "Se omitieron los cambios que faltaban. La sincronización continúa.",
-    "arrived": "El cambio que faltaba llegó mientras tanto; no se omitió nada.",
-    "titleAhead": "¿Omitir el cambio con fecha futura?",
-    "descriptionAhead": "Se omitirá el cambio de «{{device}}» con fecha del {{date}}, y los cambios posteriores de ese dispositivo se sincronizarán. Solo volverá a este dispositivo si un dispositivo que lo aplicó sube una copia más reciente de los datos sincronizados; si ninguno lo hizo, se pierde.",
-    "descriptionAheadFar": "Se omitirá el cambio de «{{device}}» con una fecha muy lejana en el futuro, y los cambios posteriores de ese dispositivo se sincronizarán. Solo volverá a este dispositivo si un dispositivo que lo aplicó sube una copia más reciente de los datos sincronizados; si ninguno lo hizo, se pierde.",
-    "successAhead": "Se omitió el cambio. La sincronización continúa.",
-    "appliedAhead": "El cambio se aplicó mientras tanto; no se omitió nada."
+    "success": "Dispositivo reparado. Copia de seguridad guardada como {{file}}.",
+    "unsent": {
+      "title": "Algunos cambios no se pudieron enviar",
+      "body_one": "{{count}} cambio de este dispositivo no se pudo enviar al servidor de sincronización. Si continúas, queda solo en la copia de seguridad.",
+      "body_many": "{{count}} de cambios de este dispositivo no se pudieron enviar al servidor de sincronización. Si continúas, quedan solo en la copia de seguridad.",
+      "body_other": "{{count}} cambios de este dispositivo no se pudieron enviar al servidor de sincronización. Si continúas, quedan solo en la copia de seguridad.",
+      "confirm": "Reparar de todos modos"
+    }
   },
   "turnOff": {
     "button": "Desactivar la sincronización aquí",
@@ -355,13 +339,12 @@
     "check": {
       "badge": "Revisar",
       "keep": "Es mío",
-      "keepNote": "Confírmalo antes de quitar otro dispositivo; después tendría que volver a conectarse.",
       "keepFailed": "No se pudo confirmar el dispositivo. Se recargó la lista.",
       "unverified": "No se pudo verificar este dispositivo. La próxima vez que quites un dispositivo, dejará de sincronizarse. Si es tuyo, conéctalo de nuevo: desactiva la sincronización en él y elige Conectar.",
       "copy": "Este dispositivo se conectó de nuevo, pero su copia anterior sigue escribiendo cambios. Si no la reconoces, quítala.",
       "issuerRemoved": "Lo añadió un dispositivo que quitaste y ya no recibe datos nuevos. Si es tuyo, conéctalo de nuevo.",
-      "lateVouch": "Lo añadió {{by}}, que ya no sincroniza o no se puede verificar, y Moony no puede confirmar que fuera antes de que se desconectara. La próxima vez que quites un dispositivo, dejará de sincronizarse si no lo confirmas.",
-      "lateVouchNoName": "El dispositivo que lo añadió ya no sincroniza o no se puede verificar, y Moony no puede confirmar que fuera antes de que se desconectara. La próxima vez que quites un dispositivo, dejará de sincronizarse si no lo confirmas."
+      "lateVouch": "Lo añadió {{by}}, que ya no está en tu sincronización. ¿Lo reconoces? Si no lo confirmas, dejará de sincronizarse la próxima vez que quites un dispositivo.",
+      "lateVouchNoName": "Lo añadió un dispositivo que ya no está en tu sincronización. ¿Lo reconoces? Si no lo confirmas, dejará de sincronizarse la próxima vez que quites un dispositivo."
     },
     "via": {
       "created": "Primer dispositivo",
@@ -388,7 +371,8 @@
       "activity": "Última actividad",
       "version": "Versión",
       "joined": "Conexión"
-    }
+    },
+    "new": "Nuevo"
   },
   "pairing": {
     "addTitle": "Añadir un dispositivo",
@@ -464,17 +448,21 @@
       "off": "Desactivada",
       "synced": "Al día",
       "syncing": "Sincronizando…",
-      "waiting": "Esperando un cambio de otro dispositivo",
       "unreachable": "Servidor fuera de alcance",
       "unreachableLong_one": "Sin sincronizar desde hace {{count}} día",
       "unreachableLong_many": "Sin sincronizar desde hace {{count}} días",
       "unreachableLong_other": "Sin sincronizar desde hace {{count}} días",
       "paused": "En pausa",
-      "error": "Detenida",
       "syncingLong": "Tarda más de lo habitual",
       "firstUpload": "Subiendo la primera copia",
       "removing": "Quitando un dispositivo…",
-      "accessEnded": "Acceso terminado"
+      "accessEnded": "Acceso terminado",
+      "waitingDevice": "Esperando a otro dispositivo",
+      "waitingHere": "En espera",
+      "update": "Actualiza Moony",
+      "connectAgain": "Vuelve a conectar",
+      "repair": "Necesita reparación",
+      "server": "Problema con el servidor"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -518,7 +506,6 @@
       "photos": "Fotos: {{count}}"
     },
     "attachments": "Después, los documentos y las fotos son los de los datos sincronizados; los documentos y las fotos de este dispositivo que no tienen los datos sincronizados quedan solo en la copia de seguridad.",
-    "unsent": "Moony envía primero los cambios pendientes; lo que no pueda enviar queda solo en la copia de seguridad.",
     "backupWhere": "La copia de seguridad aparece en Ajustes → Datos y copias de seguridad, en «Copias de seguridad hechas antes de que la sincronización reemplazara datos».",
     "loading": "Contando lo que está en juego…",
     "outcome": {
@@ -586,8 +573,6 @@
       "issuerRemoved": "añadido por un dispositivo que quitaste",
       "lateVouch": "añadido por un dispositivo que ya no sincroniza"
     },
-    "keep": "Es mío",
-    "added": "Añadiste estos dispositivos desde {{name}} (o desde ellos). Quita también los que no reconozcas.",
     "addedRow": "Añadido el {{date}} desde {{name}}",
     "addedRowNoIssuer": "Añadido el {{date}}",
     "recentNote": "Los dispositivos añadidos en los últimos 30 días vienen marcados de antemano. Si conoces alguno y quieres conservarlo, desmárcalo.",
@@ -596,7 +581,8 @@
       "creatorRemoved": "Tu kit de recuperación se guardó en {{name}}, por eso dejará de valer. Justo después crearás uno nuevo.",
       "cloud": "Tu kit de recuperación está en una carpeta que se sincroniza con la nube, por eso dejará de valer. Justo después crearás uno nuevo.",
       "missing": "La sincronización no tiene ahora un kit de recuperación válido, así que justo después crearás uno nuevo.",
-      "notUpdated": "Esta eliminación no actualiza el kit de recuperación."
+      "notUpdated": "Esta eliminación no actualiza el kit de recuperación.",
+      "replaced": "Justo después guardarás un nuevo kit de recuperación. El anterior dejará de valer."
     },
     "confirm": "Quitar dispositivo",
     "progress": "Quitando {{name}}…",
@@ -610,7 +596,16 @@
     "loadError": "No se pudo preparar la eliminación. Inténtalo de nuevo.",
     "retry": "Reintentar",
     "bodyMany": "{{name}} dejarán de recibir datos nuevos y no podrán cambiar nada. Lo que ya contienen se queda, protegido por su contraseña de Moony.",
-    "unreachable": "No se puede conectar con el servidor de sincronización, así que no ha cambiado nada. Inténtalo de nuevo cuando tengas conexión a internet."
+    "unreachable": "No se puede conectar con el servidor de sincronización, así que no ha cambiado nada. Inténtalo de nuevo cuando tengas conexión a internet.",
+    "alsoAsk": "Desde {{name}} se añadieron otros dispositivos. ¿Quitarlos también?",
+    "dropsLine_one": "También dejará de sincronizar {{names}}.",
+    "dropsLine_many": "También dejarán de sincronizar {{names}}.",
+    "dropsLine_other": "También dejarán de sincronizar {{names}}.",
+    "dropsKeep": "Si alguno es tuyo, confírmalo antes en la lista de dispositivos con «Es mío».",
+    "details": "Detalles",
+    "confirmMany_one": "Quitar {{count}} dispositivo",
+    "confirmMany_many": "Quitar {{count}} dispositivos",
+    "confirmMany_other": "Quitar {{count}} dispositivos"
   },
   "newKit": {
     "title": "Tu nuevo kit de recuperación",
@@ -641,7 +636,9 @@
     "make": "Crear un kit",
     "used": "Tu kit de recuperación se usó el {{date}}, pero ningún dispositivo se conectó con él. Si no fuiste tú, otra persona lo tiene: crea uno nuevo.",
     "usedKnown": "Lo sé",
-    "notShown": "No se pudo mostrar el nuevo kit de recuperación. Créalo de nuevo."
+    "notShown": "No se pudo mostrar el nuevo kit de recuperación. Créalo de nuevo.",
+    "newBadge": "Nuevo",
+    "replacedNote": "El kit anterior ya no sirve."
   },
   "check": {
     "title": "Comprobar tu kit de recuperación",
@@ -668,22 +665,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "{{by}} quitó {{names}} ({{date}}).",
-      "newKit": "{{by}} creó un kit de recuperación nuevo ({{date}}); el anterior ya no sirve.",
-      "kitToo": "También creó un kit de recuperación nuevo; el anterior ya no sirve."
-    },
     "notDone": {
       "changed": "No se terminó de quitar {{devices}}: {{by}} cambió mientras tanto la lista de dispositivos. Revísala e inténtalo de nuevo.",
-      "alreadyRemoved": "{{by}} quitó {{devices}} mientras tanto.",
       "refused": "El servidor de sincronización rechazó quitar el dispositivo. Inténtalo de nuevo.",
       "kit": "El kit de recuperación nuevo no llegó a funcionar; créalo de nuevo."
     },
-    "overrun": "El servidor de sincronización envió a este dispositivo cambios que no debía enviar después de que se quitara un dispositivo el {{date}}, y Moony los aplicó. Si quitaste ese dispositivo porque te lo robaron, revisa los cambios de los últimos días.",
-    "overrunNoDate": "El servidor de sincronización envió a este dispositivo cambios que no debía enviar después de que se quitara un dispositivo, y Moony los aplicó. Si quitaste ese dispositivo porque te lo robaron, revisa los cambios de los últimos días.",
+    "overrun": "Después de que se quitara un dispositivo el {{date}}, aquí todavía llegaron cambios que ya no debían llegar, y Moony los aplicó. Si quitaste ese dispositivo porque te lo robaron, repasa los cambios de los últimos días.",
+    "overrunNoDate": "Después de que se quitara un dispositivo, aquí todavía llegaron cambios que ya no debían llegar, y Moony los aplicó. Si quitaste ese dispositivo porque te lo robaron, repasa los cambios de los últimos días.",
     "newDevice": {
-      "added": "Se añadió {{name}} desde {{by}} el {{date}}.",
-      "lateVouch": "Se añadió {{name}}. Lo añadió {{by}}, que ya no sincroniza. Si no reconoces {{name}}, quítalo.",
       "kitTitle": "Un dispositivo se unió con tu kit de recuperación",
       "kit": "{{name}} se unió el {{date}}. Si no fuiste tú, otra persona tiene tu kit.",
       "mine": "Fui yo",
@@ -693,9 +682,10 @@
   "problem": {
     "rejoin": {
       "title": "Hay que volver a conectar este dispositivo",
-      "body": "Estuvo mucho tiempo sin conexión, o mientras tanto cambió quién tiene acceso a los datos. Los datos de este dispositivo están bien; solo que no se sincronizan.",
+      "body": "Ya no se conectará por sí solo. Sus datos están bien; solo que no se sincronizan.",
       "by": "El cambio lo hizo {{by}}, que este dispositivo no conoce.",
-      "button": "Volver a conectar"
+      "button": "Volver a conectar",
+      "why": "Estuvo mucho tiempo sin conexión, o mientras tanto cambió quién tiene acceso a los datos."
     },
     "waiting": {
       "title": "La sincronización espera a {{name}}",
@@ -705,11 +695,24 @@
       "titleNoName": "La sincronización espera a otro dispositivo",
       "bodyNoName": "Uno de tus dispositivos no terminó un cambio de la lista de dispositivos. Abre Moony en tus otros dispositivos.",
       "lastResort": "Si eso no ayuda, desactiva la sincronización en todos los dispositivos y vuelve a activarla desde el dispositivo con los datos más completos."
+    },
+    "repair": {
+      "title": "Hay que reparar la sincronización en este dispositivo",
+      "here": "La sincronización ha fallado en este dispositivo. Tus datos están bien, pero hasta que la repares aquí no se pueden guardar cambios.",
+      "stopped": "La sincronización se detuvo en este dispositivo y no se recuperó por sí sola. Los datos de este dispositivo están bien.",
+      "incoming": "Los cambios de otro dispositivo no se pudieron leer aquí de forma segura. Los datos de este dispositivo están bien."
+    },
+    "repairFailed": "La reparación no ha ayudado. El fallo no está en este dispositivo, sino en los datos sincronizados del servidor. Los datos de aquí están bien.",
+    "server": {
+      "askOperator": "Si continúa, consulta a quien gestiona el servidor.",
+      "full": "El servidor de sincronización se ha quedado sin espacio. Los cambios de este dispositivo están pendientes de enviar.",
+      "askRoom": "Pide más espacio a quien gestiona el servidor.",
+      "wentBack": "El servidor de sincronización tiene datos más antiguos que los que este dispositivo ya había visto. Puede que falten cambios recientes en tus otros dispositivos. Los datos de este dispositivo están bien."
     }
   },
   "rejoin": {
     "title": "¿Volver a conectar este dispositivo?",
-    "description": "La sincronización se desactivará en este dispositivo y tus datos se quedarán aquí. Después te conectas de nuevo y los datos de este dispositivo se sustituyen por los sincronizados, tras una copia de seguridad. Los cambios que no salieron de este dispositivo se quedan en la copia."
+    "description": "La sincronización se desactivará en este dispositivo y tus datos se quedarán aquí. Después lo conectas de nuevo: necesitas otro de tus dispositivos con sincronización o tu kit de recuperación. Los datos de este dispositivo se sustituyen por los sincronizados, tras una copia de seguridad. Los cambios que no salieron de este dispositivo se quedan en la copia."
   },
   "removed": {
     "title": "Este dispositivo se quitó de la sincronización",
@@ -834,5 +837,10 @@
     "checkAgain": "Comprobar de nuevo",
     "arrived": "La suscripción está activa. La sincronización está en marcha.",
     "portalOpened": "La gestión de la suscripción se ha abierto en el navegador."
+  },
+  "details": {
+    "heldUntil": "Si no han llegado antes del {{date}}, Moony seguirá sin ellos y los completará más adelante a partir de una copia de los datos.",
+    "toggle": "Detalles",
+    "lastResort": "Si eso no ayuda, desactiva la sincronización en todos los dispositivos y vuelve a activarla desde el dispositivo con los datos más completos."
   }
 }

@@ -4,9 +4,7 @@
   "indicator": {
     "synced": "Synchronizováno",
     "syncing": "Synchronizuji…",
-    "waiting": "Čeká se na změnu z jiného zařízení",
     "paused": "Synchronizace pozastavena",
-    "error": "Chyba synchronizace",
     "unreachable": "Server mimo dosah",
     "unreachableLong_one": "Nesynchronizováno {{count}} den",
     "unreachableLong_few": "Nesynchronizováno {{count}} dny",
@@ -16,7 +14,13 @@
     "firstUpload": "Nahrávám první kopii",
     "removing": "Dokončuji odebrání zařízení…",
     "noRoom": "Přílohy čekají na místo",
-    "accessEnded": "Přístup skončil"
+    "accessEnded": "Přístup skončil",
+    "waitingDevice": "Čeká se na jiné zařízení",
+    "waitingHere": "Synchronizace čeká",
+    "update": "Aktualizujte Moony",
+    "connectAgain": "Připojte toto zařízení znovu",
+    "repair": "Synchronizaci je potřeba opravit",
+    "server": "Problém se serverem"
   },
   "age": {
     "justNow": "právě teď",
@@ -46,7 +50,9 @@
       "removalNotice": "Zařízení {{by}} odebralo {{names}}.",
       "newKit": "Zařízení {{by}} vytvořilo novou záchrannou sadu.",
       "newDevices": "Nová zařízení: {{names}}.",
-      "kitUsed": "Záchranná sada byla použita {{at}}."
+      "kitUsed": "Záchranná sada byla použita {{at}}.",
+      "overrun": "Po odebrání zařízení dorazily další změny.",
+      "removalNotDone": "Odebrání zařízení se nedokončilo."
     }
   },
   "status": {
@@ -55,36 +61,40 @@
     "problem": {
       "captureBroken": "Synchronizace se na tomto zařízení porouchala. Data jsou v pořádku. Lze ji opravit.",
       "vaultGone": "Synchronizovaná data byla ze synchronizačního serveru smazána.",
-      "lapsed": "Předplatné skončilo, synchronizace je pozastavená.",
       "quotaExceeded": "Synchronizovaná data překračují limit úložiště.",
       "snapshotTooLarge": "Data jsou na synchronizaci příliš velká.",
       "newerSchema": "Jiné zařízení používá novější verzi Moony. Pro pokračování aplikaci aktualizujte.",
       "gap": "Změna z jiného zařízení zatím nedorazila. Toto zařízení dál synchronizuje a odesílá své vlastní změny.",
-      "clockAhead": "Změna z jiného zařízení má datum víc než deset let dopředu, a proto je zadržená. Zůstane zadržená, i když se hodiny toho zařízení opraví; po 14 dnech ji můžete přeskočit.",
       "undecryptable": "Změny z jiného zařízení se nepodařilo dešifrovat.",
       "invalidChain": "Změny z jiného zařízení se nepodařilo ověřit, proto je Moony nepoužila. Data v tomto zařízení jsou v pořádku.",
-      "missingParent": "Změnám z jiného zařízení chybí dřívější kroky a jsou zadržené.",
       "quarantined": "Změny z některých zařízení jsou z bezpečnostních důvodů zadržené.",
       "offline": "Synchronizační server není dostupný. Synchronizace se obnoví, jakmile bude zpět.",
       "relayError": "Synchronizační server neodpovídá tak, jak má. Moony to zkouší dál.",
       "rateLimited": "Synchronizační server požádal Moony o zpomalení. Moony to brzy zkusí znovu.",
       "unauthorized": "Synchronizační server toto zařízení nepřijal. Může být potřeba synchronizaci nastavit znovu.",
-      "keyRotated": "Synchronizuji…",
       "secureStorage": "Moony se nemohla dostat k zabezpečenému úložišti tohoto zařízení, a proto je synchronizace pozastavena. Zkusí to znovu; obvykle pomůže odemknout zařízení nebo restartovat Moony.",
       "serverWentBack": "Synchronizační server se vrátil do staršího stavu, takže na vašich dalších zařízeních mohou chybět změny. Data na tomto zařízení jsou v pořádku. Moony to zatím neumí opravit sama: pokud chcete zařízení znovu sladit, vypněte synchronizaci, znovu ji nastavte na zařízení s nejúplnějšími daty a připojte k ní ostatní.",
       "internal": "Synchronizace se zastavila kvůli vnitřní chybě.",
-      "keyNotGiven": "Toto zařízení je potřeba připojit znovu.",
-      "keyChangeUnverified": "Toto zařízení je potřeba připojit znovu.",
       "keyChangeWaiting": "Čeká se, až se připojí zařízení, které změnu provedlo.",
       "keyChangeWaitingOwn": "Odebrání se dokončuje. Synchronizační server zatím neposlal všechny změny z doby před odebráním. Moony to zkouší dál; data na tomto zařízení jsou v pořádku."
     },
     "lastSynced": "Naposledy synchronizováno {{date}}",
     "neverSynced": "Zatím nesynchronizováno",
     "pending": "Čeká na odeslání: {{number}}",
-    "clockAhead": "Hodiny tohoto zařízení (nebo zařízení, se kterým se synchronizovalo) byly v jednu chvíli napřed, takže jeho změny nesou datum {{date}}, dokud ten den nenastane. Synchronizují se dál; pokud se stejná položka upraví na jiném zařízení, do toho data vyhraje verze z tohoto zařízení.",
+    "clockAhead": "Hodiny tohoto nebo jiného vašeho zařízení šly napřed, takže změny odsud nesou datum {{date}}. Do toho dne mají přednost před úpravami stejné položky jinde. Zkontrolujte na svých zařízeních datum a čas.",
     "subscription": "Předplatné",
     "paidUntil": "Zaplaceno do {{date}}",
-    "syncNow": "Synchronizovat"
+    "syncNow": "Synchronizovat",
+    "wait": {
+      "heldChanges": "Část změn ze zařízení {{device}} sem zatím nedorazila. Všechno ostatní se synchronizuje a Moony to zkouší dál.",
+      "heldDate": "Změna ze zařízení {{device}} má chybné datum, a proto se tu zatím nepoužila. Zkontrolujte na zařízení {{device}} datum a čas.",
+      "ownChange": "Moony to dokončí sama. Data na tomto zařízení jsou v pořádku.",
+      "otherDevice": "Jiné vaše zařízení dokončuje změnu seznamu zařízení. Zatím nic dělat nemusíte.",
+      "keepsTrying": "Moony to zkouší dál."
+    },
+    "note": {
+      "missed": "Část změn z jiného zařízení se sem nedostala. Moony je doplní sama, jakmile je nahraje některé z vašich zařízení."
+    }
   },
   "server": {
     "label": "Synchronizační server",
@@ -227,24 +237,16 @@
       "turnOff": "Vypnout synchronizaci",
       "retry": "Zkusit znovu"
     },
-    "newerSchema": "Aktualizujte Moony na tomto zařízení, aby synchronizace mohla pokračovat",
     "gap": {
       "missing_one": "Změna ze zařízení „{{device}}“ chybí už {{days}} dní.",
       "missing_few": "{{count}} změny ze zařízení „{{device}}“ chybí už {{days}} dní.",
       "missing_many": "{{count}} změny ze zařízení „{{device}}“ chybí už {{days}} dní.",
       "missing_other": "{{count}} změn ze zařízení „{{device}}“ chybí už {{days}} dní.",
-      "waiting": "Změna ze zařízení „{{device}}“ už {{days}} dní čeká na dřívější změnu, na které závisí a která nikdy nedorazila.",
-      "skip_one": "Přeskočit chybějící změnu",
-      "skip_few": "Přeskočit chybějící změny",
-      "skip_many": "Přeskočit chybějící změny",
-      "skip_other": "Přeskočit chybějící změny",
-      "skipFrom": "Pokud do {{date}} nedorazí, budete ji pak moct přeskočit."
+      "waiting": "Změna ze zařízení „{{device}}“ už {{days}} dní čeká na dřívější změnu, na které závisí a která nikdy nedorazila."
     },
     "clockAhead": {
       "text": "Změna ze zařízení „{{device}}“ má datum {{date}}, víc než deset let dopředu, a proto je zadržená. Zůstane zadržená, i když se hodiny toho zařízení opraví.",
-      "textFar": "Změna ze zařízení „{{device}}“ má datum daleko v budoucnosti, víc než deset let dopředu, a proto je zadržená. Zůstane zadržená, i když se hodiny toho zařízení opraví.",
-      "skipFrom": "Od {{date}} ji budete moct přeskočit.",
-      "skip": "Přeskočit tuto změnu"
+      "textFar": "Změna ze zařízení „{{device}}“ má datum daleko v budoucnosti, víc než deset let dopředu, a proto je zadržená. Zůstane zadržená, i když se hodiny toho zařízení opraví."
     }
   },
   "renew": {
@@ -254,38 +256,17 @@
   "repair": {
     "button": "Opravit toto zařízení",
     "title": "Opravit toto zařízení?",
-    "description": "Moony uloží zálohu dat tohoto zařízení, odešle změny, které ještě čekají, a pak data tohoto zařízení nahradí synchronizovanými daty. Pokud nelze odeslat všechny změny, nic se nenahradí.",
+    "description": "Moony uloží zálohu dat tohoto zařízení, odešle změny, které ještě čekají, a pak data tohoto zařízení nahradí synchronizovanými daty.",
     "confirm": "Opravit",
-    "success": "Zařízení opraveno. Záloha uložena jako {{file}}."
-  },
-  "resync": {
-    "button": "Synchronizovat toto zařízení znovu",
-    "title": "Synchronizovat toto zařízení znovu?",
-    "description": "Data tohoto zařízení budou nahrazena synchronizovanými daty. Nejdřív se uloží záloha.",
-    "confirm": "Synchronizovat znovu",
-    "success": "Zařízení znovu synchronizováno. Záloha uložena jako {{file}}."
-  },
-  "skipGap": {
-    "title_one": "Přeskočit chybějící změnu?",
-    "title_few": "Přeskočit chybějící změny?",
-    "title_many": "Přeskočit chybějící změny?",
-    "title_other": "Přeskočit chybějící změny?",
-    "description_one": "Změna ze zařízení „{{device}}“, která nikdy nedorazila, bude přeskočena. Na toto zařízení se vrátí, jen pokud ji zařízení, které ji má, nahraje v novější kopii synchronizovaných dat; pokud ji žádné zařízení nemá, je ztracená. Změny, které na ní závisí, bude možná potřeba přeskočit také.",
-    "description_few": "{{count}} změny ze zařízení „{{device}}“, které nikdy nedorazily, budou přeskočeny. Na toto zařízení se vrátí, jen pokud je zařízení, které je má, nahraje v novější kopii synchronizovaných dat; pokud je žádné zařízení nemá, jsou ztracené. Změny, které na nich závisí, bude možná potřeba přeskočit také.",
-    "description_many": "{{count}} změny ze zařízení „{{device}}“, které nikdy nedorazily, budou přeskočeny. Na toto zařízení se vrátí, jen pokud je zařízení, které je má, nahraje v novější kopii synchronizovaných dat; pokud je žádné zařízení nemá, jsou ztracené. Změny, které na nich závisí, bude možná potřeba přeskočit také.",
-    "description_other": "{{count}} změn ze zařízení „{{device}}“, které nikdy nedorazily, bude přeskočeno. Na toto zařízení se vrátí, jen pokud je zařízení, které je má, nahraje v novější kopii synchronizovaných dat; pokud je žádné zařízení nemá, jsou ztracené. Změny, které na nich závisí, bude možná potřeba přeskočit také.",
-    "descriptionParent": "Změna ze zařízení „{{device}}“, kterou nelze použít, bude přeskočena. Co obsahovala, se na toto zařízení vrátí, jen pokud zařízení, které ji použilo, nahraje novější kopii synchronizovaných dat; pokud žádné takové není, je ztracená. Změny, které na ní závisí, bude možná potřeba přeskočit také.",
-    "confirm": "Přeskočit",
-    "success_one": "Chybějící změna byla přeskočena. Synchronizace pokračuje.",
-    "success_few": "Chybějící změny byly přeskočeny. Synchronizace pokračuje.",
-    "success_many": "Chybějící změny byly přeskočeny. Synchronizace pokračuje.",
-    "success_other": "Chybějící změny byly přeskočeny. Synchronizace pokračuje.",
-    "arrived": "Chybějící změna mezitím dorazila, nic se nepřeskočilo.",
-    "titleAhead": "Přeskočit změnu s budoucím datem?",
-    "descriptionAhead": "Změna ze zařízení „{{device}}“ s datem {{date}} bude přeskočena a pozdější změny z toho zařízení se pak synchronizují. Na toto zařízení se vrátí, jen pokud zařízení, které ji použilo, nahraje novější kopii synchronizovaných dat; pokud žádné takové není, je ztracená.",
-    "descriptionAheadFar": "Změna ze zařízení „{{device}}“ s datem daleko v budoucnosti bude přeskočena a pozdější změny z toho zařízení se pak synchronizují. Na toto zařízení se vrátí, jen pokud zařízení, které ji použilo, nahraje novější kopii synchronizovaných dat; pokud žádné takové není, je ztracená.",
-    "successAhead": "Změna byla přeskočena. Synchronizace pokračuje.",
-    "appliedAhead": "Změna se mezitím použila; nic nebylo přeskočeno."
+    "success": "Zařízení opraveno. Záloha uložena jako {{file}}.",
+    "unsent": {
+      "title": "Některé změny se nepodařilo odeslat",
+      "body_one": "{{count}} změnu z tohoto zařízení se nepodařilo odeslat na synchronizační server. Když budete pokračovat, zůstane jen v záloze.",
+      "body_few": "{{count}} změny z tohoto zařízení se nepodařilo odeslat na synchronizační server. Když budete pokračovat, zůstanou jen v záloze.",
+      "body_many": "{{count}} změny z tohoto zařízení se nepodařilo odeslat na synchronizační server. Když budete pokračovat, zůstane jen v záloze.",
+      "body_other": "{{count}} změn z tohoto zařízení se nepodařilo odeslat na synchronizační server. Když budete pokračovat, zůstanou jen v záloze.",
+      "confirm": "Opravit přesto"
+    }
   },
   "turnOff": {
     "button": "Vypnout synchronizaci tady",
@@ -365,13 +346,12 @@
     "check": {
       "badge": "Zkontrolujte",
       "keep": "Je moje",
-      "keepNote": "Potvrďte ho před příštím odebráním zařízení; potom by se muselo připojit znovu.",
       "keepFailed": "Zařízení se nepodařilo potvrdit. Seznam jsme načetli znovu.",
       "unverified": "Tohle zařízení se nepodařilo ověřit. Až příště odeberete nějaké zařízení, přestane se synchronizovat. Pokud je vaše, připojte ho znovu: na něm vypněte synchronizaci a zvolte Připojit.",
       "copy": "Toto zařízení se znovu připojilo, ale jeho dřívější kopie pořád zapisuje změny. Pokud ji nepoznáváte, odeberte ji.",
       "issuerRemoved": "Přidalo ho zařízení, které jste odebrali, a nová data už nedostává. Pokud je vaše, připojte ho znovu.",
-      "lateVouch": "Přidalo ho zařízení {{by}}, které se už nesynchronizuje nebo ho Moony nemůže ověřit, a nemůže potvrdit, že to bylo dřív, než se odpojilo. Až příště odeberete nějaké zařízení, přestane se synchronizovat, pokud ho nepotvrdíte.",
-      "lateVouchNoName": "Přidalo ho zařízení, které se už nesynchronizuje nebo ho Moony nemůže ověřit, a nemůže potvrdit, že to bylo dřív, než se odpojilo. Až příště odeberete nějaké zařízení, přestane se synchronizovat, pokud ho nepotvrdíte."
+      "lateVouch": "Přidalo ho zařízení {{by}}, které už ve vaší synchronizaci není. Poznáváte ho? Dokud ho nepotvrdíte, při příštím odebrání zařízení se přestane synchronizovat.",
+      "lateVouchNoName": "Přidalo ho zařízení, které už ve vaší synchronizaci není. Poznáváte ho? Dokud ho nepotvrdíte, při příštím odebrání zařízení se přestane synchronizovat."
     },
     "via": {
       "created": "První zařízení",
@@ -399,7 +379,8 @@
       "activity": "Poslední aktivita",
       "version": "Verze",
       "joined": "Připojení"
-    }
+    },
+    "new": "Nové"
   },
   "pairing": {
     "addTitle": "Přidat zařízení",
@@ -475,18 +456,22 @@
       "off": "Vypnuto",
       "synced": "Aktuální",
       "syncing": "Synchronizuje se…",
-      "waiting": "Čeká se na změnu z jiného zařízení",
       "unreachable": "Server mimo dosah",
       "unreachableLong_one": "Nesynchronizováno {{count}} den",
       "unreachableLong_few": "Nesynchronizováno {{count}} dny",
       "unreachableLong_many": "Nesynchronizováno {{count}} dní",
       "unreachableLong_other": "Nesynchronizováno {{count}} dní",
       "paused": "Pozastaveno",
-      "error": "Zastaveno",
       "syncingLong": "Trvá déle než obvykle",
       "firstUpload": "Nahrává se první kopie",
       "removing": "Odebírá se zařízení…",
-      "accessEnded": "Přístup skončil"
+      "accessEnded": "Přístup skončil",
+      "waitingDevice": "Čeká se na jiné zařízení",
+      "waitingHere": "Čeká",
+      "update": "Aktualizujte Moony",
+      "connectAgain": "Připojte znovu",
+      "repair": "Potřebuje opravit",
+      "server": "Problém se serverem"
     },
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
@@ -530,7 +515,6 @@
       "photos": "Fotky: {{count}}"
     },
     "attachments": "Dokumenty a fotky pak budou ty ze synchronizovaných dat; dokumenty a fotky tohoto zařízení, které synchronizovaná data nemají, zůstanou jen v záloze.",
-    "unsent": "Moony nejdřív odešle čekající změny; co odeslat nedokáže, zůstane jen v záloze.",
     "backupWhere": "Záloha je v seznamu v Nastavení → Data a zálohy, v části „Zálohy vytvořené před nahrazením dat synchronizací“.",
     "loading": "Počítám, co je v sázce…",
     "outcome": {
@@ -600,8 +584,6 @@
       "issuerRemoved": "přidalo ho odebrané zařízení",
       "lateVouch": "přidalo ho zařízení, které se už nesynchronizuje"
     },
-    "keep": "Je moje",
-    "added": "Tato zařízení jste přidali ze zařízení {{name}} (nebo z nich). Odeberte i ta, která nepoznáváte.",
     "addedRow": "Přidáno {{date}} ze zařízení {{name}}",
     "addedRowNoIssuer": "Přidáno {{date}}",
     "recentNote": "Zařízení přidaná v posledních 30 dnech jsou zaškrtnutá předem. Pokud některé z nich znáte a chcete si ho nechat, zaškrtnutí zrušte.",
@@ -610,7 +592,8 @@
       "creatorRemoved": "Na zařízení {{name}} jste si uložili záchrannou sadu, proto přestane platit. Hned potom si vytvoříte novou.",
       "cloud": "Záchrannou sadu máte ve složce, která se synchronizuje s cloudem, proto přestane platit. Hned potom si vytvoříte novou.",
       "missing": "Synchronizace teď nemá platnou záchrannou sadu, proto si hned potom vytvoříte novou.",
-      "notUpdated": "Tímto odebráním se záchranná sada neaktualizuje."
+      "notUpdated": "Tímto odebráním se záchranná sada neaktualizuje.",
+      "replaced": "Hned potom si uložíte novou záchrannou sadu. Dřívější přestane platit."
     },
     "confirm": "Odebrat zařízení",
     "progress": "Odebírám {{name}}…",
@@ -624,7 +607,18 @@
     "loadError": "Odebrání se nepodařilo připravit. Zkuste to znovu.",
     "retry": "Zkusit znovu",
     "bodyMany": "{{name}} přestanou dostávat nová data a nebudou moct nic měnit. Co už v nich je, tam zůstane; chrání to heslo do Moony.",
-    "unreachable": "Synchronizační server není dostupný, takže se nic nezměnilo. Zkuste to znovu, až budete připojeni k internetu."
+    "unreachable": "Synchronizační server není dostupný, takže se nic nezměnilo. Zkuste to znovu, až budete připojeni k internetu.",
+    "alsoAsk": "Ze zařízení {{name}} byla přidána další zařízení. Odebrat i je?",
+    "dropsLine_one": "Synchronizovat se přestane i zařízení {{names}}.",
+    "dropsLine_few": "Synchronizovat se přestanou i zařízení {{names}}.",
+    "dropsLine_many": "Synchronizovat se přestanou i zařízení {{names}}.",
+    "dropsLine_other": "Synchronizovat se přestanou i zařízení {{names}}.",
+    "dropsKeep": "Co z toho je vaše, potvrďte nejdřív v seznamu zařízení tlačítkem „Je moje“.",
+    "details": "Podrobnosti",
+    "confirmMany_one": "Odebrat {{count}} zařízení",
+    "confirmMany_few": "Odebrat {{count}} zařízení",
+    "confirmMany_many": "Odebrat {{count}} zařízení",
+    "confirmMany_other": "Odebrat {{count}} zařízení"
   },
   "newKit": {
     "title": "Vaše nová záchranná sada",
@@ -655,7 +649,9 @@
     "make": "Vytvořit sadu",
     "used": "Záchranná sada byla použita {{date}}, ale žádné zařízení se jí nepřipojilo. Pokud jste to nebyli vy, má ji někdo další: vytvořte si novou.",
     "usedKnown": "Vím o tom",
-    "notShown": "Novou záchrannou sadu se nepodařilo ukázat. Vytvořte si ji znovu."
+    "notShown": "Novou záchrannou sadu se nepodařilo ukázat. Vytvořte si ji znovu.",
+    "newBadge": "Nová",
+    "replacedNote": "Dřívější sada už neplatí."
   },
   "check": {
     "title": "Ověřit záchrannou sadu",
@@ -682,22 +678,14 @@
     }
   },
   "notice": {
-    "removal": {
-      "removed": "Zařízení {{by}} odebralo {{names}} ({{date}}).",
-      "newKit": "Zařízení {{by}} vytvořilo novou záchrannou sadu ({{date}}); stará už neplatí.",
-      "kitToo": "Vytvořilo také novou záchrannou sadu; stará už neplatí."
-    },
     "notDone": {
       "changed": "Odebrání zařízení {{devices}} se nedokončilo: seznam zařízení mezitím změnilo zařízení {{by}}. Zkontrolujte ho a zkuste to znovu.",
-      "alreadyRemoved": "Zařízení {{by}} mezitím odebralo {{devices}}.",
       "refused": "Synchronizační server odebrání odmítl. Zkuste to znovu.",
       "kit": "Nová záchranná sada nezačala platit; vytvořte si ji znovu."
     },
-    "overrun": "Synchronizační server poslal tomuto zařízení změny, které po odebrání zařízení {{date}} poslat neměl, a Moony je použila. Pokud jste zařízení odebrali kvůli krádeži, zkontrolujte změny z posledních dní.",
-    "overrunNoDate": "Synchronizační server poslal tomuto zařízení změny, které po odebrání zařízení poslat neměl, a Moony je použila. Pokud jste zařízení odebrali kvůli krádeži, zkontrolujte změny z posledních dní.",
+    "overrun": "Po odebrání zařízení {{date}} sem ještě dorazily změny, které už dorazit neměly, a Moony je použila. Pokud jste zařízení odebrali kvůli krádeži, projděte změny z posledních dní.",
+    "overrunNoDate": "Po odebrání zařízení sem ještě dorazily změny, které už dorazit neměly, a Moony je použila. Pokud jste zařízení odebrali kvůli krádeži, projděte změny z posledních dní.",
     "newDevice": {
-      "added": "Přibylo zařízení {{name}}, přidané ze zařízení {{by}} {{date}}.",
-      "lateVouch": "Přibylo zařízení {{name}}. Přidalo ho zařízení {{by}}, které už se nesynchronizuje. Pokud {{name}} nepoznáváte, odeberte ho.",
       "kitTitle": "Zařízení se připojilo záchrannou sadou",
       "kit": "Zařízení {{name}} se připojilo {{date}}. Pokud jste to nebyli vy, má vaši sadu někdo další.",
       "mine": "To jsem já",
@@ -707,9 +695,10 @@
   "problem": {
     "rejoin": {
       "title": "Toto zařízení je potřeba připojit znovu",
-      "body": "Bylo dlouho bez spojení, nebo se mezitím změnilo, kdo má k datům přístup. Data v tomto zařízení jsou v pořádku, jen se nesynchronizují.",
+      "body": "Samo se už nepřipojí. Data v něm jsou v pořádku, jen se nesynchronizují.",
       "by": "Změnu provedlo zařízení {{by}}, které toto zařízení nezná.",
-      "button": "Připojit znovu"
+      "button": "Připojit znovu",
+      "why": "Bylo dlouho bez spojení, nebo se mezitím změnilo, kdo má k datům přístup."
     },
     "waiting": {
       "title": "Synchronizace čeká na zařízení {{name}}",
@@ -719,11 +708,24 @@
       "titleNoName": "Synchronizace čeká na jiné zařízení",
       "bodyNoName": "Jedno z vašich zařízení nedokončilo změnu seznamu zařízení. Otevřete Moony na svých ostatních zařízeních.",
       "lastResort": "Když to nepomůže, vypněte synchronizaci na všech zařízeních a zapněte ji znovu ze zařízení, které má nejúplnější data."
+    },
+    "repair": {
+      "title": "Synchronizaci na tomto zařízení je potřeba opravit",
+      "here": "Synchronizace se tu porouchala. Data jsou v pořádku, ale dokud ji neopravíte, nejdou tu ukládat změny.",
+      "stopped": "Synchronizace se tu zastavila a sama se neobnovila. Data na tomto zařízení jsou v pořádku.",
+      "incoming": "Změny z jiného zařízení se tu nepodařilo bezpečně načíst. Data na tomto zařízení jsou v pořádku."
+    },
+    "repairFailed": "Oprava nepomohla. Chyba není v tomto zařízení, ale v synchronizovaných datech na serveru. Data tady jsou v pořádku.",
+    "server": {
+      "askOperator": "Pokud to trvá, obraťte se na toho, kdo server provozuje.",
+      "full": "Na synchronizačním serveru došlo místo. Změny z tohoto zařízení čekají na odeslání.",
+      "askRoom": "Požádejte toho, kdo server provozuje, o víc místa.",
+      "wentBack": "Synchronizační server má starší data, než která tu už byla. Na vašich dalších zařízeních mohou chybět nedávné změny. Data na tomto zařízení jsou v pořádku."
     }
   },
   "rejoin": {
     "title": "Připojit toto zařízení znovu?",
-    "description": "Synchronizace se na tomto zařízení vypne a data tady zůstanou. Pak se připojíte znovu a data tohoto zařízení se po zálohování nahradí synchronizovanými. Změny, které odsud neodešly, zůstanou v záloze."
+    "description": "Synchronizace se na tomto zařízení vypne a data tady zůstanou. Pak ho připojíte znovu: potřebujete k tomu jiné své zařízení se synchronizací, nebo záchrannou sadu. Data tohoto zařízení se po zálohování nahradí synchronizovanými. Změny, které odsud neodešly, zůstanou v záloze."
   },
   "removed": {
     "title": "Toto zařízení bylo odebráno ze synchronizace",
@@ -850,5 +852,10 @@
     "checkAgain": "Zkontrolovat znovu",
     "arrived": "Předplatné je aktivní. Synchronizace běží.",
     "portalOpened": "Správa předplatného se otevřela v prohlížeči."
+  },
+  "details": {
+    "heldUntil": "Pokud do {{date}} nedorazí, Moony bude pokračovat bez nich a doplní je později z kopie dat.",
+    "toggle": "Podrobnosti",
+    "lastResort": "Když to nepomůže, vypněte synchronizaci na všech zařízeních a zapněte ji znovu ze zařízení, které má nejúplnější data."
   }
 }

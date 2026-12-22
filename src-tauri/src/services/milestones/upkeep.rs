@@ -1,5 +1,5 @@
 //! Data upkeep milestones: no safe copy for a month, a property not revalued for a year, and a
-//! sync that stalled. The newest safe copy (spec 2026-11-14 §7.1) is the later of the last manual
+//! sync that needs the person (`sync_stalled`, which follows the sync screen's states, ADR 0043). The newest safe copy (spec 2026-11-14 §7.1) is the later of the last manual
 //! backup and, while sync is on, the last complete sync; the backup reminder follows it, and
 //! `sync_protects` gives the verdict the sync status carries (§7.3). Without a sync status (the
 //! flag off, or the status could not be read) the backup reminder reads the backup alone, as before.
@@ -12,6 +12,7 @@ use crate::models::sync::{SyncPhase, SyncProblem, SyncStatus};
 use crate::models::Milestone;
 use crate::services::loan_amortization::day_floor;
 use crate::services::onboarding::FLAG_LAST_BACKUP_AT;
+use crate::services::sync::access_notice::access_ended;
 
 const BACKUP_STALE_DAYS: i64 = 30;
 /// A new profile is not asked for its first backup straight away.
@@ -25,6 +26,19 @@ pub(crate) const TRANSIENT_PROBLEMS: [SyncProblem; 3] = [
     SyncProblem::RelayError,
     SyncProblem::RateLimited,
 ];
+
+/// Problems the sync screen reads as waiting (state 2 of ADR 0043): Moony waits and the person
+/// does nothing. A held change is given up by a round; a key change waits for another device.
+pub(crate) const WAITING_PROBLEMS: [SyncProblem; 6] = [
+    SyncProblem::SecureStorage,
+    SyncProblem::Gap,
+    SyncProblem::ClockAhead,
+    SyncProblem::MissingParent,
+    SyncProblem::KeyRotated,
+    SyncProblem::KeyChangeWaiting,
+];
+/// An internal error younger than this is waited out; an older one is offered the repair.
+pub(crate) const INTERNAL_WAITS_SECS: i64 = 86_400;
 
 /// Sync is on for the profile: any phase but `Off` and `SettingUp`.
 fn sync_on(sync: &SyncStatus) -> bool {
@@ -50,9 +64,9 @@ pub(super) fn newest_safe_copy(
     last_backup.max(sync.and_then(|s| trusted_complete(today, s)))
 }
 
-/// Sync protects this device's data now (spec §7.3): on, `sync_stalled` quiet, no problem on
-/// record that needs the person (a round running after one keeps it, and `sync_stalled` is quiet
-/// while a round runs; only `TRANSIENT_PROBLEMS` may stand), a trusted complete sync
+/// Sync protects this device's data now (spec §7.3): on, the server not out of reach for a week
+/// (`out_of_reach_long`), no problem on record (a round running after one keeps it; only
+/// `TRANSIENT_PROBLEMS` may stand) and no stopped phase without one, a trusted complete sync
 /// (`trusted_complete`, the same one the backup reminder reads, so the two never overlap) on one of
 /// the last `SYNC_STALE_DAYS` UTC days, and nothing held here that exists nowhere else: no unsent
 /// change (`pending_changes`), no document or photo waiting to upload (`attachments`) and none that
@@ -61,8 +75,11 @@ pub(super) fn newest_safe_copy(
 /// withdraw the verdict when something new is made here.
 pub(crate) fn sync_protects(today: i64, sync: &SyncStatus, content_to_upload: bool) -> bool {
     sync_on(sync)
-        && sync_stalled(today, sync).is_none()
+        && !out_of_reach_long(today, sync)
         && sync.problem.is_none_or(|p| TRANSIENT_PROBLEMS.contains(&p))
+        // A stopped phase without a problem is not vouched for (as before the reminder followed
+        // the sync screen's states; this verdict did not change with it).
+        && !(sync.problem.is_none() && matches!(sync.phase, SyncPhase::Paused | SyncPhase::Error))
         && trusted_complete(today, sync)
             .is_some_and(|at| day_floor(at) > today - SYNC_STALE_DAYS * DAY)
         && sync.pending_changes == 0
@@ -153,37 +170,74 @@ fn valuations(conn: &Connection, today: i64) -> Result<Vec<Milestone>> {
     Ok(out)
 }
 
-/// Sync that stopped or needs the person, or whose server has been out of reach for a week. A
-/// problem the engine retries by itself (`TRANSIENT_PROBLEMS`: server out of reach) waits for the
-/// week, counted from the last success (or from `enabled_at` without one); anything else asks at
-/// once, except while a round is running. A status without such a problem never stalls by time,
-/// however old its last success (the app opened after a break, before its first round).
-pub(super) fn sync_stalled(today: i64, sync: &SyncStatus) -> Option<Milestone> {
-    let at_once = match sync.phase {
-        SyncPhase::Off | SyncPhase::SettingUp => return None,
-        SyncPhase::Waiting | SyncPhase::Paused | SyncPhase::Error => {
-            sync.problem.map_or(sync.phase != SyncPhase::Waiting, |p| {
-                !TRANSIENT_PROBLEMS.contains(&p)
-            })
-        }
-        SyncPhase::Idle | SyncPhase::Syncing => false,
+/// The day the week of a server out of reach is counted from: the last success, or when sync was
+/// turned on without one. A last success dated after tomorrow (a clock that was far ahead) is no
+/// anchor.
+fn stall_anchor(today: i64, sync: &SyncStatus) -> Option<i64> {
+    sync.last_success_at
+        .filter(|a| day_floor(*a) <= today + DAY)
+        .or(sync.enabled_at)
+}
+
+/// The sync server has been out of reach (`TRANSIENT_PROBLEMS`) for `SYNC_STALE_DAYS` whole UTC
+/// days, whatever the phase. A status without such a problem never stalls by time, however old its
+/// last success (the app opened after a break, before its first round).
+fn out_of_reach_long(today: i64, sync: &SyncStatus) -> bool {
+    sync.problem
+        .is_some_and(|p| TRANSIENT_PROBLEMS.contains(&p))
+        && stall_anchor(today, sync).is_some_and(|a| day_floor(a) <= today - SYNC_STALE_DAYS * DAY)
+}
+
+/// Whether the sync screen asks the person for something at `now`, apart from the week of a server
+/// out of reach (`out_of_reach_long`). The same reading as `syncState` in `src/utils/sync-state.ts`
+/// (ADR 0043; `sync-state-backend-pin.test.ts` holds the two together), in its order:
+///
+/// 1. a server out of reach waits its week, also on a Moony cloud profile whose access ended;
+/// 2. Moony cloud's ended access (`access_notice::access_ended`) asks, with or without a problem on
+///    record (a device with nothing to send only reads and never meets the refusal);
+/// 3. without a problem nothing asks, whatever the phase;
+/// 4. a problem that waits (`WAITING_PROBLEMS`) does not ask, except a key change another device
+///    has not finished once the waiting panel shows (`SyncStatus::waiting_for_remover`);
+/// 5. an internal error asks once it has stood `INTERNAL_WAITS_SECS` (`SyncStatus::problem_since`),
+///    when the screen offers the repair;
+/// 6. every other problem asks at once: update, connect again, repair, the server or the account.
+///
+/// The phase is not asked: a round running over a problem does not hide it, as on the screen.
+fn needs_person(now: i64, sync: &SyncStatus) -> bool {
+    use SyncProblem as P;
+    let Some(problem) = sync.problem else {
+        return access_ended(sync, now);
     };
-    // A last success dated after tomorrow (a clock that was far ahead) is no anchor.
-    let success = sync
-        .last_success_at
-        .filter(|a| day_floor(*a) <= today + DAY);
-    let anchor = success.or(sync.enabled_at);
-    let out_of_reach = sync
-        .problem
-        .is_some_and(|p| TRANSIENT_PROBLEMS.contains(&p));
-    let by_time =
-        out_of_reach && anchor.is_some_and(|a| day_floor(a) <= today - SYNC_STALE_DAYS * DAY);
-    if !at_once && !by_time {
+    match problem {
+        p if TRANSIENT_PROBLEMS.contains(&p) => false,
+        _ if access_ended(sync, now) => true,
+        P::KeyRotated | P::KeyChangeWaiting => sync.waiting_for_remover.is_some(),
+        p if WAITING_PROBLEMS.contains(&p) => false,
+        P::Internal => sync
+            .problem_since
+            .is_some_and(|since| now.saturating_sub(since) >= INTERNAL_WAITS_SECS),
+        // Update, connect again, repair, the server or the account. A problem added later asks
+        // until it is placed: the pin test fails if the screen reads it as waiting.
+        _ => true,
+    }
+}
+
+/// The reminder to look at sync, as of the instant `now`: raised exactly where the sync screen
+/// asks the person for something (`needs_person`), or once the sync server has been out of reach
+/// for a week (`out_of_reach_long`), counted from the last success (or from `enabled_at` without
+/// one). Quiet where the screen says there is nothing to do: a held change, a wait for another
+/// device before its panel shows, an internal error in its first day, a phase without a problem.
+pub(super) fn sync_stalled(now: i64, sync: &SyncStatus) -> Option<Milestone> {
+    if !sync_on(sync) {
+        return None;
+    }
+    let today = day_floor(now);
+    if !needs_person(now, sync) && !out_of_reach_long(today, sync) {
         return None;
     }
     let key = format!(
         "sync_stalled:{}",
-        anchor.map_or_else(|| "never".to_string(), |a| day_floor(a).to_string())
+        stall_anchor(today, sync).map_or_else(|| "never".to_string(), |a| day_floor(a).to_string())
     );
     let mut m = milestone("sync_stalled", key, None, "");
     m.since_day = sync.last_success_at.map(day_floor);
@@ -389,42 +443,153 @@ mod tests {
         }
     }
 
+    /// States 3 to 6 of the sync screen (ADR 0043): the person has something to do, so the
+    /// reminder asks at once, whatever the phase.
     #[test]
-    fn a_problem_that_needs_the_person_stalls_at_once() {
+    fn a_state_that_needs_the_person_asks_at_once() {
+        let today = day(2026, 11, 14);
+        let problems = [
+            SyncProblem::NewerSchema,
+            SyncProblem::KeyNotGiven,
+            SyncProblem::KeyChangeUnverified,
+            SyncProblem::Unauthorized,
+            SyncProblem::CaptureBroken,
+            SyncProblem::Undecryptable,
+            SyncProblem::InvalidChain,
+            SyncProblem::Quarantined,
+            SyncProblem::Lapsed,
+            SyncProblem::VaultGone,
+            SyncProblem::QuotaExceeded,
+            SyncProblem::SnapshotTooLarge,
+            SyncProblem::ServerWentBack,
+        ];
+        for problem in problems {
+            for own_server in [false, true] {
+                let s = SyncStatus {
+                    own_server,
+                    ..sync(SyncPhase::Error, Some(problem), Some(today), None)
+                };
+                assert!(sync_stalled(today, &s).is_some(), "{problem:?}");
+            }
+        }
+    }
+
+    /// The sync screen no longer reads "syncing" over a problem while a round retries, and
+    /// neither does the reminder go away for the length of each retry.
+    #[test]
+    fn a_running_round_does_not_hide_a_state_that_needs_the_person() {
+        let today = day(2026, 11, 14);
+        for last in [today, day(2026, 11, 6)] {
+            let s = sync(
+                SyncPhase::Syncing,
+                Some(SyncProblem::Unauthorized),
+                Some(last),
+                None,
+            );
+            assert!(sync_stalled(today, &s).is_some());
+        }
+        // A round over a state that waits stays quiet.
+        let waiting = sync(
+            SyncPhase::Syncing,
+            Some(SyncProblem::Gap),
+            Some(today),
+            None,
+        );
+        assert!(sync_stalled(today, &waiting).is_none());
+    }
+
+    /// State 2 of the sync screen: Moony waits and the person does nothing, so nothing asks.
+    #[test]
+    fn a_held_change_asks_for_no_look() {
         let today = day(2026, 11, 14);
         let cases = [
-            (SyncPhase::Error, Some(SyncProblem::Unauthorized)),
-            (SyncPhase::Error, Some(SyncProblem::CaptureBroken)),
-            (SyncPhase::Waiting, Some(SyncProblem::Gap)),
-            (SyncPhase::Paused, Some(SyncProblem::Lapsed)),
-            (SyncPhase::Paused, None),
+            (SyncPhase::Waiting, SyncProblem::Gap),
+            (SyncPhase::Waiting, SyncProblem::ClockAhead),
+            (SyncPhase::Error, SyncProblem::MissingParent),
+            (SyncPhase::Paused, SyncProblem::SecureStorage),
         ];
         for (phase, problem) in cases {
-            let s = sync(phase, problem, Some(today), None);
-            assert!(
-                sync_stalled(today, &s).is_some(),
-                "{phase:?} {problem:?} should stall"
-            );
+            // However long it has stood: a held change is given up by a round, not by a person.
+            for last in [today, today - 40 * DAY] {
+                let s = sync(phase, Some(problem), Some(last), None);
+                assert!(sync_stalled(today, &s).is_none(), "{problem:?}");
+            }
         }
     }
 
     #[test]
-    fn a_running_round_does_not_stall_at_once() {
+    fn a_wait_for_another_device_asks_for_a_look_only_once_the_waiting_panel_shows() {
+        use crate::models::sync::SyncWaitingForRemover;
         let today = day(2026, 11, 14);
-        let fresh = sync(
-            SyncPhase::Syncing,
-            Some(SyncProblem::Lapsed),
-            Some(today),
-            None,
-        );
-        assert!(sync_stalled(today, &fresh).is_none());
-        let old = sync(
-            SyncPhase::Syncing,
-            Some(SyncProblem::Lapsed),
-            Some(day(2026, 11, 6)),
-            None,
-        );
-        assert!(sync_stalled(today, &old).is_none());
+        let cases = [
+            (SyncPhase::Paused, SyncProblem::KeyChangeWaiting),
+            (SyncPhase::Error, SyncProblem::KeyRotated),
+        ];
+        for (phase, problem) in cases {
+            let quiet = sync(phase, Some(problem), Some(today), None);
+            assert!(sync_stalled(today, &quiet).is_none(), "{problem:?}");
+            let panel = SyncStatus {
+                waiting_for_remover: Some(SyncWaitingForRemover {
+                    by: Some("iPhone".into()),
+                    since: today - 2 * DAY,
+                    removable: None,
+                    last_resort: false,
+                }),
+                ..quiet
+            };
+            assert!(sync_stalled(today, &panel).is_some(), "{problem:?}");
+        }
+    }
+
+    #[test]
+    fn an_internal_error_asks_for_a_look_after_a_day() {
+        let now = day(2026, 11, 14) + 15 * 3_600;
+        let internal = |since: Option<i64>| SyncStatus {
+            problem_since: since,
+            ..sync(
+                SyncPhase::Error,
+                Some(SyncProblem::Internal),
+                Some(now - 3 * DAY),
+                None,
+            )
+        };
+        assert!(sync_stalled(now, &internal(None)).is_none());
+        assert!(sync_stalled(now, &internal(Some(now - 3_600))).is_none());
+        assert!(sync_stalled(now, &internal(Some(now - INTERNAL_WAITS_SECS + 1))).is_none());
+        assert!(sync_stalled(now, &internal(Some(now - INTERNAL_WAITS_SECS))).is_some());
+    }
+
+    /// A phase the engine gives only with a problem: without one the sync screen has nothing to
+    /// name or to do, and the reminder has nothing to ask for.
+    #[test]
+    fn a_phase_without_a_problem_asks_for_no_look() {
+        let today = day(2026, 11, 14);
+        for phase in [SyncPhase::Paused, SyncPhase::Error, SyncPhase::Waiting] {
+            let s = sync(phase, None, Some(today), None);
+            assert!(sync_stalled(today, &s).is_none(), "{phase:?}");
+        }
+    }
+
+    /// Moony cloud's ended access reads red on every surface, also while the last round only
+    /// read (no refused write, so no problem on record). An own server never ends access.
+    #[test]
+    fn moony_clouds_ended_access_asks_for_a_look() {
+        let now = day(2026, 11, 14) + 3_600;
+        let ended = |own_server, problem| SyncStatus {
+            own_server,
+            paid_until: Some(now - 60),
+            ..sync(SyncPhase::Idle, problem, Some(now - 600), None)
+        };
+        assert!(sync_stalled(now, &ended(false, None)).is_some());
+        assert!(sync_stalled(now, &ended(false, Some(SyncProblem::Gap))).is_some());
+        assert!(sync_stalled(now, &ended(true, None)).is_none());
+        // The server out of reach is said first on the screen, and waits its week here too.
+        assert!(sync_stalled(now, &ended(false, Some(SyncProblem::Offline))).is_none());
+        let running = SyncStatus {
+            paid_until: Some(now + DAY),
+            ..ended(false, None)
+        };
+        assert!(sync_stalled(now, &running).is_none());
     }
 
     #[test]
@@ -491,7 +656,12 @@ mod tests {
         let today = day(2026, 11, 14);
         let quiet = sync(SyncPhase::Paused, Some(SyncProblem::Offline), None, None);
         assert!(sync_stalled(today, &quiet).is_none());
-        let broken = sync(SyncPhase::Error, Some(SyncProblem::Internal), None, None);
+        let broken = sync(
+            SyncPhase::Error,
+            Some(SyncProblem::CaptureBroken),
+            None,
+            None,
+        );
         let m = sync_stalled(today, &broken).expect("stalled");
         assert_eq!(m.key, "sync_stalled:never");
     }
@@ -706,8 +876,8 @@ mod tests {
 
     #[test]
     fn a_running_round_does_not_protect_over_a_problem_that_needs_the_person() {
-        // A round running after one that ended on such a problem keeps it (`sync_stalled` is
-        // quiet while a round runs): the verdict stays withdrawn for the length of the round.
+        // A round running after one that ended on such a problem keeps it: the verdict stays
+        // withdrawn for the length of the round, also over a problem that only waits (`Gap`).
         let today = day(2026, 11, 14);
         for problem in [
             SyncProblem::Unauthorized,
@@ -716,13 +886,30 @@ mod tests {
             SyncProblem::ServerWentBack,
         ] {
             let s = complete(SyncPhase::Syncing, Some(problem), Some(today - 3 * DAY));
-            assert!(sync_stalled(today, &s).is_none(), "{problem:?}");
             assert!(!sync_protects(today, &s, false), "{problem:?}");
         }
         // A problem the engine retries by itself (server out of reach) changes nothing.
         for problem in [None].into_iter().chain(TRANSIENT_PROBLEMS.map(Some)) {
             let s = complete(SyncPhase::Syncing, problem, Some(today - 3 * DAY));
             assert!(sync_protects(today, &s, false), "{problem:?}");
+        }
+    }
+
+    /// The reminder going quiet over a state that waits does not make the verdict "protected":
+    /// what waits here is not on the server yet, or the copy here misses what others made.
+    #[test]
+    fn a_state_the_reminder_is_quiet_over_is_still_not_protected() {
+        let today = day(2026, 11, 14);
+        let quiet = WAITING_PROBLEMS
+            .map(Some)
+            .into_iter()
+            .chain([Some(SyncProblem::Internal), None]);
+        for problem in quiet {
+            for phase in [SyncPhase::Paused, SyncPhase::Error] {
+                let s = complete(phase, problem, Some(today));
+                assert!(sync_stalled(today, &s).is_none(), "{phase:?} {problem:?}");
+                assert!(!sync_protects(today, &s, false), "{phase:?} {problem:?}");
+            }
         }
     }
 

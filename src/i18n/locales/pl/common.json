@@ -395,7 +395,6 @@
     "syncPairingCancelled": "Drugie urządzenie anulowało parowanie. Zacznij od nowa na obu urządzeniach.",
     "syncPairingNotStarted": "Na tym urządzeniu nie trwa żadne parowanie. Zacznij od nowa na obu urządzeniach.",
     "syncPasswordNeeded": "Wpisz hasło tego urządzenia, aby kontynuować.",
-    "syncGapNotSkippableYet": "Tę zmianę można pominąć dopiero po 14 dniach od jej wstrzymania.",
     "syncCopyFailed": "Nie udało się skopiować kodu. Spróbuj ponownie albo zachowaj zestaw w inny sposób, który pokazuje ten ekran.",
     "syncRecoveryAccountInvalid": "Serwer synchronizacji nie rozpoznaje tego zestawu odzyskiwania. Sprawdź kod i adres serwera.",
     "syncRecoveryVaultNotFound": "Serwer nie zna tego zestawu odzyskiwania: albo zastąpił go nowszy, albo należy do innej synchronizacji lub innego serwera. Sprawdź kod i adres serwera.",

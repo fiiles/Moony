@@ -123,7 +123,9 @@ writes nothing. Each device changes its own address; nothing tells the others.
 Why these checks are enough, and for what: the vault token is known only to devices of this vault
 (and the server that holds its hash), so a server that accepts it for the stored vault ID and the
 stored account is the server these devices used, or a copy of it. A copy that is older than the
-cursor is the "went back" case of ADR 0027 and is refused. They are enough against an honest
+cursor *(since [ADR 0043](0043-device-sync-what-a-person-meets.md), the audit of 2026-12-22: than
+the device's place, the highest position it handled)* is the "went back" case of ADR 0027 and is
+refused. They are enough against an honest
 server that is stale or simply a different one. They are not proof of the same server. A hostile
 server at a typed address receives the account number, the vault ID and the token, the same
 exposure as setup and a Kit join, and unavoidable with bearer tokens. A copy restored from an

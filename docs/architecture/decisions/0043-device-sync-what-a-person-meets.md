@@ -433,26 +433,58 @@ found one medium finding, three low ones and six notes.
   versions up to 1.6.0 did this through "sync this device again", against ADR 0027's own "re-sync
   is no remedy".
 
-  Fixed: while the mark stands (`state::vault_went_back_at`), a repair and its confirmed replace
-  replace nothing (`join::refuse_went_back`, `validation.syncRepairServerWentBack`). The mark is
-  asked before the repair's backup, after every drain round (the drain's own pull is often what
-  first meets the restored server; the backup is then left `-unused`) and once more inside the
-  connection hold of the replace. The message says the data here are fine and gives the way on,
-  which is the one ADR 0027 already describes: sync off on every device, and on again from the
-  device with the most complete data. The mark now ends only with sync turned off (a join's
-  replace clears it too; a join starts from a device that is not syncing).
+  Fixed, in two steps. First: while the mark stands (`state::vault_went_back_at`), a repair and
+  its confirmed replace replace nothing (`join::refuse_went_back`,
+  `validation.syncRepairServerWentBack`). The mark is asked before the repair's backup, after
+  every drain round (the backup is then left `-unused`) and once more inside the connection hold
+  of the replace.
 
-  Not closed, and not new: the mark rests on the head a pull page reports, which the server sends
-  unauthenticated. A server that lies about that number consistently, and serves an older snapshot
-  with it, is not noticed, by a repair or by any other replace. Noticing it needs what this device
-  knew of every author's chain to be kept across the replace and compared with what the snapshot
-  and the log after it bring back, which interacts with the skip of section 1 and with the new ID
-  a replace gives the device. That is design work, owed before Moony cloud opens (the first server
-  whose operator is not the person).
+  A second independent read of that step found that it rested on a pull having got an answer, and
+  on the cursor. Both were shown by tests that failed. Second step:
 
-  Where the repair is offered over the mark, it is still offered, and refuses each time with the
-  message above. For broken change tracking that leaves turning sync off as the way to save
-  changes again, which the message names.
+  - **The repair reads the server's head itself** (`join::refuse_server_behind`, the vault's
+    info): before the drain sends anything, again before each replace with every round held off,
+    and in the confirmed replace, which runs no pull, before its push. A head below this device's
+    place sets the mark and refuses; a head that cannot be read refuses with the relay's error.
+    Before, a drain whose pulls all failed still replaced when nothing was pending, and a server
+    restored between the repair's question and its answer was never asked anything.
+  - **The comparison is with the device's place, not its cursor** (`seen::place`: the highest
+    position it handled), in the pull, in the repair's own reading and in the change of the
+    server's address. While something is held the cursor stays before it and later positions are
+    still handled, so a head restored to between the two passed as healthy; a held device chain,
+    for which the repair is offered, is exactly that state. A page whose head is below the place
+    now ends the pull as one below the cursor always did.
+
+  The message says that nothing on this device was changed, and gives the way on, which is the
+  one ADR 0027 already describes: sync off on every device, on again on the device with the most
+  complete data, and the others connected to it. It adds that turning sync off lets changes be
+  saved again, for a device whose change tracking broke.
+
+  What this leaves, none of it new:
+
+  - **A server that is not honest can still have a repair put older data over newer.** It serves
+    one envelope this device cannot read, which brings the repair's offer about, answers the
+    repair with an older genuine snapshot, and afterwards withholds the log above it. It need not
+    lie about its head. The person has to press the repair and type the password, and the data
+    replaced are in the kept backup, but nothing says so. Noticing it needs what this device knew
+    of every author's chain, and of its own last echoed change, to be compared with what the
+    snapshot and the log above it hold, before the replace; envelopes are authenticated, positions
+    are not. Skipped, held and below-barrier authors need exceptions. Low for a server the person
+    runs; owed before Moony cloud opens, the first server whose operator is not the person.
+  - **A restored server that other devices have since filled past this device's place** shows no
+    low head. This device then meets a gap, or an envelope that breaks a chain, and a repair for
+    the latter replaces. The same comparison answers it.
+  - **Connecting again and the Recovery Kit say nothing of the server's age.** A join shows this
+    device's own numbers and keeps its backup; it starts from a device that is not syncing, so no
+    mark stands in front of it.
+  - **The mark ends only with sync turned off.** One page with a low head is enough to set it, and
+    that number is not authenticated; a healthy server after a change of address, or a newer copy
+    restored by the operator, does not clear it. While it stands the repair refuses and no
+    snapshot leaves the device. A server can deny service anyway, and this is the side to err on.
+  - Where the repair is offered over the mark, it is still offered, and refuses each time with the
+    message above.
+  - No test fails if the re-check inside the hold is removed: it guards a mark set between the
+    drain and the hold, which the tests cannot stage.
 - **F2 (low), a member device can hide its own row** by writing `platform = "recoveryKit"` into it
   (the filter is older than this change; `platform` is not write-once), and the news of a device
   that is not listed is dropped with the next showing of the list. It needs a modified client that

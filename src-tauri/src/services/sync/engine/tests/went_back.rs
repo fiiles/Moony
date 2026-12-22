@@ -275,6 +275,178 @@ async fn a_repair_that_cannot_send_does_not_ask_while_the_server_went_back() {
     assert_eq!(device_of(&vault.b.lock()), B, "not replaced");
 }
 
+/// Re-read of the fix, finding 2: a held change keeps the cursor before it while later positions
+/// are handled and noted, so the device's place is above its cursor. `B` waits for `a2` at 2 and
+/// has noted `a3` at 3; the server is then restored to a head between the two.
+async fn b_is_past_its_cursor_and_the_server_is_between(vault: &Vault) {
+    snapshot_of_a(vault, "a1").await;
+    round(vault, &vault.b).await;
+    let cts = vec![
+        write_and_seal(vault, &vault.a, "a2"),
+        write_and_seal(vault, &vault.a, "a3"),
+    ];
+    push(&vault.relay, &vault.creds, &cts).await;
+    let last = vault.relay.ops().last().expect("ops").seq;
+    vault.relay.drop_op(last - 1);
+    round(vault, &vault.b).await;
+    let (at, place) = {
+        let b = vault.b.lock();
+        (
+            cursor(&b),
+            crate::services::sync::engine::seen::place(&b)
+                .expect("place")
+                .expect("set up"),
+        )
+    };
+    assert_eq!((at, place), (last - 2, last), "held before a2, a3 noted");
+    vault
+        .relay
+        .roll_back_head(&vault.creds.vault_id.to_b64(), last - 1);
+    assert_eq!(went_back_at(&vault.b), None);
+}
+
+#[tokio::test]
+async fn a_head_between_the_cursor_and_the_place_marks_the_server_as_gone_back() {
+    let vault = vault().await;
+    b_is_past_its_cursor_and_the_server_is_between(&vault).await;
+
+    let report = round(&vault, &vault.b).await;
+
+    assert_eq!(report.problem, Some(SyncProblem::ServerWentBack));
+    assert_eq!(went_back_at(&vault.b), Some(NOW));
+}
+
+/// The change of the server's address asks the same question of the server it is given.
+#[tokio::test]
+async fn a_server_below_the_place_is_refused_as_a_new_address() {
+    let vault = vault().await;
+    b_is_past_its_cursor_and_the_server_is_between(&vault).await;
+    let relay = vault.relay.clone();
+
+    let refused = crate::services::sync::server::change_server_address(
+        |_| Ok(relay),
+        &vault.b,
+        "http://192.168.1.21:8787",
+    )
+    .await
+    .expect_err("an older copy of the server");
+
+    assert_eq!(
+        validation_key(&refused),
+        Some("validation.syncServerAddressWentBack")
+    );
+}
+
+#[tokio::test]
+async fn a_repair_replaces_nothing_when_the_server_is_below_the_place() {
+    let vault = vault().await;
+    b_is_past_its_cursor_and_the_server_is_between(&vault).await;
+    break_capture(&vault.b);
+    let dir = tempfile::tempdir().expect("dir");
+
+    let refused = repair_capture(&vault.relay, &vault.b, dir.path(), &NoBinding, NOW)
+        .await
+        .expect_err("the server holds older data: nothing replaces");
+
+    assert_eq!(validation_key(&refused), Some(SERVER_WENT_BACK));
+    assert_eq!(device_of(&vault.b.lock()), B, "not replaced");
+    assert_eq!(went_back_at(&vault.b), Some(NOW));
+}
+
+/// Re-read of the fix, finding 1: no pull of the drain gets an answer, so none can meet the
+/// restored server. The repair reads the server's head itself before it replaces.
+#[tokio::test]
+async fn a_repair_whose_pulls_all_fail_still_meets_a_server_that_went_back() {
+    let vault = vault().await;
+    b_is_ahead_of_a_restored_server(&vault).await;
+    break_capture(&vault.b);
+    super::repair::fail_every_round(&vault, Route::Pull, || {
+        RelayError::Network("offline".into())
+    });
+    let dir = tempfile::tempdir().expect("dir");
+
+    let refused = repair_capture(&vault.relay, &vault.b, dir.path(), &NoBinding, NOW)
+        .await
+        .expect_err("the server holds older data: nothing replaces");
+
+    assert_eq!(validation_key(&refused), Some(SERVER_WENT_BACK));
+    assert!(has_institution(&vault.b.lock(), "a2"));
+    assert_eq!(device_of(&vault.b.lock()), B, "not replaced");
+    assert_eq!(went_back_at(&vault.b), Some(NOW), "the reading noted it");
+}
+
+/// Re-read of the fix, finding 1: the server is restored between the repair's question and its
+/// answer. The confirmed replace runs no pull; it reads the head before it sends or replaces.
+#[tokio::test]
+async fn a_confirmed_repair_meets_a_server_restored_since_the_question() {
+    let vault = vault().await;
+    snapshot_of_a(&vault, "a1").await;
+    round(&vault, &vault.b).await;
+    let a2 = write_and_seal(&vault, &vault.a, "a2");
+    push(&vault.relay, &vault.creds, &[a2]).await;
+    round(&vault, &vault.b).await;
+    institution(&vault.b.lock(), "b1");
+    break_capture(&vault.b);
+    super::repair::fail_every_round(&vault, Route::Push, || {
+        RelayError::Network("offline".into())
+    });
+    let dir = tempfile::tempdir().expect("dir");
+    let asked = repair_device(&vault.relay, &vault.b, None, dir.path(), &NoBinding, NOW)
+        .await
+        .expect("asked");
+    let crate::services::sync::join::RepairStep::Unsent(impact) = asked else {
+        panic!("replaced: {asked:?}");
+    };
+    assert_eq!(went_back_at(&vault.b), None, "an honest server so far");
+    let head = cursor(&vault.b.lock());
+    vault
+        .relay
+        .roll_back_head(&vault.creds.vault_id.to_b64(), head - 1);
+
+    let refused = repair_device(
+        &vault.relay,
+        &vault.b,
+        Some(impact.consent()),
+        dir.path(),
+        &NoBinding,
+        NOW,
+    )
+    .await
+    .expect_err("the server holds older data: nothing replaces");
+
+    assert_eq!(validation_key(&refused), Some(SERVER_WENT_BACK));
+    assert!(has_institution(&vault.b.lock(), "a2"));
+    assert_eq!(device_of(&vault.b.lock()), B, "not replaced");
+    assert_eq!(went_back_at(&vault.b), Some(NOW));
+}
+
+/// A head that cannot be read is no head: the repair stops with the relay's error.
+#[tokio::test]
+async fn a_repair_replaces_nothing_when_the_head_cannot_be_read() {
+    let vault = vault().await;
+    snapshot_of_a(&vault, "a1").await;
+    round(&vault, &vault.b).await;
+    break_capture(&vault.b);
+    vault
+        .relay
+        .fail_next(Route::VaultInfo, RelayError::Network("offline".into()));
+    let dir = tempfile::tempdir().expect("dir");
+
+    let refused = repair_capture(&vault.relay, &vault.b, dir.path(), &NoBinding, NOW)
+        .await
+        .expect_err("no head, no replace");
+
+    assert!(
+        matches!(
+            refused,
+            crate::services::sync::error::SyncError::Transient(_)
+        ),
+        "{refused:?}"
+    );
+    assert_eq!(device_of(&vault.b.lock()), B, "not replaced");
+    assert_eq!(went_back_at(&vault.b), None, "nothing was learnt");
+}
+
 #[tokio::test]
 async fn turning_sync_off_clears_the_mark() {
     let vault = vault().await;

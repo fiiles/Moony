@@ -1203,7 +1203,9 @@ pub async fn repair_device<R: Relay, D: ConnAccess>(
 /// A read-only session (`refuse_read_only`) is `validation.syncCaptureStillBroken` before step 0.
 /// A sync server already seen to go back is `validation.syncRepairServerWentBack` there too
 /// (`refuse_went_back`), before the backup; one the drain's own pull finds ends the drain with it,
-/// nothing replaced and the backup left `-unused`.
+/// nothing replaced and the backup left `-unused`. The repair also reads the server's head itself
+/// (`refuse_server_behind`), before the drain and again before each replace, and stops the same
+/// way on a head below this device's place or one it cannot read.
 ///
 /// 0. Holding off every round, the engine start's copy check (`runtime::rejoin_if_copy`): a
 ///    restored or copied profile whose engine start did not re-join (its check failed) re-joins
@@ -1295,6 +1297,8 @@ async fn repair_after_backup<R: Relay, D: ConnAccess>(
     // Capture records every change again, so the guard goes before the drain (whose merge writes
     // synced tables); from here on a failure leaves capture installed.
     db.with_conn_mut(guard::lift)?;
+    // Before the drain sends anything: what this device sends raises the server's head.
+    refuse_server_behind(relay, db, creds, now).await?;
     let mut rounds = 0;
     loop {
         if !drained(relay, db, &mut rounds, now).await? {
@@ -1309,6 +1313,9 @@ async fn repair_after_backup<R: Relay, D: ConnAccess>(
             );
         }
         let _no_round = engine::exclusive(db).await;
+        // Once more with every round held off: the server may have been restored during the
+        // drain, and none of its pulls need have got an answer.
+        refuse_server_behind(relay, db, creds, now).await?;
         let (plain, sealed) = fetched_snapshot(relay, creds).await?;
         let hold = held(
             db,
@@ -1355,7 +1362,7 @@ async fn repair_after_backup<R: Relay, D: ConnAccess>(
 ///
 /// Nothing is replaced while the sync server was seen to go back (`refuse_went_back`,
 /// `validation.syncRepairServerWentBack`): this device may hold the only copy of what such a
-/// server lost.
+/// server lost. No pull runs here, so the server's head is read first (`refuse_server_behind`).
 pub(crate) async fn resync_by_replace<R: Relay, D: ConnAccess>(
     relay: &R,
     db: &D,
@@ -1370,6 +1377,8 @@ pub(crate) async fn resync_by_replace<R: Relay, D: ConnAccess>(
     db.with_conn(refuse_unsigned_head)?;
     db.with_conn(refuse_went_back)?;
     rejoin_if_copy_under_lock(db, data_dir, native, now)?;
+    // This action runs no pull: the server is asked for its head, before the push raises it.
+    refuse_server_behind(relay, db, &creds, now).await?;
     let acknowledged = match push::push_all(relay, db, &creds).await {
         Ok(report) => {
             if report.pushed > 0 {
@@ -1484,6 +1493,29 @@ fn refuse_went_back(conn: &Connection) -> Result<()> {
         return Err(AppError::Validation(SERVER_WENT_BACK.into()));
     }
     Ok(())
+}
+
+/// `refuse_went_back` after asking the sync server itself where its head stands (`vault_info`):
+/// the mark is otherwise set only by a pull that got an answer, and a repair must not depend on
+/// one (a drain whose pulls all fail, a confirmed replace, which runs none; re-read of the fix of
+/// F1). A head below this device's place (`seen::place`: an honest server's head never goes below
+/// a position it served) sets the mark and refuses. A head that cannot be read refuses with the
+/// relay's error: no replace without one. Asked before anything of this device is sent in the
+/// same action, since what this device sends raises the head.
+async fn refuse_server_behind<R: Relay, D: ConnAccess>(
+    relay: &R,
+    db: &D,
+    creds: &Credentials,
+    now: i64,
+) -> SyncResult<()> {
+    let info = relay.vault_info(&creds.auth()).await?;
+    Ok(db.with_conn(|conn| {
+        if engine::seen::place(conn)?.is_some_and(|place| info.head < place) {
+            log::warn!("[SYNC] The sync server's head is below this device's place");
+            state::note_vault_went_back(conn, now)?;
+        }
+        refuse_went_back(conn)
+    })?)
 }
 
 /// The stored credentials of an enabled profile and this device's current name.

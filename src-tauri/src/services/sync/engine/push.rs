@@ -8,7 +8,7 @@
 //! so a relay that acknowledges a push and then loses it gets the envelope again in the next
 //! round. That does not cover a relay restored from an older backup: its head goes below this
 //! device's cursor, the pull stops (`PullStop::Invalid`), and envelopes echoed after that backup
-//! are no longer here to send (audit M4 stays open for that case; the re-sync keeps its backup).
+//! are no longer here to send (audit M4 stays open for that case; a repair then replaces nothing).
 //! A crash anywhere pushes the same envelopes again: the op ID makes that a no-op on a relay that
 //! holds them, and this device's chain never forks. A batch of nothing but re-sends that the relay
 //! answers with no new op (it holds them all, yet never serves them back) ends the re-sends of

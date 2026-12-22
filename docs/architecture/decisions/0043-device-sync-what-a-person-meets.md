@@ -256,6 +256,9 @@ question (`ReplaceImpact::pending_changes`: outbox rows and the rows inside ever
 opened with this device's own keys) is for the person only and decides nothing. A repair with
 nothing left to send replaces even where the drain did not end cleanly, since nothing can be lost.
 
+*(Amended after the audit of 2026-12-22, below: that last sentence does not hold for a sync server
+that went back. There the repair replaces nothing, with or without consent.)*
+
 ### 6. The status says when a problem began and whether a repair for it helped
 
 Two Local marks in `app_config` (`services/sync/problem_marks.rs`), written at the end of every
@@ -412,6 +415,105 @@ one low finding and two notes. Each was first shown by a test that failed:
   for the database between the two, and what is lost is small. The mark on the row still stands
   seven days from that moment, so the person sees it when the list is read again; only the line in
   the top bar ends that much sooner.
+
+## The audit of 2026-12-22
+
+An independent read of everything since the takeover (the report is kept outside this repository)
+found one medium finding, three low ones and six notes.
+
+- **F1 (medium), a repair put the server's older data over this device's.** A repair whose drain
+  did not end clean replaced anyway when nothing of this device was pending, and a sync server
+  that went back was one of the reasons a drain does not end clean. So did a repair on a device
+  that already carried the went-back mark, where a problem that offers the repair outranks it
+  (broken change tracking, an undecryptable change, a held device chain), and so did the confirmed
+  replace. The screen said "the data on this device are fine" and the repair then replaced them
+  with the snapshot of a server restored from an older backup; the newer data survived only in the
+  kept backup, and the replace cleared the mark. A server that is not honest could bring the
+  repair's offer about (an envelope this device cannot read) and then do the same. Released
+  versions up to 1.6.0 did this through "sync this device again", against ADR 0027's own "re-sync
+  is no remedy".
+
+  Fixed, in two steps. First: while the mark stands (`state::vault_went_back_at`), a repair and
+  its confirmed replace replace nothing (`join::refuse_went_back`,
+  `validation.syncRepairServerWentBack`). The mark is asked before the repair's backup, after
+  every drain round (the backup is then left `-unused`) and once more inside the connection hold
+  of the replace.
+
+  A second independent read of that step found that it rested on a pull having got an answer, and
+  on the cursor. Both were shown by tests that failed. Second step:
+
+  - **The repair reads the server's head itself** (`join::refuse_server_behind`, the vault's
+    info): before the drain sends anything, again before each replace with every round held off,
+    and in the confirmed replace, which runs no pull, before its push. A head below this device's
+    place sets the mark and refuses; a head that cannot be read refuses with the relay's error.
+    Before, a drain whose pulls all failed still replaced when nothing was pending, and a server
+    restored between the repair's question and its answer was never asked anything.
+  - **The comparison is with the device's place, not its cursor** (`seen::place`: the highest
+    position it handled), in the pull, in the repair's own reading and in the change of the
+    server's address. While something is held the cursor stays before it and later positions are
+    still handled, so a head restored to between the two passed as healthy; a held device chain,
+    for which the repair is offered, is exactly that state. A page whose head is below the place
+    now ends the pull as one below the cursor always did.
+
+  The message says that nothing was replaced, and gives the way on, which is the
+  one ADR 0027 already describes: sync off on every device, on again on the device with the most
+  complete data, and the others connected to it. It adds that turning sync off lets changes be
+  saved again, for a device whose change tracking broke.
+
+  What this leaves. Only the fourth point is new with this fix:
+
+  - **A server that is not honest can still have a repair put older data over newer.** It serves
+    one envelope this device cannot read, which brings the repair's offer about, answers the
+    repair with an older genuine snapshot, and afterwards withholds the log above it. It need not
+    lie about its head. The person has to press the repair and type the password, and the data
+    replaced are in the kept backup, but nothing says so. Noticing it needs what this device knew
+    of every author's chain, and of its own last echoed change, to be compared with what the
+    snapshot and the log above it hold, before the replace; envelopes are authenticated, positions
+    are not. Skipped, held and below-barrier authors need exceptions. Low for a server the person
+    runs; owed before Moony cloud opens, the first server whose operator is not the person.
+  - **A restored server that other devices have since filled past this device's place** shows no
+    low head. This device then meets a gap, or an envelope that breaks a chain, and a repair
+    replaces: the one offered for the broken chain, or one for broken change tracking in either
+    case. The same comparison answers it.
+  - **Connecting again and the Recovery Kit say nothing of the server's age.** A join shows this
+    device's own numbers and keeps its backup; it starts from a device that is not syncing, so no
+    mark stands in front of it.
+  - **The mark ends only with sync turned off** (a completed repair used to clear it). One page
+    with a low head is enough to set it, and
+    that number is not authenticated; a healthy server after a change of address, or a newer copy
+    restored by the operator, does not clear it. While it stands the repair refuses and no
+    snapshot leaves the device. A server can deny service anyway, and this is the side to err on.
+  - Where the repair is offered over the mark, it is still offered, and refuses each time with the
+    message above.
+  - **A server restored between the repair's last reading of the head and its fetch of the
+    snapshot** is not noticed: one request in the repair, the push as well in the confirmed
+    replace. The backup made first holds what was replaced.
+  - No test fails if the re-check inside the hold is removed (it guards a mark set between the
+    drain and the hold; no test stages that), and none looks at the guard and the capture mark
+    after a refusal.
+- **F2 (low), a member device can hide its own row** by writing `platform = "recoveryKit"` into it
+  (the filter is older than this change; `platform` is not write-once), and the news of a device
+  that is not listed is dropped with the next showing of the list. It needs a modified client that
+  is already a trusted member; the top bar's "New devices" line and the removal dialog still name
+  it. Open: what is a kit should be decided from the verified certificate alone.
+- **F3 (low), device names from other devices are not bounded** (the 60 characters are checked
+  where a name is typed, not where a synced one is merged) and the removal dialog joins them with
+  commas, so a name can read as two devices. The removal itself is bound to device IDs and the
+  devices to tick are separate rows. Open: clean names where they are shown, one item per device.
+- **F4 (low), a forged high sequence under another device's ID is given up after three days** like
+  any hold, and that device's real later changes are then dropped as replays. It needs the current
+  vault key; the device named meets an envelope it never sealed and re-joins under a new ID, and
+  the miss is recorded and shown. The manual skip had the same effect after 14 days. Open: no
+  automatic skip over an implausible distance.
+- **Notes.** N1: a pull made while the clock was far ahead dates the hold's `seen_day` in the
+  future, and no day counts until then (no manual skip is left). N2: notices stored before the
+  update have no news entry, so the first showing of the list ends them unmarked; the former row
+  stays listed. N3: the kit's news is stamped as seen whenever any kit row was on screen. N4: the
+  parent rule can fire in the round that first met the held change, because the pull after a push
+  is a later pull; "the next round" above reads more than the code promises. N5: who made a key
+  change this device cannot verify is behind Details; the state is still red and asks to connect
+  again. N6: a device that newly appears and is not a recipient can drop out without the consent
+  being asked again. All open; none is a way to lose or expose data on its own.
 
 ## Consequences
 

@@ -344,9 +344,10 @@ fn act(
 /// parent, a change dated too far ahead) it stays before that envelope while later ones are still handled (other authors keep
 /// syncing, this device's own envelopes are still acknowledged), so the next pull meets the held
 /// envelope again. A stop ends the pull with the cursor before the stopping envelope, and so does
-/// a page outside the contract (`Invalid`); one whose head is below where the pull stands is a
-/// sync server that went back (restored from an older backup), noted until a replace or turning
-/// sync off (`state::note_vault_went_back`). A `NewerSchema` stop alone goes on to the same bounds
+/// a page outside the contract (`Invalid`); one whose head is below this device's place
+/// (`seen::place`, which is above the cursor while something is held) is a sync server that went
+/// back (restored from an older backup), noted until sync is turned off
+/// (`state::note_vault_went_back`), and ends the pull the same way. A `NewerSchema` stop alone goes on to the same bounds
 /// in scan mode (`acknowledge_if_own`) while anything of this device waits in `sync_unsent`
 /// (checked at the stop and after each page, so with nothing waiting it stops at once): this
 /// device's own envelopes are acknowledged, nothing is applied, no other author's head and not
@@ -447,10 +448,13 @@ async fn pull_pages_from_cursor<R: Relay, D: ConnAccess>(
     max_pages: usize,
     scan_from: Option<u64>,
 ) -> SyncResult<PullReport> {
-    let mut after = db.with_conn(|conn| {
-        state::load(conn)?
+    // The cursor, and the highest position this device handled (`seen::place`): above the cursor
+    // while something is held. One take of the profile for both.
+    let (mut after, place) = db.with_conn(|conn| {
+        let cursor = state::load(conn)?
             .map(|sync| sync.cursor)
-            .ok_or_else(|| AppError::Internal("sync pull: sync is not set up".into()))
+            .ok_or_else(|| AppError::Internal("sync pull: sync is not set up".into()))?;
+        Ok((cursor, seen::place(conn)?.unwrap_or(cursor)))
     })?;
     let auth = creds.auth();
     let mut report = PullReport {
@@ -463,12 +467,16 @@ async fn pull_pages_from_cursor<R: Relay, D: ConnAccess>(
     let mut first_head = None;
     for _ in 0..max_pages {
         let page = relay.pull(&auth, after, PULL_PAGE).await?;
-        if let Err(reason) = check_page(&page, after, PULL_PAGE) {
+        let contract = check_page(&page, after, PULL_PAGE);
+        let behind = page.head < place.max(after);
+        if let Err(reason) = contract {
             log::warn!("[SYNC] The relay served a page outside its contract: {reason}");
-            if page.head < after {
-                log::warn!("[SYNC] The sync server's head went back below this device's place");
-                db.with_conn(|conn| state::note_vault_went_back(conn, now))?;
-            }
+        }
+        if behind {
+            log::warn!("[SYNC] The sync server's head went back below this device's place");
+            db.with_conn(|conn| state::note_vault_went_back(conn, now))?;
+        }
+        if contract.is_err() || behind {
             report.stop.get_or_insert(PullStop::Invalid);
             return Ok(report);
         }

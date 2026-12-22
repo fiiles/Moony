@@ -974,9 +974,10 @@ pub fn reset_chain(conn: &Connection) -> Result<()> {
 const VAULT_WENT_BACK_KEY: &str = "sync.vault_went_back_at";
 
 /// The sync server went back below this device's place (a pull page's head below it): noted at
-/// `at` (unix seconds), the first time kept. Sticky: no round, successful or not, clears it; only a
-/// completed replace (`reset_engine_marks`) and turning sync off (`disable`) do. While it is set,
-/// the status shows `SyncProblem::ServerWentBack` and every re-sync keeps its backup.
+/// `at` (unix seconds), the first time kept. Sticky: no round, successful or not, clears it; only
+/// turning sync off (`disable`) and a join's completed replace (`reset_engine_marks`) do. While it
+/// is set, the status shows `SyncProblem::ServerWentBack`, and a repair and a re-sync replace
+/// nothing (`join::refuse_went_back`): they would put the server's older data over this device's.
 pub fn note_vault_went_back(conn: &Connection, at: i64) -> Result<()> {
     // The notes of rule 9a stay: this verdict rests on a head the server sends unauthenticated,
     // so one lie would wipe them. A replace (or turning sync off) clears them.

@@ -84,7 +84,7 @@ fn refusal(key: &str) -> SyncError {
 ///    does not know is `syncServerAddressOtherServer`. A blocked person is not refused for being
 ///    blocked (their vault still reads for 30 days, spec §5.4); past that the vault answers 402
 ///    and the change is refused as `SyncError::Lapsed` until the admin unblocks them;
-/// 4. a vault head below this device's cursor is `syncServerAddressWentBack`. The device's own
+/// 4. a vault head below this device's place (`seen::place`) is `syncServerAddressWentBack`. The device's own
 ///    went-back mark (`state::note_vault_went_back`) belongs to the current server and is not set;
 /// 5. `keys::save_relay_url` and the end of the vault-gone pause (`state::set_vault_gone`), one
 ///    transaction. Returns the stored, normalized address. Any failure
@@ -98,11 +98,11 @@ pub async fn change_server_address<R: Relay, D: ConnAccess>(
     let new_address = normalize_base_url(new_address)?;
     let relay = &relay_for(&new_address)?;
     let _no_round = engine::exclusive(db).await;
-    let (creds, cursor) = on_db(db, |conn| {
+    let (creds, place) = on_db(db, |conn| {
         let sync = state::load(conn)?.filter(|sync| sync.enabled);
         let creds = keys::credentials(conn)?;
         match (sync, creds) {
-            (Some(sync), Some(creds)) => Ok((creds, sync.cursor)),
+            (Some(_), Some(creds)) => Ok((creds, engine::seen::place(conn)?.unwrap_or_default())),
             _ => Err(crate::error::AppError::Validation(
                 "validation.syncSetupIncomplete".into(),
             )),
@@ -128,7 +128,7 @@ pub async fn change_server_address<R: Relay, D: ConnAccess>(
         }
         Err(error) => return Err(error.into()),
     };
-    if info.head < cursor {
+    if info.head < place {
         return Err(refusal("validation.syncServerAddressWentBack"));
     }
     let address = new_address.clone();

@@ -556,8 +556,8 @@ pub async fn run_round_into<R: Relay, D: ConnAccess>(
     if report.problem.is_none() {
         report.problem = report.pull.as_ref().and_then(status::problem_of_pull);
     }
-    // A sync server that went back stays visible in every round until a replace (no silent
-    // divergence once the head has passed this device's place again).
+    // A sync server that went back stays visible in every round until sync is turned off (no
+    // silent divergence once the head has passed this device's place again).
     let problem = report.problem;
     report.problem = db.with_conn(|conn| status::went_back(conn, problem))?;
     // A change held long enough is given up here, by the round and nobody else (ADR 0043).

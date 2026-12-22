@@ -442,10 +442,11 @@ async fn an_envelope_the_relay_keeps_but_never_serves_is_sent_once_a_round_and_r
 }
 
 /// Review I4: a relay restored from an older backup serves a head below this device's cursor, and
-/// the pull stops on an invalid chain. A re-sync after that keeps its backup whatever the counts:
-/// envelopes echoed after the relay's backup may live only there.
+/// the pull stops on an invalid chain. A re-sync after that replaces nothing (audit of 2026-12-22,
+/// F1; it used to replace and keep its backup): envelopes echoed after the relay's backup may live
+/// only on this device.
 #[tokio::test]
-async fn a_resync_after_an_invalid_chain_keeps_its_backup() {
+async fn a_resync_after_an_invalid_chain_replaces_nothing() {
     let vault = vault().await;
     snapshot_of_a(&vault, "a1").await;
     round(&vault, &vault.b, RoundMode::Normal).await;
@@ -472,22 +473,16 @@ async fn a_resync_after_an_invalid_chain_keeps_its_backup() {
     let consent = agreed(&vault.b);
     let dir = tempfile::tempdir().expect("dir");
 
-    let outcome = resync_by_replace(&vault.relay, &vault.b, consent, dir.path(), &NoBinding, NOW)
+    let refused = resync_by_replace(&vault.relay, &vault.b, consent, dir.path(), &NoBinding, NOW)
         .await
-        .expect("resync");
+        .expect_err("the server holds older data");
 
     assert_eq!(
-        (
-            outcome.unsent_items_in_backup_only,
-            outcome.unsent_batches_in_backup_only
-        ),
-        (0, 0)
+        super::join::validation_key(&refused),
+        Some(crate::services::sync::impact::SERVER_WENT_BACK)
     );
-    assert!(outcome.kept);
-    assert_eq!(
-        backups::list(dir.path()).expect("list")[0].mark,
-        BackupMark::Kept
-    );
+    assert_eq!(super::join::device_of(&vault.b.lock()), B, "not replaced");
+    assert!(backups::list(dir.path()).expect("list").is_empty());
 }
 
 /// The fake relay whose second pull call fails with `error`: the pull between a round's push and

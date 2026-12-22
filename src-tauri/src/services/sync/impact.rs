@@ -28,6 +28,9 @@ use crate::error::{AppError, Result};
 pub const IMPACT_CHANGED: &str = "validation.syncReplaceImpactChanged";
 /// A repair replaces nothing while a change of this device has not reached the sync server.
 pub const DRAIN_INCOMPLETE: &str = "validation.syncRepairDrainIncomplete";
+/// A repair replaces nothing while the sync server holds older data than this device has seen
+/// (`state::vault_went_back_at`): the replace would take the device back to them.
+pub const SERVER_WENT_BACK: &str = "validation.syncRepairServerWentBack";
 
 /// Every table whose rows count as an account or asset in `ReplaceImpact::accounts`.
 const ACCOUNT_TABLES: [&str; 8] = [

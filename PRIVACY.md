@@ -105,7 +105,7 @@ trust, and regenerate the token when you stop using one.
 Sync keeps your own devices in step through a sync server: one you run yourself (the server
 software is open source, [fiiles/moony-sync](https://github.com/fiiles/moony-sync)) or one run by
 someone you trust, who adds you and gives you a connection code. Moony cloud is a sync server run
-by the project (see below).
+by the project that is not open yet (see below).
 
 - **What is encrypted before it leaves the device:** every change, every snapshot, every photo and
   document, your device names and the Recovery Kit. The keys stay on your devices (and in the
@@ -128,7 +128,9 @@ by the project (see below).
   the account number stays on this device, so you can turn sync on again with it (below).
 
 **Moony cloud.** A sync server run by the project, for people who receive a connection code or a
-voucher from it; nothing can be bought in this version. Your data reach it end-to-end encrypted,
+voucher from it. It is not open yet: no connection code or voucher has been given out and nothing
+can be bought in this version, so this paragraph and the next describe what the app does once it
+opens. Your data reach it end-to-end encrypted,
 exactly as on an own server, and it sees what an own server sees (above). With it the app also
 sends the account number to read your access, the voucher code when you redeem one, and, when you
 delete the account, the token of your profile. For your account the server keeps: the account

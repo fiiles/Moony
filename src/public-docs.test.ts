@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import changelog from '../CHANGELOG.md?raw';
 import mcpGuide from '../docs/mcp.md?raw';
 import packageJson from '../package.json?raw';
+import privacy from '../PRIVACY.md?raw';
 import readme from '../README.md?raw';
 import roadmap from '../ROADMAP.md?raw';
 import cargoToml from '../src-tauri/Cargo.toml?raw';
@@ -73,6 +74,13 @@ describe('public descriptions match the code', () => {
   it('the roadmap lists the Moony cloud as in development exactly while it is switched off', () => {
     const inDevelopment = section(roadmap, 'In development');
     expect(/Moony cloud/i.test(inDevelopment)).toBe(!flag('HOSTED_RELEASED'));
+  });
+
+  it('the privacy text says the Moony cloud is not open exactly while it is switched off', () => {
+    const start = privacy.indexOf('**Moony cloud.**');
+    expect(start, 'no "**Moony cloud.**" paragraph').toBeGreaterThanOrEqual(0);
+    const paragraph = privacy.slice(start, privacy.indexOf('\n\n', start));
+    expect(/\bis not open yet\b/.test(paragraph)).toBe(!flag('HOSTED_RELEASED'));
   });
 
   it('the changelog keeps what is switched off out of every released version', () => {

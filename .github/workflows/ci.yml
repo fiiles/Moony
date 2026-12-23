@@ -118,9 +118,11 @@ jobs:
 
   # The phone-only code (`cfg(mobile)`, the moony-keychain Swift package) and the `libc` version in
   # Cargo.lock (0.2.190 broke the iOS build; 0.2.191 builds) are invisible to the Linux job above.
+  # On `macos-latest`: in December 2026 jobs on `macos-15` were cancelled over and over because no
+  # runner took them ("not acquired by Runner of type hosted"), while `macos-latest` got one at once.
   rust-ios-check:
     name: Rust iOS Check
-    runs-on: macos-15
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository

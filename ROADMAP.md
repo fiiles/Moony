@@ -24,7 +24,7 @@ Moony is a desktop app for macOS, Windows and Linux and a phone app for iPhone; 
 
 Work that is under way in this repository and is not part of a release yet. Neither item has a date.
 
-- **Moony for Android.** The phone app is on the iPhone today; the Android version is built from the same code and has not been in a store yet.
+- **Moony for Android.** The phone app is on the iPhone today; the Android version is built from the same code and is in a closed test on Google Play before it opens to everyone. [How to join](./README.md#download-and-install).
 - **The Moony cloud for sync**, so that syncing your devices needs no server of your own. The sync setup already shows it as a choice that cannot be picked yet.
 
 ## Longer term

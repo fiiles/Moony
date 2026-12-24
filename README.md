@@ -34,8 +34,8 @@ The screenshots show a sample profile (synthetic data).
 Moony is for people with several accounts, investments, loans and insurance policies who want
 one net-worth number and do not want to hand their statements to a service. It is not the
 right tool today if you need automatic bank sync (you import bank statements or enter data yourself), an
-Android or iPad app (the phone app is for iPhone; Android is in development, see
-[ROADMAP.md](./ROADMAP.md)), or a budget shared by a household (one profile per person; sync keeps one person's own
+iPad app (the phone app is for iPhone; the Android app is in testing, see
+[how to join](#download-and-install)), or a budget shared by a household (one profile per person; sync keeps one person's own
 devices in step and needs a sync server you run, see [PRIVACY.md](./PRIVACY.md#device-sync-optional)).
 
 ## What it does
@@ -151,6 +151,16 @@ Store (free, iOS 15 or newer). It is a full app with its own encrypted data and 
 computer. If you already use Moony on a computer, restore a backup on the phone or keep both in
 step with [device sync](./PRIVACY.md#device-sync-optional). What differs from the desktop app is
 in [PRIVACY.md](./PRIVACY.md#the-phone-app-iphone-and-android).
+
+</details>
+
+<details>
+<summary><strong>Android (in testing)</strong></summary>
+
+The Android app is not on Google Play for everyone yet; a closed test runs there first. To join, write to
+[support@moonyfinance.com](mailto:support@moonyfinance.com?subject=Android%20test) and include the address of
+the Google account you use on your phone, which Google Play needs to let you in. The address is used only
+for the test.
 
 </details>
 

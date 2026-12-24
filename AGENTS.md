@@ -7,7 +7,7 @@ non-negotiable; everything else lives under `docs/` (see the map below).
 ## Project overview
 
 Moony is a privacy-focused personal finance app for the desktop (macOS, Windows, Linux) and the
-phone (iPhone released, Android in development), built with Tauri 2 (Rust backend) and React 19
+phone (iPhone released, Android in testing), built with Tauri 2 (Rust backend) and React 19
 (TypeScript frontend; the phone has its own shell in `src/mobile/`). All data is stored locally
 in AES-256 encrypted SQLite databases (SQLCipher). Optional sync between a user's own devices
 goes through a sync server the user runs and carries only data encrypted on the devices. No

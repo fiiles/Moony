@@ -9,10 +9,11 @@
   "encoding": "Windows-1250",
   "dateColumn": "Datum splatnosti",
   "dateFormat": "%d.%m.%Y",
+  "sampleFixture": "komercni-banka.csv",
   "amountColumn": "Částka",
-  "descriptionColumns": ["Popis příkazce", "Popis pro příjemce"],
+  "descriptionColumns": ["Popis pro příjemce", "Popis příkazce", "AV pole 1", "AV pole 2", "AV pole 3", "AV pole 4", "VS", "SS", "Systémový popis"],
   "counterpartyColumn": "Název protiúčtu",
-  "counterpartyIbanColumn": "Číslo protiúčtu",
+  "counterpartyIbanColumn": "Protiúčet a kód banky",
   "currencyColumn": "Měna",
   "mobileExport": {
     "route": "web",

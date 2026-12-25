@@ -69,14 +69,32 @@ pub fn decode_for_import_in(
         return first;
     }
 
-    let delimiter = detect_csv_delimiter(&first.text);
-    let header_row = detect_header_row(&first.text, delimiter);
-    let headers = read_headers(&first.text, delimiter, header_row);
-    let preset = forced_preset.or_else(|| csv_presets::detect_preset(&headers));
-    let preferred = preset
-        .and_then(|p| encoding_rs::Encoding::for_label(p.encoding.as_bytes()))
-        .filter(|enc| *enc != encoding_rs::UTF_8 && enc.name() != first.encoding);
-    match preferred {
+    let detect = |text: &str| {
+        let delimiter = detect_csv_delimiter(text);
+        let header_row = detect_header_row(text, delimiter);
+        csv_presets::detect_preset(&read_headers(text, delimiter, header_row))
+    };
+    let encoding_of = |p: &CsvPreset| {
+        encoding_rs::Encoding::for_label(p.encoding.as_bytes())
+            .filter(|enc| *enc != encoding_rs::UTF_8)
+    };
+    let Some(preset) = forced_preset.or_else(|| detect(&first.text)) else {
+        // Accented header cells read with the wrong code page match no preset: a Czech
+        // export opened in a profile of another country. Try the presets' own encodings.
+        let mut tried = vec![first.encoding];
+        for enc in csv_presets::all_presets().iter().filter_map(encoding_of) {
+            if tried.contains(&enc.name()) {
+                continue;
+            }
+            tried.push(enc.name());
+            let other = decode_csv_content_for_country(bytes, Some(enc.name()), country);
+            if detect(&other.text).and_then(encoding_of) == Some(enc) {
+                return other;
+            }
+        }
+        return first;
+    };
+    match encoding_of(preset).filter(|enc| enc.name() != first.encoding) {
         Some(enc) => decode_csv_content_for_country(bytes, Some(enc.name()), country),
         None => first,
     }
@@ -187,7 +205,12 @@ pub fn inspect_csv(bytes: &[u8], options: &InspectOptions<'_>) -> Result<CsvPrev
     }
 
     let mut mappings = suggest_column_mappings(&headers);
-    let preset = pick_preset(&headers, options.preset_id);
+    let resolves = |p: &&CsvPreset| csv_presets::resolve_preset(p, &headers).is_some();
+    // The account's bank is preselected, but a bank can have two exports (KB and
+    // KB+): a chosen preset that does not describe this file gives way to detection.
+    let preset = pick_preset(&headers, options.preset_id)
+        .filter(resolves)
+        .or_else(|| csv_presets::detect_preset(&headers));
     let resolved = preset.and_then(|p| csv_presets::resolve_preset(p, &headers));
     let applied_preset = resolved.as_ref().and(preset);
     if let Some(resolved) = &resolved {

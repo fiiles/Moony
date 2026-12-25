@@ -9,7 +9,7 @@
   "dateColumn": "Booking Date",
   "dateFormat": "%Y-%m-%d",
   "amountColumn": "Amount (EUR)",
-  "descriptionColumns": ["Payment Reference", "Partner Name"],
+  "descriptionColumns": ["Payment Reference", "Partner Name", "Type"],
   "counterpartyColumn": "Partner Name",
   "counterpartyIbanColumn": "Partner Iban",
   "exportHelpUrl": "https://support.n26.com/en-eu/payments-transfers-and-withdrawals/balance-and-limits/how-to-get-bank-statement-n26",

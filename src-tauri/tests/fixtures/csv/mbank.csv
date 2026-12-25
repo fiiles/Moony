@@ -1,0 +1,8 @@
+mBank S.A., organizaèní sloka;
+#Èíslo úètu:;
+1000000001/6210;
+
+#Datum zaúètování transakce;#Datum uskuteènìní transakce;#Popis transakce;#Zpráva pro pøíjemce;#Plátce/Pøíjemce;#Èíslo úètu plátce/pøíjemce;#KS;#VS;#SS;#Èástka transakce;#Úèetní zùstatek po transakci;
+01-09-2026;01-09-2026;PØÍCHOZÍ PLATBA Z JINÉ BANKY;Mzda 8/2026;Firma a.s.;2000000002/0100;;;;45 000,00;50 000,00;
+02-09-2026;02-09-2026;TRVALİ PØÍKAZ;Nájem byt 4;SVJ Dlouhá 12;2000000003/0800;;202609;;-15 500,00;34 500,00;
+03-09-2026;03-09-2026;PLATBA KARTOU;Pekárna U Mlına /Brno;;;;;;-234,50;34 265,50;

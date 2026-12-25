@@ -352,7 +352,11 @@ fn fio_preamble_is_skipped_and_ids_feed_the_dedup_rule() {
         vec![
             "Zpráva pro příjemce",
             "Uživatelská identifikace",
-            "Komentář"
+            "Komentář",
+            "Upřesnění",
+            "VS",
+            "SS",
+            "Typ"
         ]
     );
 
@@ -547,8 +551,11 @@ fn n26_maps_amount_in_brackets_and_partner_columns() {
     assert_eq!(rows[0].2, "CZK");
     // No reference text: the partner name becomes the description (and keeps
     // two same-day, same-amount purchases at different shops apart).
-    assert_eq!(rows[0].3.as_deref(), Some("Lidl"));
-    assert_eq!(rows[1].3.as_deref(), Some("Dinner | Max Mustermann"));
+    assert_eq!(rows[0].3.as_deref(), Some("Lidl | MasterCard Payment"));
+    assert_eq!(
+        rows[1].3.as_deref(),
+        Some("Dinner | Max Mustermann | Outgoing Transfer")
+    );
 }
 
 #[test]
@@ -2289,4 +2296,169 @@ fn a_named_encoding_is_used_as_given_and_the_country_picks_the_legacy_fallback()
         decode_for_import_in(&cp1250, None, None, Some("PL")).text,
         "Částka;Datum\n"
     );
+}
+
+// ---------------------------------------------------------------------------
+// The Czech and German presets: every column that helps to recognize a payment
+// ends up in its description.
+// ---------------------------------------------------------------------------
+
+/// Description, counterparty and account number of every payment `fixture` imports, by day.
+fn read_by_preset(fixture: &str, preset: &str) -> Vec<(String, String, String)> {
+    let inspection = inspect_fixture(fixture);
+    assert_eq!(
+        inspection.detected_preset_id.as_deref(),
+        Some(preset),
+        "{fixture}"
+    );
+    assert!(!inspection.date_format_ambiguous, "{fixture}");
+    let mut conn = setup_import_db();
+    let result = import_fixture_auto(&mut conn, fixture);
+    assert_eq!(result.error_count, 0, "{fixture}: {:?}", result.errors);
+    let mut stmt = conn
+        .prepare(
+            "SELECT coalesce(description,''), coalesce(counterparty_name,''),
+                    coalesce(counterparty_iban,'')
+             FROM bank_transactions ORDER BY booking_date",
+        )
+        .unwrap();
+    let rows = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap();
+    rows.collect::<std::result::Result<_, _>>().unwrap()
+}
+
+#[test]
+fn czech_presets_describe_a_payment_with_everything_that_identifies_it() {
+    // (fixture, preset, the standing order's description, the card payment's description)
+    for (fixture, preset, order, card) in [
+        (
+            "raiffeisenbank.csv",
+            "raiffeisenbank",
+            "Nájem byt 4 | Nájem | byt | 202609 | Trvalá platba",
+            "Pekárna U Mlýna | Brno | Platba kartou",
+        ),
+        (
+            "air-bank.csv",
+            "air-bank",
+            "Nájem byt 4 | byt | 202609 | Trvalý příkaz",
+            "Pekárna U Mlýna, Brno, CZE | Platba kartou",
+        ),
+        (
+            "csob.csv",
+            "csob",
+            "Nájem byt 4 | byt | Nájem | 202609 | Trvalý příkaz",
+            "Místo: Pekárna U Mlýna | Transakce platební kartou",
+        ),
+        (
+            "mbank.csv",
+            "mbank",
+            "Nájem byt 4 | 202609 | TRVALÝ PŘÍKAZ",
+            "Pekárna U Mlýna /Brno | PLATBA KARTOU",
+        ),
+        (
+            "moneta.csv",
+            "moneta",
+            "Nájem byt 4 | Trvalý příkaz | 202609",
+            "Platba kartou",
+        ),
+        (
+            "komercni-banka.csv",
+            "komercni-banka",
+            "Nájem byt 4 | byt | 202609 | Trvalý příkaz",
+            "Pekárna U Mlýna | Brno | Nákup na internetu / u obchodníka",
+        ),
+        (
+            "komercni-banka-plus.csv",
+            "komercni-banka-plus",
+            "Nájem byt 4 | byt | 202609 | Trvalý příkaz",
+            "Pekárna U Mlýna, Brno | Platba kartou",
+        ),
+    ] {
+        let rows = read_by_preset(fixture, preset);
+        assert_eq!(rows.len(), 3, "{fixture}");
+        assert_eq!(rows[1].0, order, "{fixture}");
+        assert_eq!(rows[1].1.to_uppercase(), "SVJ DLOUHÁ 12", "{fixture}");
+        assert_eq!(rows[2].0, card, "{fixture}");
+        if preset != "moneta" {
+            assert!(
+                rows[1].2.starts_with("2000000003"),
+                "{fixture}: {:?}",
+                rows[1]
+            );
+        }
+    }
+}
+
+#[test]
+fn german_presets_read_the_current_exports() {
+    let dkb = read_by_preset("dkb.csv", "dkb");
+    // An incoming payment names its sender only in "Zahlungspflichtige*r".
+    assert_eq!(dkb[0].0, "Gehalt September | Musterfirma GmbH");
+    // "NOTPROVIDED" is what a bank writes for "no reference".
+    assert_eq!(
+        dkb[1].0,
+        "Abschlag 09/2026 | Alex Meyer | M-1001 | DE98ZZZ09999999999"
+    );
+    assert_eq!(dkb.len(), 2, "the pending row stays out");
+
+    let ing = read_by_preset("ing-de.csv", "ing-de");
+    assert_eq!(ing[1].0, "Abschlag 09/2026 | Strom | Lastschrift");
+}
+
+#[test]
+fn a_preselected_bank_whose_columns_are_not_in_the_file_gives_way_to_detection() {
+    let r = inspect_csv(
+        &fixture_bytes("komercni-banka-plus.csv"),
+        &InspectOptions {
+            preset_id: Some("komercni-banka"),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(r.detected_preset_id.as_deref(), Some("komercni-banka-plus"));
+}
+
+#[test]
+fn payments_stored_with_a_shorter_description_are_still_duplicates() {
+    // What an older Moony stored: fewer description columns of the same file.
+    let mut conn = setup_import_db();
+    let text = decode_for_import(&fixture_bytes("raiffeisenbank.csv"), None, None).text;
+    let mut config = config_from_inspection(&inspect_fixture("raiffeisenbank.csv"));
+    config.transaction_id_column = None;
+    let wide = config.clone();
+    config.description_columns = Some(vec!["Zpráva".into(), "Poznámka".into()]);
+    assert_eq!(import(&mut conn, &text, &config).imported_count, 3);
+
+    let again = import(&mut conn, &text, &wide);
+    // The card payment had neither a description nor a payee: nothing to recognize it by.
+    assert_eq!(
+        (again.imported_count, again.skipped_duplicates.len()),
+        (1, 2)
+    );
+}
+
+#[test]
+fn a_richer_description_does_not_swallow_a_second_payment() {
+    let mut conn = setup_import_db();
+    let config = CsvImportConfig {
+        description_columns: Some(vec!["Note".into(), "Type".into()]),
+        counterparty_column: Some("Shop".into()),
+        ..basic_config()
+    };
+    let head = "Datum;Částka;Shop;Note;Type\n";
+    let one = format!("{head}01.09.2026;-50,00;Shop;Coffee;\n");
+    assert_eq!(import(&mut conn, &one, &config).imported_count, 1);
+    // The stored payment is in the file as it was; the richer row is another one, even first.
+    let two = format!("{head}01.09.2026;-50,00;Shop;Coffee;Card\n01.09.2026;-50,00;Shop;Coffee;\n");
+    let result = import(&mut conn, &two, &config);
+    assert_eq!(
+        (result.imported_count, result.skipped_duplicates.len()),
+        (1, 1)
+    );
+    let texts = stored(
+        &conn,
+        "SELECT description, amount, currency, counterparty_name FROM bank_transactions ORDER BY description",
+    );
+    assert_eq!(texts[1].0, "Coffee | Card");
 }

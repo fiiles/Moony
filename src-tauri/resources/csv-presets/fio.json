@@ -10,7 +10,7 @@
   "dateColumn": "Datum",
   "dateFormat": "%d.%m.%Y",
   "amountColumn": "Objem",
-  "descriptionColumns": ["Zpráva pro příjemce", "Uživatelská identifikace", "Komentář"],
+  "descriptionColumns": ["Zpráva pro příjemce", "Uživatelská identifikace", "Komentář", "Poznámka", "Upřesnění", "VS", "SS", "Typ"],
   "counterpartyColumn": "Název protiúčtu",
   "counterpartyIbanColumn": "Protiúčet",
   "currencyColumn": "Měna",

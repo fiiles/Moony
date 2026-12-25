@@ -1,0 +1,20 @@
+KB+, vypis v csv. formatu;;;;;;;;;;;;;;;;;;
+Datum vytvoreni souboru;30.09.2026;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;
+Cislo uctu;35-1000000001;;;;;;;;;;;;;;;;;
+Mena uctu / Hlavni mena uctu;CZK;;;;;;;;;;;;;;;;;
+Mena vypisu;;;;;;;;;;;;;;;;;;
+IBAN;;;;;;;;;;;;;;;;;;
+Nazev uctu;ALEX MEYER;;;;;;;;;;;;;;;;;
+Vypis od;01.09.2026;;;;;;;;;;;;;;;;;
+Vypis do;30.09.2026;;;;;;;;;;;;;;;;;
+Cislo vypisu;;;;;;;;;;;;;;;;;;
+Pocet polozek;3;;;;;;;;;;;;;;;;;
+Mena;CZK;EUR;USD;GBP;AUD;BGN;CAD;CHF;DKK;HUF;JPY;NOK;PLN;RON;SEK;;;
+Pocatecni zustatek;5000,0;;;;;;;;;;;;;;;;;
+Konecny zustatek;34265,5;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;
+Datum zauctovani;Datum provedeni;Protistrana;Nazev protiuctu;Castka;Mena;Originalni castka;Originalni mena;Smenny kurz;VS;KS;SS;Identifikace transakce;Typ transakce;Popis pro me;Zprava pro prijemce;Reference platby;BIC / SWIFT;Poplatek
+01.09.2026;01.09.2026;2000000002/0800;FIRMA A.S.;45000;CZK;;;;;;;k-1;Pøíchozí úhrada;;Mzda 8/2026;;;
+02.09.2026;02.09.2026;2000000003/0800;SVJ DLOUHÁ 12;-15500;CZK;;;;202609;308;0;k-2;Trvalý pøíkaz;byt;Nájem byt 4;;;
+03.09.2026;03.09.2026;;;-234,5;CZK;;;;;;;k-3;Platba kartou;Pekárna U Mlýna, Brno;;;;

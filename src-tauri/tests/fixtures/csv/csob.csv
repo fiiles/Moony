@@ -1,0 +1,6 @@
+﻿Pohyby na účtu 1000000001/0300.
+
+číslo účtu;datum zaúčtování;částka;měna;zůstatek;číslo protiúčtu;kód banky protiúčtu;jméno protistrany;adresa protistrany;konstantní symbol;variabilní symbol;specifický symbol;označení operace;název trvalého příkazu;vlastní poznámka;zpráva;kategorie;ID transakce
+1000000001/0300;01.09.2026;45 000,00;CZK;50 000,00;2000000002;0100;Firma a.s.;;;;;Příchozí platba;;;Mzda 8/2026;;T-1
+1000000001/0300;02.09.2026;-15 500,00;CZK;34 500,00;2000000003;0800;SVJ Dlouhá 12;;0;202609;0;Trvalý příkaz;Nájem;byt;Nájem byt 4;;T-2
+1000000001/0300;03.09.2026;-234,50;CZK;34 265,50;;;;;;;;Transakce platební kartou;;;Místo: Pekárna U Mlýna;;T-3

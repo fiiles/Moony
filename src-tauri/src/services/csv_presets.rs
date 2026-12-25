@@ -129,7 +129,7 @@ pub struct CsvPreset {
     pub sample_fixture: Option<String>,
     /// How to get this bank's statement file on a phone (the phone app's import sheet shows it).
     /// Every bank whose phone export path is documented carries one; the generic layouts do not,
-    /// nor does Moneta until a device check (no CSV export was found).
+    /// nor do Moneta and KB+ until a device check (their menu path is not documented).
     #[serde(rename = "mobileExport", default)]
     pub mobile_export: Option<MobileExportGuide>,
 }
@@ -143,6 +143,7 @@ pub const PRESET_SOURCES: &[&str] = &[
     include_str!("../../resources/csv-presets/fio.json"),
     include_str!("../../resources/csv-presets/ceska-sporitelna.json"),
     include_str!("../../resources/csv-presets/komercni-banka.json"),
+    include_str!("../../resources/csv-presets/komercni-banka-plus.json"),
     include_str!("../../resources/csv-presets/air-bank.json"),
     include_str!("../../resources/csv-presets/csob.json"),
     include_str!("../../resources/csv-presets/mbank.json"),
@@ -480,6 +481,7 @@ mod tests {
             "fio",
             "ceska-sporitelna",
             "komercni-banka",
+            "komercni-banka-plus",
             "air-bank",
             "csob",
             "mbank",
@@ -755,11 +757,12 @@ mod tests {
                 );
                 continue;
             }
-            if preset.id == "moneta" {
-                // no guide until a device check: T1 found no CSV export
+            if matches!(preset.id.as_str(), "moneta" | "komercni-banka-plus") {
+                // no guide until a device check: the menu path of the export is not documented
                 assert!(
                     preset.mobile_export.is_none(),
-                    "moneta has no guide until a device check"
+                    "{} has no guide until a device check",
+                    preset.id
                 );
                 continue;
             }
@@ -874,7 +877,7 @@ mod tests {
         assert_eq!(r.amount.as_deref(), Some("amount"));
         assert_eq!(r.currency.as_deref(), Some("currency"));
         assert_eq!(r.balance.as_deref(), Some("balance"));
-        assert_eq!(r.description, vec!["description"]);
+        assert_eq!(r.description, vec!["description", "type"]);
         assert_eq!(
             r.row_filter.as_ref().map(|f| f.column.as_str()),
             Some("state")
@@ -1074,6 +1077,6 @@ mod tests {
                 "fixture {name} is neither a preset sample nor listed as generic"
             );
         }
-        assert_eq!(seen, 14, "the 14 bank statement fixtures");
+        assert_eq!(seen, 23, "the 23 bank statement fixtures");
     }
 }

@@ -464,6 +464,10 @@ needs no manual column mapping.
    - `dateFormat` is a [chrono format](https://docs.rs/chrono/latest/chrono/format/strftime/index.html);
      it is applied strictly, one format per file. `encoding` only matters for
      files that are not valid UTF-8.
+   - `descriptionColumns` lists every column that helps a person recognize the payment,
+     most telling first: messages, notes, the name of a standing order, the merchant,
+     symbols and references, the payment type last. Columns a file does not have are
+     skipped, so names from older exports can stay in the list.
    - `rowFilter` keeps only rows whose column equals the value (pending rows).
    - `transactionIdColumn` only for a column that is unique per transaction at
      the bank; it feeds duplicate detection.
@@ -472,8 +476,8 @@ needs no manual column mapping.
    - `mobileExport` is the guide the phone app's import sheet shows ("how to get a
      statement file from this bank on a phone"). Every bank preset whose export
      path is documented carries one; a generic layout (`uk-debit-credit`) does not,
-     and Moneta has none until a device check (the research found no CSV export
-     there). `route` is `app` only when the bank's own phone app exports the file
+     and Moneta and KB+ have none until a device check (their menu path is not
+     documented). `route` is `app` only when the bank's own phone app exports the file
      (mBank, Wise, Revolut), otherwise `web` (the bank's
      internet banking in the phone's browser) and then `webUrl` — the bank's public
      internet-banking address, `https://` — is required. `format` is what the person

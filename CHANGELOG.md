@@ -6,6 +6,15 @@ All notable changes to Moony are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Bank statements: a description that tells you which payment it was.** The bank presets now put into a payment's description every column that helps to recognize it, where the bank's file has it: the message for the recipient, your own notes, the name of a standing order, the merchant and its place, the variable and specific symbol, references and mandates, and the type of the payment. Empty symbols ("0") and "NOTPROVIDED" are left out. Payments you already have keep their description. Importing a period you imported before still recognizes them as duplicates, also when they were stored with the shorter description; only a payment that was stored with neither a description nor a counterparty cannot be recognized this way, so check the preview.
+
+### Fixed
+
+- **Bank statements: exports of ČSOB, mBank (Czech Republic), MONETA, Komerční banka from KB+ and ING Germany are recognized.** Their presets expected column names these banks do not use today. KB+ has a preset of its own; when the account's bank is Komerční banka, Moony picks the one that fits the file. Air Bank's dates (day/month/year) are no longer ambiguous. The column names come from public descriptions of the exports, not yet from a statement of a customer.
+- **Bank statements: accented column names in a file with an older text encoding** are read correctly also when the profile's country is not the bank's.
+
 ### Built, switched off
 
 In the code and off in release builds. An entry stays here, under *Unreleased*, when a version is

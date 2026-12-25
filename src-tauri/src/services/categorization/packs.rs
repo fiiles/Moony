@@ -588,6 +588,51 @@ mod tests {
         }
     }
 
+    /// The bank presets put the bank's own payment type into the description. How a payment was
+    /// made says nothing about what it was for, so the type alone must not pick a category.
+    #[test]
+    fn a_payment_type_alone_has_no_category() {
+        for (pack, types) in [
+            (
+                "cz",
+                &[
+                    "Trvalá platba",
+                    "Trvalý příkaz",
+                    "Platba kartou",
+                    "Transakce platební kartou",
+                    "Příchozí úhrada",
+                    "Odchozí platba",
+                    "Příjem převodem uvnitř banky",
+                    "Platba převodem uvnitř banky",
+                    "Bezhotovostní platba",
+                    "Inkaso",
+                    "Nákup na internetu / u obchodníka",
+                ][..],
+            ),
+            (
+                "de",
+                &[
+                    "MasterCard Payment",
+                    "Outgoing Transfer",
+                    "Income",
+                    "Presentment",
+                    "Lastschrift",
+                    "KARTENZAHLUNG",
+                ][..],
+            ),
+            (
+                "gb",
+                &["CARD_PAYMENT", "Card Payment", "TOPUP", "TRANSFER"][..],
+            ),
+            ("us", &["DEBIT_CARD", "ACH_CREDIT", "CHECK_PAID"][..]),
+        ] {
+            let engine = pack_engine(&["global", pack]);
+            for text in types {
+                assert_eq!(category_of(&engine, text), None, "{pack}: {text}");
+            }
+        }
+    }
+
     #[test]
     fn the_global_pack_alone_covers_english_statements_of_any_country() {
         let engine = pack_engine(&["global"]);

@@ -17,6 +17,9 @@ pub struct BankOccurrenceChecker {
     /// Bank IDs present anywhere in the incoming batch: a stored row with
     /// one of them belongs to that ID-bearing row, whatever the file order.
     batch_ids: std::collections::HashSet<String>,
+    /// Exact keys of the incoming batch, once announced: a stored row that is
+    /// in the file as it was stored belongs to that row, not to a richer one.
+    batch_keys: Option<std::collections::HashSet<String>>,
     currency: String,
 }
 #[derive(Debug)]
@@ -25,6 +28,7 @@ struct StoredOccurrence {
     bank_id: Option<String>,
     status: String,
     key: String,
+    texts: RowTexts,
     consumed: bool,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,15 +87,69 @@ pub(crate) fn canonical_amount(text: &str) -> String {
         format!("{sign}{i}.{f}")
     }
 }
-fn composite_key(t: &crate::models::InsertBankTransaction, currency: &str) -> String {
-    let payee = t
-        .counterparty_name
+fn normalized_payee(t: &crate::models::InsertBankTransaction) -> String {
+    t.counterparty_name
         .as_deref()
         .unwrap_or_default()
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
-        .to_lowercase();
+        .to_lowercase()
+}
+
+/// The texts of a payment next to the facts every reading of a file agrees on.
+/// A bank preset can learn to read more columns; the payments stored before
+/// that carry fewer texts of the same row.
+#[derive(Debug)]
+struct RowTexts {
+    /// Day, amount, currency, direction and status.
+    facts: String,
+    payee: String,
+    identifier: Option<String>,
+    /// The description, split at the separator the CSV import joins it with.
+    parts: std::collections::HashSet<String>,
+}
+impl RowTexts {
+    fn of(t: &crate::models::InsertBankTransaction, currency: &str) -> Self {
+        Self {
+            facts: serde_json::json!([
+                t.booking_date.div_euclid(86_400),
+                canonical_amount(&t.amount),
+                t.currency
+                    .as_deref()
+                    .unwrap_or(currency)
+                    .to_ascii_uppercase(),
+                t.tx_type.to_lowercase(),
+                t.status.as_deref().unwrap_or("booked").to_lowercase()
+            ])
+            .to_string(),
+            payee: normalized_payee(t),
+            identifier: normalized_bank_id(t.counterparty_iban.as_deref()).map(str::to_string),
+            parts: t
+                .description
+                .as_deref()
+                .unwrap_or_default()
+                .split(" | ")
+                .map(str::trim)
+                .filter(|part| !part.is_empty())
+                .map(str::to_string)
+                .collect(),
+        }
+    }
+    /// Is `self` (stored) the same row read with fewer columns than `richer`?
+    /// Every text it has must be in the richer one, and it must have at least
+    /// one: day and amount alone never make a duplicate.
+    fn is_shorter_reading_of(&self, richer: &Self) -> bool {
+        self.facts == richer.facts
+            && (!self.parts.is_empty() || !self.payee.is_empty())
+            && self.parts.is_subset(&richer.parts)
+            && (self.payee.is_empty() || self.payee == richer.payee)
+            && (self.identifier.is_none() || self.identifier == richer.identifier)
+    }
+}
+
+fn composite_key(t: &crate::models::InsertBankTransaction, currency: &str) -> String {
+    let payee = normalized_payee(t);
     let identifier = t.counterparty_iban.as_deref().map(|s| {
         let canonical = super::financial_semantics::canonical_structured_identifier(
             s,
@@ -153,6 +211,7 @@ impl BankOccurrenceChecker {
                 bank_id: normalized_bank_id(data.transaction_id.as_deref()).map(str::to_string),
                 status: data.status.as_deref().unwrap_or("booked").to_lowercase(),
                 key: composite_key(&data, &currency),
+                texts: RowTexts::of(&data, &currency),
                 consumed: false,
             })
         })?;
@@ -160,6 +219,7 @@ impl BankOccurrenceChecker {
             stored: rows.collect::<std::result::Result<Vec<_>, _>>()?,
             seen_ids: Default::default(),
             batch_ids: Default::default(),
+            batch_keys: None,
             currency,
         })
     }
@@ -173,6 +233,16 @@ impl BankOccurrenceChecker {
                 .map(str::to_string),
         );
     }
+    /// Announce the rows of a whole file. This also turns on the match against
+    /// payments stored with fewer texts (see [`RowTexts`]), which is only safe
+    /// when the rest of the file is known.
+    pub fn reserve_batch_rows<'a>(
+        &mut self,
+        rows: impl IntoIterator<Item = &'a crate::models::InsertBankTransaction>,
+    ) {
+        let keys = rows.into_iter().map(|t| composite_key(t, &self.currency));
+        self.batch_keys = Some(keys.collect());
+    }
     pub fn record_written(&mut self, t: &crate::models::InsertBankTransaction, id: &str) {
         if normalized_bank_id(t.transaction_id.as_deref()).is_some()
             && t.status
@@ -184,6 +254,7 @@ impl BankOccurrenceChecker {
                 bank_id: normalized_bank_id(t.transaction_id.as_deref()).map(str::to_string),
                 status: "pending".into(),
                 key: composite_key(t, &self.currency),
+                texts: RowTexts::of(t, &self.currency),
                 consumed: true,
             });
         }
@@ -217,15 +288,26 @@ impl BankOccurrenceChecker {
             }
         }
         let key = composite_key(t, &self.currency);
-        if let Some(stored) = self.stored.iter_mut().find(|s| {
+        let free = |s: &StoredOccurrence, batch_ids: &std::collections::HashSet<String>| {
             !s.consumed
-                && s.key == key
                 && (bank_id.is_none() || s.bank_id.is_none())
-                && s.bank_id
-                    .as_ref()
-                    .is_none_or(|id| !self.batch_ids.contains(id))
-        }) {
-            stored.consumed = true;
+                && s.bank_id.as_ref().is_none_or(|id| !batch_ids.contains(id))
+        };
+        let exact = self
+            .stored
+            .iter()
+            .position(|s| s.key == key && free(s, &self.batch_ids));
+        let hit = exact.or_else(|| {
+            let batch_keys = self.batch_keys.as_ref()?;
+            let texts = RowTexts::of(t, &self.currency);
+            self.stored.iter().position(|s| {
+                s.texts.is_shorter_reading_of(&texts)
+                    && !batch_keys.contains(&s.key)
+                    && free(s, &self.batch_ids)
+            })
+        });
+        if let Some(index) = hit {
+            self.stored[index].consumed = true;
             return Some(BankOccurrence::Possible);
         }
         None

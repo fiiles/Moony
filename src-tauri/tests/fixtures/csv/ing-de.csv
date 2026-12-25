@@ -1,0 +1,12 @@
+Umsatzanzeige;Datei erstellt am: 30.09.2026 10:00
+
+IBAN;DE12500105170648489890
+Kontoname;Girokonto
+Bank;ING
+Kunde;Alex Meyer
+Zeitraum;01.09.2026 - 30.09.2026
+Saldo;2.434,50;EUR
+
+Buchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Notiz;Verwendungszweck;Saldo;Währung;Betrag;Währung
+03.09.2026;03.09.2026;Stadtwerke;Lastschrift;Strom;Abschlag 09/2026;2.434,50;EUR;-65,50;EUR
+01.09.2026;01.09.2026;Musterfirma GmbH;Gehalt/Rente;;Gehalt September;2.500,00;EUR;2.500,00;EUR

@@ -1,0 +1,4 @@
+﻿"Datum provedení";"Datum zaúčtování";"Číslo účtu";"Název účtu";"Kategorie transakce";"Číslo protiúčtu";"Název protiúčtu";"Typ transakce";"Zpráva";"Poznámka";"VS";"KS";"SS";"Zaúčtovaná částka";"Měna účtu";"Původní částka";"Původní měna";"Poplatky";"Id transakce";"Vlastní poznámka";"Název obchodníka";"Město"
+"01.09.2026";"01.09.2026 08:15";"1000000001/5500";"Alex Meyer";"Platba";"2000000002/0100";"Firma a.s.";"Příchozí úhrada";"Mzda 8/2026";"";"";"";"";"45 000,00";"CZK";"";"";"";"9000000001";"";"";""
+"02.09.2026";"02.09.2026 00:10";"1000000001/5500";"Alex Meyer";"Platba";"2000000003/0800";"SVJ Dlouhá 12";"Trvalá platba";"Nájem byt 4";"Nájem";"202609";"308";"";"-15 500,00";"CZK";"";"";"";"9000000002";"byt";"";""
+"03.09.2026";"05.09.2026 02:30";"1000000001/5500";"Alex Meyer";"Platba kartou";"";"";"Platba kartou";"";"";"";"";"";"-234,50";"CZK";"-234,50";"CZK";"";"9000000003";"";"Pekárna U Mlýna";"Brno"

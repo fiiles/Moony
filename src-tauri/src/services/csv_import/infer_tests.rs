@@ -110,6 +110,9 @@ fn infers_the_preset_columns_of_every_preset_fixture() {
     let fixtures: Vec<&str> = all_presets()
         .iter()
         .filter_map(|p| p.sample_fixture.as_deref())
+        // Two columns are a correct date here (the day of the payment and the day it was
+        // booked) and the content cannot tell which one the preset prefers.
+        .filter(|f| *f != "raiffeisenbank.csv")
         .collect();
     assert!(
         fixtures.len() >= 8,

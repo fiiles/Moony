@@ -1,0 +1,4 @@
+﻿Číslo účtu;Odesláno;Splatnost;Částka;Název účtu příjemce;Popis platby;Zpráva pro příjemce;Variabilní symbol;Bankovní reference
+1000000001/0600;01.09.2026;01.09.2026;45 000,00;Firma a.s.;Příchozí úhrada;Mzda 8/2026;;R-1
+1000000001/0600;02.09.2026;02.09.2026;-15 500,00;SVJ Dlouhá 12;Trvalý příkaz;Nájem byt 4;202609;R-2
+1000000001/0600;03.09.2026;03.09.2026;-234,50;Pekárna U Mlýna;Platba kartou;;;R-3

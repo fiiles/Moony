@@ -1,0 +1,4 @@
+"Datum splatnosti";"Datum odepsání z jiné banky";"Protiúèet a kód banky";"Název protiúètu";"Èástka";"Originální èástka";"Originální mìna";"Kurz";"VS";"KS";"SS";"Identifikace transakce";"Systémový popis";"Popis pøíkazce";"Popis pro pøíjemce";"AV pole 1";"AV pole 2";"AV pole 3";"AV pole 4"
+"01.09.2026";"";"2000000002/0800";"Firma a.s.";"45000,00";"";"";"";"0";"0";"0";"000-01";"Pøíchozí úhrada";"";"Mzda 8/2026";"";"";"";""
+"02.09.2026";"";"2000000003/0800";"SVJ Dlouhá 12";"-15500,00";"";"";"";"202609";"0";"0";"000-02";"Trvalý pøíkaz";"byt";"Nájem byt 4";"";"";"";""
+"03.09.2026";"";"";"";"-234,50";"";"";"";"0";"0";"0";"000-03";"Nákup na internetu / u obchodníka";"";"";"Pekárna U Mlýna";"Brno";"";""

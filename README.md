@@ -43,7 +43,7 @@ devices in step and needs a sync server you run, see [PRIVACY.md](./PRIVACY.md#d
 - **Net worth and its history** across bank accounts, stocks, crypto, bonds, real estate, loans,
   insurance and other assets. A *What's coming up* agenda lists insurance notice deadlines,
   fixed-rate ends, maturities, larger payments and watchlist targets that were reached.
-- **Bank accounts** with statement import (CSV with 16 bank presets and column detection for other
+- **Bank accounts** with statement import (CSV with 17 bank presets and column detection for other
   files, and CAMT.053, MT940, OFX/QFX and QIF statements; a preview, duplicate skipping, one-click
   undo; the statement's balance can be recorded for its last day and, from a CSV with a balance column, for every day it proves, never over a balance you entered) and an account page built around dated balance records. Categorization uses your own
   rules, rules learned from your choices and rule packs for many countries.
@@ -82,11 +82,11 @@ devices in step and needs a sync server you run, see [PRIVACY.md](./PRIVACY.md#d
 
 **Bank presets**, recognized from the header row of an export. Fintechs: Revolut, Wise, N26.
 Germany: Sparkasse, DKB\*, ING Germany\*. United Kingdom: a generic debit/credit layout. United
-States: Chase. Czech Republic: Fio, Česká spořitelna, Komerční banka\*, Air Bank\*, ČSOB\*,
+States: Chase. Czech Republic: Fio, Česká spořitelna, Komerční banka\* (also KB+\*), Air Bank\*, ČSOB\*,
 MONETA\*, and mBank\* and Raiffeisenbank\* in their Czech export formats (the same brands in
-other countries are not covered). \* No sample file in the tests yet: these are checked only
-against a synthetic file built from the preset itself and stay best-effort until someone with
-that bank confirms them. If your file is not recognized or maps wrongly, open an issue with the
+other countries are not covered). \* Checked against a synthetic file with the column
+names other open-source projects describe, not yet with a real export: best-effort until someone
+with that bank confirms them. If your file is not recognized or maps wrongly, open an issue with the
 header row only. A new bank is one small JSON file, see
 [CONTRIBUTING.md](./CONTRIBUTING.md#adding-a-bank-preset).
 

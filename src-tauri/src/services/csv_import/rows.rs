@@ -187,6 +187,12 @@ fn non_empty(value: &str) -> Option<String> {
     (!trimmed.is_empty()).then(|| trimmed.to_string())
 }
 
+/// What banks write where there is nothing to say: a zero symbol ("0", "0000000000")
+/// or the SEPA "NOTPROVIDED". It identifies no payment, so it stays out of the description.
+fn is_placeholder(text: &str) -> bool {
+    text.chars().all(|c| c == '0') || text.eq_ignore_ascii_case("NOTPROVIDED")
+}
+
 fn message(line: usize, key: &str, detail: Option<&str>) -> CsvRowMessage {
     CsvRowMessage {
         line,
@@ -399,7 +405,7 @@ fn parse_row(
         let mut parts: Vec<String> = Vec::new();
         for &i in &cols.description {
             if let Some(text) = non_empty(cell(i)) {
-                if !parts.contains(&text) {
+                if !is_placeholder(&text) && !parts.contains(&text) {
                     parts.push(text);
                 }
             }

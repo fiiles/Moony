@@ -9,7 +9,7 @@
   "dateColumn": "Buchungstag",
   "dateFormat": "%d.%m.%y",
   "amountColumn": "Betrag",
-  "descriptionColumns": ["Verwendungszweck", "Buchungstext"],
+  "descriptionColumns": ["Verwendungszweck", "Buchungstext", "Kundenreferenz (End-to-End)", "Mandatsreferenz", "Glaeubiger ID"],
   "counterpartyColumn": "Beguenstigter/Zahlungspflichtiger",
   "counterpartyIbanColumn": "Kontonummer/IBAN",
   "currencyColumn": "Waehrung",

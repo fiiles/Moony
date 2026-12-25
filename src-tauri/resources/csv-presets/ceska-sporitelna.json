@@ -10,7 +10,7 @@
   "dateColumn": "Datum zaúčtování",
   "dateFormat": "%d.%m.%Y",
   "amountColumn": "Částka",
-  "descriptionColumns": ["Zpráva pro příjemce"],
+  "descriptionColumns": ["Zpráva pro příjemce", "Variabilní symbol", "Specifický symbol", "Typ transakce"],
   "counterpartyColumn": "Název protiúčtu",
   "counterpartyIbanColumn": "Číslo protiúčtu",
   "currencyColumn": "Měna",

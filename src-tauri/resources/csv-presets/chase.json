@@ -9,7 +9,7 @@
   "dateColumn": "Posting Date",
   "dateFormat": "%m/%d/%Y",
   "amountColumn": "Amount",
-  "descriptionColumns": ["Description"],
+  "descriptionColumns": ["Description", "Check or Slip #", "Type"],
   "balanceColumn": "Balance",
   "sampleFixture": "us-chase.csv",
   "mobileExport": {

@@ -154,6 +154,10 @@ pub fn preview_rows(
         RowState::Candidate(insert) => insert.transaction_id.as_deref(),
         _ => None,
     }));
+    checker.reserve_batch_rows(parsed.rows.iter().filter_map(|row| match &row.state {
+        RowState::Candidate(insert) => Some(insert.as_ref()),
+        _ => None,
+    }));
     let mut rows: Vec<CsvPreviewRow> = Vec::new();
     let (mut ok_count, mut error_count, mut duplicate_count, mut skipped_count) = (0, 0, 0, 0);
     let mut categorized_count = 0usize;
@@ -511,6 +515,10 @@ pub fn import_rows(
     let mut checker = dedup::BankOccurrenceChecker::load(conn, account_id)?;
     checker.reserve_batch_ids(parsed.rows.iter().map(|row| match &row.state {
         RowState::Candidate(insert) => insert.transaction_id.as_deref(),
+        _ => None,
+    }));
+    checker.reserve_batch_rows(parsed.rows.iter().filter_map(|row| match &row.state {
+        RowState::Candidate(insert) => Some(insert.as_ref()),
         _ => None,
     }));
     let mut imported_count = 0usize;

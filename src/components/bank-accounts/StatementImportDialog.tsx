@@ -257,8 +257,10 @@ export function StatementImportDialog({
         setPresetOverride(parsed.detectedPresetId ?? AUTO_PRESET);
         setPresetDetected(parsed.detectedPresetId != null);
       } else {
-        setPresetOverride(options.presetId);
-        setPresetDetected(false);
+        // A preset that does not fit the file gives way to the detected one.
+        const other = parsed.detectedPresetId ?? options.presetId;
+        setPresetOverride(other);
+        setPresetDetected(other !== options.presetId);
       }
       setStep(
         parsed.detectedPresetId && !parsed.dateFormatAmbiguous && isMappingComplete(detectedMapping)

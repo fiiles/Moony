@@ -10,7 +10,7 @@
   "dateColumn": "Completed Date",
   "dateFormat": "%Y-%m-%d %H:%M:%S",
   "amountColumn": "Amount",
-  "descriptionColumns": ["Description"],
+  "descriptionColumns": ["Description", "Type"],
   "currencyColumn": "Currency",
   "balanceColumn": "Balance",
   "rowFilter": {

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "komercni-banka-plus",
+  "bankName": "Komerční banka (KB+)",
+  "country": "CZ",
+  "matchHeaders": ["Datum zauctovani", "Protistrana", "Nazev protiuctu", "Castka", "Mena", "Popis pro me"],
+  "delimiter": ";",
+  "encoding": "Windows-1250",
+  "dateColumn": "Datum zauctovani",
+  "dateFormat": "%d.%m.%Y",
+  "amountColumn": "Castka",
+  "descriptionColumns": ["Zprava pro prijemce", "Popis pro me", "Reference platby", "VS", "SS", "Typ transakce"],
+  "counterpartyColumn": "Nazev protiuctu",
+  "counterpartyIbanColumn": "Protistrana",
+  "currencyColumn": "Mena",
+  "sampleFixture": "komercni-banka-plus.csv"
+}

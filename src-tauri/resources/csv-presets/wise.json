@@ -10,7 +10,7 @@
   "dateColumn": "Date",
   "dateFormat": "%d-%m-%Y",
   "amountColumn": "Amount",
-  "descriptionColumns": ["Description", "Payment Reference"],
+  "descriptionColumns": ["Description", "Payment Reference", "Note", "Merchant", "Payer Name"],
   "counterpartyColumn": "Payee Name",
   "counterpartyIbanColumn": "Payee Account Number",
   "currencyColumn": "Currency",

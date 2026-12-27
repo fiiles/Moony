@@ -644,6 +644,40 @@ pub struct InsertLearnedCsvFormat {
     pub account_id: Option<String>,
 }
 
+/// Balance after a particular statement row, in that row's native currency.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct StatementBalance {
+    pub amount: String,
+    pub currency: String,
+    #[serde(rename = "asOf")]
+    pub as_of: i64,
+    pub line: usize,
+    #[serde(rename = "batchId")]
+    pub batch_id: String,
+}
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CsvImportBatch {
+    pub id: String,
+    #[serde(rename = "bankAccountId")]
+    pub bank_account_id: String,
+    #[serde(rename = "fileName")]
+    pub file_name: String,
+    #[serde(rename = "importedCount")]
+    pub imported_count: i64,
+    #[serde(rename = "linkedCount")]
+    pub linked_count: i64,
+    #[serde(rename = "duplicateCount")]
+    pub duplicate_count: i64,
+    #[serde(rename = "errorCount")]
+    pub error_count: i64,
+    #[serde(rename = "promotedCount")]
+    pub promoted_count: i64,
+    #[serde(rename = "importedAt")]
+    pub imported_at: i64,
+    #[serde(rename = "dateRange")]
+    pub date_range: Option<CsvDateRange>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -713,38 +747,4 @@ mod tests {
         let json = serde_json::to_string(&CsvRowStatus::Duplicate).unwrap();
         assert_eq!(json, "\"duplicate\"");
     }
-}
-
-/// Balance after a particular statement row, in that row's native currency.
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-pub struct StatementBalance {
-    pub amount: String,
-    pub currency: String,
-    #[serde(rename = "asOf")]
-    pub as_of: i64,
-    pub line: usize,
-    #[serde(rename = "batchId")]
-    pub batch_id: String,
-}
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-pub struct CsvImportBatch {
-    pub id: String,
-    #[serde(rename = "bankAccountId")]
-    pub bank_account_id: String,
-    #[serde(rename = "fileName")]
-    pub file_name: String,
-    #[serde(rename = "importedCount")]
-    pub imported_count: i64,
-    #[serde(rename = "linkedCount")]
-    pub linked_count: i64,
-    #[serde(rename = "duplicateCount")]
-    pub duplicate_count: i64,
-    #[serde(rename = "errorCount")]
-    pub error_count: i64,
-    #[serde(rename = "promotedCount")]
-    pub promoted_count: i64,
-    #[serde(rename = "importedAt")]
-    pub imported_at: i64,
-    #[serde(rename = "dateRange")]
-    pub date_range: Option<CsvDateRange>,
 }

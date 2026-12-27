@@ -662,7 +662,7 @@ sampleFixture?: string | null;
 /**
  * How to get this bank's statement file on a phone (the phone app's import sheet shows it).
  * Every bank whose phone export path is documented carries one; the generic layouts do not,
- * nor does Moneta until a device check (no CSV export was found).
+ * nor do Moneta and KB+ until a device check (their menu path is not documented).
  */
 mobileExport?: MobileExportGuide | null }
 

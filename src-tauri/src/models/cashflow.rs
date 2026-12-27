@@ -139,58 +139,6 @@ impl InsertCashflowItem {
         Ok(())
     }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn plan_inclusion_keys_are_validated() {
-        let ok = |key: &str| {
-            SetCashflowPlanInclusion {
-                key: key.into(),
-                included: false,
-            }
-            .validate()
-        };
-        assert!(ok("category:stockDividends").is_ok());
-        assert!(ok("item:0f3c").is_ok());
-        for prefix in PLAN_SOURCE_PREFIXES {
-            assert!(ok(&format!("{prefix}:abc")).is_ok(), "{prefix}");
-        }
-        for bad in [
-            "",
-            "stockDividends",
-            "category:",
-            "category:unknown",
-            "item:",
-            "item:has space",
-            "crypto:btc",
-            " loan:abc",
-        ] {
-            assert!(ok(bad).is_err(), "accepted {bad:?}");
-        }
-    }
-    #[test]
-    fn planned_items_reject_nonfinite_and_invalid_enum_values() {
-        let mut item = InsertCashflowItem {
-            name: "Rent".into(),
-            amount: "NaN".into(),
-            currency: Some("CZK".into()),
-            frequency: "monthly".into(),
-            item_type: "expense".into(),
-            category: "personalLoans".into(),
-            replacement_source_id: None,
-        };
-        for amount in ["NaN", "inf", "-inf", "0", "-1"] {
-            item.amount = amount.into();
-            assert!(item.validate().is_err(), "accepted {amount}");
-        }
-        item.amount = "100".into();
-        item.frequency = "quarterly".into();
-        assert!(item.validate().is_ok());
-        item.frequency = "weekly".into();
-        assert!(item.validate().is_err());
-    }
-}
 
 /// Individual item in a cashflow category
 #[derive(Debug, Clone, Serialize, serde::Deserialize, specta::Type)]
@@ -284,4 +232,57 @@ pub struct CashflowReport {
     pub total_expenses: String,
     #[serde(rename = "netCashflow")]
     pub net_cashflow: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn plan_inclusion_keys_are_validated() {
+        let ok = |key: &str| {
+            SetCashflowPlanInclusion {
+                key: key.into(),
+                included: false,
+            }
+            .validate()
+        };
+        assert!(ok("category:stockDividends").is_ok());
+        assert!(ok("item:0f3c").is_ok());
+        for prefix in PLAN_SOURCE_PREFIXES {
+            assert!(ok(&format!("{prefix}:abc")).is_ok(), "{prefix}");
+        }
+        for bad in [
+            "",
+            "stockDividends",
+            "category:",
+            "category:unknown",
+            "item:",
+            "item:has space",
+            "crypto:btc",
+            " loan:abc",
+        ] {
+            assert!(ok(bad).is_err(), "accepted {bad:?}");
+        }
+    }
+    #[test]
+    fn planned_items_reject_nonfinite_and_invalid_enum_values() {
+        let mut item = InsertCashflowItem {
+            name: "Rent".into(),
+            amount: "NaN".into(),
+            currency: Some("CZK".into()),
+            frequency: "monthly".into(),
+            item_type: "expense".into(),
+            category: "personalLoans".into(),
+            replacement_source_id: None,
+        };
+        for amount in ["NaN", "inf", "-inf", "0", "-1"] {
+            item.amount = amount.into();
+            assert!(item.validate().is_err(), "accepted {amount}");
+        }
+        item.amount = "100".into();
+        item.frequency = "quarterly".into();
+        assert!(item.validate().is_ok());
+        item.frequency = "weekly".into();
+        assert!(item.validate().is_err());
+    }
 }

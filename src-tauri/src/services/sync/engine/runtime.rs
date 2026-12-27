@@ -1126,39 +1126,6 @@ fn ask_for_round(shared: &Shared, asked_at: &Mutex<Option<Instant>>) {
     shared.wake.notify_one();
 }
 
-#[cfg(test)]
-mod key_ask_tests {
-    use super::*;
-
-    /// The lanes' request for a round after a retired token is rate-bound: once, then not again
-    /// within `KEY_ASK_GAP`, never while the round's problem is already a key change, and again
-    /// after the gap.
-    #[tokio::test(start_paused = true)]
-    async fn the_lanes_ask_for_a_round_once_per_gap_and_not_during_a_key_problem() {
-        let shared = Shared::new(BlobPolicy::default());
-        let asked_at = Mutex::new(None);
-        let taken = || shared.requested.swap(false, Ordering::SeqCst);
-
-        ask_for_round(&shared, &asked_at);
-        assert!(taken(), "the first ask sets the flag");
-
-        ask_for_round(&shared, &asked_at);
-        assert!(!taken(), "a second ask inside the gap does not");
-        tokio::time::advance(KEY_ASK_GAP - Duration::from_secs(1)).await;
-        ask_for_round(&shared, &asked_at);
-        assert!(!taken(), "still inside the gap");
-
-        tokio::time::advance(Duration::from_secs(2)).await;
-        shared.update(|r| r.problem = Some(SyncProblem::KeyNotGiven));
-        ask_for_round(&shared, &asked_at);
-        assert!(!taken(), "not while the problem is a key problem");
-
-        shared.update(|r| r.problem = None);
-        ask_for_round(&shared, &asked_at);
-        assert!(taken(), "after the gap, with no key problem, it asks again");
-    }
-}
-
 /// Whether uploads of documents and photos wait (the lane's own gate, as the round's): a Recovery
 /// Kit joiner's push hold (`join::after_kit_join`), this device's key change pending
 /// (`rotate::pending`: its token may be retired already) or given up (`rotate::stuck`), or its own
@@ -1311,4 +1278,37 @@ fn unix_now() -> i64 {
 fn jitter() -> i64 {
     let span = SNAPSHOT_MAX_DELAY as u64 + 1;
     (rand::rng().next_u64() % span) as i64
+}
+
+#[cfg(test)]
+mod key_ask_tests {
+    use super::*;
+
+    /// The lanes' request for a round after a retired token is rate-bound: once, then not again
+    /// within `KEY_ASK_GAP`, never while the round's problem is already a key change, and again
+    /// after the gap.
+    #[tokio::test(start_paused = true)]
+    async fn the_lanes_ask_for_a_round_once_per_gap_and_not_during_a_key_problem() {
+        let shared = Shared::new(BlobPolicy::default());
+        let asked_at = Mutex::new(None);
+        let taken = || shared.requested.swap(false, Ordering::SeqCst);
+
+        ask_for_round(&shared, &asked_at);
+        assert!(taken(), "the first ask sets the flag");
+
+        ask_for_round(&shared, &asked_at);
+        assert!(!taken(), "a second ask inside the gap does not");
+        tokio::time::advance(KEY_ASK_GAP - Duration::from_secs(1)).await;
+        ask_for_round(&shared, &asked_at);
+        assert!(!taken(), "still inside the gap");
+
+        tokio::time::advance(Duration::from_secs(2)).await;
+        shared.update(|r| r.problem = Some(SyncProblem::KeyNotGiven));
+        ask_for_round(&shared, &asked_at);
+        assert!(!taken(), "not while the problem is a key problem");
+
+        shared.update(|r| r.problem = None);
+        ask_for_round(&shared, &asked_at);
+        assert!(taken(), "after the gap, with no key problem, it asks again");
+    }
 }

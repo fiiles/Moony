@@ -6,6 +6,16 @@ All notable changes to Moony are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Built, switched off
+
+In the code and off in release builds. An entry stays here, under *Unreleased*, when a version is
+cut, and moves into a version's section with the release that switches it on.
+
+- **Moony cloud connection codes.** Moony cloud is not open yet and hands out no codes, so nobody meets this. Unlike the rest of this list it is not behind a flag: every build accepts a connection code from Moony cloud in the sync setup on the computer and the phone, and the sync screen shows what it knows about your access: the plan and its size, until when it runs or that it has no end, and, once it ended, the day the server deletes its copy. A notice tells you when access ends soon or has ended, and one notification when sync stops because of it and one when it runs again. Turning sync off keeps your Moony cloud account number on that device so you can continue with it later; "Delete data in Moony cloud", on the computer and the phone, deletes the account and its data on the server for every device and leaves your data on the devices.
+- **Moony cloud plans and payments.** On the computer, the sync screen lets you choose a Moony cloud plan and pay on the payment page in your browser; the app moves on by itself once the payment arrives. You can manage the subscription and change the plan from the subscription page, and every state is shown: a free trial and when it ends, the next renewal, a failed payment and until when it is retried, a cancelled subscription and until when it runs, and an ended one with "Renew". The storage card offers a larger plan when your data come near the limit. Deleting your data in Moony cloud says that the subscription is cancelled with it and that the paid period is not refunded. The phone shows the same states as facts and never offers a purchase. This is behind the Moony cloud flag, which is off in release builds.
+
+## [1.7.1] - 2026-12-27
+
 ### Changed
 
 - **Bank statements: a description that tells you which payment it was.** The bank presets now put into a payment's description every column that helps to recognize it, where the bank's file has it: the message for the recipient, your own notes, the name of a standing order, the merchant and its place, the variable and specific symbol, references and mandates, and the type of the payment. Empty symbols ("0") and "NOTPROVIDED" are left out. Payments you already have keep their description. Importing a period you imported before still recognizes them as duplicates, also when they were stored with the shorter description; only a payment that was stored with neither a description nor a counterparty cannot be recognized this way, so check the preview.
@@ -14,14 +24,6 @@ All notable changes to Moony are documented in this file. The format follows
 
 - **Bank statements: exports of ČSOB, mBank (Czech Republic), MONETA, Komerční banka from KB+ and ING Germany are recognized.** Their presets expected column names these banks do not use today. KB+ has a preset of its own; when the account's bank is Komerční banka, Moony picks the one that fits the file. Air Bank's dates (day/month/year) are no longer ambiguous. The column names come from public descriptions of the exports, not yet from a statement of a customer.
 - **Bank statements: accented column names in a file with an older text encoding** are read correctly also when the profile's country is not the bank's.
-
-### Built, switched off
-
-In the code and off in release builds. An entry stays here, under *Unreleased*, when a version is
-cut, and moves into a version's section with the release that switches it on.
-
-- **Moony cloud connection codes.** Moony cloud is not open yet and hands out no codes, so nobody meets this. Unlike the rest of this list it is not behind a flag: every build accepts a connection code from Moony cloud in the sync setup on the computer and the phone, and the sync screen shows what it knows about your access: the plan and its size, until when it runs or that it has no end, and, once it ended, the day the server deletes its copy. A notice tells you when access ends soon or has ended, and one notification when sync stops because of it and one when it runs again. Turning sync off keeps your Moony cloud account number on that device so you can continue with it later; "Delete data in Moony cloud", on the computer and the phone, deletes the account and its data on the server for every device and leaves your data on the devices.
-- **Moony cloud plans and payments.** On the computer, the sync screen lets you choose a Moony cloud plan and pay on the payment page in your browser; the app moves on by itself once the payment arrives. You can manage the subscription and change the plan from the subscription page, and every state is shown: a free trial and when it ends, the next renewal, a failed payment and until when it is retried, a cancelled subscription and until when it runs, and an ended one with "Renew". The storage card offers a larger plan when your data come near the limit. Deleting your data in Moony cloud says that the subscription is cancelled with it and that the paid period is not refunded. The phone shows the same states as facts and never offers a purchase. This is behind the Moony cloud flag, which is off in release builds.
 
 ## [1.7.0] - 2026-12-22
 
@@ -1042,7 +1044,8 @@ local tool). Everything below is new to the public.
 - The updater only offers versions higher than the installed one, so a machine running an
   older 1.x build from the previous private repository must install 0.9.0 by hand.
 
-[Unreleased]: https://github.com/fiiles/Moony/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/fiiles/Moony/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/fiiles/Moony/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/fiiles/Moony/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/fiiles/Moony/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/fiiles/Moony/compare/v1.5.0...v1.5.1

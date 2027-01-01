@@ -14,7 +14,7 @@ interface JoinChoiceSheetProps {
 }
 
 /**
- * "Connect this device" on the phone: scan a code from the computer (a Recovery Kit QR is taken
+ * "Connect this device" on the phone: scan a code from another device (a Recovery Kit QR is taken
  * too), enter a pairing code manually or type a Recovery Kit code, in the desktop's order. Picking
  * closes the sheet and hands the way to the page, which opens the flow that does the joining.
  */

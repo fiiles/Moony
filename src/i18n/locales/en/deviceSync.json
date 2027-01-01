@@ -373,7 +373,7 @@
     "showCode": "Show code",
     "qrAlt": "Pairing code",
     "preparing": "Preparing the pairing…",
-    "scanHint": "Scan this with Moony on your phone: Settings → Sync → Connect this device → Scan a code from the computer",
+    "scanHint": "Scan this with Moony on your phone: Settings → Sync → Connect this device → Scan a code from another device",
     "validFor": "The code works for 10 minutes.",
     "typeTitle": "Type the code",
     "showTitle": "Your pairing code",
@@ -407,7 +407,7 @@
     "insecureAtJoin": "The sync details you are joining with point to {{host}}, which is reached over plain http. Your data stays encrypted, but anyone on the same network can capture the access to sync, delete or block the synced data on the server, and make the recovery kit useless too.",
     "kitServer": "Sync server: {{host}}",
     "pairTitle": "Join from your phone",
-    "pairHint": "On the phone with sync on: Settings → Sync → Add a device",
+    "pairHint": "On the phone with sync on: Settings → Sync → Add a device → Computer",
     "kitTitle": "Use a Recovery Kit",
     "kitHint": "Enter the Recovery Kit code, or the text of the kit's QR code.",
     "codeLabel": "Recovery Kit code",
@@ -415,7 +415,7 @@
     "choice": {
       "pair": {
         "title": "I have a phone that syncs",
-        "lead": "A code appears. On the phone: Settings → Sync → Add a device."
+        "lead": "A code appears. On the phone: Settings → Sync → Add a device → Computer."
       },
       "kit": {
         "title": "I have no device with me",
@@ -458,8 +458,18 @@
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
       "scan": {
-        "title": "Scan a code from the computer",
-        "lead": "On the computer: Settings → Sync → Add a device. The scanner also takes a Recovery Kit QR."
+        "title": "Scan a code from another device",
+        "lead": "On the other device: Settings → Sync → Add a device. The scanner also takes a Recovery Kit QR."
+      }
+    },
+    "addChoice": {
+      "phone": {
+        "title": "Phone",
+        "lead": "This phone shows a code and the new phone scans it."
+      },
+      "computer": {
+        "title": "Computer",
+        "lead": "The new computer shows a code and this phone scans it."
       }
     },
     "typeCode": "Type a Recovery Kit code",
@@ -469,7 +479,8 @@
     "renewUnavailable": "Renewing isn't available in the phone app.",
     "scanTitle": "Scan a code",
     "scanHint": "Point the camera at the code on your other device (Settings → Sync → Add a device) or at the QR code of your Recovery Kit.",
-    "addDeviceHint": "On the new device, choose “Connect this device” in Settings → Sync, then point the camera at the code it shows.",
+    "addDeviceHint": "On the new computer, choose “Connect this device” in Settings → Sync, then point the camera at the code it shows.",
+    "showHint": "Scan this with Moony on the new phone: Settings → Sync → Connect this device → Scan a code from another device",
     "passwordFirst": "Enter your Moony password before you scan the other device's code.",
     "passwordFirstTyped": "Enter your Moony password before you enter the other device's code.",
     "connecting": "Connecting…",

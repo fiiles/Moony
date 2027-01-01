@@ -19,7 +19,7 @@ import { field48, fieldLabel, textLink } from './styles';
 
 /**
  * Připojení, the join path's step after the recovery key (spec 2026-11-14 §5.2): the name this
- * phone joins under and the way in, as in Nastavení → Synchronizace ("Naskenovat kód z počítače",
+ * phone joins under and the way in, as in Nastavení → Synchronizace ("Naskenovat kód z jiného zařízení",
  * which also takes a Recovery Kit QR, "Vložit kód ručně" for a pairing code, or "Zadat kód
  * záchranné sady"). The choice runs the flows Settings runs (`ScanFlow`, `RecoveryJoinSheet`)
  * in their first-run mode: the password typed on the account step, no replace warning and no
@@ -156,7 +156,7 @@ export function ConnectStep({ flow }: { flow: FirstRunFlow }) {
       {(method === 'scan' || method === 'paste') && (
         <ScanFlow
           mode="join"
-          paste={method === 'paste'}
+          way={method}
           firstRun={firstRun}
           onDone={() => setMethod(null)}
           onReplaced={replaced}

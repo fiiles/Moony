@@ -49,6 +49,7 @@ import { ConfirmSheet } from '@/mobile/sheets/ConfirmSheet';
 import { SectionPage } from '@/mobile/components/SectionPage';
 import { SettingsRow } from '@/mobile/components/SettingsRow';
 import { Sheet } from '@/mobile/components/Sheet';
+import { AddDeviceSheet } from '@/mobile/components/sync/AddDeviceSheet';
 import { JoinChoiceSheet, type PhoneJoinMethod } from '@/mobile/components/sync/JoinChoiceSheet';
 import { KitSection } from '@/mobile/components/sync/KitSection';
 import { RemovedBlock } from '@/mobile/components/sync/RemovedNotice';
@@ -69,22 +70,22 @@ import { SyncBackupSavedSheet } from '@/mobile/components/sync/SyncBackupSavedSh
 import { SyncPasswordSheet } from '@/mobile/components/sync/SyncPasswordSheet';
 import { SyncStatusBlock } from '@/mobile/components/sync/SyncStatusBlock';
 import type { ReplaceSaved } from '@/mobile/lib/replace-saved';
-import type { ScanMode } from '@/mobile/lib/sync-scan';
+import type { CodeWay, ScanMode } from '@/mobile/lib/sync-scan';
 import { routes } from '@/mobile/shell/routes';
 import { sentences } from '@/mobile/lib/list-text';
 
 type Open = 'kitJoin' | 'server' | 'repair' | 'turnOff' | 'delete' | 'rejoin' | null;
 
-/** A scan under way: joining (sync off) or adding a device (sync on); `paste`: the code is typed or pasted. */
-type Flow = { mode: ScanMode; paste: boolean } | null;
+/** A pairing under way: joining (sync off) or adding a device (sync on), and how its code travels. */
+type Flow = { mode: ScanMode; way: CodeWay } | null;
 
 /**
  * Nastavení → Sync (spec §11.3 and the mobile design §13): behind the feature flag, which sends the
  * page back to Nastavení when it is off. With sync off (or half set up) the page offers the ways in:
  * start syncing on this phone (or continue a setup that was started, or cancel it) and "Connect this
- * device", which opens a choice: scan a code from the computer or type a Recovery Kit code. With
+ * device", which opens a choice: scan a code from another device or type a Recovery Kit code. With
  * sync on it shows the status and "Sync now", the devices (this one can be renamed), "Add a device"
- * (a scan), the Recovery Kit behind the device password, re-sync, turn off and delete. A
+ * (a choice: show a code to a phone, scan the one of a computer), the Recovery Kit behind the device password, re-sync, turn off and delete. A
  * pairing code can also be entered manually, in every build. The phone never opens a checkout.
  */
 export default function SyncSection() {
@@ -107,6 +108,8 @@ export default function SyncSection() {
   /** The "What syncs" sheet is open. */
   const [whatSyncsOpen, setWhatSyncsOpen] = useState(false);
   const [flow, setFlow] = useState<Flow>(null);
+  /** The "Add a device" choice sheet is open. */
+  const [adding, setAdding] = useState(false);
   /** The "Connect this device" choice sheet is open. */
   const [choosing, setChoosing] = useState(false);
   // "Připojit znovu" from the sheet at unlock puts the `join` intent on this page's entry
@@ -279,7 +282,7 @@ export default function SyncSection() {
   );
   const joinWith = (method: PhoneJoinMethod) => {
     if (method === 'kit') setOpen('kitJoin');
-    else setFlow({ mode: 'join', paste: method === 'paste' });
+    else setFlow({ mode: 'join', way: method });
   };
   // With sync on the code adds a device (the server takes the pairing); with sync off it joins
   const addWaits = syncOn && server.blocked;
@@ -289,7 +292,7 @@ export default function SyncSection() {
       title={t('phone.enterCodeTitle')}
       sub={addWaits ? t('status.needsServer') : undefined}
       disabled={addWaits}
-      onClick={() => setFlow({ mode: syncOn ? 'add' : 'join', paste: true })}
+      onClick={() => setFlow({ mode: syncOn ? 'add' : 'join', way: 'paste' })}
     />
   );
 
@@ -365,7 +368,7 @@ export default function SyncSection() {
               title={t('phone.addDevice')}
               sub={addWaits ? t('status.needsServer') : undefined}
               disabled={addWaits}
-              onClick={() => setFlow({ mode: 'add', paste: false })}
+              onClick={() => setAdding(true)}
             />
             {enterCodeRow}
           </EntityRows>
@@ -478,6 +481,11 @@ export default function SyncSection() {
         onConfirm={() => void cancelSetup()}
         isPending={turnOff.isPending}
       />
+      <AddDeviceSheet
+        open={adding}
+        onOpenChange={setAdding}
+        onPick={(way) => setFlow({ mode: 'add', way })}
+      />
       <JoinChoiceSheet open={choosing} onOpenChange={setChoosing} onPick={joinWith} />
       {/* Mounted only while open: unmounting forgets the typed password and the server check */}
       {open === 'server' && <ChangeServerSheet onClose={() => setOpen(null)} />}
@@ -492,7 +500,7 @@ export default function SyncSection() {
           }}
           onAddDevice={() => {
             setSettingUp(false);
-            setFlow({ mode: 'add', paste: false });
+            setAdding(true);
           }}
         />
       )}
@@ -500,7 +508,7 @@ export default function SyncSection() {
       {flow && (
         <ScanFlow
           mode={flow.mode}
-          paste={flow.paste}
+          way={flow.way}
           onDone={() => setFlow(null)}
           onReplaced={replaced}
         />

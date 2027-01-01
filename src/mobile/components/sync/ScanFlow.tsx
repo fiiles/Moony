@@ -23,13 +23,13 @@ import { ScanOverlay } from '@/mobile/components/sync/ScanOverlay';
 import { ServerCheckBlock } from '@/mobile/components/sync/ServerChoiceBlock';
 import { cancelQrScan, openCameraSettings, scanQrCode } from '@/mobile/lib/qr-scanner';
 import type { ReplaceOutcomeView } from '@shared/schema';
-import { kitQrSummary, scanRoute, type ScanMode } from '@/mobile/lib/sync-scan';
+import { kitQrSummary, scanRoute, type CodeWay, type ScanMode } from '@/mobile/lib/sync-scan';
 
 interface ScanFlowProps {
   /** `join`: sync is off ("Scan a code from another device"); `add`: sync is on ("Add a device"). */
   mode: ScanMode;
-  /** The code typed or pasted takes the camera's place from the start. */
-  paste: boolean;
+  /** How the code travels: `scan` (the camera), `paste` (typed or pasted), `show` (`add` only). */
+  way: CodeWay;
   /** The flow is over (finished, cancelled or failed): the caller unmounts it. */
   onDone: () => void;
   /** A join is done: its headline and outcome (the page says where the backup is). */
@@ -56,21 +56,23 @@ type Step =
 const BUTTON = 'h-auto min-h-12 whitespace-normal py-2 text-center rounded-[10px] text-m-row';
 
 /**
- * Scanning on the phone, from the details to the end (spec §11.4): the password (and when joining,
+ * Pairing on the phone, from the details to the end (spec §11.4): the password (and when joining,
  * the warning and the device name) before the camera (review PF1), then the camera, then by what was
  * scanned — a pairing code pairs (`scan`, the backend tells the role: joining with sync off, sending
  * the sync details with sync on), the Recovery Kit's QR joins with the Kit once its account and
- * sync server are confirmed (sync off) or is "Sync is already on". Mounted only while it runs;
+ * sync server are confirmed (sync off) or is "Sync is already on". With `show` there is no camera:
+ * after the password this phone shows the code and the new phone scans it. Mounted only while it runs;
  * unmounting it (a lock, leaving the page) cancels the camera and gives the pairing up
  * (`useDevicePairing`).
  */
-export function ScanFlow({ mode, paste, onDone, onReplaced, firstRun }: ScanFlowProps) {
+export function ScanFlow({ mode, way, onDone, onReplaced, firstRun }: ScanFlowProps) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
   const presentation = joinPresentation(
     firstRun ? { kind: 'firstRun', password: firstRun.password } : { kind: 'settings' }
   );
   const pairing = useDevicePairing();
+  const paste = way === 'paste';
   const { joinWithRecoveryKit, turnOff } = useDeviceSyncMutations();
   // The first run starts past the details: at the paste sheet, or at the camera (started below)
   const [step, setStep] = useState<Step>(firstRun ? (paste ? 'paste' : 'scanning') : 'details');
@@ -100,7 +102,7 @@ export function ScanFlow({ mode, paste, onDone, onReplaced, firstRun }: ScanFlow
   const kitServerChecked = !kitShown || isDefaultServer(kitShown.server) || kitServer.ready;
   /** What the person saw no longer held and was read again (`validation.syncReplaceImpactChanged`). */
   const [impactChanged, setImpactChanged] = useState<string | null>(null);
-  /** Cancel was pressed while the scan was announcing: its late answer is given up too. */
+  /** Cancel was pressed while the scan (or start) was on its way: its late answer is given up too. */
   const abandoned = useRef(false);
 
   // A Kit join's password is a mutation variable: it leaves with the flow
@@ -180,31 +182,38 @@ export function ScanFlow({ mode, paste, onDone, onReplaced, firstRun }: ScanFlow
     void giveUp();
   };
 
+  /** Starts the pairing (`request`: the scan's answer, or this phone's own code) and opens its sheet. */
+  const beginPairing = async (request: () => Promise<unknown>) => {
+    setStep('working');
+    try {
+      await request();
+      details.current = null;
+      if (abandoned.current) {
+        void pairing.cancel().catch(() => undefined);
+        return;
+      }
+      setStep('pairing');
+    } catch (error) {
+      pairing.scan.reset();
+      pairing.start.reset();
+      if (abandoned.current) return;
+      backToDetails(error);
+    }
+  };
+
   const takeText = async (text: string) => {
     const typed = details.current;
     if (!typed) return finish();
     const route = scanRoute(text, mode);
     switch (route) {
       case 'pair':
-        setStep('working');
-        try {
-          await pairing.scan.mutateAsync({
+        return beginPairing(() =>
+          pairing.scan.mutateAsync({
             code: text.trim(),
             password: typed.password,
             deviceName: typed.deviceName,
-          });
-          details.current = null;
-          if (abandoned.current) {
-            void pairing.cancel().catch(() => undefined);
-            return;
-          }
-          setStep('pairing');
-        } catch (error) {
-          pairing.scan.reset();
-          if (abandoned.current) return;
-          backToDetails(error);
-        }
-        return;
+          })
+        );
       case 'kitJoin': {
         // A QR is read at a glance: say which server it joins before the data goes
         const summary = kitQrSummary(text);
@@ -286,7 +295,9 @@ export function ScanFlow({ mode, paste, onDone, onReplaced, firstRun }: ScanFlow
   const submitDetails = (typed: ScanDetails) => {
     details.current = typed;
     setDetailsError(null);
-    if (paste) setStep('paste');
+    if (way === 'show') {
+      void beginPairing(() => pairing.start.mutateAsync({ password: typed.password }));
+    } else if (paste) setStep('paste');
     else void scanNow();
   };
 
@@ -366,6 +377,7 @@ export function ScanFlow({ mode, paste, onDone, onReplaced, firstRun }: ScanFlow
           error={detailsError}
           onSubmit={submitDetails}
           manual={manual}
+          showing={way === 'show'}
         />
       )}
       {step === 'scanning' && (
@@ -478,20 +490,23 @@ export function ScanFlow({ mode, paste, onDone, onReplaced, firstRun }: ScanFlow
         }}
         onSubmit={(code) => void takeText(code)}
       />
-      {/* The scan is announcing this phone's answer (a pairing code only: a Kit join shows the busy cover) */}
+      {/* The scan is announcing this phone's answer, or this phone's code is being made (a pairing
+          only: a Kit join shows the busy cover) */}
       <Sheet
-        open={step === 'working' && pairing.scan.isPending}
+        open={step === 'working' && (pairing.scan.isPending || pairing.start.isPending)}
         onOpenChange={(next) => {
           if (!next) abandonScan();
         }}
-        title={t('intro.joinTitle')}
+        title={mode === 'add' ? t('pairing.addTitle') : t('intro.joinTitle')}
         footer={
           <Button variant="ghost" className={`${BUTTON} flex-1`} onClick={abandonScan}>
             {tc('buttons.cancel')}
           </Button>
         }
       >
-        <p className="m-0 text-m-lead text-ink-3">{t('phone.connecting')}</p>
+        <p className="m-0 text-m-lead text-ink-3">
+          {way === 'show' ? t('pairing.preparing') : t('phone.connecting')}
+        </p>
       </Sheet>
       {view && (
         <PairingSheet

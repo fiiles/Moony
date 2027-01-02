@@ -20,6 +20,8 @@ now joins with the Kit after any number of key changes; and the holder announces
 in its own chain before it can leave.
 Amended by [ADR 0034](0034-device-sync-second-audit-fixes.md) (2026-11-20): pairing protocol 4; the sentence that a code sent through a messenger
 is safe holds from protocol 4 on, not before.
+Amended by [ADR 0044](0044-device-sync-a-phone-shows-a-pairing-code.md) (2027-01-01): a phone with sync
+on shows the code when it adds another phone; "the phone always scans" holds only for a phone that joins.
 
 ## Context
 

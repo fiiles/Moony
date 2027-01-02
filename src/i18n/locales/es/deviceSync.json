@@ -381,7 +381,7 @@
     "showCode": "Mostrar código",
     "qrAlt": "Código de vinculación",
     "preparing": "Preparando la vinculación…",
-    "scanHint": "Escanea esto con Moony en tu teléfono: Ajustes → Sincronización → Conectar este dispositivo → Escanear un código del ordenador",
+    "scanHint": "Escanea esto con Moony en tu teléfono: Ajustes → Sincronización → Conectar este dispositivo → Escanear un código de otro dispositivo",
     "validFor": "El código funciona durante 10 minutos.",
     "typeTitle": "Escribe el código",
     "showTitle": "Tu código de vinculación",
@@ -415,7 +415,7 @@
     "insecureAtJoin": "Los datos de sincronización con los que te unes apuntan a {{host}}, al que se accede por http sin cifrar. Tus datos siguen cifrados, pero cualquiera en la misma red puede capturar el acceso a la sincronización, borrar o bloquear los datos sincronizados en el servidor e inutilizar también el kit de recuperación.",
     "kitServer": "Servidor de sincronización: {{host}}",
     "pairTitle": "Unirse desde tu teléfono",
-    "pairHint": "En el teléfono con la sincronización activada: Ajustes → Sincronización → Añadir un dispositivo",
+    "pairHint": "En el teléfono con la sincronización activada: Ajustes → Sincronización → Añadir un dispositivo → Ordenador",
     "kitTitle": "Usar un kit de recuperación",
     "kitHint": "Introduce el código del kit de recuperación o el texto de su código QR.",
     "codeLabel": "Código del kit de recuperación",
@@ -423,7 +423,7 @@
     "choice": {
       "pair": {
         "title": "Tengo un teléfono que sincroniza",
-        "lead": "Aparecerá un código. En el teléfono: Ajustes → Sincronización → Añadir un dispositivo."
+        "lead": "Aparecerá un código. En el teléfono: Ajustes → Sincronización → Añadir un dispositivo → Ordenador."
       },
       "kit": {
         "title": "No tengo ningún dispositivo a mano",
@@ -467,8 +467,18 @@
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
       "scan": {
-        "title": "Escanear un código del ordenador",
-        "lead": "En el ordenador: Ajustes → Sincronización → Añadir un dispositivo. También se puede escanear el código QR del Kit de recuperación."
+        "title": "Escanear un código de otro dispositivo",
+        "lead": "En el otro dispositivo: Ajustes → Sincronización → Añadir un dispositivo. También se puede escanear el código QR del Kit de recuperación."
+      }
+    },
+    "addChoice": {
+      "phone": {
+        "title": "Teléfono",
+        "lead": "Este teléfono muestra un código y el teléfono nuevo lo escanea."
+      },
+      "computer": {
+        "title": "Ordenador",
+        "lead": "El ordenador nuevo muestra un código y este teléfono lo escanea."
       }
     },
     "typeCode": "Escribir un código del kit de recuperación",
@@ -478,7 +488,8 @@
     "renewUnavailable": "La renovación no está disponible en la app del teléfono.",
     "scanTitle": "Escanear un código",
     "scanHint": "Apunta la cámara al código de tu otro dispositivo (Ajustes → Sincronización → Añadir un dispositivo) o al código QR de tu kit de recuperación.",
-    "addDeviceHint": "En el dispositivo nuevo, elige «Conectar este dispositivo» en Ajustes → Sincronización y apunta la cámara al código que muestre.",
+    "addDeviceHint": "En el ordenador nuevo, elige «Conectar este dispositivo» en Ajustes → Sincronización y apunta la cámara al código que muestre.",
+    "showHint": "Escanea esto con Moony en el teléfono nuevo: Ajustes → Sincronización → Conectar este dispositivo → Escanear un código de otro dispositivo",
     "passwordFirst": "Introduce la contraseña de Moony antes de escanear el código del otro dispositivo.",
     "passwordFirstTyped": "Introduce la contraseña de Moony antes de introducir el código del otro dispositivo.",
     "connecting": "Conectando…",

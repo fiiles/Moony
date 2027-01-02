@@ -12,6 +12,7 @@ import { formatComparisonCode, isCompleteCode } from '@/utils/pairing-code';
 import { TypedCodeField } from '@/components/settings/sync/TypedCodeField';
 import { InlineAlert } from '@/mobile/components/InlineAlert';
 import { InsecureBlock } from '@/mobile/components/sync/ServerChoiceBlock';
+import { PairingCodeBlock } from '@/mobile/components/sync/PairingCodeBlock';
 import { Sheet } from '@/mobile/components/Sheet';
 import { pairingSheetStep } from '@/mobile/lib/sync-scan';
 
@@ -66,7 +67,8 @@ const TYPED_FORM = 'pairing-typed-code-form';
 const BUTTON = 'h-auto min-h-12 whitespace-normal py-2 text-center rounded-[10px] text-m-row';
 
 /**
- * The pairing after this phone scanned the other device's code (the scanner, either role): "Connecting
+ * The pairing on this phone. A holder that shows the code (ADR 0044) starts at its QR
+ * (`PairingCodeBlock`); after that, and after a scan (either role), it is the same: "Connecting
  * securely…" while the answer is written and the other device's acknowledgement read, then the
  * compare step by role: the holder types the six digits the joining device shows (Confirm, with the
  * attempts left), the joiner shows its digits large with "Type this code on your other device.
@@ -165,8 +167,9 @@ export function PairingSheet({
         );
       case 'connecting':
         return <p className="m-0 text-m-lead text-ink-3">{t('pairing.connecting')}</p>;
-      case 'announcing':
       case 'waitingForScan':
+        return <PairingCodeBlock view={view} />;
+      case 'announcing':
         return <p className="m-0 text-m-lead text-ink-3">{t('phone.connecting')}</p>;
       case 'waitingForOther':
         return <p className="m-0 text-m-lead text-ink-3">{t('pairing.waiting')}</p>;

@@ -6,6 +6,10 @@ All notable changes to Moony are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sync: a phone can add another phone.** "Add a device" on a phone and "Connect this device" on the new phone both opened the camera, and neither showed a code to scan. The phone that syncs now asks what you are adding: for a phone it shows the code, for a computer it scans the code the computer shows. Only the phone that already syncs needs this version.
+
 ### Built, switched off
 
 In the code and off in release builds. An entry stays here, under *Unreleased*, when a version is

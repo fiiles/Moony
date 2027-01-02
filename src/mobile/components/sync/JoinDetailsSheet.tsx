@@ -25,6 +25,8 @@ interface JoinDetailsSheetProps {
   onSubmit: (details: ScanDetails) => void;
   /** The code is typed or pasted, not scanned: the sheet says nothing of scanning. */
   manual?: boolean;
+  /** This phone shows the code (`add` only): the password is for showing it. */
+  showing?: boolean;
 }
 
 /** A password field never feeds the keyboard's corrections or predictions. */
@@ -47,6 +49,7 @@ export function JoinDetailsSheet({
   error,
   onSubmit,
   manual = false,
+  showing = false,
 }: JoinDetailsSheetProps) {
   const { t } = useTranslation('deviceSync');
   const { t: tc } = useTranslation('common');
@@ -77,7 +80,11 @@ export function JoinDetailsSheet({
         joining ? t(manual ? 'phone.enterCodeTitle' : 'phone.scanTitle') : t('pairing.addTitle')
       }
       description={
-        joining ? t('join.warning') : t(manual ? 'phone.passwordFirstTyped' : 'phone.passwordFirst')
+        joining
+          ? t('join.warning')
+          : showing
+            ? t('pairing.passwordFirst')
+            : t(manual ? 'phone.passwordFirstTyped' : 'phone.passwordFirst')
       }
       footer={
         <>
@@ -89,7 +96,7 @@ export function JoinDetailsSheet({
             {tc('buttons.cancel')}
           </Button>
           <Button type="submit" form={formId} className={`${BUTTON} flex-1`} disabled={!ready}>
-            {tc('buttons.continue')}
+            {showing ? t('pairing.showCode') : tc('buttons.continue')}
           </Button>
         </>
       }

@@ -389,7 +389,7 @@
     "showCode": "Pokaż kod",
     "qrAlt": "Kod parowania",
     "preparing": "Przygotowywanie parowania…",
-    "scanHint": "Zeskanuj to w Moony na telefonie: Ustawienia → Synchronizacja → Połącz to urządzenie → Zeskanuj kod z komputera",
+    "scanHint": "Zeskanuj to w Moony na telefonie: Ustawienia → Synchronizacja → Połącz to urządzenie → Zeskanuj kod z innego urządzenia",
     "validFor": "Kod działa przez 10 minut.",
     "typeTitle": "Wpisz kod",
     "showTitle": "Twój kod parowania",
@@ -423,7 +423,7 @@
     "insecureAtJoin": "Dane synchronizacji, z którymi dołączasz, wskazują na {{host}}, z którym łączysz się przez zwykłe http. Twoje dane pozostają zaszyfrowane, ale każdy w tej samej sieci może przechwycić dostęp do synchronizacji, usunąć lub zablokować zsynchronizowane dane na serwerze, a także uczynić zestaw odzyskiwania bezużytecznym.",
     "kitServer": "Serwer synchronizacji: {{host}}",
     "pairTitle": "Dołącz z telefonu",
-    "pairHint": "Na telefonie z włączoną synchronizacją: Ustawienia → Synchronizacja → Dodaj urządzenie",
+    "pairHint": "Na telefonie z włączoną synchronizacją: Ustawienia → Synchronizacja → Dodaj urządzenie → Komputer",
     "kitTitle": "Użyj zestawu odzyskiwania",
     "kitHint": "Wpisz kod zestawu odzyskiwania lub tekst kodu QR zestawu.",
     "codeLabel": "Kod zestawu odzyskiwania",
@@ -431,7 +431,7 @@
     "choice": {
       "pair": {
         "title": "Mam telefon, który synchronizuje",
-        "lead": "Pojawi się kod. Na telefonie: Ustawienia → Synchronizacja → Dodaj urządzenie."
+        "lead": "Pojawi się kod. Na telefonie: Ustawienia → Synchronizacja → Dodaj urządzenie → Komputer."
       },
       "kit": {
         "title": "Nie mam przy sobie żadnego urządzenia",
@@ -476,8 +476,18 @@
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
       "scan": {
-        "title": "Zeskanuj kod z komputera",
-        "lead": "Na komputerze: Ustawienia → Synchronizacja → Dodaj urządzenie. Można też zeskanować kod QR Zestawu odzyskiwania."
+        "title": "Zeskanuj kod z innego urządzenia",
+        "lead": "Na drugim urządzeniu: Ustawienia → Synchronizacja → Dodaj urządzenie. Można też zeskanować kod QR Zestawu odzyskiwania."
+      }
+    },
+    "addChoice": {
+      "phone": {
+        "title": "Telefon",
+        "lead": "Ten telefon pokaże kod, a nowy telefon go zeskanuje."
+      },
+      "computer": {
+        "title": "Komputer",
+        "lead": "Nowy komputer pokaże kod, a ten telefon go zeskanuje."
       }
     },
     "typeCode": "Wpisz kod zestawu odzyskiwania",
@@ -487,7 +497,8 @@
     "renewUnavailable": "Odnowienie nie jest dostępne w aplikacji na telefon.",
     "scanTitle": "Skanuj kod",
     "scanHint": "Skieruj aparat na kod na drugim urządzeniu (Ustawienia → Synchronizacja → Dodaj urządzenie) albo na kod QR z zestawu odzyskiwania.",
-    "addDeviceHint": "Na nowym urządzeniu wybierz „Połącz to urządzenie” w Ustawienia → Synchronizacja, a potem skieruj aparat na wyświetlony kod.",
+    "addDeviceHint": "Na nowym komputerze wybierz „Połącz to urządzenie” w Ustawienia → Synchronizacja, a potem skieruj aparat na wyświetlony kod.",
+    "showHint": "Zeskanuj to w Moony na nowym telefonie: Ustawienia → Synchronizacja → Połącz to urządzenie → Zeskanuj kod z innego urządzenia",
     "passwordFirst": "Zanim zeskanujesz kod drugiego urządzenia, wpisz hasło do Moony.",
     "passwordFirstTyped": "Zanim wkleisz kod drugiego urządzenia, wpisz hasło do Moony.",
     "connecting": "Łączenie…",

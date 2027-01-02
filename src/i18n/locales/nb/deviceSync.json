@@ -373,7 +373,7 @@
     "showCode": "Vis kode",
     "qrAlt": "Koblingskode",
     "preparing": "Forbereder koblingen …",
-    "scanHint": "Skann dette med Moony på telefonen: Innstillinger → Synkronisering → Koble til denne enheten → Skann en kode fra datamaskinen",
+    "scanHint": "Skann dette med Moony på telefonen: Innstillinger → Synkronisering → Koble til denne enheten → Skann en kode fra en annen enhet",
     "validFor": "Koden fungerer i 10 minutter.",
     "typeTitle": "Skriv inn koden",
     "showTitle": "Koblingskoden din",
@@ -407,7 +407,7 @@
     "insecureAtJoin": "Synkroniseringsdetaljene du blir med på, peker til {{host}}, som nås over vanlig http. Dataene dine forblir krypterte, men alle på samme nettverk kan fange opp tilgangen til synkroniseringen, slette eller blokkere de synkroniserte dataene på serveren og gjøre gjenopprettingssettet ubrukelig også.",
     "kitServer": "Synkroniseringsserver: {{host}}",
     "pairTitle": "Bli med fra telefonen",
-    "pairHint": "På telefonen med synkronisering på: Innstillinger → Synkronisering → Legg til en enhet",
+    "pairHint": "På telefonen med synkronisering på: Innstillinger → Synkronisering → Legg til en enhet → Datamaskin",
     "kitTitle": "Bruk et gjenopprettingssett",
     "kitHint": "Skriv inn koden fra gjenopprettingssettet, eller teksten i settets QR-kode.",
     "codeLabel": "Kode fra gjenopprettingssettet",
@@ -415,7 +415,7 @@
     "choice": {
       "pair": {
         "title": "Jeg har en telefon som synkroniserer",
-        "lead": "En kode vises. På telefonen: Innstillinger → Synkronisering → Legg til en enhet."
+        "lead": "En kode vises. På telefonen: Innstillinger → Synkronisering → Legg til en enhet → Datamaskin."
       },
       "kit": {
         "title": "Jeg har ingen enhet for hånden",
@@ -458,8 +458,18 @@
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
       "scan": {
-        "title": "Skann en kode fra datamaskinen",
-        "lead": "På datamaskinen: Innstillinger → Synkronisering → Legg til en enhet. Skanneren tar også QR-koden til gjenopprettingssettet."
+        "title": "Skann en kode fra en annen enhet",
+        "lead": "På den andre enheten: Innstillinger → Synkronisering → Legg til en enhet. Skanneren tar også QR-koden til gjenopprettingssettet."
+      }
+    },
+    "addChoice": {
+      "phone": {
+        "title": "Telefon",
+        "lead": "Denne telefonen viser en kode, og den nye telefonen skanner den."
+      },
+      "computer": {
+        "title": "Datamaskin",
+        "lead": "Den nye datamaskinen viser en kode, og denne telefonen skanner den."
       }
     },
     "typeCode": "Skriv inn en kode fra gjenopprettingssettet",
@@ -469,7 +479,8 @@
     "renewUnavailable": "Fornyelse er ikke tilgjengelig i telefonappen.",
     "scanTitle": "Skann en kode",
     "scanHint": "Rett kameraet mot koden på den andre enheten (Innstillinger → Synkronisering → Legg til en enhet) eller mot QR-koden i gjenopprettingssettet.",
-    "addDeviceHint": "På den nye enheten velger du «Koble til denne enheten» under Innstillinger → Synkronisering, og så retter du kameraet mot koden den viser.",
+    "addDeviceHint": "På den nye datamaskinen velger du «Koble til denne enheten» under Innstillinger → Synkronisering, og så retter du kameraet mot koden den viser.",
+    "showHint": "Skann dette med Moony på den nye telefonen: Innstillinger → Synkronisering → Koble til denne enheten → Skann en kode fra en annen enhet",
     "passwordFirst": "Skriv inn Moony-passordet før du skanner koden på den andre enheten.",
     "passwordFirstTyped": "Skriv inn Moony-passordet før du skriver inn koden fra den andre enheten.",
     "connecting": "Kobler til…",

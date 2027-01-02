@@ -5,8 +5,8 @@
 #
 # Vulnerabilities, unsound crates and yanked crates fail the build. The advisories below are the
 # only exceptions, for crates that are pulled in by Tauri or by the `image` crate and cannot be
-# removed from this repository: "unmaintained" / "unsound" notices with no known exploit, and one
-# vulnerability without a fix we can install (zbus, RUSTSEC-2026-0724). The reason is next to each.
+# removed from this repository: "unmaintained" / "unsound" notices with no known exploit. The
+# reason is next to each.
 # Review the list on every Tauri / image upgrade and delete entries that are gone.
 
 [advisories]
@@ -42,13 +42,6 @@ ignore = [
   "RUSTSEC-2026-0370", # zvariant
   "RUSTSEC-2026-0371", # zbus_names
   "RUSTSEC-2026-0372", # zvariant_derive
-  # zbus 5: a message with an unknown header field cuts a program off from D-Bus (denial of service,
-  # medium). Fixed only in zbus 6.9; tauri-plugin-opener 2 and the notification plugin need zbus 5,
-  # which has no fixed version. Linux only. Moony is a client on the user's own session bus, so the
-  # sender must already run in that session, and the harm is that notifications, or showing a file in
-  # the file manager, stop working until Moony restarts. No data is exposed or changed. Delete this
-  # line when those plugins move to zbus 6.
-  "RUSTSEC-2026-0724", # zbus
   # chrono: listed as unmaintained on 2026-11-17, with no patched version and no known exploit.
   # Moony uses it directly for dates across the backend, and rmcp and schemars pull it in too.
   # Moving to jiff or time is a piece of work of its own; delete this line when it is done.

@@ -373,7 +373,7 @@
     "showCode": "Code anzeigen",
     "qrAlt": "Kopplungscode",
     "preparing": "Kopplung wird vorbereitet …",
-    "scanHint": "Scannen Sie dies mit Moony auf Ihrem Smartphone: Einstellungen → Synchronisierung → Dieses Gerät verbinden → Code vom Computer scannen",
+    "scanHint": "Scannen Sie dies mit Moony auf Ihrem Smartphone: Einstellungen → Synchronisierung → Dieses Gerät verbinden → Code von einem anderen Gerät scannen",
     "validFor": "Der Code gilt 10 Minuten.",
     "typeTitle": "Code eingeben",
     "showTitle": "Ihr Kopplungscode",
@@ -407,7 +407,7 @@
     "insecureAtJoin": "Die Synchronisierungsdaten, mit denen Sie beitreten, verweisen auf {{host}}, das über einfaches http erreicht wird. Ihre Daten bleiben verschlüsselt, aber jeder im selben Netzwerk kann den Zugang zur Synchronisierung abgreifen, die synchronisierten Daten auf dem Server löschen oder sperren und auch das Wiederherstellungs-Kit unbrauchbar machen.",
     "kitServer": "Synchronisierungsserver: {{host}}",
     "pairTitle": "Vom Smartphone beitreten",
-    "pairHint": "Auf dem Smartphone mit eingeschalteter Synchronisierung: Einstellungen → Synchronisierung → Gerät hinzufügen",
+    "pairHint": "Auf dem Smartphone mit eingeschalteter Synchronisierung: Einstellungen → Synchronisierung → Gerät hinzufügen → Computer",
     "kitTitle": "Wiederherstellungs-Kit verwenden",
     "kitHint": "Geben Sie den Code des Wiederherstellungs-Kits oder den Text seines QR-Codes ein.",
     "codeLabel": "Code des Wiederherstellungs-Kits",
@@ -415,7 +415,7 @@
     "choice": {
       "pair": {
         "title": "Ich habe ein Smartphone, das synchronisiert",
-        "lead": "Ein Code erscheint. Auf dem Smartphone: Einstellungen → Synchronisierung → Gerät hinzufügen."
+        "lead": "Ein Code erscheint. Auf dem Smartphone: Einstellungen → Synchronisierung → Gerät hinzufügen → Computer."
       },
       "kit": {
         "title": "Ich habe kein Gerät dabei",
@@ -458,8 +458,18 @@
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
       "scan": {
-        "title": "Code vom Computer scannen",
-        "lead": "Am Computer: Einstellungen → Synchronisierung → Gerät hinzufügen. Gescannt werden kann auch der QR-Code des Wiederherstellungs-Kits."
+        "title": "Code von einem anderen Gerät scannen",
+        "lead": "Auf dem anderen Gerät: Einstellungen → Synchronisierung → Gerät hinzufügen. Gescannt werden kann auch der QR-Code des Wiederherstellungs-Kits."
+      }
+    },
+    "addChoice": {
+      "phone": {
+        "title": "Smartphone",
+        "lead": "Dieses Smartphone zeigt einen Code und das neue Smartphone scannt ihn."
+      },
+      "computer": {
+        "title": "Computer",
+        "lead": "Der neue Computer zeigt einen Code und dieses Smartphone scannt ihn."
       }
     },
     "typeCode": "Code des Wiederherstellungs-Kits eingeben",
@@ -469,7 +479,8 @@
     "renewUnavailable": "Die Verlängerung ist in der Telefon-App nicht verfügbar.",
     "scanTitle": "Code scannen",
     "scanHint": "Richten Sie die Kamera auf den Code auf Ihrem anderen Gerät (Einstellungen → Synchronisierung → Gerät hinzufügen) oder auf den QR-Code Ihres Wiederherstellungs-Kits.",
-    "addDeviceHint": "Wählen Sie auf dem neuen Gerät unter Einstellungen → Synchronisierung „Dieses Gerät verbinden“ und richten Sie dann die Kamera auf den angezeigten Code.",
+    "addDeviceHint": "Wählen Sie auf dem neuen Computer unter Einstellungen → Synchronisierung „Dieses Gerät verbinden“ und richten Sie dann die Kamera auf den angezeigten Code.",
+    "showHint": "Scannen Sie dies mit Moony auf dem neuen Smartphone: Einstellungen → Synchronisierung → Dieses Gerät verbinden → Code von einem anderen Gerät scannen",
     "passwordFirst": "Geben Sie Ihr Moony-Passwort ein, bevor Sie den Code des anderen Geräts scannen.",
     "passwordFirstTyped": "Geben Sie Ihr Moony-Passwort ein, bevor Sie den Code des anderen Geräts eingeben.",
     "connecting": "Verbindung wird hergestellt…",

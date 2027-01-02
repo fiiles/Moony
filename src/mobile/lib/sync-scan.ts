@@ -12,6 +12,12 @@ import { decodeServerField, normalizeAddress } from '@/utils/sync-server';
 export type ScanMode = 'join' | 'add';
 
 /**
+ * How the pairing code travels: this phone scans it, takes it typed or pasted, or shows it (only
+ * with `add`: a phone that joins never shows one, so a phone that adds it has to).
+ */
+export type CodeWay = 'scan' | 'paste' | 'show';
+
+/**
  * Where a scanned QR goes: a pairing (either mode, the backend tells the role), a join with the
  * Recovery Kit's QR (sync off only), "Sync is already on" for a Kit with sync on, a connection code
  * (a self-hosted server's: for setup, not here) or nowhere. A bare recovery code in a QR carries no

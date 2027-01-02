@@ -389,7 +389,7 @@
     "showCode": "Zobrazit kód",
     "qrAlt": "Párovací kód",
     "preparing": "Připravuje se párování…",
-    "scanHint": "Naskenujte to v Moony na telefonu: Nastavení → Synchronizace → Připojit toto zařízení → Naskenovat kód z počítače",
+    "scanHint": "Naskenujte to v Moony na telefonu: Nastavení → Synchronizace → Připojit toto zařízení → Naskenovat kód z jiného zařízení",
     "validFor": "Kód platí 10 minut.",
     "typeTitle": "Zadejte kód",
     "showTitle": "Váš párovací kód",
@@ -423,7 +423,7 @@
     "insecureAtJoin": "Synchronizační údaje, se kterými se připojujete, ukazují na server {{host}}, ke kterému se přistupuje přes prosté http. Data zůstávají šifrovaná, ale kdokoli ve stejné síti může zachytit přístup k synchronizaci, synchronizovaná data na serveru smazat nebo zablokovat a vyřadit i záchrannou sadu.",
     "kitServer": "Synchronizační server: {{host}}",
     "pairTitle": "Připojit z telefonu",
-    "pairHint": "Na telefonu se zapnutou synchronizací: Nastavení → Synchronizace → Přidat zařízení",
+    "pairHint": "Na telefonu se zapnutou synchronizací: Nastavení → Synchronizace → Přidat zařízení → Počítač",
     "kitTitle": "Použít záchrannou sadu",
     "kitHint": "Zadejte kód záchranné sady nebo text jejího QR kódu.",
     "codeLabel": "Kód záchranné sady",
@@ -431,7 +431,7 @@
     "choice": {
       "pair": {
         "title": "Mám u sebe telefon se synchronizací",
-        "lead": "Zobrazí se kód. V telefonu: Nastavení → Synchronizace → Přidat zařízení."
+        "lead": "Zobrazí se kód. V telefonu: Nastavení → Synchronizace → Přidat zařízení → Počítač."
       },
       "kit": {
         "title": "Nemám u sebe žádné zařízení",
@@ -476,8 +476,18 @@
     "rowWithAge": "{{state}} · {{age}}",
     "choice": {
       "scan": {
-        "title": "Naskenovat kód z počítače",
-        "lead": "Na počítači: Nastavení → Synchronizace → Přidat zařízení. Naskenovat jde i QR kód záchranné sady."
+        "title": "Naskenovat kód z jiného zařízení",
+        "lead": "Na druhém zařízení: Nastavení → Synchronizace → Přidat zařízení. Naskenovat jde i QR kód záchranné sady."
+      }
+    },
+    "addChoice": {
+      "phone": {
+        "title": "Telefon",
+        "lead": "Tento telefon ukáže kód a nový telefon ho naskenuje."
+      },
+      "computer": {
+        "title": "Počítač",
+        "lead": "Nový počítač ukáže kód a tento telefon ho naskenuje."
       }
     },
     "typeCode": "Zadat kód záchranné sady",
@@ -487,7 +497,8 @@
     "renewUnavailable": "Obnovení není v aplikaci pro telefon dostupné.",
     "scanTitle": "Naskenovat kód",
     "scanHint": "Namiřte fotoaparát na kód na druhém zařízení (Nastavení → Synchronizace → Přidat zařízení) nebo na QR kód záchranné sady.",
-    "addDeviceHint": "Na novém zařízení zvolte v Nastavení → Synchronizace „Připojit toto zařízení“ a pak namiřte fotoaparát na kód, který ukáže.",
+    "addDeviceHint": "Na novém počítači zvolte v Nastavení → Synchronizace „Připojit toto zařízení“ a pak namiřte fotoaparát na kód, který ukáže.",
+    "showHint": "Naskenujte to v Moony na novém telefonu: Nastavení → Synchronizace → Připojit toto zařízení → Naskenovat kód z jiného zařízení",
     "passwordFirst": "Než naskenujete kód druhého zařízení, zadejte heslo do Moony.",
     "passwordFirstTyped": "Než vložíte kód druhého zařízení, zadejte heslo do Moony.",
     "connecting": "Připojování…",

@@ -9,6 +9,7 @@ All notable changes to Moony are documented in this file. The format follows
 ### Fixed
 
 - **Sync: a phone can add another phone.** "Add a device" on a phone and "Connect this device" on the new phone both opened the camera, and neither showed a code to scan. The phone that syncs now asks what you are adding: for a phone it shows the code, for a computer it scans the code the computer shows. Only the phone that already syncs needs this version.
+- **Security updates of dependencies.** `zbus` 5.19.3 and `zvariant` 5.15.3 (RUSTSEC-2026-0724, RUSTSEC-2026-0740, RUSTSEC-2026-0741, RUSTSEC-2026-0752), which only the Linux app uses: another program on the same computer could stop notifications, or showing a file in the file manager, until Moony was restarted. Other dependencies are updated too, among them Tauri 2.13.1.
 
 ### Built, switched off
 

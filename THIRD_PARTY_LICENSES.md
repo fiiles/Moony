@@ -21,14 +21,14 @@ Android build ZXing core, AndroidX and Material (all Apache-2.0), and the patche
 
 | Ecosystem | Packages |
 | --- | ---: |
-| npm | 231 |
-| Rust | 667 |
+| npm | 227 |
+| Rust | 659 |
 
 ### npm — packages per licence
 
 | Licence | Packages |
 | --- | ---: |
-| MIT | 202 |
+| MIT | 198 |
 | ISC | 13 |
 | MIT OR Apache-2.0 | 8 |
 | Apache-2.0 | 2 |
@@ -43,12 +43,12 @@ Android build ZXing core, AndroidX and Material (all Apache-2.0), and the patche
 
 | Licence | Packages |
 | --- | ---: |
-| MIT OR Apache-2.0 | 311 |
-| MIT | 156 |
+| MIT OR Apache-2.0 | 309 |
+| MIT | 155 |
 | Apache-2.0 OR MIT | 72 |
 | Zlib OR Apache-2.0 OR MIT | 19 |
 | Unicode-3.0 | 18 |
-| Unlicense OR MIT | 17 |
+| Unlicense OR MIT | 12 |
 | BSD-3-Clause | 11 |
 | MIT OR Apache-2.0 OR Zlib | 6 |
 | Apache-2.0 | 5 |
@@ -88,7 +88,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 (for example weak copyleft such as MPL-2.0, which applies to modifications of those files).
 
 - npm:
-  - `@fontsource-variable/inter` 5.3.0: OFL-1.1 (needs OFL-1.1)
+  - `@fontsource-variable/inter` 5.3.2: OFL-1.1 (needs OFL-1.1)
 - Rust:
   - `cssparser` 0.38.0: MPL-2.0 (needs MPL-2.0)
   - `cssparser-macros` 0.7.1: MPL-2.0 (needs MPL-2.0)
@@ -106,60 +106,57 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | @floating-ui/dom | 1.8.0 | MIT |
 | @floating-ui/react-dom | 2.1.9 | MIT |
 | @floating-ui/utils | 0.2.12 | MIT |
-| @fontsource-variable/inter | 5.3.0 | OFL-1.1 |
+| @fontsource-variable/inter | 5.3.2 | OFL-1.1 |
 | @hookform/resolvers | 5.9.2 | MIT |
 | @napi-rs/canvas | 1.1.0 | MIT |
 | @napi-rs/canvas-darwin-arm64 | 1.1.0 | MIT |
-| @radix-ui/number | 1.1.3 | MIT |
-| @radix-ui/primitive | 1.2.0 | MIT |
-| @radix-ui/react-alert-dialog | 1.2.1 | MIT |
-| @radix-ui/react-arrow | 1.1.17 | MIT |
-| @radix-ui/react-avatar | 1.3.1 | MIT |
-| @radix-ui/react-checkbox | 1.4.1 | MIT |
-| @radix-ui/react-collapsible | 1.2.1 | MIT |
-| @radix-ui/react-collection | 1.2.0 | MIT |
-| @radix-ui/react-compose-refs | 1.1.5 | MIT |
-| @radix-ui/react-context | 1.3.0 | MIT |
-| @radix-ui/react-dialog | 1.3.1 | MIT |
-| @radix-ui/react-direction | 1.2.0 | MIT |
-| @radix-ui/react-dismissable-layer | 1.2.1 | MIT |
-| @radix-ui/react-dropdown-menu | 2.2.1 | MIT |
-| @radix-ui/react-focus-guards | 1.2.0 | MIT |
-| @radix-ui/react-focus-scope | 1.3.1 | MIT |
-| @radix-ui/react-id | 1.1.4 | MIT |
-| @radix-ui/react-label | 2.1.17 | MIT |
-| @radix-ui/react-menu | 2.2.1 | MIT |
-| @radix-ui/react-popover | 1.3.1 | MIT |
-| @radix-ui/react-popper | 1.4.0 | MIT |
-| @radix-ui/react-portal | 1.2.0 | MIT |
-| @radix-ui/react-presence | 1.1.11 | MIT |
-| @radix-ui/react-primitive | 2.2.0 | MIT |
-| @radix-ui/react-progress | 1.2.1 | MIT |
-| @radix-ui/react-radio-group | 1.5.1 | MIT |
-| @radix-ui/react-roving-focus | 1.2.1 | MIT |
-| @radix-ui/react-scroll-area | 1.4.0 | MIT |
-| @radix-ui/react-select | 2.4.1 | MIT |
-| @radix-ui/react-separator | 1.2.0 | MIT |
-| @radix-ui/react-slot | 1.5.0 | MIT |
-| @radix-ui/react-switch | 1.4.1 | MIT |
-| @radix-ui/react-tabs | 1.2.1 | MIT |
-| @radix-ui/react-toggle | 1.2.1 | MIT |
-| @radix-ui/react-toggle-group | 1.2.1 | MIT |
-| @radix-ui/react-tooltip | 1.4.1 | MIT |
-| @radix-ui/react-use-callback-ref | 1.1.5 | MIT |
-| @radix-ui/react-use-controllable-state | 1.3.0 | MIT |
-| @radix-ui/react-use-effect-event | 0.0.5 | MIT |
-| @radix-ui/react-use-is-hydrated | 0.1.3 | MIT |
-| @radix-ui/react-use-layout-effect | 1.1.4 | MIT |
-| @radix-ui/react-use-rect | 1.1.4 | MIT |
-| @radix-ui/react-use-size | 1.1.5 | MIT |
-| @radix-ui/react-visually-hidden | 1.2.13 | MIT |
-| @radix-ui/rect | 1.1.3 | MIT |
+| @radix-ui/react-alert-dialog | 1.2.8 | MIT |
+| @radix-ui/react-arrow | 1.1.23 | MIT |
+| @radix-ui/react-avatar | 1.3.7 | MIT |
+| @radix-ui/react-checkbox | 1.4.8 | MIT |
+| @radix-ui/react-collapsible | 1.2.8 | MIT |
+| @radix-ui/react-collection | 1.2.6 | MIT |
+| @radix-ui/react-compose-refs | 1.1.7 | MIT |
+| @radix-ui/react-context | 1.3.2 | MIT |
+| @radix-ui/react-dialog | 1.3.8 | MIT |
+| @radix-ui/react-direction | 1.2.2 | MIT |
+| @radix-ui/react-dismissable-layer | 1.3.1 | MIT |
+| @radix-ui/react-dropdown-menu | 2.3.3 | MIT |
+| @radix-ui/react-focus-guards | 1.2.4 | MIT |
+| @radix-ui/react-focus-scope | 1.4.1 | MIT |
+| @radix-ui/react-id | 1.1.9 | MIT |
+| @radix-ui/react-label | 2.1.23 | MIT |
+| @radix-ui/react-menu | 2.3.3 | MIT |
+| @radix-ui/react-popover | 1.5.1 | MIT |
+| @radix-ui/react-popper | 1.5.3 | MIT |
+| @radix-ui/react-portal | 1.3.3 | MIT |
+| @radix-ui/react-presence | 1.1.17 | MIT |
+| @radix-ui/react-primitive | 2.2.6 | MIT |
+| @radix-ui/react-progress | 1.2.7 | MIT |
+| @radix-ui/react-radio-group | 1.5.8 | MIT |
+| @radix-ui/react-roving-focus | 1.3.1 | MIT |
+| @radix-ui/react-scroll-area | 1.4.7 | MIT |
+| @radix-ui/react-select | 2.5.3 | MIT |
+| @radix-ui/react-separator | 1.2.6 | MIT |
+| @radix-ui/react-slot | 1.5.6 | MIT |
+| @radix-ui/react-switch | 1.4.8 | MIT |
+| @radix-ui/react-tabs | 1.2.8 | MIT |
+| @radix-ui/react-toggle | 1.2.7 | MIT |
+| @radix-ui/react-toggle-group | 1.2.8 | MIT |
+| @radix-ui/react-tooltip | 1.5.3 | MIT |
+| @radix-ui/react-use-callback-ref | 1.1.9 | MIT |
+| @radix-ui/react-use-controllable-state | 1.3.6 | MIT |
+| @radix-ui/react-use-effect-event | 0.0.9 | MIT |
+| @radix-ui/react-use-is-hydrated | 0.1.5 | MIT |
+| @radix-ui/react-use-layout-effect | 1.1.8 | MIT |
+| @radix-ui/react-use-size | 1.1.10 | MIT |
+| @radix-ui/react-visually-hidden | 1.2.19 | MIT |
+| @radix-ui/utils | 0.0.8 | MIT |
 | @reduxjs/toolkit | 2.14.0 | MIT |
 | @standard-schema/spec | 1.1.0 | MIT |
 | @standard-schema/utils | 0.3.0 | MIT |
-| @tanstack/query-core | 5.108.4 | MIT |
-| @tanstack/react-query | 5.108.4 | MIT |
+| @tanstack/query-core | 5.109.0 | MIT |
+| @tanstack/react-query | 5.109.0 | MIT |
 | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT |
 | @tauri-apps/plugin-barcode-scanner | 2.5.3 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-dialog | 2.9.0 | MIT OR Apache-2.0 |
@@ -188,9 +185,8 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | @types/unist | 3.0.3 | MIT |
 | @types/use-sync-external-store | 0.0.6 | MIT |
 | @ungap/structured-clone | 1.4.0 | ISC |
-| @web3icons/common | 0.11.56 | MIT |
-| @web3icons/core | 4.0.61 | MIT |
-| aria-hidden | 1.2.6 | MIT |
+| @web3icons/common | 0.12.1 | MIT |
+| @web3icons/core | 4.1.1 | MIT |
 | bail | 2.0.2 | MIT |
 | ccount | 2.0.1 | MIT |
 | character-entities | 2.0.2 | MIT |
@@ -229,7 +225,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | html-parse-stringify | 4.0.1 | MIT |
 | html-url-attributes | 3.0.1 | MIT |
 | i18next | 26.7.2 | MIT |
-| i18next-browser-languagedetector | 8.3.1 | MIT |
+| i18next-browser-languagedetector | 8.3.2 | MIT |
 | immer | 11.2.9 | MIT |
 | inline-style-parser | 0.2.9 | MIT |
 | internmap | 2.0.3 | ISC |
@@ -239,7 +235,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | is-hexadecimal | 2.0.1 | MIT |
 | is-plain-obj | 4.1.0 | MIT |
 | longest-streak | 3.1.0 | MIT |
-| lucide-react | 1.83.0 | ISC |
+| lucide-react | 1.96.0 | ISC |
 | markdown-table | 3.1.0 | MIT |
 | mdast-util-find-and-replace | 3.0.4 | MIT |
 | mdast-util-from-markdown | 2.1.0 | MIT |
@@ -287,18 +283,18 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | micromark-util-types | 2.0.3 | MIT |
 | ms | 2.1.3 | MIT |
 | parse-entities | 4.0.2 | MIT |
-| pdfjs-dist | 6.4.299 | Apache-2.0 |
+| pdfjs-dist | 6.5.438 | Apache-2.0 |
 | property-information | 7.2.0 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
-| react-hook-form | 7.92.0 | MIT |
+| react-hook-form | 7.94.0 | MIT |
 | react-i18next | 17.1.13 | MIT |
 | react-markdown | 10.1.0 | MIT |
 | react-redux | 9.3.1 | MIT |
 | react-remove-scroll | 2.7.2 | MIT |
 | react-remove-scroll-bar | 2.3.8 | MIT |
 | react-style-singleton | 2.2.3 | MIT |
-| recharts | 3.11.2 | MIT |
+| recharts | 3.11.3 | MIT |
 | redux | 5.0.1 | MIT |
 | redux-thunk | 3.1.0 | MIT |
 | regexparam | 3.0.0 | MIT |
@@ -312,7 +308,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | space-separated-tokens | 2.0.2 | MIT |
 | stringify-entities | 4.0.4 | MIT |
 | style-to-object | 2.0.2 | MIT |
-| tailwind-merge | 3.7.1 | MIT |
+| tailwind-merge | 3.7.3 | MIT |
 | tiny-invariant | 1.3.3 | MIT |
 | trim-lines | 3.0.1 | MIT |
 | trough | 2.2.0 | MIT |
@@ -338,6 +334,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | Package | Version | Licence |
 | --- | --- | --- |
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
+| adler32furious | 0.1.3 | MIT OR Apache-2.0 |
 | aead | 0.6.1 | MIT OR Apache-2.0 |
 | aes | 0.9.4 | MIT OR Apache-2.0 |
 | aes-gcm | 0.11.1 | Apache-2.0 OR MIT |
@@ -380,7 +377,6 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | bit_field | 0.10.3 | Apache-2.0 OR MIT |
 | bit-set | 0.11.1 | Apache-2.0 OR MIT |
 | bit-vec | 0.10.2 | Apache-2.0 OR MIT |
-| bitflags | 1.3.2 | MIT OR Apache-2.0 |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 |
 | bitstream-io | 4.10.0 | MIT OR Apache-2.0 |
 | block-buffer | 0.12.1 | MIT OR Apache-2.0 |
@@ -388,7 +384,6 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | blocking | 1.7.0 | Apache-2.0 OR MIT |
 | brotli | 9.1.1 | BSD-3-Clause AND MIT |
 | brotli-decompressor | 6.3.0 | BSD-3-Clause OR MIT |
-| bs58 | 0.5.1 | MIT OR Apache-2.0 |
 | built | 0.8.1 | MIT |
 | bumpalo | 3.20.3 | MIT OR Apache-2.0 |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
@@ -409,7 +404,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
 | chacha20 | 0.10.2 | MIT OR Apache-2.0 |
 | chacha20poly1305 | 0.11.0 | Apache-2.0 OR MIT |
-| chrono | 0.4.45 | MIT OR Apache-2.0 |
+| chrono | 0.4.46 | MIT OR Apache-2.0 |
 | cipher | 0.5.2 | MIT OR Apache-2.0 |
 | cmake | 0.1.58 | MIT OR Apache-2.0 |
 | cmov | 0.5.4 | Apache-2.0 OR MIT |
@@ -428,7 +423,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | core-graphics-types | 0.2.0 | MIT OR Apache-2.0 |
 | cpubits | 0.1.1 | MIT OR Apache-2.0 |
 | cpufeatures | 0.3.1 | MIT OR Apache-2.0 |
-| crc32fast | 1.5.4 | MIT OR Apache-2.0 |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 |
 | crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 |
 | crossbeam-deque | 0.8.8 | MIT OR Apache-2.0 |
 | crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 |
@@ -448,9 +443,6 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | darling_core | 0.24.1 | MIT |
 | darling_macro | 0.24.1 | MIT |
 | dbus | 0.9.12 | Apache-2.0 OR MIT |
-| defmt | 1.2.0 | MIT OR Apache-2.0 |
-| defmt-macros | 1.2.0 | MIT OR Apache-2.0 |
-| defmt-parser | 1.1.0 | MIT OR Apache-2.0 |
 | deranged | 0.5.9 | MIT OR Apache-2.0 |
 | derive_more | 2.1.1 | MIT |
 | derive_more-impl | 2.1.1 | MIT |
@@ -496,7 +488,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | field-offset | 0.3.8 | MIT OR Apache-2.0 |
 | filetime | 0.2.29 | MIT OR Apache-2.0 |
 | find-msvc-tools | 0.1.15 | MIT OR Apache-2.0 |
-| flate2 | 1.1.11 | MIT OR Apache-2.0 |
+| flate2 | 1.2.0 | MIT OR Apache-2.0 |
 | fnv | 1.0.7 | Apache-2.0 OR MIT |
 | foldhash | 0.2.0 | Zlib |
 | foreign-types | 0.5.0 | MIT OR Apache-2.0 |
@@ -585,17 +577,12 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | itoa | 1.0.18 | MIT OR Apache-2.0 |
 | javascriptcore-rs | 2.1.0 | MIT |
 | javascriptcore-rs-sys | 2.1.0 | MIT |
-| jiff | 0.2.39 | Unlicense OR MIT |
 | jiff | 1.1.0 | Unlicense OR MIT |
-| jiff-core | 0.1.2 | Unlicense OR MIT |
 | jiff-core | 1.1.0 | Unlicense OR MIT |
-| jiff-static | 0.2.39 | Unlicense OR MIT |
 | jiff-static | 1.1.0 | Unlicense OR MIT |
-| jiff-tzdb | 0.1.9 | Unlicense OR MIT |
-| jiff-tzdb-platform | 0.1.3 | Unlicense OR MIT |
 | jni | 0.21.1 | MIT OR Apache-2.0 |
-| jni | 0.22.4 | MIT OR Apache-2.0 |
-| jni-macros | 0.22.4 | MIT OR Apache-2.0 |
+| jni | 0.22.5 | MIT OR Apache-2.0 |
+| jni-macros | 0.22.5 | MIT OR Apache-2.0 |
 | jni-sys | 0.3.1 | MIT OR Apache-2.0 |
 | jni-sys | 0.4.1 | MIT OR Apache-2.0 |
 | jni-sys-macros | 0.4.1 | MIT OR Apache-2.0 |
@@ -632,7 +619,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | minisign-verify | 0.3.0 | MIT |
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
-| mio | 1.2.4 | MIT |
+| mio | 1.2.6 | MIT |
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
 | muda | 0.22.2 | Apache-2.0 OR MIT |
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
@@ -731,7 +718,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | r-efi | 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later |
 | r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later |
 | rand | 0.9.5 | MIT OR Apache-2.0 |
-| rand | 0.10.4 | MIT OR Apache-2.0 |
+| rand | 0.10.5 | MIT OR Apache-2.0 |
 | rand_chacha | 0.9.0 | MIT OR Apache-2.0 |
 | rand_core | 0.9.5 | MIT OR Apache-2.0 |
 | rand_core | 0.10.1 | MIT OR Apache-2.0 |
@@ -754,8 +741,8 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | rfd | 0.18.0 | MIT |
 | rgb | 0.8.53 | MIT |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
-| rmcp | 3.12.1 | Apache-2.0 |
-| rmcp-macros | 3.12.1 | Apache-2.0 |
+| rmcp | 3.17.1 | Apache-2.0 |
+| rmcp-macros | 3.17.1 | Apache-2.0 |
 | rsqlite-vfs | 0.2.0 | MIT |
 | rusqlite | 0.42.0 | MIT |
 | rustc_version | 0.4.1 | MIT OR Apache-2.0 |
@@ -773,7 +760,6 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | same-file | 1.0.6 | Unlicense OR MIT |
 | schannel | 0.1.30 | MIT |
 | schemars | 0.8.22 | MIT |
-| schemars | 0.9.0 | MIT |
 | schemars | 1.2.3 | MIT |
 | schemars_derive | 0.8.22 | MIT |
 | schemars_derive | 1.2.3 | MIT |
@@ -809,10 +795,10 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | simd-adler32 | 0.3.10 | MIT |
 | simdutf8 | 0.1.5 | MIT OR Apache-2.0 |
 | siphasher | 1.0.4 | MIT OR Apache-2.0 |
+| sirocco | 0.4.3 | MIT OR Apache-2.0 |
 | slab | 0.4.12 | MIT |
 | smallvec | 1.16.4 | MIT OR Apache-2.0 |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 |
-| softbuffer | 0.4.8 | MIT OR Apache-2.0 |
 | soup3 | 0.9.0 | MIT |
 | soup3-sys | 0.9.0 | MIT |
 | specta | 2.0.0-rc.22 | MIT |
@@ -841,11 +827,11 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | tao-macros | 0.1.4 | MIT OR Apache-2.0 |
 | tar | 0.4.46 | MIT OR Apache-2.0 |
 | target-lexicon | 0.13.5 | Apache-2.0 WITH LLVM-exception |
-| tauri | 2.13.0 | Apache-2.0 OR MIT |
-| tauri-build | 2.8.0 | Apache-2.0 OR MIT |
-| tauri-codegen | 2.8.0 | Apache-2.0 OR MIT |
-| tauri-macros | 2.8.0 | Apache-2.0 OR MIT |
-| tauri-plugin | 2.8.0 | Apache-2.0 OR MIT |
+| tauri | 2.13.1 | Apache-2.0 OR MIT |
+| tauri-build | 2.8.1 | Apache-2.0 OR MIT |
+| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT |
+| tauri-macros | 2.8.1 | Apache-2.0 OR MIT |
+| tauri-plugin | 2.8.1 | Apache-2.0 OR MIT |
 | tauri-plugin-dialog | 2.9.0 | Apache-2.0 OR MIT |
 | tauri-plugin-fs | 2.8.0 | Apache-2.0 OR MIT |
 | tauri-plugin-haptics | 2.4.2 | Apache-2.0 OR MIT |
@@ -853,24 +839,24 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | tauri-plugin-opener | 2.7.3 | Apache-2.0 OR MIT |
 | tauri-plugin-process | 2.4.0 | Apache-2.0 OR MIT |
 | tauri-plugin-updater | 2.14.1 | Apache-2.0 OR MIT |
-| tauri-runtime | 2.13.0 | Apache-2.0 OR MIT |
-| tauri-runtime-wry | 2.13.0 | Apache-2.0 OR MIT |
-| tauri-utils | 2.11.0 | Apache-2.0 OR MIT |
+| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT |
+| tauri-runtime-wry | 2.14.0 | Apache-2.0 OR MIT |
+| tauri-utils | 2.11.1 | Apache-2.0 OR MIT |
 | tauri-winres | 0.3.7 | MIT |
 | tauri-winrt-notification | 0.8.1 | MIT OR Apache-2.0 |
 | tempfile | 3.27.0 | MIT OR Apache-2.0 |
 | tendril | 0.5.1 | MIT OR Apache-2.0 |
 | thiserror | 1.0.69 | MIT OR Apache-2.0 |
-| thiserror | 2.0.21 | MIT OR Apache-2.0 |
+| thiserror | 2.0.27 | MIT OR Apache-2.0 |
 | thiserror-impl | 1.0.69 | MIT OR Apache-2.0 |
-| thiserror-impl | 2.0.21 | MIT OR Apache-2.0 |
+| thiserror-impl | 2.0.27 | MIT OR Apache-2.0 |
 | tiff | 0.11.3 | MIT |
 | time | 0.3.55 | MIT OR Apache-2.0 |
 | time-core | 0.1.9 | MIT OR Apache-2.0 |
 | time-macros | 0.2.32 | MIT OR Apache-2.0 |
 | tinystr | 0.8.5 | Unicode-3.0 |
 | tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
-| tokio | 1.54.1 | MIT |
+| tokio | 1.55.1 | MIT |
 | tokio-macros | 2.7.2 | MIT |
 | tokio-rustls | 0.26.6 | MIT OR Apache-2.0 |
 | tokio-stream | 0.1.19 | MIT |
@@ -904,7 +890,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | urlpattern | 0.6.0 | MIT |
 | utf_types | 1.0.0 | Apache-2.0 OR MIT |
 | utf8_iter | 1.1.0 | Apache-2.0 OR MIT |
-| uuid | 1.29.3 | Apache-2.0 OR MIT |
+| uuid | 1.30.0 | Apache-2.0 OR MIT |
 | v_frame | 0.3.9 | BSD-2-Clause |
 | vcpkg | 0.2.15 | MIT OR Apache-2.0 |
 | version_check | 0.9.5 | MIT OR Apache-2.0 |
@@ -958,6 +944,8 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | windows-implement | 0.60.2 | MIT OR Apache-2.0 |
 | windows-interface | 0.59.3 | MIT OR Apache-2.0 |
 | windows-link | 0.2.1 | MIT OR Apache-2.0 |
+| windows-link | 0.100.0 | MIT OR Apache-2.0 |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 |
 | windows-numerics | 0.3.1 | MIT OR Apache-2.0 |
 | windows-registry | 0.6.1 | MIT OR Apache-2.0 |
 | windows-result | 0.4.1 | MIT OR Apache-2.0 |
@@ -995,7 +983,7 @@ Entries without a declared licence, or where no alternative is a plainly permiss
 | zerotrie | 0.2.5 | Unicode-3.0 |
 | zerovec | 0.11.9 | Unicode-3.0 |
 | zerovec-derive | 0.11.7 | Unicode-3.0 |
-| zip | 9.9.0 | MIT |
+| zip | 9.10.1 | MIT |
 | zlib-rs | 0.6.8 | Zlib |
 | zmij | 1.0.23 | MIT |
 | zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib |
